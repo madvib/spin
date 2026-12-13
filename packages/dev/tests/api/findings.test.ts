@@ -89,7 +89,7 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
   }
 });
 
-test("a bag finding crosses the wire without an autofix", async () => {
+test("a script finding crosses the wire with its autofix", async () => {
   const root = await project();
   const { server, client } = serve(root);
   try {
@@ -98,7 +98,7 @@ test("a bag finding crosses the wire without an autofix", async () => {
       (candidate) => candidate.message.includes("text-sm"),
     );
     assert(finding !== undefined, "the text-sm finding did not cross");
-    deepStrictEqual(finding.fixable, false);
+    deepStrictEqual(finding.fixable, true);
   } finally {
     await server.stop();
     await rm(root, { recursive: true });

@@ -69,7 +69,9 @@ test("a glyph outside the declared set is reported, a glyph inside passes", asyn
 test("linter fixes preserve a rendered icon outside the declared collection", async () => {
   const root = await project();
   const source = 'export const App = () => <i className="i-tabler-home text-sm zzz-bogus" />;\n';
-  const expected = source;
+  // The icon and the foreign class survive the fixer; the removed type
+  // utility between them is dropped by its own fix.
+  const expected = 'export const App = () => <i className="i-tabler-home zzz-bogus" />;\n';
   const file = join(root, "src", "page.jsx");
   try {
     await writeFile(file, source);

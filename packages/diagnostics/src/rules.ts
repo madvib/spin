@@ -14,6 +14,8 @@
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
 import { classSiteRemovalOf, classSitesOf } from "./class-sites.ts";
+import { suggestTypeStyle } from "./type-style.ts";
+import { coreName } from "./semantic.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
 import {
   type Facts,
@@ -1161,6 +1163,15 @@ const closedVocabulary: GateRule = {
       const base = classFacts(node, facts, context.sourceCode?.text);
       const findings = checkClosedVocabulary(facts, base).map((finding) => {
         if (finding.fix !== undefined || finding.data["cls"] === undefined) return finding;
+        // Only a removed type utility carries an autofix — drop the class.
+        // Generic unknown classes (foreign UI, icons) are never stripped
+        // blind: the remedy says what to do, the author decides.
+        if (
+          suggestTypeStyle(coreName(finding.data["cls"], facts.prefixes), facts.values, base.tag) ===
+          undefined
+        ) {
+          return finding;
+        }
         const fix = removalFixFor(finding.data["cls"]);
         return fix === undefined ? finding : { ...finding, fix };
       });

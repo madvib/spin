@@ -38,7 +38,7 @@ function shippedFacts(): Facts {
 
 test("a removed size utility is unknown with a typed style suggestion", () => {
   // text-sm is no longer vocabulary and no literal class generates CSS.
-  // The remedy names the style to spend typed; no edit is offered.
+  // The remedy names the style to spend typed; the edit drops the class.
   const findings = checkClosedVocabulary(shippedFacts(), element("text-sm"));
   deepStrictEqual(
     findings.map((finding) => finding.data["cls"]),
@@ -46,7 +46,7 @@ test("a removed size utility is unknown with a typed style suggestion", () => {
   );
   const [finding] = findings;
   deepStrictEqual(finding?.messageId, "unknown");
-  deepStrictEqual(finding?.fix, undefined);
+  deepStrictEqual(finding?.fix, { range: [0, 7], text: "" });
   match(
     finding?.remedy ?? "",
     /`[a-z-]+` style/,

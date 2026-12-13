@@ -32,6 +32,21 @@ export function checkClosedVocabulary(
       continue;
     }
     const suggestion = suggestTypeStyle(core, facts.values, node.tag);
+    // A removed type utility carries its edit: drop the class token (with
+    // the touching space). Generic unknowns carry none — foreign classes
+    // are the author's to remove, never the fixer's to strip blind.
+    const token =
+      suggestion === undefined
+        ? undefined
+        : node.tokens?.find((candidate) => candidate.name === cls);
+    const fix =
+      token === undefined
+        ? undefined
+        : token.spaceAfter
+          ? { range: [token.range[0], token.range[1] + 1] as const, text: "" }
+          : token.spaceBefore
+            ? { range: [token.range[0] - 1, token.range[1]] as const, text: "" }
+            : { range: token.range, text: "" };
     out.push({
       messageId: "unknown",
       data: { cls },
@@ -39,6 +54,7 @@ export function checkClosedVocabulary(
       remedy: suggestion !== undefined
         ? "Did you mean the `" + suggestion + "` style? Drop `" + cls + "` and spend `textStyle: \"" + suggestion + "\"` instead — a literal class generates no CSS."
         : `Replace \`${cls}\` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via \`!\` negations in \`include\` in \`spin.ts\` instead of suppressing with shortcuts.`,
+      ...(fix === undefined ? {} : { fix }),
     });
   }
   return out;
