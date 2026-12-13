@@ -16,12 +16,12 @@ import type {
   NavigationMenuArgs,
   NavigationMenuContext,
   NavigationMenuState,
+  NavItemRecord,
 } from "./navigation-menu.state.ts";
 import type {
   NavigationMenuEvents,
   NavigationMenuValueChange,
 } from "./navigation-menu.events.ts";
-import type { NavItemRecord } from "./navigation-menu.state.ts";
 export type { NavigationMenuArgs, NavigationMenuState };
 export type { NavigationMenuValueChange, NavItemRecord };
 
@@ -39,7 +39,7 @@ function neighbor(
   step: 1 | -1,
 ): NavItemRecord | null {
   const at = items.findIndex((item) => item.value === value);
-  if (at < 0 || items.length === 0) return null;
+  if (at < 0) return null;
   const next = items[(at + step + items.length) % items.length];
   return next === undefined ? null : next;
 }
@@ -155,7 +155,7 @@ export const def = {
     itemContent: {
       id: "content",
       indexes: (context: NavigationMenuContext) => context.items,
-      attrs: (scope: ScopeLike & { readonly slot: NavItemRecord }) => {
+      attrs: (scope: ItemScope) => {
         const item = scope.slot;
         const open = scope.context.value === item.value;
         return {

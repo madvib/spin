@@ -2,6 +2,7 @@ import {
   attachPartClass,
   attrParsers,
   coerceAttrValue,
+  coerceList,
   defineComponent,
   resolvePartStyle,
   signal,
@@ -30,16 +31,10 @@ export interface AccordionApi {
 
 let instanceCounter = 0;
 
-function listAttr(el: Element, name: string): string[] {
-  const raw = el.getAttribute(name);
-  if (raw === null || raw === "") return [];
-  return raw.split(",").map((part) => part.trim()).filter((part) => part !== "");
-}
-
 export function attachAccordion(el: Element): AccordionApi {
   const multiple = el.hasAttribute("multiple");
-  const disabled = new Set(listAttr(el, "data-disabled-values"));
-  const openState = signal<string[]>(listAttr(el, "data-default-value").filter((v) => !disabled.has(v)));
+  const disabled = new Set(coerceList(el.getAttribute("data-disabled-values")));
+  const openState = signal<string[]>(coerceList(el.getAttribute("data-default-value")).filter((v) => !disabled.has(v)));
   let reported: string | undefined;
 
   const emit = (value: readonly string[]): void => {
@@ -82,7 +77,11 @@ export function attachAccordion(el: Element): AccordionApi {
     if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
     const triggers = [...el.querySelectorAll<HTMLElement>('[data-part="trigger"]:not([disabled])')];
     if (triggers.length === 0) return;
-    const current = triggers.indexOf(document.activeElement as HTMLElement);
+    const target = (event as KeyboardEvent).target as HTMLElement | null;
+    const fromTarget = target === null ? -1 : triggers.indexOf(target);
+    const current = fromTarget >= 0
+      ? fromTarget
+      : triggers.indexOf(document.activeElement as HTMLElement);
     let next: number;
     if (key === "Home") next = 0;
     else if (key === "End") next = triggers.length - 1;
@@ -94,7 +93,7 @@ export function attachAccordion(el: Element): AccordionApi {
     event.preventDefault();
   });
 
-  const instance = el.id !== "" ? el.id : `${"accordion-"}${++instanceCounter}`;
+  const instance = el.id !== "" ? el.id : `accordion-${++instanceCounter}`;
 
   const bag = (
     part: string,
