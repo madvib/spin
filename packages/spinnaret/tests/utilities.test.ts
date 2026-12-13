@@ -56,6 +56,21 @@ test("flattenUiProps splits flat, responsive, and state entries", () => {
   ]);
 });
 
+test("flattenUiProps reads autoFill/autoFit as values, not responsive maps", () => {
+  const { decls, rejected } = flattenUiProps(
+    {
+      gridTemplateColumns: { autoFill: { rem: 5.75 } },
+      gridTemplateRows: { autoFit: { token: "spacing.4" } },
+    } as Record<string, unknown>,
+    (value) => value as StyleValue,
+  );
+  deepStrictEqual(rejected, []);
+  deepStrictEqual(decls, [
+    { prop: "gridTemplateColumns", value: { autoFill: { rem: 5.75 } } },
+    { prop: "gridTemplateRows", value: { autoFit: { token: "spacing.4" } } },
+  ]);
+});
+
 test("flattenUiProps rejects nest, vars, and unreadable values", () => {
   const { decls, rejected } = flattenUiProps(
     { display: "flex", nest: { "& b": {} }, vars: {}, gap: undefined },

@@ -263,6 +263,8 @@ export const VALUE_MARKERS: ReadonlySet<string> = new Set([
   "gradient",
   "varRef",
   "radialGradient",
+  "autoFill",
+  "autoFit",
 ]);
 
 export const isValueObject = (node: object): boolean => {

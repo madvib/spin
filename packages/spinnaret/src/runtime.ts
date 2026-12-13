@@ -4,6 +4,8 @@
 export {
   add,
   animate,
+  autoFill,
+  autoFit,
   blur,
   ch,
   cx,
@@ -38,6 +40,8 @@ export {
   vw,
 } from "./values.ts";
 export type {
+  AutoFill,
+  AutoFit,
   AxisFn,
   Blur,
   BorderStyle,

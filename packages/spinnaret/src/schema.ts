@@ -112,6 +112,7 @@ const SUPPORTED = [
   "outlineColor",
   "outlineOffset",
   "borderInlineStartColor",
+  "borderInlineEndColor",
   "borderStartStartRadius",
   "borderStartEndRadius",
   "borderEndStartRadius",

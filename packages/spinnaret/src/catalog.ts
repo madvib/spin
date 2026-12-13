@@ -251,6 +251,7 @@ export const FAMILIES: RecipeFamily[] = [
       "borderRightColor",
       "borderColor",
       "borderInlineStartColor",
+      "borderInlineEndColor",
       "borderBlockStartColor",
       "borderCollapse",
       "outline",

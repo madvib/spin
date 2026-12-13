@@ -64,7 +64,7 @@ import { activeMode, activeTree } from "../lib/store.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
 /** One size step the theme states, with the value it is worth right now. */
-import { cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
+import { autoFill, cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { iconBox } from "../components/icon-box.primitive.ts";
 import { button } from "spin/primitives";
@@ -93,8 +93,11 @@ function GridSwitch(props: {
     <Switch
       fallback={
         <ul
-          class={ui({ display: "grid", gap: tokens.spacing[2] })}
-          style={{ "grid-template-columns": "repeat(auto-fill,minmax(5.75rem,1fr))" }}
+          class={ui({
+            display: "grid",
+            gap: tokens.spacing[2],
+            gridTemplateColumns: autoFill(rem(5.75)),
+          })}
         >
           <For each={props.results}>
             {(entry) => (
