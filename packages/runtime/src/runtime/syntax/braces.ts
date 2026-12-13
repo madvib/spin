@@ -9,19 +9,21 @@ function skipComment(source: string, start: number, end: number): number {
   return cursor;
 }
 
+function skipLiteralOrComment(source: string, j: number, end: number): number {
+  const c = source[j]!;
+  if (c === '"' || c === "'" || c === "`") return skipQuoted(source, j, end);
+  if (c === "/") return skipComment(source, j, end);
+  return j;
+}
+
 export function matchBrace(source: string, start: number, end: number): number {
+  if (start >= end || source[start] !== "{") return end;
   let depth = 0;
   let j = start;
   while (j < end) {
+    const next = skipLiteralOrComment(source, j, end);
+    if (next !== j) { j = next; continue; }
     const c = source[j]!;
-    if (c === '"' || c === "'" || c === "`") {
-      j = skipQuoted(source, j, end);
-      continue;
-    }
-    if (c === "/") {
-      const next = skipComment(source, j, end);
-      if (next !== j) { j = next; continue; }
-    }
     if (c === "{") depth++;
     else if (c === "}") {
       depth--;
@@ -34,6 +36,7 @@ export function matchBrace(source: string, start: number, end: number): number {
 
 export function skipQuoted(source: string, i: number, end: number): number {
   const q = source[i]!;
+  if (q !== '"' && q !== "'" && q !== "`") return Math.min(i + 1, end);
   let j = i + 1;
   if (q === "`") {
     let depth = 0;
@@ -45,19 +48,13 @@ export function skipQuoted(source: string, i: number, end: number): number {
       }
       if (depth === 0 && ch === "`") return j + 1;
       if (ch === "$" && source[j + 1] === "{") {
-        depth = 1;
+        depth++;
         j += 2;
         continue;
       }
       if (depth > 0) {
-        if (ch === '"' || ch === "'" || ch === "`") {
-          j = skipQuoted(source, j, end);
-          continue;
-        }
-        if (ch === "/") {
-          const next = skipComment(source, j, end);
-          if (next !== j) { j = next; continue; }
-        }
+        const next = skipLiteralOrComment(source, j, end);
+        if (next !== j) { j = next; continue; }
         if (ch === "{") depth++;
         else if (ch === "}") depth--;
       }
