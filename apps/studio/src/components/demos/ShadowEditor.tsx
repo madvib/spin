@@ -87,7 +87,6 @@ export default function ShadowEditor(props: {
                 button({ tone: "secondary", size: "sm" }),
                 ui({
                   minHeight: 0,
-                  cursor: "pointer",
                   textStyle: "caption",
                   textTransform: "none",
                   states: { hover: { borderColor: tokens.color.primary } },

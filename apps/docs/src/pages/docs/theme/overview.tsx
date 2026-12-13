@@ -155,7 +155,6 @@ export default function ThemesOverview(): JSX.Element {
                           ? cx(
                               button({ tone: "bare" }),
                               ui({
-                                cursor: "pointer",
                                 borderRadius: tokens.radius.md,
                                 borderWidth: tokens.border.width,
                                 borderStyle: "solid",
@@ -172,7 +171,6 @@ export default function ThemesOverview(): JSX.Element {
                           : cx(
                               button({ tone: "bare" }),
                               ui({
-                                cursor: "pointer",
                                 borderRadius: tokens.radius.md,
                                 borderWidth: tokens.border.width,
                                 borderStyle: "solid",

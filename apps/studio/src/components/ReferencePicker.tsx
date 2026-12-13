@@ -116,7 +116,6 @@ export function ReferencePicker(props: {
                 button({ tone: "bare" }),
                 ui({
                   flexShrink: 0,
-                  cursor: "pointer",
                   padding: 0,
                   opacity: 0.8,
                   states: { hover: { opacity: 1 } },
@@ -150,7 +149,6 @@ export function ReferencePicker(props: {
                 class={cx(
                   button({ tone: "bare" }),
                   ui({
-                    cursor: "pointer",
                     borderRadius: tokens.radius.sm,
                     padding: 0,
                     transitionProperty: "transform",
@@ -189,7 +187,6 @@ export function ReferencePicker(props: {
                   ui({
                     height: tokens.spacing[5],
                     flex: 1,
-                    cursor: "pointer",
                     borderRadius: tokens.radius.sm,
                     borderWidth: tokens.border.width,
                     borderStyle: "solid",

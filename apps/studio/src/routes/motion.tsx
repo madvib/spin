@@ -45,7 +45,7 @@ import { paintPreview } from "../lib/preview.ts";
  */
 
 /** The side a curve is drawn on, and the dash that identifies it in the overlay. */
-import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui, mul } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 const CHART = 128;
@@ -350,12 +350,10 @@ function EasingChart(props: {
           // The chart frame is studio demo geometry, not a theme decision:
           // the largest spacing token is 6rem, too small to drag a control
           // point on. Capped to the panel so the drawer never overflows.
-          style={{
-            width: "20rem",
-            "max-width": "100%",
-            "aspect-ratio": "1",
-          }}
           class={ui({
+            width: rem(20),
+            maxWidth: "full",
+            aspectRatio: 1,
             flexShrink: 0,
             touchAction: "none",
             borderRadius: tokens.radius.md,
@@ -480,8 +478,13 @@ function EasingChart(props: {
           </Show>
         </svg>
         <ul
-          class={ui({ display: "flex", flex: 1, flexDirection: "column", gap: tokens.spacing[1] })}
-          style={{ "min-width": "14rem" }}
+          class={ui({
+            display: "flex",
+            flex: 1,
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            minWidth: rem(14),
+          })}
         >
           <For each={props.lanes}>
             {(lane, index) => (

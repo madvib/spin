@@ -30,7 +30,7 @@ import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/runtime/mode-picker/examples/basic.spin";
 import "@spinjs/runtime/theme-picker/examples/basic.spin";
-import { cx, em, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, dvh, em, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, field } from "spin/primitives";
 
@@ -498,9 +498,9 @@ function Layout(props: RouteSectionProps): JSX.Element {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
+        height: dvh(100),
         backgroundColor: tokens.color.surface,
       })}
-      style={{ height: "100dvh" }}
     >
       <BrandFavicon getPrimary={activePrimary} />
       <SearchDialog

@@ -12,7 +12,7 @@ import { activeMode, activeTree, projectTopology, activeThemeWritable } from "..
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, ui, mul } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui, mul } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 
@@ -736,8 +736,8 @@ function RadiusFigure(props: {
                 gap: tokens.spacing[1],
                 flex: 1,
                 alignItems: "center",
+                minWidth: rem(5),
               })}
-              style={{ "min-width": "5rem" }}
             >
               <div
                 class={ui({
@@ -745,8 +745,8 @@ function RadiusFigure(props: {
                   width: "full",
                   alignItems: "center",
                   justifyContent: "center",
+                  height: rem(3.5),
                 })}
-                style={{ height: "3.5rem" }}
               >
                 <div
                   class={ui({
@@ -841,9 +841,9 @@ function LiftFigure(props: { rows: readonly TokenRow[] }) {
                 borderColor: tokens.color.border,
                 backgroundColor: tokens.color.surface,
                 padding: tokens.spacing[3],
+                minHeight: rem(4.75),
               })}
               style={{
-                "min-height": "4.75rem",
                 "box-shadow": `var(${row.variable})`,
               }}
             >
@@ -972,8 +972,8 @@ function OpacityFigure(props: { rows: readonly TokenRow[]; fill: string | undefi
                 gap: tokens.spacing[1],
                 flex: 1,
                 alignItems: "center",
+                minWidth: rem(4),
               })}
-              style={{ "min-width": "4rem" }}
             >
               <div
                 class={ui({
@@ -986,7 +986,6 @@ function OpacityFigure(props: { rows: readonly TokenRow[]; fill: string | undefi
                   backgroundColor: tokens.color.surface,
                   padding: tokens.spacing[1],
                 })}
-                style={{ height: "3rem" }}
               >
                 <div
                   class={ui({ height: "full", width: "full", borderRadius: tokens.radius.sm })}
@@ -1038,19 +1037,18 @@ function BorderFigure(props: { rows: readonly TokenRow[]; fill: string | undefin
               gap: tokens.spacing[1],
               flex: 1,
               alignItems: "center",
+              minWidth: rem(5.5),
             })}
-            style={{ "min-width": "5.5rem" }}
           >
             <div
               class={ui({
-                height: tokens.spacing[12],
+                height: rem(3.25),
                 width: "full",
                 borderRadius: tokens.radius.md,
                 borderStyle: "solid",
                 backgroundColor: tokens.color.surface,
               })}
               style={{
-                height: "3.25rem",
                 "border-width": `var(${row.variable})`,
                 "border-color": props.fill,
               }}
@@ -1096,13 +1094,13 @@ function FocusFigure(props: { rows: readonly TokenRow[]; ring: string | undefine
               gap: tokens.spacing[1],
               flex: 1,
               alignItems: "center",
+              minWidth: rem(7),
             })}
-            style={{ "min-width": "7rem" }}
           >
             <div
               class={ui({
                 display: "flex",
-                height: tokens.spacing[12],
+                height: rem(3.25),
                 width: "full",
                 alignItems: "center",
                 justifyContent: "center",
@@ -1112,7 +1110,6 @@ function FocusFigure(props: { rows: readonly TokenRow[]; ring: string | undefine
                 borderColor: tokens.color.border,
                 backgroundColor: tokens.color.surface,
               })}
-              style={{ height: "3.25rem" }}
             >
               <button
                 type="button"

@@ -8,7 +8,7 @@ import { attachStudioSandbox } from "../shell/studio-sandbox.ts";
 import { Code } from "@docs/ui/code-frame.tsx";
 import { Section } from "@docs/ui/page-header.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./docs/getting-started/getting-started.snippets.ts";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { dvh, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 export default function Studio(): JSX.Element {
@@ -66,6 +66,7 @@ export default function Studio(): JSX.Element {
           src={`${import.meta.env.BASE_URL}__spin/studio/`}
           class={ui({
             width: "full",
+            height: dvh(72),
             borderRadius: tokens.radius.md,
             borderWidth: tokens.border.width,
             borderStyle: "solid",
@@ -73,7 +74,6 @@ export default function Studio(): JSX.Element {
             backgroundColor: tokens.color.surface_raised,
             boxShadow: tokens.shadow.md,
           })}
-          style={{ height: "72dvh" }}
         />
       </div>
 

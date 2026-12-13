@@ -358,7 +358,7 @@ function ContrastTable(props: {
                           type="button"
                           class={cx(
                             button({ tone: "bare" }),
-                            ui({ cursor: "pointer", padding: 0, textAlign: "left" }),
+                            ui({ padding: 0, textAlign: "left" }),
                           )}
                           title={`Edit ${humanName(floor.fg)}`}
                           aria-label={`Edit ${humanName(floor.fg)} on ${humanName(floor.bg)}`}
@@ -543,7 +543,6 @@ function RolePicker(props: {
                         button({ tone: "bare" }),
                         ui({
                           display: "flex",
-                          cursor: "pointer",
                           alignItems: "center",
                           gap: tokens.spacing[2],
                           borderRadius: tokens.radius.sm,
@@ -582,7 +581,6 @@ function RolePicker(props: {
                         button({ tone: "bare" }),
                         ui({
                           display: "flex",
-                          cursor: "pointer",
                           alignItems: "center",
                           gap: tokens.spacing[2],
                           borderRadius: tokens.radius.sm,
@@ -816,7 +814,6 @@ function CopyButton(props: { text: string; label: string }) {
         button({ tone: "bare" }),
         ui({
           flexShrink: 0,
-          cursor: "pointer",
           padding: 0,
           opacity: 0.8,
           states: { hover: { opacity: 1 } },
@@ -957,7 +954,6 @@ function CopyValue(props: { value: string; label: string }) {
           position: "relative",
           zIndex: 10,
           display: "inline-flex",
-          cursor: "pointer",
           alignItems: "center",
           gap: tokens.spacing[1],
           borderRadius: tokens.radius.sm,
@@ -1136,7 +1132,7 @@ function RoleCardView(props: {
         type="button"
         class={cx(
           button({ tone: "bare" }),
-          ui({ position: "absolute", inset: 0, zIndex: 0, minWidth: "full", cursor: "pointer" }),
+          ui({ position: "absolute", inset: 0, zIndex: 0, minWidth: "full" }),
         )}
         title={`Edit ${name()}`}
         aria-label={`Edit ${name()}`}
@@ -1355,7 +1351,6 @@ function RoleCardView(props: {
                     position: "relative",
                     zIndex: 10,
                     flexShrink: 0,
-                    cursor: "pointer",
                     borderRadius: tokens.radius.sm,
                     borderWidth: tokens.border.width,
                     borderStyle: "solid",
@@ -1457,7 +1452,6 @@ function RoleCardView(props: {
                   position: "relative",
                   zIndex: 10,
                   display: "inline-flex",
-                  cursor: "pointer",
                   alignItems: "center",
                   gap: tokens.spacing[1],
                   borderRadius: tokens.radius.sm,
@@ -1508,7 +1502,6 @@ function RoleCardView(props: {
                   zIndex: 10,
                   display: "inline-flex",
                   flexShrink: 0,
-                  cursor: "pointer",
                   alignItems: "center",
                   gap: tokens.spacing[1],
                   borderRadius: tokens.radius.sm,
@@ -1564,7 +1557,6 @@ function PairChip(props: {
           position: "relative",
           zIndex: 10,
           flexShrink: 0,
-          cursor: "pointer",
           borderRadius: tokens.radius.sm,
           borderWidth: tokens.border.width,
           borderStyle: "solid",
@@ -1645,7 +1637,6 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
               position: "relative",
               zIndex: 10,
               flexShrink: 0,
-              cursor: "pointer",
               padding: 0,
               opacity: 0.8,
               states: { hover: { opacity: 1 } },
@@ -1682,7 +1673,6 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
               position: "relative",
               zIndex: 10,
               flexShrink: 0,
-              cursor: "pointer",
               justifyContent: "start",
               padding: 0,
               textAlign: "left",

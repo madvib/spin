@@ -208,7 +208,6 @@ function ExampleSection(props: {
               button({ tone: "secondary", size: "sm" }),
               ui({
                 minHeight: 0,
-                cursor: "pointer",
                 textStyle: "caption",
                 states: { hover: { borderColor: tokens.color.primary } },
               }),
@@ -412,7 +411,6 @@ export default function ComponentPage() {
                             button({ tone: "secondary", size: "sm" }),
                             ui({
                               minHeight: 0,
-                              cursor: "pointer",
                               textStyle: "caption",
                               states: { hover: { borderColor: tokens.color.primary } },
                             }),
@@ -664,7 +662,6 @@ export default function ComponentPage() {
                 button({ tone: "secondary", size: "sm" }),
                 ui({
                   minHeight: 0,
-                  cursor: "pointer",
                   textStyle: "caption",
                   states: { hover: { borderColor: tokens.color.primary } },
                 }),

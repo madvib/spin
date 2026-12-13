@@ -28,7 +28,7 @@ import {
   languageList,
   theme,
 } from "@spinjs/kit";
-import { blur, cx, mix, rem, ui } from "@spinjs/spinnaret/runtime";
+import { blur, cx, dvh, mix, rem, sub, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 const STAGE_COUNT = 7;
@@ -377,8 +377,12 @@ export default function Home(): JSX.Element {
 
   return (
     <main
-      style={{ height: "calc(100dvh - 3.5rem)" }}
-      class={ui({ position: "relative", width: "full", overflow: "hidden" })}
+      class={ui({
+        position: "relative",
+        width: "full",
+        overflow: "hidden",
+        height: sub(dvh(100), rem(3.5)),
+      })}
     >
       {/* FULL-PAGE ORB-WEAVER CANVAS (Spans the entire 1440x900 window including behind TopNav) */}
       <div
@@ -784,14 +788,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 0}>
             <section
               id="sec-hero"
-              style={{ "max-width": "42rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(42),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[4] },
@@ -1174,14 +1177,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 1}>
             <section
               id="sec-themes"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
@@ -1402,14 +1404,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 2}>
             <section
               id="sec-utilities"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
@@ -1660,14 +1661,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 3}>
             <section
               id="sec-primitives"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
@@ -1874,14 +1874,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 4}>
             <section
               id="sec-components"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
@@ -2002,14 +2001,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 5}>
             <section
               id="sec-tooling"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
@@ -2207,14 +2205,13 @@ export default function Home(): JSX.Element {
           <Match when={stage() === 6}>
             <section
               id="sec-studio"
-              style={{ "max-width": "29rem" }}
               class={ui({
                 pointerEvents: "auto",
                 marginBlock: "auto",
                 display: "flex",
                 width: "full",
                 minWidth: 0,
-                maxWidth: "full",
+                maxWidth: rem(29),
                 flexDirection: "column",
                 alignItems: "start",
                 gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },

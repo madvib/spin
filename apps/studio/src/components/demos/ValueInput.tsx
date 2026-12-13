@@ -504,7 +504,6 @@ function TextTransformControl(props: {
                       button({ tone: "bare" }),
                       ui({
                         minHeight: 0,
-                        cursor: "pointer",
                         borderRadius: tokens.radius.sm,
                         borderWidth: tokens.border.width,
                         borderStyle: "solid",
@@ -520,7 +519,6 @@ function TextTransformControl(props: {
                       button({ tone: "bare" }),
                       ui({
                         minHeight: 0,
-                        cursor: "pointer",
                         borderRadius: tokens.radius.sm,
                         borderWidth: tokens.border.width,
                         borderStyle: "solid",
