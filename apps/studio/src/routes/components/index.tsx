@@ -4,7 +4,7 @@ import { createMemo, For, Match, Switch } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { COMPONENT_ICONS } from "@spinjs/runtime";
 import { primitiveElements } from "@spinjs/primitives/catalog";
-import { componentHref, componentScope, displayComponentName, unifiedComponentGroups } from "../../lib/primitives.ts";
+import { componentHref, componentScope, displayComponentName, type RpcComponent, unifiedComponentGroups } from "../../lib/primitives.ts";
 import { library } from "../../lib/store.ts";
 import { Marker } from "../../components/Concern.tsx";
 import { WorkbenchShell } from "../../components/WorkbenchShell.tsx";
@@ -17,10 +17,22 @@ const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...Object.entries(COMPONENT_ICONS).map(([name, icon]) => [`component-${name}`, icon] as const),
 ]);
 
+const COLUMN = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const COLUMN_LG = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[8] });
+const ROW = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const MUTED = ui({ color: tokens.color.text_muted });
+
+function provenance(component: RpcComponent | undefined): string {
+  if (component?.kind === "spin") return component.source === "project" ? "project" : "spin";
+  if (component?.origin === "custom") return "project css";
+  if (component?.origin === "copied") return "copied";
+  return "css";
+}
+
 export default function ComponentsIndex() {
   const location = useLocation();
-  const scope = () => componentScope(location.search);
-  const inventory = () => library(scope());
+  const scope = createMemo(() => componentScope(location.search));
+  const inventory = createMemo(() => library(scope()));
   const groups = createMemo(() => {
     const all = inventory() ?? [];
     const byName = new Map(all.map((component) => [component.name, component] as const));
@@ -35,17 +47,10 @@ export default function ComponentsIndex() {
 
   return (
     <WorkbenchShell left={<ComponentNav />} leftTitle="Components" defaultRightOpen={false}>
-      <div
-        class={ui({
-          display: "flex",
-          flexDirection: "column",
-          gap: tokens.spacing[8],
-          minWidth: 0,
-        })}
-      >
-        <header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div class={cx(COLUMN_LG, ui({ minWidth: 0 }))}>
+        <header class={COLUMN}>
           <h1 class={ui({ textStyle: "display" })}>Components</h1>
-          <p class={ui({ maxWidth: tokens.breakpoint.md, color: tokens.color.text_muted })}>
+          <p class={cx(MUTED, ui({ maxWidth: tokens.breakpoint.md }))}>
             {inventory()?.[0]?.disconnected === true
               ? "Curated demo specimens."
               : scope() === "project"
@@ -55,16 +60,11 @@ export default function ComponentsIndex() {
         </header>
         <Switch
           fallback={
-            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[8] })}>
+            <div class={COLUMN_LG}>
               <For each={groups()}>
                 {(group) => (
-                  <section
-                    class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
-                    aria-label={group.label}
-                  >
-                    <h2
-                      class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
-                    >
+                  <section class={COLUMN} aria-label={group.label}>
+                    <h2 class={ROW}>
                       <Marker />
                       <span>{group.label}</span>
                     </h2>
@@ -93,13 +93,7 @@ export default function ComponentsIndex() {
                               states: { hover: { borderColor: tokens.color.primary } },
                             })}
                           >
-                            <span
-                              class={ui({
-                                display: "flex",
-                                alignItems: "center",
-                                gap: tokens.spacing[2],
-                              })}
-                            >
+                            <span class={ROW}>
                               <i
                                 class={cx(
                                   row.icon,
@@ -127,17 +121,7 @@ export default function ComponentsIndex() {
                               })}
                             >
                               <span>{row.component?.examples?.rows.length ?? 0} examples</span>
-                              <span>
-                                {row.component?.kind === "spin"
-                                  ? row.component.source === "project"
-                                    ? "project"
-                                    : "spin"
-                                  : row.component?.origin === "custom"
-                                    ? "project css"
-                                    : row.component?.origin === "copied"
-                                      ? "copied"
-                                      : "css"}
-                              </span>
+                              <span>{provenance(row.component)}</span>
                             </span>
                           </A>
                         )}
@@ -150,10 +134,10 @@ export default function ComponentsIndex() {
           }
         >
           <Match when={inventory() === undefined}>
-            <p class={ui({ color: tokens.color.text_muted })}>loading…</p>
+            <p class={MUTED}>loading…</p>
           </Match>
           <Match when={inventory()?.length === 0}>
-            <p class={ui({ color: tokens.color.text_muted })}>
+            <p class={MUTED}>
               {scope() === "project" ? "No components adopted by this project." : "No library components available."}
             </p>
           </Match>

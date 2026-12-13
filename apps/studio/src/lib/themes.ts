@@ -1,14 +1,7 @@
 /**
- * The theme registry the studio edits.
- *
- * Themes are not bundled and they are not the studio's own: they are the
- * project's — what the build serves, local files beside the unforked brand.
- * The daemon answers the merge at request time, so a theme added
- * or forked while the studio is running has to be visible without a rebuild.
- *
- * The chrome is deliberately not in this list. It is styled by the studio's own
- * static theme so that editing a theme cannot restyle the tool you are editing
- * it with.
+ * The project's themes, as served by the daemon. The daemon merges at
+ * request time, so themes added or forked while the studio runs are
+ * visible without a rebuild; the studio's own chrome is not in this list.
  */
 
 import { spinClient } from "./client.ts";
@@ -53,14 +46,7 @@ export interface ProjectTopology {
   readonly policy: ProjectPolicy;
 }
 
-/**
- * What a project root looks like to the daemon.
- *
- * The daemon is the only one that can look at a disk: the studio is a
- * browser, and a browser cannot say whether the folder it is pointed at
- * holds a project. `spin` is the mark — a directory of that name at the
- * root is a claim, and nothing else makes one.
- */
+/** What a project root looks like to the daemon; the `spin/` directory is the project mark. */
 export interface ProjectReport {
   /** The root that was examined. */
   readonly root: string;
@@ -76,41 +62,28 @@ export interface ProjectReport {
   readonly topology?: ProjectTopology;
 }
 
-/**
- * The project the daemon serves.
- *
- * The daemon's own root, not one the studio names: the studio edits
- * whatever project it was pointed at, and asking is how it finds out which
- * one that is.
- */
+/** The project the daemon serves. */
 export async function currentProject(): Promise<ProjectReport> {
-  return await (await spinClient()).project.current({});
+  return (await spinClient()).project.current({});
 }
 
-/**
- * Creates the project: the themes directory, a first theme, and the uno
- * config that wires spin into the build.
- *
- * The daemon's own composer, rather than a studio that writes files
- * itself: the three belong together, and a studio that made a directory
- * by hand would make half of what the daemon makes.
- */
+type MutationResult = { readonly error?: string | null };
+
+/** Normalizes a daemon mutation result to the `{ error }` shape callers handle. */
+function errorResult(result: MutationResult): { error: string | null } {
+  return { error: result.error ?? null };
+}
+
+/** Creates the project: the themes directory, a first theme, and the uno config. */
 export async function initProject(
   root: string,
   name: string,
   language: string,
 ): Promise<{ error: string | null }> {
-  const made = await (await spinClient()).project.init({ root, name, language });
-  return { error: made.error ?? null };
+  return errorResult(await (await spinClient()).project.init({ root, name, language }));
 }
 
-/**
- * Every theme in the project's themes directory.
- *
- * Plain browser functions: the dev server mounts the API on the same
- * origin, so the browser dials it directly. No server round trip, and no
- * second process that would need its own project root.
- */
+/** Every theme in the project's themes directory. */
 export async function listProjectThemes(): Promise<StudioTheme[]> {
   const listed = await (await spinClient()).project.themes.list({});
   return listed.map((theme) => ({
@@ -129,9 +102,8 @@ export interface StudioFacet {
 
 /** Every facet in the project's themes directory, flat and brand-dir alike. */
 export async function listFacets(): Promise<StudioFacet[]> {
-  return await (await spinClient()).project.themes.facets({});
+  return (await spinClient()).project.themes.facets({});
 }
-
 
 /**
  * Write one theme to disk. The studio's save is explicit: nothing persists
@@ -141,11 +113,7 @@ export async function saveTheme(
   name: string,
   text: string,
 ): Promise<{ error: string | null }> {
-  const written = await (await spinClient()).project.themes.write({
-    name,
-    text,
-  });
-  return { error: written.error ?? null };
+  return errorResult(await (await spinClient()).project.themes.write({ name, text }));
 }
 
 /** Re-reads one theme from disk, discarding unsaved edits to it. */
@@ -164,15 +132,7 @@ export interface BrandFacts {
   readonly layers: Record<string, unknown>;
 }
 
-/**
- * The active theme's brand, when the theme is backed by one.
- *
- * A brand is a `spin/<name>/` directory with a definition; a flat theme, a
- * verbatim map, or an extended package has none, and answers `undefined`
- * rather than an error — the overview renders nothing for projects without
- * brands. The design language is the brand tokens layer's `$extends`: the
- * parent the brand names.
- */
+/** The active theme's brand, when backed by one; `undefined` otherwise. */
 export async function brandFacts(root: string, theme: string): Promise<BrandFacts | undefined> {
   const report = await (await spinClient()).project.brand.get({ root, brand: theme });
   if (!report.valid) return undefined;
@@ -192,8 +152,7 @@ export async function copyTheme(
   from: string,
   to: string,
 ): Promise<{ error: string | null }> {
-  const copied = await (await spinClient()).project.themes.copy({ from, to });
-  return { error: copied.error ?? null };
+  return errorResult(await (await spinClient()).project.themes.copy({ from, to }));
 }
 
 /** Renames a brand: its directory, its seating, and the name inside. Only `spin/<brand>/` directories rename. */
@@ -202,8 +161,7 @@ export async function renameBrand(
   brand: string,
   to: string,
 ): Promise<{ error: string | null }> {
-  const renamed = await (await spinClient()).project.brand.rename({ root, brand, to });
-  return { error: renamed.error ?? null };
+  return errorResult(await (await spinClient()).project.brand.rename({ root, brand, to }));
 }
 
 /** Writes one facet file beside the theme it composes over, shape-checked before write. */
@@ -213,28 +171,17 @@ export async function createFacet(
   kind: "palette" | "spacing",
   tokens: Record<string, unknown>,
 ): Promise<{ error: string | null }> {
-  const created = await (await spinClient()).project.themes.createFacet({ base, name, kind, tokens });
-  return { error: created.error ?? null };
+  return errorResult(await (await spinClient()).project.themes.createFacet({ base, name, kind, tokens }));
 }
 
 /** Deletes a theme from disk. The caller confirms; this does not ask. */
 export async function removeTheme(
   name: string,
 ): Promise<{ error: string | null }> {
-  const removed = await (await spinClient()).project.themes.remove({ name });
-  return { error: removed.error ?? null };
+  return errorResult(await (await spinClient()).project.themes.remove({ name }));
 }
 
-/**
- * The message a refused call reports.
- *
- * A call the daemon refuses answers with an error; a call the CONTRACT
- * refuses — a name the file system will not take, a shape the schema will
- * not accept — rejects, and the rejection carries the reason in its
- * `data`. Both are shown: an author who typed a name the studio cannot
- * use has to be told which part of it was wrong, and "Bad Request" is not
- * that.
- */
+/** The message a refused call reports, preferring validator issues carried in `data`. */
 export function problemText(error: unknown): string {
   const detail = issueDetail(error);
   if (detail !== undefined) return detail;
@@ -242,14 +189,7 @@ export function problemText(error: unknown): string {
   return String(error);
 }
 
-/**
- * The validator's own words, when the rejection carries them.
- *
- * The RPC hands a refused input back as a list of issues: the path that
- * failed and what was wrong with it. Read out of the rejection rather than
- * flattened into one sentence, because a name that is not a file stem and
- * a name that is taken are different problems.
- */
+/** The validator's issues joined into one message, when the rejection carries them. */
 function issueDetail(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   const data = (error as { data?: unknown }).data;
@@ -278,13 +218,7 @@ function readIssues(data: unknown): string[] {
   return out;
 }
 
-/**
- * The path an issue names, as the author typed it.
- *
- * The validator's own path is a list of steps, and a step is a key and the
- * value under it — so the key is the word the author wrote and the value is
- * what they wrote it as. The key is the name.
- */
+/** The dotted path an issue names. */
 function issuePath(path: unknown): string {
   if (typeof path === "string") return path;
   if (!Array.isArray(path)) return "";
