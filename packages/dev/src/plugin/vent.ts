@@ -349,12 +349,17 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   }
 
   function iconsModule(): string {
+    const firstBrand = Object.keys(options.themes)[0];
+    const defaultStyle =
+      firstBrand === undefined
+        ? (MINIMAL_ICONS as BrandIconMap).style
+        : brandMapFor(firstBrand).style;
     return [
       `import { icon as baseIcon } from "@spinjs/runtime";`,
       ``,
       `/** Brand icons by semantic name. */`,
       `export function icon(name, opts = {}) {`,
-      `  return baseIcon(name, opts);`,
+      `  return baseIcon(name, { style: ${JSON.stringify(defaultStyle)}, ...opts });`,
       `}`,
       ``,
     ].join("\n");

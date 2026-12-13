@@ -51,6 +51,12 @@ test("the stylesheet ids resolve to the virtual sheet", () => {
   assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__spin.css");
 });
 
+test("the icons module injects the brand default style", async () => {
+  const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
+  const loaded = await plugin.load("/__spin_icons.ts");
+  assert.ok(String(loaded).includes(`style: "outline"`), "runtime icon() gets the compiler's default style");
+});
+
 test(".spin files resolve and compile from the snapshot", async () => {
   const plugin = spinVent({
     files: files({ "spin/components/widget.spin": `<p>hi</p>` }),

@@ -176,7 +176,7 @@ export async function resolveBrandIcons(options: {
     ``,
     `/** Brand icons by semantic name. */`,
     `export function icon(name, opts = {}) {`,
-    `  return baseIcon(name, opts);`,
+    `  return baseIcon(name, { style: ${JSON.stringify(defaultStyle)}, ...opts });`,
     `}`,
     ``,
   ].join("\n");

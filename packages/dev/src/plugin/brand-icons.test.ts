@@ -42,6 +42,10 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
     assert.ok(out.dts.includes('"close" | "menu"'), "union names the set");
     assert.ok(out.dts.includes("spin/icons"), "editors get a module");
     assert.ok(out.js.includes("baseIcon"), "runtime delegates");
+    assert.ok(
+      out.js.includes(`style: ${JSON.stringify(out.resolver.defaultStyle)}`),
+      "generated module injects the brand default style the compiler emits",
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
