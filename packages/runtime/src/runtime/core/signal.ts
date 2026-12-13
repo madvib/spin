@@ -19,12 +19,7 @@ export type Signal<T> = {
   (value: T): void;
 };
 
-/**
- * Run `fn` with writes deferred, then flush once.
- *
- * Every write inside `fn` schedules the same flush, so an effect that reads
- * three of them still runs exactly once.
- */
+/** Run `fn` with writes deferred, then flush once. */
 export function batch<T>(fn: () => T): T {
   startBatch();
   try {
@@ -34,12 +29,7 @@ export function batch<T>(fn: () => T): T {
   }
 }
 
-/**
- * Read without subscribing.
- *
- * Reads made inside `fn` are invisible to the surrounding effect, which is how
- * a binding renders a value it must not be woken by.
- */
+/** Read without subscribing. */
 export function untrack<T>(fn: () => T): T {
   const prevSub = setActiveSub(undefined);
   try {
@@ -65,13 +55,8 @@ export interface OwnerScope {
 let activeScope: OwnerScope | undefined;
 
 /**
- * The object form of alien-signals' `effectScope`.
- *
- * `run` may be called any number of times; each call opens its own group and
- * the group's effects die with the scope. Teardown runs newest-first, so an
- * inner resource is released before the outer one it was built on, and effects
- * go before `own`ed teardown — a binding's last run should not be able to
- * write into a node the teardown has already removed.
+ * The object form of alien-signals' `effectScope`. Teardown runs
+ * newest-first, effects before `own`ed teardown.
  */
 export function scope(parent: OwnerScope | undefined = activeScope): OwnerScope {
   const groups: Array<() => void> = [];
@@ -88,8 +73,7 @@ export function scope(parent: OwnerScope | undefined = activeScope): OwnerScope 
       activeScope = self;
       try {
         let value!: T;
-        // `effectScope` links the group to the active sub, so an effect made
-        // inside `fn` becomes its child and is disposed with the group.
+        // `effectScope` links effects made in `fn` to the group.
         groups.push(effectScope(() => {
           value = fn();
         }));
@@ -111,14 +95,27 @@ export function scope(parent: OwnerScope | undefined = activeScope): OwnerScope 
         return;
       }
       disposed = true;
-      for (let i = groups.length - 1; i >= 0; i--) {
-        groups[i]?.();
+      // Drain everything even if a teardown throws; rethrow the first.
+      let failure: unknown;
+      let failed = false;
+      const drain = (fns: Array<() => void>): void => {
+        for (let i = fns.length - 1; i >= 0; i--) {
+          try {
+            fns[i]?.();
+          } catch (error) {
+            if (!failed) {
+              failed = true;
+              failure = error;
+            }
+          }
+        }
+        fns.length = 0;
+      };
+      drain(groups);
+      drain(teardowns);
+      if (failed) {
+        throw failure;
       }
-      groups.length = 0;
-      for (let i = teardowns.length - 1; i >= 0; i--) {
-        teardowns[i]?.();
-      }
-      teardowns.length = 0;
     },
   };
 
@@ -126,11 +123,8 @@ export function scope(parent: OwnerScope | undefined = activeScope): OwnerScope 
 }
 
 /**
- * Registers teardown with the scope currently running.
- *
- * The standalone spelling of `scope.own`, for code inside `run` that does not
- * hold the scope. Outside a scope there is nothing to defer the teardown to,
- * and silently dropping it would leak, so this throws instead.
+ * Registers teardown with the scope currently running. Outside a scope
+ * there is nothing to defer to, so this throws rather than dropping it.
  */
 export function own(dispose: () => void): void {
   if (activeScope === undefined) {
