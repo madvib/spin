@@ -19,13 +19,22 @@ import {
   type ThemeDocument,
 } from "@spinjs/theme";
 import { primitiveDefinitions } from "@spinjs/primitives/definitions";
+import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
+import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project";
+import { closest } from "@spinjs/spinnaret";
+import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
+import { parseLibraryMapping, type LibraryMapping } from "./brand-icons.ts";
+import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "./icon-maps.ts";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__spin.css";
 const VIRTUAL_TOKENS = "/__spin_tokens.ts";
 const VIRTUAL_PRIMITIVES = "/__spin_primitives.ts";
+const VIRTUAL_ICONS = "/__spin_icons.ts";
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * What `spinVent()` needs: the workspace as data.
@@ -118,6 +127,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       themes,
       emitReset: true,
       cache: recipesCache,
+      icons: iconResolver(),
     });
     throwOrReportRecipes(recipes.diagnostics, {
       strict: options.strictClasses,
@@ -144,8 +154,199 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   }
 
   function primitivesModule(): string {
-    const names = primitiveDefinitions().map((entry) => entry.name);
-    return `export { ${names.join(", ")} } from "@spinjs/runtime/primitives";\n`;
+    const shipped = primitiveDefinitions().map((entry) => entry.name);
+    const extraLines: string[] = [];
+    const overridden = new Set<string>();
+    for (const [key, text] of Object.entries(options.files)) {
+      if (!/(^|\/)spin\/primitives\/[\w-]+\.primitive\.ts$/.test(key)) continue;
+      const clean = key.replace(/^\.\//, "").replace(/^\/+/, "");
+      const exported = new Set<string>();
+      for (const match of text.matchAll(/export\s+const\s+(\w+)/g)) exported.add(match[1]!);
+      for (const match of text.matchAll(/export\s*\{([^}]+)\}/g)) {
+        for (const part of (match[1] ?? "").split(",")) {
+          const name = part.trim().split(/\s+as\s+/).pop()?.trim();
+          if (name) exported.add(name);
+        }
+      }
+      for (const name of exported) {
+        overridden.add(name);
+        extraLines.push(`export { ${name} } from "/${clean}";`);
+      }
+    }
+    const kept = shipped.filter((name) => !overridden.has(name));
+    return [`export { ${kept.join(", ")} } from "@spinjs/runtime/primitives";`, ...extraLines].join("\n") + "\n";
+  }
+
+  /** Brand map for one theme name, composed from snapshot `icons.json` layers. */
+  function brandMapFor(brand: string): BrandIconMap {
+    const starter = MINIMAL_ICONS as BrandIconMap;
+    const layers: Record<string, unknown>[] = [];
+    const seen = new Set<string>();
+    let current: string | undefined = brand;
+    while (current !== undefined && current !== "minimal" && !seen.has(current)) {
+      seen.add(current);
+      const pattern = new RegExp(`(^|/)spin/${escapeRegExp(current)}/icons\\.json$`);
+      const key = Object.keys(options.files).find((candidate) => pattern.test(candidate));
+      if (key === undefined) break;
+      let doc: Record<string, unknown>;
+      try {
+        doc = JSON.parse(options.files[key]!) as Record<string, unknown>;
+      } catch {
+        break;
+      }
+      layers.push(doc);
+      const parent = doc["$extends"];
+      current = typeof parent === "string" ? parent : undefined;
+    }
+    return mergeBrandIconMaps(layers.reverse(), starter);
+  }
+
+  /** The snapshot icon resolver: brand maps over installed iconify sets. */
+  function iconResolver(): IconResolver {
+    const starter = MINIMAL_ICONS as BrandIconMap;
+    const mappings: Record<string, LibraryMapping> = {};
+    for (const doc of [TABLER_ICONS, PH_ICONS]) {
+      const mapping = parseLibraryMapping(doc);
+      mappings[mapping.set] = mapping;
+    }
+    const maps = new Map<string, BrandIconMap>();
+    for (const brand of Object.keys(options.themes)) maps.set(brand, brandMapFor(brand));
+    const names = new Set<string>([
+      ...Object.keys(starter.icons),
+      ...[...maps.values()].flatMap((map) => Object.keys(map.icons)),
+    ]);
+    const defaultStyle = [...maps.values()][0]?.style ?? starter.style;
+    const installed = new Set(installedIconSets());
+    const files = new Map<string, { svg: string; viewBox: string }>();
+    type ParsedRef = { set: string; glyph: string } | { file: string };
+    const parseRef = (ref: string): ParsedRef => {
+      if (ref.startsWith("./") || ref.startsWith("../")) return { file: ref };
+      const cut = ref.indexOf(":");
+      return cut < 0 ? { set: "", glyph: ref } : { set: ref.slice(0, cut), glyph: ref.slice(cut + 1) };
+    };
+    const refOf = (name: string): { brand: string; map: BrandIconMap; ref: string } | undefined => {
+      for (const [brand, map] of maps) {
+        const ref = map.icons[name] ?? starter.icons[name];
+        if (ref !== undefined) return { brand, map, ref };
+      }
+      const ref = starter.icons[name];
+      return ref === undefined ? undefined : { brand: "", map: starter, ref };
+    };
+    for (const name of names) {
+      const found = refOf(name);
+      if (found === undefined || found.brand === "") continue;
+      const parsed = parseRef(found.ref);
+      if (!("file" in parsed)) continue;
+      const key = Object.keys(options.files).find(
+        (candidate) =>
+          candidate.endsWith(`spin/${found.brand}/${parsed.file.replace(/^\.\//, "")}`),
+      );
+      if (key === undefined) continue;
+      const markup = options.files[key]!;
+      const body = markup.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+      const box = /viewBox="([^"]+)"/.exec(markup)?.[1] ?? "0 0 24 24";
+      files.set(name, { svg: body, viewBox: box });
+    }
+    const glyphFor = (
+      name: string,
+      style: string,
+    ): { svg: string; viewBox: string } | { error: string } => {
+      const found = refOf(name);
+      if (found === undefined) return { error: `unknown icon "${name}".` };
+      const parsed = parseRef(found.ref);
+      if ("file" in parsed) {
+        const preloaded = files.get(name);
+        if (preloaded === undefined) {
+          return { error: `"${name}" points at "${found.ref}", which is not there.` };
+        }
+        return preloaded;
+      }
+      const set = parsed.set === "" ? found.map.library : parsed.set;
+      const mapping = mappings[set];
+      const suffix = parsed.set === "" ? (mapping?.suffixes[style] ?? "") : "";
+      const glyph = `${parsed.glyph}${suffix}`;
+      if (parsed.set === "" && mapping !== undefined && mapping.suffixes[style] === undefined) {
+        return { error: `"${name}" has no "${style}" style in "${set}".` };
+      }
+      if (!installed.has(set)) {
+        return { error: `"${set}" is not installed — add "@iconify-json/${set}".` };
+      }
+      const body = iconGlyph(set, glyph);
+      if (body === undefined) {
+        return { error: `"${set}:${glyph}" names no glyph in the installed data.` };
+      }
+      return { svg: body.body, viewBox: `0 0 ${body.width} ${body.height}` };
+    };
+    const sizes = ((): readonly string[] => {
+      const docs = Object.values(options.themes);
+      if (docs.length === 0) return [];
+      const merged = docs.reduce<ThemeDocument>(
+        (acc, doc) => mergeThemeDocuments(acc, doc),
+        docs[0]!,
+      );
+      const parsed = parseTokens(merged);
+      if (!parsed.ok) return [];
+      const group = (parsed.tree as readonly unknown[]).find(
+        (node): node is { name: string; children?: readonly unknown[] } =>
+          typeof node === "object" &&
+          node !== null &&
+          (node as { name?: unknown }).name === "icon",
+      );
+      return ((group?.children ?? []) as readonly { name?: unknown }[])
+        .map((child) => child.name)
+        .filter((name): name is string => typeof name === "string");
+    })();
+    return {
+      names,
+      defaultStyle,
+      closestName: (name) => closest([...names], name),
+      stylesFor: (name) => {
+        const found = refOf(name);
+        if (found === undefined) return null;
+        const parsed = parseRef(found.ref);
+        if ("file" in parsed) return [defaultStyle];
+        if (parsed.set !== "") {
+          const mapping = mappings[parsed.set];
+          if (mapping === undefined) return [defaultStyle];
+          return mapping.styles.filter(
+            (style) =>
+              iconGlyph(parsed.set, `${parsed.glyph}${mapping.suffixes[style] ?? ""}`) !== undefined,
+          );
+        }
+        const mapping = mappings[found.map.library];
+        if (mapping === undefined) return [];
+        return mapping.styles.filter(
+          (style) =>
+            mapping.suffixes[style] !== undefined &&
+            iconGlyph(found.map.library, `${parsed.glyph}${mapping.suffixes[style]}`) !==
+              undefined,
+        );
+      },
+      glyphFor: (name, style) => {
+        const out = glyphFor(name, style);
+        return "svg" in out ? out : { error: out.error };
+      },
+      sizeExists: (size) => sizes.includes(size),
+      sizes,
+    };
+  }
+
+  function iconsModule(): string {
+    return [
+      `import { icon as baseIcon } from "@spinjs/runtime";`,
+      ``,
+      `/** Brand icons by semantic name. */`,
+      `export function icon(name, opts = {}) {`,
+      `  return baseIcon(name, opts);`,
+      `}`,
+      ``,
+    ].join("\n");
+  }
+
+  function dsPrimitiveSource(id: string): string | null {
+    const clean = id.replace(/^\.\//, "").replace(/^\/+/, "");
+    if (!/(^|\/)spin\/primitives\/[\w-]+\.primitive\.ts$/.test(clean)) return null;
+    return options.files[clean] ?? null;
   }
 
   return {
@@ -161,6 +362,8 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       }
       if (id === `${prefix}/tokens` || id === "spin/tokens") return VIRTUAL_TOKENS;
       if (id === `${prefix}/primitives` || id === "spin/primitives") return VIRTUAL_PRIMITIVES;
+      if (id === `${prefix}/icons` || id === "spin/icons") return VIRTUAL_ICONS;
+      if (dsPrimitiveSource(id) !== null) return `/${id.replace(/^\.\//, "").replace(/^\/+/, "")}`;
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         // Rooted at `/` so resolution never consults a working directory.
@@ -179,7 +382,8 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
       if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) return tokensModule();
       if (id === VIRTUAL_PRIMITIVES || cleanId === VIRTUAL_PRIMITIVES) return primitivesModule();
-      return null;
+      if (id === VIRTUAL_ICONS || cleanId === VIRTUAL_ICONS) return iconsModule();
+      return dsPrimitiveSource(id);
     },
   };
 }

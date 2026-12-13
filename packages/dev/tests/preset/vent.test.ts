@@ -111,6 +111,41 @@ test("strict disabled stays silent on the same class", async () => {
 
 
 
+test("icons resolve through the vent plugin and emit mask CSS", async () => {
+  const plugin = spinVent({
+    files: files({
+      "src/app.ts":
+        'import { icon } from "spin/icons";\nexport const a = icon("check", { size: "sm" });\n',
+    }),
+    themes: THEMES,
+    content: CONTENT,
+  });
+  assert.equal(plugin.resolveId("spin/icons", undefined), "/__spin_icons.ts");
+  const mod = (await plugin.load("/__spin_icons.ts")) as string;
+  assert.ok(mod.includes("baseIcon"), "icons module forwards to the runtime icon");
+  const css = (await plugin.load("/__spin.css")) as string;
+  assert.ok(css.includes(".ic-check-outline-sm"), `sheet carries the icon rule:\n${css.slice(0, 400)}`);
+});
+
+test("design-system primitives in the snapshot join the primitives module", async () => {
+  const source = 'export const callout = definePrimitive("callout", { base: { color: "red" } });\n';
+  const plugin = spinVent({
+    files: files({ "spin/primitives/callout.primitive.ts": source }),
+    themes: THEMES,
+    content: CONTENT,
+  });
+  assert.equal(
+    plugin.resolveId("/spin/primitives/callout.primitive.ts", undefined),
+    "/spin/primitives/callout.primitive.ts",
+  );
+  assert.equal(await plugin.load("/spin/primitives/callout.primitive.ts"), source);
+  const mod = (await plugin.load("/__spin_primitives.ts")) as string;
+  assert.ok(
+    mod.includes('export { callout } from "/spin/primitives/callout.primitive.ts"'),
+    `primitives module re-exports the DS file:\n${mod.slice(0, 400)}`,
+  );
+});
+
 test("the default sheet stays within budget for minimal content", async () => {
   const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
   const css = (await plugin.load("/__spin.css")) as string;

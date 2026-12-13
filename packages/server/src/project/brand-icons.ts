@@ -49,10 +49,18 @@ export async function loadBrandMap(
     const parent = doc["$extends"];
     current = typeof parent === "string" ? parent : undefined;
   }
+  return mergeBrandIconMaps(layers.reverse(), starter);
+}
+
+/** Merge brand-map layers (root first) over the starter map, per key. */
+export function mergeBrandIconMaps(
+  layers: readonly Record<string, unknown>[],
+  starter: BrandIconMap,
+): BrandIconMap {
   let library = starter.library;
   let style = starter.style;
   const icons: Record<string, string> = { ...starter.icons };
-  for (const layer of layers.reverse()) {
+  for (const layer of layers) {
     if (typeof layer["library"] === "string") library = layer["library"] as string;
     if (typeof layer["style"] === "string") style = layer["style"] as string;
     const entries = layer["icons"];
