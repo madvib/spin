@@ -15,6 +15,7 @@ import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { menu } from "@spinjs/runtime/menu";
+import type { ControllerFor } from "@spinjs/runtime/runtime";
 import { Web } from "@spinjs/kit";
 import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
 import type { StudioRoute } from "../lib/routes.ts";
@@ -293,12 +294,12 @@ function OwnedRouteCard(props: { card: OwnedCard; onFollow: () => void }) {
 
 export default function StudioNav() {
   const location = useLocation();
-  const [menuEl, setMenuEl] = createSignal<HTMLElementTagNameMap["studio-nav"]>();
+  const [navCtl, setNavCtl] = createSignal<ControllerFor<typeof menu> | undefined>(undefined);
   const closeMenu = (): void => {
-    menuEl()?.close();
+    navCtl()?.commands.close();
   };
   const openMenu = (): void => {
-    menuEl()?.open();
+    navCtl()?.commands.open();
   };
   const [openCrumb, setOpenCrumb] = createSignal<"area" | "section" | null>(null);
   createEffect(() => {
@@ -514,7 +515,10 @@ export default function StudioNav() {
           }, HOVER_CLOSE_MS);
         }}
       >
-        <studio-nav ref={(el) => setMenuEl(el)} class={ui({ minWidth: 0, maxWidth: "full" })}>
+        <studio-nav
+          prop:receiveControllers={(value) => setNavCtl(value?.s)}
+          class={ui({ minWidth: 0, maxWidth: "full" })}
+        >
           <span
             slot="title"
             class={ui({
@@ -609,11 +613,7 @@ export default function StudioNav() {
                     paddingTop: tokens.spacing[1],
                   })}
                 >
-                  <div
-                    class={CARD_PANEL}
-                    role="menu"
-                    aria-label="Tokens"
-                  >
+                  <div class={CARD_PANEL} role="menu" aria-label="Tokens">
                     <For each={GROUPS}>
                       {([path, label, icon, description]) => (
                         <NavCard
@@ -817,11 +817,7 @@ export default function StudioNav() {
                     paddingTop: tokens.spacing[1],
                   })}
                 >
-                  <div
-                    class={CARD_PANEL}
-                    role="menu"
-                    aria-label="Components"
-                  >
+                  <div class={CARD_PANEL} role="menu" aria-label="Components">
                     <For each={COMPONENT_CARDS}>
                       {(card) => <OwnedRouteCard card={card} onFollow={close} />}
                     </For>

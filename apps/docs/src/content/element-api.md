@@ -1,40 +1,36 @@
-A spin component's commands are methods on its element. Props and events stay on the element too; the methods are the extra surface for code outside the component that must act imperatively — open a dialog, restore a rejected value, create a toast.
+A spin component's machine commands go through a controller the component hands to you. Props and events stay on the element; the controller is the extra surface for code outside the component that must act imperatively — open a dialog, restore a rejected value, create a toast.
 
-Most screens do not need them. Add a call when application code must drive the component from somewhere else in the page.
+Most screens do not need it. Add a call when application code must drive the component from somewhere else in the page.
 
 ## Call a command
 
-Hold the element with your framework's ref, then call the command by name:
+A component whose script exports its machine (`export const s = select(...)`) hands that instance's controller to a `receiveControllers` callback prop:
 
 ```tsx
-let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
+let controller: ControllerFor<typeof select> | undefined;
 
 <acme-select-basic
-  ref={(node) => {
-    el = node;
-  }}
   prop:items={items}
+  prop:receiveControllers={(value) => {
+    controller = value?.s;
+  }}
 />;
 
-el?.setOpen(true);
+controller?.commands.setOpen(true);
 ```
 
-The generated element types already carry the command methods, so the ref callback's element is typed end to end — no casts.
+The callback fires once the component mounts, again with `undefined` when it unmounts or the callback is replaced. Until it fires there is no controller — guard calls the same way you guard a ref. A retained controller throws after its element unmounts, when the callback has already reported `undefined`.
 
-Every declared command is installed this way, view actions included: `focus` is a method because it moves DOM focus, `setOpen` is a method because it sends the same event user input sends. There is one path: the method call enters the machine exactly as a click would, and the resulting events report back through the element like any other change.
+View actions stay element methods: `focus` moves DOM focus without entering the machine, so it is called on the element you hold by ref. Machine commands are never element methods — they send the same events user input sends, through the controller.
 
-## Read state from events
+## Read state
 
 State changes announce themselves as events whose detail carries the new value — `value-change`, `open-change`, and their siblings. Keep the last detail in your own state if your UI derives from it:
 
 ```tsx
-<acme-select-basic
-  on:value-change={(event) => setValue(event.detail.value)}
-/>;
+<acme-select-basic on:value-change={(event) => setValue(event.detail.value)} />
 ```
 
-There is no subscription to spin-owned signals and no snapshot API. If you need the current value somewhere else, the last event detail you recorded is the current value; the component itself remains the only owner of its interaction state.
+When code outside the component needs the current value rather than the last announcement, read it from the controller: `controller.state.value()` returns a frozen snapshot. Spin reader thunks are plain functions — calling one reads the machine now; it does not subscribe your framework to spin signals.
 
-Keep the element reference only while the element is mounted. The component creates its machine and disposes it with itself; methods on a removed element have no machine to drive.
-
-Native-backed components (popover, tooltip) follow the same rule: their verbs are element methods and their reports are events. One element contract, whichever backing owns the behavior.
+Native-backed components (popover, tooltip) have no machine to hand off: their verbs stay element methods, and their reports are events. One contract per backing, both declared in the component's types.

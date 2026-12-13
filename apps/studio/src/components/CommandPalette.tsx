@@ -12,6 +12,7 @@ import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { combobox } from "@spinjs/runtime/combobox";
+import type { ControllerFor } from "@spinjs/runtime/runtime";
 import {
   activeModes,
   activeTree,
@@ -57,6 +58,7 @@ function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): v
 export default function CommandPalette() {
   const navigate = useNavigate();
   const [element, setElement] = createSignal<HTMLElementTagNameMap["studio-command-palette"]>();
+  const [palette, setPalette] = createSignal<ControllerFor<typeof combobox> | undefined>(undefined);
   const [open, setOpen] = createSignal(false);
   paletteSignal(open, setOpen);
 
@@ -119,9 +121,10 @@ export default function CommandPalette() {
       });
     }
     for (const comp of library() ?? []) {
-      const title = comp.name.replace(/^component-/, "")
+      const title = comp.name
+        .replace(/^component-/, "")
         .split("-")
-        .map((word) => word ? word[0]!.toUpperCase() + word.slice(1) : word)
+        .map((word) => (word ? word[0]!.toUpperCase() + word.slice(1) : word))
         .join(" ");
       out.push({
         value: `component:${comp.name}`,
@@ -180,10 +183,11 @@ export default function CommandPalette() {
       return;
     }
     const el = element();
-    if (el === undefined) return;
+    const ctl = palette();
+    if (el === undefined || ctl === undefined) return;
     // The list renders inside the open dialog: open the machine and focus
     // the input so typing filters immediately.
-    el.setOpen(true);
+    ctl.commands.setOpen(true);
     el.focus();
   });
   return (
@@ -281,6 +285,7 @@ export default function CommandPalette() {
               ref={(el) => {
                 setElement(el);
               }}
+              prop:receiveControllers={(value) => setPalette(value?.s)}
               prop:items={visible().map((row) => ({
                 value: row.value,
                 label: row.label,

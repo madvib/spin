@@ -47,6 +47,7 @@ import FindingsPage from "./routes/findings.tsx";
 import InboxPage from "./routes/inbox.tsx";
 import { createEffect, createSignal, For, onMount, Suspense, type Component } from "solid-js";
 import { toast } from "@spinjs/runtime/toast";
+import type { ControllerFor } from "@spinjs/runtime/runtime";
 import "../spin/styles.css";
 import PreviewStyles from "./components/PreviewStyles.tsx";
 import StudioError from "./components/StudioError.tsx";
@@ -150,15 +151,14 @@ function Redirect(props: { to: string }) {
  * a resolved message takes its toast with it.
  */
 function ToastTray() {
-  const [trayEl, setTrayEl] = createSignal<HTMLElementTagNameMap["studio-toast-tray"]>();
+  const [trayCtl, setTrayCtl] = createSignal<ControllerFor<typeof toast> | undefined>(undefined);
   const live = new Set<string>();
   createEffect(() => {
-    const el = trayEl();
-    if (el === undefined) {
+    const tray = trayCtl();
+    if (tray === undefined) {
       live.clear();
       return;
     }
-    const tray = el;
     const refusal = lastRefusal();
     const notice = lastNotice();
     const want = new Map<string, { title: string; description: string }>();
@@ -171,7 +171,7 @@ function ToastTray() {
     for (const [id, toast] of want) {
       if (live.has(id)) continue;
       live.add(id);
-      tray.create({
+      tray.commands.create({
         id,
         title: toast.title,
         description: toast.description,
@@ -182,14 +182,10 @@ function ToastTray() {
     for (const id of [...live]) {
       if (want.has(id)) continue;
       live.delete(id);
-      tray.dismiss(id);
+      tray.commands.dismiss(id);
     }
   });
-  return (
-    <studio-toast-tray
-      ref={(el) => setTrayEl(el)}
-    />
-  );
+  return <studio-toast-tray prop:receiveControllers={(value) => setTrayCtl(value?.s)} />;
 }
 
 export default function App() {
