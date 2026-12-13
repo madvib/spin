@@ -739,6 +739,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
             `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${dsSpecifierPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
         }
+        const isFsmId = id === "@spinjs/runtime/fsm" || id.startsWith("@spinjs/runtime/fsm?");
+        if (isFsmId && zoneOf(importerPath, true) === "host") {
+          throw new Error(
+            `[spin] ${importerPath} imports the machine factory directly. Machine authoring is design-system work: author machines in your design system (spin/components/, lib/components/, or your DS package); host code consumes the finished components.`,
+          );
+        }
         if (id === "@spinjs/runtime" && zoneOf(importerPath, true) === "host") {
           const hit = authorshipImportIn(importerPath);
           if (hit !== undefined) {

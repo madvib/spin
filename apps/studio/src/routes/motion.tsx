@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { withShares } from "../machines/motion-stage/motion-stage.state.ts";
-import type { MotionLane } from "../machines/motion-stage/motion-stage.state.ts";
+import { withShares } from "../../spin/machines/motion-stage/motion-stage.state.ts";
+import type { MotionLane } from "../../spin/machines/motion-stage/motion-stage.state.ts";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";
 import { ConcernPage, Frame, Section, TokenLine } from "../components/Concern.tsx";

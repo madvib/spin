@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { button } from "spin/primitives";
-import { motionStage } from "../../src/machines/motion-stage/motion-stage.machine.ts";
+import { motionStage } from "../machines/motion-stage/motion-stage.machine.ts";
 const s = motionStage({});
 </script>
 

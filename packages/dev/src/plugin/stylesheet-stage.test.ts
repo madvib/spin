@@ -301,6 +301,29 @@ test("zone guard: host files cannot import shipped primitives directly", async (
       null,
       "DS-zone import of shipped primitives resolves normally",
     );
+    await assert.rejects(
+      async () => {
+        await stage.resolveId("@spinjs/runtime/fsm", hostFile);
+      },
+      /Machine authoring is design-system work/,
+      "host import of the machine factory fails with guidance",
+    );
+    assert.equal(
+      await stage.resolveId(
+        "@spinjs/runtime/fsm",
+        join(root, "spin", "components", "widget.machine.ts"),
+      ),
+      null,
+      "DS-zone machine authoring resolves normally",
+    );
+    assert.equal(
+      await stage.resolveId(
+        "@spinjs/runtime/fsm",
+        join(root, "lib", "components", "widget.machine.ts"),
+      ),
+      null,
+      "app component authoring is DS zone for machines",
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
