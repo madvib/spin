@@ -2,7 +2,7 @@
 import { hide } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { editable } from "../editable.machine.ts";
+  import { editable } from "@spinjs/runtime/editable";
 
   const s = editable({ value: "Q4 Architecture Roadmap" });
 </script>

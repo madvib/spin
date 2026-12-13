@@ -59,7 +59,7 @@ test("a root with themes and a wired config is a spin project", async () => {
   await writeFile(join(dir, "spin", "acme", "tokens.json"), "{}", "utf8");
   await writeFile(
     join(dir, "vite.config.ts"),
-    'import { spin } from "@spinjs/dev/vite";\nspin.vite();',
+    'import { spin } from "@spinjs/dev/plugin";\nspin.vite();',
     "utf8",
   );
 
@@ -147,7 +147,7 @@ test("init with vendor:true writes the full design language text", async () => {
     $extensions?: { spin?: { fonts?: readonly { family?: string }[] } };
   };
   deepStrictEqual(writtenTheme.$extends, undefined);
-  deepStrictEqual(writtenTheme.$extensions?.spin?.fonts?.[0]?.family, "Inter");
+  deepStrictEqual(writtenTheme.$extensions?.spin?.fonts?.[0]?.family, "Bricolage Grotesque");
 });
 test("init refuses a root it cannot make a project in", async () => {
   const dir = await root();

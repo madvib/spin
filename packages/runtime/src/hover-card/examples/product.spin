@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { hoverCard } from "../hover-card.machine.ts";
+import { hoverCard } from "@spinjs/runtime/hover-card";
 
 const ctl = hoverCard();
 </script>

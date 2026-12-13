@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import {button, field, label} from "@spinjs/runtime/primitives";
 import { cx, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { combobox } from "../combobox.machine.ts";
+  import { combobox } from "@spinjs/runtime/combobox";
 
   const s = combobox({items: [{"value":"apple","label":"Apple"},{"value":"apricot","label":"Apricot"},{"value":"banana","label":"Banana"},{"value":"blueberry","label":"Blueberry"}]});
 </script>

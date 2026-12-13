@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { cx, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { datePicker } from "../date-picker.machine.ts";
+  import { datePicker } from "@spinjs/runtime/date-picker";
 
   const s = datePicker({});
 </script>

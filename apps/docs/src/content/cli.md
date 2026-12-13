@@ -59,7 +59,7 @@ Flags: `--root`.
 
 ## SpinPluginOptions
 
-Every bundler plugin accepts the same options object from `@spinjs/dev`. The existing `@spinjs/dev/vite` entry remains an alias:
+Every bundler plugin accepts the same options object. Import the plugin from `@spinjs/dev/plugin` — there is no per-bundler entry:
 
 - `config` — explicit integration value or module path; omitted, discover `spin.ts`.
 - `themes` — explicit theme documents served instead of the integration's brand layer.

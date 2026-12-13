@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { avatar } from "../avatar.machine.ts";
+  import { avatar } from "@spinjs/runtime/avatar";
 
   const face1 = avatar({ label: "User One", fallback: "U1", src: "https://i.pravatar.cc/80?img=1" });
   const face2 = avatar({ label: "User Two", fallback: "U2", src: "https://i.pravatar.cc/80?img=2" });

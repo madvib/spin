@@ -183,7 +183,7 @@ export default designSystem({
   Options
 </button>`,
   studioServe: `npx spin studio`,
-  vite: `import { spin } from "@spinjs/dev";
+  vite: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.vite()],
@@ -226,37 +226,37 @@ import designSystem from "@acme/design";
 export default designSystem({
   include: ["!src/legacy/**"],
 });`,
-  studio: `import { spin } from "@spinjs/dev";
+  studio: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.vite({ studio: false })],
 };`,
-  rollup: `import { spin } from "@spinjs/dev";
+  rollup: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.rollup()],
 };`,
   rspack: `import { defineConfig } from "@rspack/cli";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.rspack()],
 });`,
-  webpack: `import { spin } from "@spinjs/dev";
+  webpack: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.webpack()],
 };`,
   rolldown: `import { defineConfig } from "rolldown";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.rolldown()],
 });`,
-  esbuild: `import { spin } from "@spinjs/dev";
+  esbuild: `import { spin } from "@spinjs/dev/plugin";
 
 export const plugins = [spin.esbuild()];`,
-  bun: `import { spin } from "@spinjs/dev";
+  bun: `import { spin } from "@spinjs/dev/plugin";
 
 export const plugins = [spin.bun()];`,
   viteOptions: `spin.vite({

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, field, fieldGroup as fieldGroupPrimitive } from "@spinjs/runtime/primitives";
-import { fieldGroup } from "../field-group.machine.ts";
+import { fieldGroup } from "@spinjs/runtime/field-group";
 
 const ctl = fieldGroup();
 </script>

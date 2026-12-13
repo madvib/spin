@@ -3,7 +3,7 @@ import { label } from "@spinjs/runtime/primitives";
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { editable } from "../editable.machine.ts";
+  import { editable } from "@spinjs/runtime/editable";
 
   const s = editable({ value: "Design review notes", placeholder: "Type a note…", activationMode: "dblclick" });
 </script>

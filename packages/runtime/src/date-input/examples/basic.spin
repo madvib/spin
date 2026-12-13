@@ -2,7 +2,7 @@
 import { outset, ui } from "@spinjs/runtime";
 import { label } from "@spinjs/runtime/primitives";
 import { tokens } from "spin/tokens";
-import { dateInput } from "../date-input.machine.ts";
+import { dateInput } from "@spinjs/runtime/date-input";
 
 const s = dateInput({});
 </script>

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { neg, outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { slider } from "../slider.machine.ts";
+import { slider } from "@spinjs/runtime/slider";
 
 const s = slider({ value: [50], markers: [0, 25, 50, 75, 100] });
 </script>

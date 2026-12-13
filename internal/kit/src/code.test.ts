@@ -11,9 +11,9 @@ describe("tokenizeCode", () => {
   });
 
   test("ts: import keyword and code-string", () => {
-    const tokens = tokenizeCode('import { spin } from "@spinjs/dev/vite";', "ts");
+    const tokens = tokenizeCode('import { spin } from "@spinjs/dev/plugin";', "ts");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
-    expect(tokens).toContainEqual({ type: "code-string", value: '"@spinjs/dev/vite"' });
+    expect(tokens).toContainEqual({ type: "code-string", value: '"@spinjs/dev/plugin"' });
   });
 
   test("html: tag-name, attr, string, lossless roundtrip", () => {

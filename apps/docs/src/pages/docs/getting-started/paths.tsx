@@ -187,6 +187,51 @@ export default function Paths(): JSX.Element {
         </p>
       </Section>
 
+      <Section id="upgrade-0-3" title="Upgrading from 0.3">
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Update <code class={ui({ textStyle: "code" })}>@spinjs/dev</code> and{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime</code> together, then work through the renames below.{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/components</code> is now{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime</code>: rename the dependency and every import that names it.
+          Component subpaths keep their names — <code class={ui({ textStyle: "code" })}>@spinjs/runtime/select</code> still resolves,
+          now to the component's <code class={ui({ textStyle: "code" })}>.machine.ts</code> definition file.
+        </p>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          The bundler plugin moved too: import it from{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/dev/plugin</code> instead of the package root or{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/dev/vite</code>. The calls do not change —{" "}
+          <code class={ui({ textStyle: "code" })}>spin.vite()</code>, <code class={ui({ textStyle: "code" })}>spin.rspack()</code>, and the other bundler
+          entries stay as they are.
+        </p>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Style helpers moved to the runtime root. Import <code class={ui({ textStyle: "code" })}>ui</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>cx</code>, and the value helpers from{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime</code> rather than{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime/styles</code>. The <code class={ui({ textStyle: "code" })}>/actions</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>/load</code>, and <code class={ui({ textStyle: "code" })}>/props</code> entries are gone as well;{" "}
+          <code class={ui({ textStyle: "code" })}>createAction</code>, the load directive, and the prop helpers live at the root now.
+        </p>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Copied component definitions changed shape. A <code class={ui({ textStyle: "code" })}>&lt;name&gt;.presentation.ts</code> file is now{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;name&gt;.machine.ts</code>, and it re-exports the machine factory as{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;name&gt;Machine</code> (for example <code class={ui({ textStyle: "code" })}>sliderMachine</code>) instead of sharing the
+          component's name. Update relative imports in your <code class={ui({ textStyle: "code" })}>.spin</code> files to the package
+          subpath — <code class={ui({ textStyle: "code" })}>from "@spinjs/runtime/slider"</code> — and point any import of the old
+          factory at <code class={ui({ textStyle: "code" })}>&lt;name&gt;Machine</code>.
+        </p>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Two behaviors changed with the new style engine. Utility class strings no longer generate
+          CSS: styles are written as <code class={ui({ textStyle: "code" })}>ui()</code> calls, and the build reports class names it cannot
+          prove. And shipped primitives are design-system-owned: importing{" "}
+          <code class={ui({ textStyle: "code" })}>@spinjs/runtime/primitives</code> from application code now fails the build with a
+          message naming the fix — import primitives from your design system (<code class={ui({ textStyle: "code" })}>spin/primitives</code>,
+          or your package's prefix) instead. Generated modules keep their <code class={ui({ textStyle: "code" })}>spin/*</code> spellings
+          for co-located design systems; a design system shipped as a package declares its name as{" "}
+          <code class={ui({ textStyle: "code" })}>specifierPrefix</code> and is imported under it, as in{" "}
+          <code class={ui({ textStyle: "code" })}>import {"{ tokens }"} from "@acme/ds/tokens"</code>.
+        </p>
+      </Section>
+
       <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
         Need another bundler or a manual setup? See{" "}
         <A href="/docs/getting-started/install">Bundler Setup</A>. Ready to add interaction? See{" "}

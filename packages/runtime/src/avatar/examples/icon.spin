@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { avatar } from "../avatar.machine.ts";
+  import { avatar } from "@spinjs/runtime/avatar";
 
   const machine = avatar({ label: "Avatar", fallback: " " });
 </script>

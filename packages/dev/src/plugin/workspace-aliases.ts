@@ -228,7 +228,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const table: readonly Specifier[] = [
     ...generatedEntries,
     {
-      find: "@spinjs/dev/vite",
+      find: "@spinjs/dev/plugin",
       replacement: pkg("./plugin.ts"),
       targets: [pkg("./plugin.ts")],
     },

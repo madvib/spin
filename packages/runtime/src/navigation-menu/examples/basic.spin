@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { badge, button, panel } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { navigationMenu } from "../navigation-menu.machine.ts";
+import { navigationMenu } from "@spinjs/runtime/navigation-menu";
 
 const s = navigationMenu({
   items: [

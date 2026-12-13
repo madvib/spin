@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { insetShadow, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { treeView } from "../tree-view.machine.ts";
+import { treeView } from "@spinjs/runtime/tree-view";
 
 const s = treeView({
   nodes: [

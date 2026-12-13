@@ -265,8 +265,7 @@ export default function ToolingCli(): JSX.Element {
       </Section>
       <Section id="plugin" title="SpinPluginOptions">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Every bundler plugin accepts the same options object from <code class={ui({ textStyle: "code" })}>@spinjs/dev</code>. The
-          existing <code class={ui({ textStyle: "code" })}>@spinjs/dev/vite</code> entry remains an alias.
+          Every bundler plugin accepts the same options object. Import the plugin from <code class={ui({ textStyle: "code" })}>@spinjs/dev/plugin</code> — there is no per-bundler entry.
         </p>
         <PropList items={PLUGIN_OPTIONS} />
         <Code code={GETTING_STARTED_SNIPPETS.viteOptions} lang="ts" title="Plugin options" />

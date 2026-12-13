@@ -34,7 +34,7 @@
       "@spinjs/dev/examples": [
         "../../packages/dev/src/examples/index.ts"
       ],
-      "@spinjs/dev/vite": [
+      "@spinjs/dev/plugin": [
         "../../packages/dev/src/plugin/plugin.ts"
       ],
       "@spinjs/theme": [

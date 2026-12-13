@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { badge, button } from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { floatingPanel } from "../floating-panel.machine.ts";
+  import { floatingPanel } from "@spinjs/runtime/floating-panel";
 
   const s = floatingPanel({ defaultOpen: true, size: { w: 380, h: 300 }, minSize: { w: 280, h: 240 }, maxSize: { w: 580, h: 440 } });
 </script>

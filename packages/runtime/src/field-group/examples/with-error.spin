@@ -1,6 +1,6 @@
 <script lang="ts">
 import { field, fieldGroup as fieldGroupPrimitive } from "@spinjs/runtime/primitives";
-import { fieldGroup } from "../field-group.machine.ts";
+import { fieldGroup } from "@spinjs/runtime/field-group";
 
 const ctl = fieldGroup();
 </script>
