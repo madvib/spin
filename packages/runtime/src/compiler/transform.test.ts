@@ -305,7 +305,12 @@ test("a props declaration registers declared fields and wires values", () => {
     ].join("\n"),
     { id: "/virtual/props.spin?spin-component", tag: "spin-props", actions: EMPTY_ACTIONS },
   );
-  deepStrictEqual(code.includes(`resolveSfcProps([{"name":"items","type":"Item[]"},{"name":"loading","type":"boolean"}], { items: [], loading: false }, () => hostProps)`), true);
+  deepStrictEqual(
+    code.includes(
+      `resolveSfcProps([{"name":"items","type":"Item[]"},{"name":"loading","type":"boolean"}], { items: [], loading: false }, () => hostProps)`,
+    ),
+    true,
+  );
   deepStrictEqual(code.includes(`values["props"] = props$resolved;`), true);
   deepStrictEqual(code.includes(`"items"`), true);
   deepStrictEqual(code.includes(`attrParsers["object[]"]`), true);
@@ -339,8 +344,12 @@ test("a wired import renders through the template", async () => {
 test("an action callback can interpolate its own parameter", () => {
   const tag = "spin-report-action";
   const code = transformMarkup(
-    '<p use:report={{ label: (count) => `Processed ${count} rows` }}></p>',
-    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: { imports: "", entries: ["report"] } },
+    "<p use:report={{ label: (count) => `Processed ${count} rows` }}></p>",
+    {
+      id: `/virtual/${tag}.spin?spin-component`,
+      tag,
+      actions: { imports: "", entries: ["report"] },
+    },
   );
   const generated = code
     .replace(/^import .*$/gm, "")
@@ -366,7 +375,11 @@ test("a kept keyed row gives its action the replacement row value", () => {
 import { rows } from "./rows.ts";
 </script>
 <template for={rows()} as={row} key={row.id}><p use:report={row.label}></p></template>`,
-    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: { imports: "", entries: ["report"] } },
+    {
+      id: `/virtual/${tag}.spin?spin-component`,
+      tag,
+      actions: { imports: "", entries: ["report"] },
+    },
   );
   const generated = code
     .replace(/^import .*$/gm, "")
@@ -375,9 +388,17 @@ import { rows } from "./rows.ts";
   const rows = signal([{ id: "upload", label: "Uploading" }]);
   const report = (node: HTMLElement, label: string) => {
     node.textContent = label;
-    return { update: (next: string) => { node.textContent = next; } };
+    return {
+      update: (next: string) => {
+        node.textContent = next;
+      },
+    };
   };
-  new Function(...Object.keys(RUNTIME), "rows", "report", generated)(...Object.values(RUNTIME), rows, report);
+  new Function(...Object.keys(RUNTIME), "rows", "report", generated)(
+    ...Object.values(RUNTIME),
+    rows,
+    report,
+  );
   const el = document.createElement(tag);
   document.body.appendChild(el);
   try {
@@ -495,4 +516,85 @@ const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm",
   el.remove();
   globalThis.Event = prevEvent;
   globalThis.CustomEvent = prevCustomEvent;
+});
+
+test("an exported binding registers receiveControllers and delivers after mount", () => {
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { combobox } from "@spinjs/runtime/combobox";`,
+      `export const s = combobox({});`,
+      `const other = combobox({});`,
+      `</script>`,
+      `<div {...s.Root()}></div>`,
+      ``,
+    ].join("\n"),
+    { id: "/virtual/handoff.spin?spin-component", tag: "spin-handoff", actions: EMPTY_ACTIONS },
+  );
+  deepStrictEqual(code.includes(`"receiveControllers"`), true);
+  deepStrictEqual(code.includes(`sBridge.controller`), true);
+  deepStrictEqual(code.includes(`spinEffect(`), true);
+  deepStrictEqual(code.includes(`spinOwn(`), true);
+  deepStrictEqual(code.includes(`spinUntrack(`), true);
+  deepStrictEqual(code.includes(`otherBridge.controller`), false);
+  deepStrictEqual(code.includes(`.viewCommands`), true);
+});
+
+test("a non-exported binding registers no handoff", () => {
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { combobox } from "@spinjs/runtime/combobox";`,
+      `const s = combobox({});`,
+      `</script>`,
+      `<div {...s.Root()}></div>`,
+      ``,
+    ].join("\n"),
+    {
+      id: "/virtual/no-handoff.spin?spin-component",
+      tag: "spin-no-handoff",
+      actions: EMPTY_ACTIONS,
+    },
+  );
+  deepStrictEqual(code.includes(`receiveControllers`), false);
+});
+
+test("a receiveControllers SFC prop collides with the handoff", () => {
+  let message = "";
+  try {
+    transformMarkup(
+      [
+        `<script lang="ts">`,
+        `import { combobox } from "@spinjs/runtime/combobox";`,
+        `interface Props { receiveControllers: unknown }`,
+        `const props = props<Props>({ receiveControllers: undefined });`,
+        `export const s = combobox({});`,
+        `</script>`,
+        `<div {...s.Root()}></div>`,
+        ``,
+      ].join("\n"),
+      { id: "/virtual/collide.spin?spin-component", tag: "spin-collide", actions: EMPTY_ACTIONS },
+    );
+  } catch (error) {
+    message = error instanceof Error ? error.message : String(error);
+  }
+  deepStrictEqual(message.includes("receiveControllers"), true);
+});
+
+test("exported bindings type receiveControllers in the declaration output", () => {
+  const dts = renderComponentsDts([
+    {
+      tag: "spin-handoff",
+      bindings: [
+        {
+          importSource: "@spinjs/runtime/combobox",
+          importedName: "combobox",
+          exportedName: "s",
+        },
+      ],
+    },
+  ]);
+  deepStrictEqual(dts.includes("ControllerFor<"), true);
+  deepStrictEqual(dts.includes("receiveControllers"), true);
+  deepStrictEqual(dts.includes(`"s":`), true);
 });

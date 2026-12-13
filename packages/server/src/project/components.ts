@@ -32,7 +32,11 @@ export interface ProjectComponentsOptions {
   readonly primitiveTags?: readonly string[];
 }
 
-export async function writeNewProjectComponent(root: string, file: string, content: string): Promise<void> {
+export async function writeNewProjectComponent(
+  root: string,
+  file: string,
+  content: string,
+): Promise<void> {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { dirname, join } = await import("node:path");
   const target = join(root, file);
@@ -41,7 +45,10 @@ export async function writeNewProjectComponent(root: string, file: string, conte
     await writeFile(target, content, { encoding: "utf8", flag: "wx" });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "EEXIST") {
-      throw new Error(`Component already exists at ${file}; keep or move it before copying this example.`, { cause: error });
+      throw new Error(
+        `Component already exists at ${file}; keep or move it before copying this example.`,
+        { cause: error },
+      );
     }
     throw error;
   }
@@ -157,8 +164,7 @@ export async function resolveProjectComponents(
     } catch {}
   }
   prefix ??= await prefixForFile(path.join(root, "package.json"), options);
-  const relPosix = (abs: string): string =>
-    path.relative(root, abs).split(path.sep).join("/");
+  const relPosix = (abs: string): string => path.relative(root, abs).split(path.sep).join("/");
   const out: ProjectComponentEntry[] = [];
   const seen = new Set<string>();
   for (const dir of await resolveProjectComponentDirs(root, options)) {
@@ -171,7 +177,11 @@ export async function resolveProjectComponents(
       out.push({
         file: relPosix(abs),
         dir: relPosix(dir),
-        name: path.relative(dir, abs).split(path.sep).join("/").replace(/\.spin$/, ""),
+        name: path
+          .relative(dir, abs)
+          .split(path.sep)
+          .join("/")
+          .replace(/\.spin$/, ""),
         tag: tagForProjectFile(absPosix, dirPosix, prefix),
       });
     }
@@ -268,7 +278,9 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
 }
 
 export async function writeComponentDeclarations(
-  out: string, body: string, projectRoot: string,
+  out: string,
+  body: string,
+  projectRoot: string,
 ): Promise<void> {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");
@@ -421,18 +433,21 @@ export async function collectComponentDtsEntries(
         for (const call of script.calls) {
           const found = byLocal.get(call.factory);
           if (found === undefined) continue;
-          const binding: ComponentDtsBinding = found;
+          const binding: ComponentDtsBinding =
+            call.exported === true ? { ...found, exportedName: call.name } : found;
           if (
             !bindings.some(
               (seen) =>
                 seen.importSource === binding.importSource &&
-                seen.importedName === binding.importedName
+                seen.importedName === binding.importedName &&
+                seen.exportedName === binding.exportedName,
             )
           ) {
             bindings.push(binding);
           }
         }
-        const sfcProps = script.propsDecl === undefined ? undefined : collectSfcProps(script, byLocal);
+        const sfcProps =
+          script.propsDecl === undefined ? undefined : collectSfcProps(script, byLocal);
         return sfcProps === undefined ? { tag, bindings } : { tag, bindings, sfcProps };
       } catch {
         return { tag, bindings: [] as ComponentDtsBinding[] };
@@ -442,16 +457,22 @@ export async function collectComponentDtsEntries(
 }
 
 function typeDeclBlock(moduleText: string, name: string): string | undefined {
-  const match = new RegExp(`(?:^|\\n)(?:export\\s+)?(?:interface|type)\\s+${name}(?![\\w$])`).exec(moduleText);
+  const match = new RegExp(`(?:^|\\n)(?:export\\s+)?(?:interface|type)\\s+${name}(?![\\w$])`).exec(
+    moduleText,
+  );
   if (match === null) return undefined;
   const start = match.index + (moduleText[match.index] === "\n" ? 1 : 0);
   let depth = 0;
   let seenBrace = false;
   for (let i = start; i < moduleText.length; i++) {
     const ch = moduleText[i]!;
-    if (ch === "{") { depth++; seenBrace = true; }
-    else if (ch === "}") { depth--; if (seenBrace && depth === 0) return moduleText.slice(start, i + 1).trim(); }
-    else if (ch === ";" && !seenBrace) return moduleText.slice(start, i + 1).trim();
+    if (ch === "{") {
+      depth++;
+      seenBrace = true;
+    } else if (ch === "}") {
+      depth--;
+      if (seenBrace && depth === 0) return moduleText.slice(start, i + 1).trim();
+    } else if (ch === ";" && !seenBrace) return moduleText.slice(start, i + 1).trim();
   }
   return undefined;
 }
@@ -476,7 +497,12 @@ function collectSfcProps(
     }
   }
   for (const name of referenced) {
-    if (declarations.some((block) => block.includes(`interface ${name}`) || block.includes(`type ${name}`))) continue;
+    if (
+      declarations.some(
+        (block) => block.includes(`interface ${name}`) || block.includes(`type ${name}`),
+      )
+    )
+      continue;
     const block = typeDeclBlock(script.module, name);
     if (block !== undefined) declarations.push(block);
   }
@@ -489,7 +515,9 @@ function collectSfcProps(
     }))
     .filter((entry, index, all) => all.findIndex((other) => other.name === entry.name) === index);
   return {
-    fields: decl.fields.map((f) => (f.type === undefined ? { name: f.name } : { name: f.name, type: f.type })),
+    fields: decl.fields.map((f) =>
+      f.type === undefined ? { name: f.name } : { name: f.name, type: f.type },
+    ),
     imports,
     declarations,
   };
