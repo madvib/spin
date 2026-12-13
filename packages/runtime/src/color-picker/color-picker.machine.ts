@@ -1,4 +1,4 @@
-import { type ColorChannel, parseColor } from "./color.ts";
+import { type Color, type ColorChannel } from "./color.ts";
 import {
   attrParsers,
   coerceAttrValue,
@@ -23,11 +23,14 @@ import { colorPickerMachine } from "./color-picker.fsm.ts";
 
 export { colorPickerMachine } from "./color-picker.fsm.ts";
 import {
+  type AreaFormat,
   type ColorFormat,
   type ColorPickerArgs,
   type ColorPickerContext,
   type ColorPickerState,
+  isFormat,
   isOpenPhase,
+  parse,
   startOpen,
   valueAsString,
 } from "./color-picker.state.ts";
@@ -69,16 +72,6 @@ export interface ColorPickerFormatChange {
   readonly format: ColorFormat;
 }
 
-const isColorFormat = (raw: unknown): raw is ColorFormat =>
-  raw === "hex" ||
-  raw === "hexa" ||
-  raw === "rgb" ||
-  raw === "rgba" ||
-  raw === "hsl" ||
-  raw === "hsla" ||
-  raw === "hsb" ||
-  raw === "hsba";
-
 type ScopeLike = ViewFor<
   ColorPickerContext,
   ColorPickerEvents,
@@ -88,13 +81,53 @@ type ScopeLike = ViewFor<
 const openOf = (scope: ScopeLike): boolean =>
   isOpenPhase(scope.state, scope.context.inline);
 
-const colorOf = (scope: ScopeLike): ReturnType<typeof parseColor> => {
+const BLACK = "#000000";
+
+const parseOrBlack = (value: string): Color => parse(value, BLACK).color;
+
+const colorOf = (scope: ScopeLike): Color =>
+  parseOrBlack(scope.context.value);
+
+const areaFormatOf = (format: ColorFormat): AreaFormat =>
+  format.startsWith("hsl") ? "hsla" : "hsba";
+
+/** The color in the area format, or as-is when it cannot convert (or
+ * `native`, for alpha, which reads off the color itself). */
+const convertedOf = (
+  color: Color,
+  area: AreaFormat,
+  native = false,
+): Color => {
+  if (native) return color;
   try {
-    return parseColor(scope.context.value);
+    return color.toFormat(area);
   } catch {
-    return parseColor("#000000");
+    return color;
   }
 };
+
+/** No saturation (or no lightness/brightness): the hue is undefined, so
+ * callers fall back to the context's remembered hue. */
+const isAchromatic = (color: Color, area: AreaFormat): boolean =>
+  color.getChannelValue("saturation") === 0 ||
+  (area === "hsba"
+    ? color.getChannelValue("brightness") === 0
+    : color.getChannelValue("lightness") === 0 ||
+      color.getChannelValue("lightness") === 100);
+
+const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
+
+const percentOf = (n: number): string => `${n * 100}%`;
+
+const CENTERED = "translate(-50%, -50%)";
+
+const HUE_TRACK =
+  "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)";
+
+const swatchStyle = (value: string): Record<string, string> => ({
+  "--picker-swatch": value,
+  backgroundColor: value,
+});
 
 const CHANNELS: readonly string[] = [
   "hue",
@@ -125,7 +158,6 @@ const textOf = (target: EventTarget | null): string => {
   return typeof value === "string" ? value : "";
 };
 
-/** Whether the platform ships the eyedropper: a feature check, never assumed. */
 const eyeDropperSupported = (): boolean => {
   const api: unknown = Reflect.get(globalThis, "EyeDropper");
   return api !== undefined && api !== null;
@@ -165,9 +197,7 @@ const hexSlotOf = (arg: unknown): { channel: ColorChannel | "hex" } => {
   return { channel: channel === "hex" || isChannel(channel) ? channel : "hex" };
 };
 
-/** Percent of a pointer within a measured rect, 0..1 on each axis. The rect
- * comes from the framework measure or the event's own node — defs never
- * query the document. */
+/** Pointer percent within a measured rect, 0..1 on each axis. */
 const pointPercent = (
   rect: Pick<DOMRect, "left" | "top" | "width" | "height"> | null,
   clientX: number,
@@ -176,10 +206,9 @@ const pointPercent = (
   if (rect === null || rect.width === 0 || rect.height === 0) {
     return { x: 0, y: 0 };
   }
-  const clamp = (n: number): number => Math.min(1, Math.max(0, n));
   return {
-    x: clamp((clientX - rect.left) / rect.width),
-    y: clamp((clientY - rect.top) / rect.height),
+    x: clamp01((clientX - rect.left) / rect.width),
+    y: clamp01((clientY - rect.top) / rect.height),
   };
 };
 
@@ -191,15 +220,14 @@ const trackPercent = (
   dir: "ltr" | "rtl",
 ): number => {
   if (rect === null) return 0;
-  const clamp = (n: number): number => Math.min(1, Math.max(0, n));
   if (orientation === "vertical") {
-    return clamp((clientY - rect.top) / rect.height);
+    return clamp01((clientY - rect.top) / rect.height);
   }
-  const raw = clamp((clientX - rect.left) / rect.width);
+  const raw = clamp01((clientX - rect.left) / rect.width);
   return dir === "rtl" ? 1 - raw : raw;
 };
 
-/** The arrow step: shift multiplies by ten, like a native range input. */
+// Shift multiplies the arrow step by ten, like a native range input.
 const arrowStep = (event: KeyboardEvent): number => (event.shiftKey ? 10 : 1);
 
 const onAreaKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
@@ -295,36 +323,19 @@ const channelValueOf = (
   context: ColorPickerContext,
   channel: ColorChannel | "hex",
 ): string => {
-  const ctx = context;
-  let color: ReturnType<typeof parseColor>;
-  try {
-    color = parseColor(ctx.value);
-  } catch {
-    color = parseColor("#000000");
-  }
+  const color = parseOrBlack(context.value);
   if (channel === "hex") {
     try {
       return color.toString("hex");
     } catch {
-      return ctx.value;
+      return context.value;
     }
   }
-  // Hue/saturation/brightness are not rgb channels: read them off the area
-  // value, the way the machine steps them. Alpha reads natively.
   try {
-    const area: "hsla" | "hsba" = ctx.format.startsWith("hsl")
-      ? "hsla"
-      : "hsba";
-    const source = channel === "alpha" ? color : color.toFormat(area);
-    if (
-      channel === "hue" &&
-      (source.getChannelValue("saturation") === 0 ||
-        (area === "hsba"
-          ? source.getChannelValue("brightness") === 0
-          : source.getChannelValue("lightness") === 0 ||
-            source.getChannelValue("lightness") === 100))
-    ) {
-      return String(ctx.hue);
+    const area = areaFormatOf(context.format);
+    const source = convertedOf(color, area, channel === "alpha");
+    if (channel === "hue" && isAchromatic(source, area)) {
+      return String(context.hue);
     }
     return String(source.getChannelValue(channel));
   } catch {
@@ -349,9 +360,8 @@ export const def = {
     colorPickerMachine(args, authored),
   start: (raw: Record<string, unknown>) => (startOpen(raw) ? "active" : "idle"),
   reconcile: ({ context, parsed, authored, send, state }) => {
-    // The panel's visibility is the machine's STATE, not a context field, so
-    // the host's `open` prop is reconciled here rather than in the machine's
-    // contract.
+    // Panel visibility is machine state, not a context field, so the host's
+    // `open` prop is reconciled here.
     if (authored("open")) {
       const outer = parsed["open"] === true;
       const open = isOpenPhase(state, context.inline);
@@ -432,8 +442,6 @@ export const def = {
         closed: !openOf(scope),
         open: openOf(scope),
       }),
-      // data-state drives the recipe's closed utilities: `hidden` alone
-      // loses to the content's own `display` utility.
       attrs: (scope) => ({
         "data-state": openOf(scope) ? "open" : "closed",
       }),
@@ -452,7 +460,6 @@ export const def = {
           dir: scope.context.dir,
           "data-state": open ? "open" : "closed",
           hidden: open ? undefined : "",
-          // The layer dismisses on an outside press and on Escape.
           "use:dismissable": {
             onEscape: (): void => {
               if (!openOf(scope)) return;
@@ -483,9 +490,6 @@ export const def = {
       attrs: (scope) => {
         return {
           role: "group",
-          // The gesture lives in the runtime: the press arms the drag, the
-          // machine still owns the geometry — the percent comes from the
-          // area's own measured box.
           "use:drag": {
             enabled:
               scope.context.disabled !== true &&
@@ -520,19 +524,13 @@ export const def = {
         disabled: scope.context.disabled === true,
       }),
       attrs: (scope: ScopeLike) => {
-        const area: "hsla" | "hsba" = scope.context.format.startsWith("hsl")
-          ? "hsla"
-          : "hsba";
+        const area = areaFormatOf(scope.context.format);
         let hue = scope.context.hue;
         try {
-          const converted = colorOf(scope).toFormat(area);
-          const achromatic =
-            converted.getChannelValue("saturation") === 0 ||
-            (area === "hsba"
-              ? converted.getChannelValue("brightness") === 0
-              : converted.getChannelValue("lightness") === 0 ||
-                converted.getChannelValue("lightness") === 100);
-          if (!achromatic) hue = converted.getChannelValue("hue");
+          const converted = convertedOf(colorOf(scope), area);
+          if (!isAchromatic(converted, area)) {
+            hue = converted.getChannelValue("hue");
+          }
         } catch {
           hue = scope.context.hue;
         }
@@ -553,25 +551,15 @@ export const def = {
         const { x, y } = areaChannels(arg);
         const ctx = scope.context;
         const color = colorOf(scope);
-        // The area's channels live in the area format: an rgb color has no
-        // saturation channel, so the raw read throws — read off the
-        // converted value instead.
-        const area: "hsla" | "hsba" = ctx.format.startsWith("hsl")
-          ? "hsla"
-          : "hsba";
-        let source = color;
-        try {
-          source = color.toFormat(area);
-        } catch {
-          // Unparseable: keep what we have.
-        }
+        const area = areaFormatOf(ctx.format);
+        const source = convertedOf(color, area);
         let xp = 0;
         let yp = 0;
         try {
           xp = source.getChannelValuePercent(x);
           yp = 1 - source.getChannelValuePercent(y);
         } catch {
-          // Unparseable: keep what we have.
+          // Unparseable: keep 0.
         }
         if (scope.context.dir === "rtl") xp = 1 - xp;
         const xv = (() => {
@@ -602,11 +590,9 @@ export const def = {
           }),
           ...ariaDisabled(scope.context.disabled === true ? "true" : undefined),
           style: {
-            // The thumb rides the area: the percent is the machine's own
-            // geometry, so the bag carries it directly.
-            left: `${xp * 100}%`,
-            top: `${yp * 100}%`,
-            transform: "translate(-50%, -50%)",
+            left: percentOf(xp),
+            top: percentOf(yp),
+            transform: CENTERED,
             background: color.toString("css"),
           },
           onFocus: (): void => scope.send({ type: "AREA.ACTIVATE" }),
@@ -637,8 +623,6 @@ export const def = {
           role: "presentation",
           "data-channel": slots.channel,
           "data-orientation": orientation,
-          // The gesture lives on the row, but the percent comes from the
-          // track's own box — the row carries the label and the value text.
           "use:drag": {
             enabled:
               scope.context.disabled !== true &&
@@ -699,7 +683,7 @@ export const def = {
         const color = colorOf(scope);
         const bg =
           slots.channel === "hue"
-            ? "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)"
+            ? HUE_TRACK
             : slots.channel === "alpha"
               ? `linear-gradient(to right, transparent, ${color.withChannelValue("alpha", 1).toString("css")})`
               : color.toString("css");
@@ -729,36 +713,22 @@ export const def = {
         const orientation = slots.orientation ?? "horizontal";
         const ctx = scope.context;
         const color = colorOf(scope);
-        // Hue/saturation/brightness are not rgb channels: read them off the
-        // area value, the way the machine steps them. Alpha natively.
-        const area: "hsla" | "hsba" = ctx.format.startsWith("hsl")
-          ? "hsla"
-          : "hsba";
-        let source = color;
-        try {
-          source = slots.channel === "alpha" ? color : color.toFormat(area);
-        } catch {
-          // Unparseable: keep what we have.
-        }
+        const area = areaFormatOf(ctx.format);
+        const source = convertedOf(color, area, slots.channel === "alpha");
         let offset = 0;
         let now = 0;
         let min = 0;
         let max = 100;
         try {
           const range = source.getChannelRange(slots.channel);
-          const achromatic =
-            slots.channel === "hue" &&
-            (source.getChannelValue("saturation") === 0 ||
-              (area === "hsba"
-                ? source.getChannelValue("brightness") === 0
-                : source.getChannelValue("lightness") === 0 ||
-                  source.getChannelValue("lightness") === 100));
+          const achromatic = slots.channel === "hue" &&
+            isAchromatic(source, area);
           now = achromatic ? ctx.hue : source.getChannelValue(slots.channel);
           min = range.minValue;
           max = range.maxValue;
           offset = max === min ? 0 : (now - min) / (max - min);
         } catch {
-          // Unparseable: keep what we have.
+          // Unparseable: keep the defaults.
         }
         if (orientation === "horizontal" && scope.context.dir === "rtl") {
           offset = 1 - offset;
@@ -779,11 +749,9 @@ export const def = {
           "data-channel": slots.channel,
           "data-orientation": orientation,
           style: {
-            // The thumb's place on the track is the machine's own number:
-            // the bag carries it directly.
-            left: `${offset * 100}%`,
+            left: percentOf(offset),
             top: "50%",
-            transform: "translate(-50%, -50%)",
+            transform: CENTERED,
             background: color.toString("css"),
           },
           onFocus: (): void =>
@@ -922,7 +890,7 @@ export const def = {
         value: scope.context.format,
         onChange: (event: Event): void => {
           const next = textOf(event.currentTarget);
-          if (!isColorFormat(next)) return;
+          if (!isFormat(next)) return;
           scope.send({ type: "FORMAT.SET", format: next });
         },
       }),
@@ -950,10 +918,7 @@ export const def = {
           "aria-label": `select ${slots.value} as the color`,
           "data-checked": dataAttr(state.checked),
           "data-value": slots.value,
-          style: {
-            "--picker-swatch": slots.value,
-            backgroundColor: slots.value,
-          },
+          style: swatchStyle(slots.value),
           onClick: (): void => {
             if (state.disabled || scope.context.readOnly === true) return;
             scope.send({ type: "SWATCH_TRIGGER.CLICK", value: slots.value });
@@ -987,10 +952,7 @@ export const def = {
         return {
           "data-checked": dataAttr(checked),
           "data-value": slots.value,
-          style: {
-            "--picker-swatch": slots.value,
-            backgroundColor: slots.value,
-          },
+          style: swatchStyle(slots.value),
         };
       },
     },
@@ -1055,7 +1017,7 @@ export const def = {
       watch: (context) => [context.format],
       detail: (watched: readonly unknown[]) => {
         const format = watched[0];
-        return { format: isColorFormat(format) ? format : ("hex" as const) };
+        return { format: isFormat(format) ? format : ("hex" as const) };
       },
     },
     "value-change-end": {

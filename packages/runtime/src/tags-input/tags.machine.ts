@@ -66,6 +66,8 @@ export interface TagsItemState {
   readonly disabled: boolean;
 }
 
+const VALUE_SEPARATOR = ", ";
+
 const defaultTranslations: TagsTranslations = {
   clearTriggerLabel: "Clear all tags",
   deleteTagTriggerLabel: (value: string) => `Delete tag ${value}`,
@@ -85,13 +87,21 @@ type HostFn = (...args: readonly unknown[]) => unknown;
 const isHostFn = (value: unknown): value is HostFn =>
   typeof value === "function";
 
-/** Whether the window holds focus: a window blur leaves the field alone
- * (Zag reports nothing), a label-click blur ends the edit. */
-const windowFocused = (): boolean => {
-  if (typeof document === "undefined") return true;
-  if (typeof document.hasFocus !== "function") return true;
-  return document.hasFocus();
+/** Window blur (document without focus) leaves the field alone; a
+ * label-click blur ends the edit. */
+const windowFocused = (scope: ScopeLike): boolean => {
+  const doc = scope.root().ownerDocument;
+  if (doc === null || typeof doc.hasFocus !== "function") return true;
+  return doc.hasFocus();
 };
+
+const byId = (root: Element, id: string): Element | null =>
+  typeof root.querySelector === "function"
+    ? root.querySelector(`[id="${id}"]`)
+    : null;
+
+const isInert = (context: TagsContext): boolean =>
+  context.readOnly || context.disabled;
 
 const textOf = (raw: unknown, fallback = ""): string =>
   typeof raw === "string" ? raw : fallback;
@@ -101,9 +111,8 @@ const callHostFn = (fn: unknown, event: PointerEvent | FocusEvent): void => {
   fn(event);
 };
 
-/** Whether the caret sits at the start of the entry field: arrows and
- * delete then move between tags instead of text. Falls back to the entry
- * input in the owned root, since a synthetic event carries no target. */
+/** Caret at the entry start: arrows/delete then move between tags, not
+ * text. Falls back to the owned-root input (a synthetic event has no target). */
 const caretAtStart = (
   scope: ScopeLike,
   target: EventTarget | null,
@@ -113,14 +122,11 @@ const caretAtStart = (
     return node["selectionStart"] === 0 && node["selectionEnd"] === 0;
   };
   if (at(target)) return true;
-  const host = scope.root();
-  if (typeof host.querySelector !== "function") return false;
-  return at(host.querySelector(`[id="${scope.id("input")}"]`));
+  return at(byId(scope.root(), scope.id("input")));
 };
 
-/** Host behavioral props live on the element, not the scope: the scope
- * grammar has no function type. Read through the owned root, never the
- * global document. */
+/** Host behavioral props live on the element (the scope grammar has no
+ * function type); read through the owned root. */
 const hostProp = (scope: HostScope, name: string): unknown => {
   const root: unknown = scope.root();
   if (!isRecord(root)) return undefined;
@@ -196,11 +202,8 @@ function parseTranslations(raw: unknown): TagsTranslations {
 type ScopeLike = ViewFor<TagsContext, TagsEvents, TagsState>;
 type SlotLike<R> = SlotViewFor<R, TagsContext, TagsEvents, TagsState>;
 
-/**
- * One row object per logical tag, reused across value changes: a `for` cell
- * holds the row it captured, so a rebuilt object would leave it rendering
- * the previous tag's state. Memoized on the value array's identity.
- */
+/** One row object per logical tag, reused across value changes (a `for`
+ * cell holds the row it captured). Memoized on the value array's identity. */
 const rowsCache = new WeakMap<readonly string[], readonly TagsRow[]>();
 const rowsOf = (value: readonly string[]): readonly TagsRow[] => {
   const hit = rowsCache.get(value);
@@ -242,6 +245,27 @@ const indexOfRow = (context: TagsContext, row: TagsRow): number => {
   return -1;
 };
 
+const TAG_INPUT_SUFFIX = ":input";
+const TAG_DELETE_SUFFIX = ":delete-btn";
+
+const indexByTagId = (
+  context: TagsContext,
+  id: IdFn,
+  target: unknown,
+): number => {
+  if (typeof target !== "string") return -1;
+  for (const row of rowsOf(context.value)) {
+    const tag = tagIdOf(id, row);
+    if (
+      tag === target || `${tag}${TAG_DELETE_SUFFIX}` === target ||
+      `${tag}${TAG_INPUT_SUFFIX}` === target
+    ) {
+      return indexOfRow(context, row);
+    }
+  }
+  return -1;
+};
+
 const itemStateOf = (
   context: TagsContext,
   state: string,
@@ -268,8 +292,7 @@ const stateOf = (scope: ScopeLike, row: TagsRow): TagsItemState =>
     row,
   );
 
-/** Whether a node belongs to a tag part, so a press on a tag is not read
- * as a press outside the input. */
+/** A press on a tag is not a press outside the input. */
 const withinTag = (scope: ScopeLike, node: unknown): boolean => {
   if (!(node instanceof Element)) return false;
   const host = scope.root();
@@ -288,10 +311,9 @@ const invalidOf = (scope: ScopeLike): boolean => {
   return scope.context.invalid === true || context.value.length > context.max;
 };
 
-/** Row handlers, built once per row per bridge: the scope reads live
- * through proxies, so a cached closure never goes stale. Keyed by the
- * bridge's own send fn, so two bridges sharing one collection never share
- * handlers. */
+/** Row handlers built once per row per bridge, keyed by the bridge's own
+ * send fn so bridges sharing a collection never share handlers; the scope
+ * reads live through proxies, so a cached closure stays fresh. */
 type TagHandlerSet = {
   readonly onPointerDown: (event: PointerEvent) => void;
   readonly onDblclick: () => void;
@@ -313,7 +335,7 @@ const tagHandlers = (scope: ScopeLike, row: TagsRow): TagHandlerSet => {
   const made: TagHandlerSet = {
     onPointerDown: (event: PointerEvent): void => {
       const context = scope.context;
-      if (scope.context.readOnly || scope.context.disabled) return;
+      if (isInert(scope.context)) return;
       if (event.button !== 0) return;
       event.preventDefault();
       const index = indexOfRow(context, row);
@@ -322,7 +344,7 @@ const tagHandlers = (scope: ScopeLike, row: TagsRow): TagHandlerSet => {
     },
     onDblclick: (): void => {
       const context = scope.context;
-      if (scope.context.readOnly || scope.context.disabled) return;
+      if (isInert(scope.context)) return;
       const index = indexOfRow(context, row);
       if (index === -1) return;
       scope.send({ type: "DOUBLE_CLICK_TAG", index });
@@ -330,17 +352,16 @@ const tagHandlers = (scope: ScopeLike, row: TagsRow): TagHandlerSet => {
     onDeleteClick: (event: MouseEvent): void => {
       if (event.defaultPrevented) return;
       const context = scope.context;
-      if (scope.context.readOnly || scope.context.disabled) return;
+      if (isInert(scope.context)) return;
       const index = indexOfRow(context, row);
       if (index === -1) return;
       scope.send({ type: "CLICK_DELETE_TAG", index });
     },
-    // The delete trigger is inside the preview: pressing it must not also
-    // highlight the tag. When inert it only swallows the press, so the
-    // click that follows never fires.
+    // Pressing delete must not also highlight the tag; when inert it only
+    // swallows the press, so the following click never fires.
     onDeletePointerDown: (event: PointerEvent): void => {
       if (event.button !== 0) return;
-      if (!scope.context.readOnly && !scope.context.disabled) return;
+      if (!isInert(scope.context)) return;
       event.preventDefault();
     },
   };
@@ -378,20 +399,15 @@ const message = (
 
 type IdFn = (part: string, slot?: unknown) => string;
 
-/** Announced by swapping the region node for a fresh clone: a new node in
- * the live tree is a mutation a screen reader reads even when the message
- * repeats, which rewriting the same node's text would not be. Scoped to
- * the owned root — never the global document. */
+/** Announced by swapping in a fresh clone node: a new live-tree node is a
+ * mutation a screen reader reads even when the message repeats. */
 const rootByBridge = new WeakMap<IdFn, Element>();
 const rememberRoot = (id: IdFn, root: Element): void => {
   rootByBridge.set(id, root);
 };
 
-/** Sync the element's host functions into context, silently and pre-send:
- * commands run before their event transmits, so assigns read fresh host
- * behavior on the very send that needs it. Bag sends sync in settled
- * instead (post-send, silent) — one send behind, which beats never. The
- * check is against the raw fn: a wrapper is fresh per sync. */
+/** Syncs host fns into context so assigns read fresh behavior: pre-send
+ * for commands, in settled (post-send) for bag sends. */
 const syncHostFns = (
   context: TagsContext,
   id: (part: string, slot?: unknown) => string,
@@ -443,9 +459,8 @@ const announce = (
   log: TagsLog,
   prev: TagsLog | null,
 ): void => {
-  // The id carries colons, invalid in an id selector, so the attribute form
-  // matches it exactly.
-  const region = root.querySelector(`[id="${regionId}"]`);
+  // Ids carry colons, invalid in an `#id` selector — match by attribute.
+  const region = byId(root, regionId);
   if (region === null || region.parentNode === null) return;
   const fresh = region.cloneNode(false);
   fresh.textContent = message(log, prev, translations);
@@ -527,13 +542,12 @@ export const def = {
       context.clearOnBlur = behavior.clearOnBlur;
       moved = true;
     }
-    if (moved) { /* silent write lands directly in the signal-backed context */ }
     return moved;
   },
 
   mounted: ({ root, id }) => {
-    // The host's functions ride the element, so the root must be known
-    // before the first command: a command syncs them pre-send.
+    // Host fns ride the element, so the root must be known before the
+    // first command syncs them pre-send.
     rememberRoot(id, root());
   },
 
@@ -564,8 +578,7 @@ export const def = {
         after.context.logPrev,
       );
     }
-    // A rename opening takes the edit input: its id appends `:input` to its
-    // tag id, which the slot path expresses as one more segment.
+    // A rename opening takes the edit input (its id appends `:input`).
     if (
       after.state === "editing:tag" &&
       before.state !== "editing:tag" &&
@@ -573,7 +586,7 @@ export const def = {
     ) {
       const row = rowsOf(after.context.value)[after.context.editedIndex];
       if (row !== undefined) {
-        focus("tag", `${row.value}:${row.occurrence}:input`);
+        focus("tag", `${row.value}:${row.occurrence}${TAG_INPUT_SUFFIX}`);
       }
       return;
     }
@@ -603,7 +616,7 @@ export const def = {
         "data-invalid": scope.attr(invalidOf(scope)),
         "data-empty": scope.attr(scope.context.value.length === 0),
         onPointerDown: () => {
-          if (scope.context.readOnly || scope.context.disabled) return;
+          if (isInert(scope.context)) return;
           scope.send({ type: "POINTER_DOWN" });
         },
       }),
@@ -655,7 +668,7 @@ export const def = {
           placeholder: empty ? textOf(scope.context.placeholder) : undefined,
           value: context.inputValue,
           onInput: (event: InputEvent) => {
-            if (scope.context.readOnly || scope.context.disabled) return;
+            if (isInert(scope.context)) return;
             const target = event.currentTarget;
             if (!(target instanceof HTMLInputElement)) return;
             const value = target.value;
@@ -673,13 +686,13 @@ export const def = {
           onFocus: () => scope.send({ type: "FOCUS" }),
           onFocusOut: (event: FocusEvent) => {
             const host = scope.root();
-            const input = host.querySelector(`[id="${scope.id("input")}"]`);
+            const input = byId(host, scope.id("input"));
             const related: unknown = event.relatedTarget;
-            // A null target is a label-click blur when the window holds focus,
-            // and a window blur when it does not — the platform owns that
-            // distinction, read here, once.
+            // Null target: a window blur (no window focus) leaves the field
+            // alone; a label-click blur ends the edit.
             if (
-              (related === null || related === undefined) && !windowFocused()
+              (related === null || related === undefined) &&
+              !windowFocused(scope)
             ) return;
             if (
               related !== null && related !== undefined &&
@@ -740,7 +753,7 @@ export const def = {
               callHostFn(hostFnOf(scope, "onInteractOutside"), event);
               if (event.defaultPrevented) return;
               if (withinTag(scope, event.target)) return;
-              if (scope.context.readOnly || scope.context.disabled) return;
+              if (isInert(scope.context)) return;
               scope.send({ type: "BLUR" });
             },
           },
@@ -759,10 +772,8 @@ export const def = {
           disabled: scope.context.disabled,
           readOnly: scope.context.readOnly,
           required: scope.context.required,
-          value: context.value.join(", "),
-          // Zag's trackFormControl: a form reset returns the tags to the seeded
-          // value. The rest of that effect (fieldset disabled) has no
-          // consumer here — the api's `disabled` is the prop.
+          value: context.value.join(VALUE_SEPARATOR),
+          // A form reset returns the tags to the seeded value.
           "use:form-control": {
             onFormReset: () => {
               scope.send({
@@ -786,7 +797,7 @@ export const def = {
           "aria-label": translationsOf(scope).clearTriggerLabel,
           hidden: empty,
           onClick: () => {
-            if (scope.context.readOnly || scope.context.disabled) return;
+            if (isInert(scope.context)) return;
             scope.send({ type: "CLEAR_VALUE" });
           },
         };
@@ -802,7 +813,7 @@ export const def = {
   },
   slots: {
     item: {
-      indexes: (context) => rowsOf(context.value).filter(() => true),
+      indexes: (context) => rowsOf(context.value),
       variants: (scope: SlotLike<TagsRow>) => {
         const state = stateOf(scope, scope.slot);
         return {
@@ -858,7 +869,7 @@ export const def = {
         const row = scope.slot;
         const state = stateOf(scope, row);
         return {
-          id: `${tagIdOf(scope.id, row)}:input`,
+          id: `${tagIdOf(scope.id, row)}${TAG_INPUT_SUFFIX}`,
           dir: scope.context.dir,
           type: "text",
           disabled: state.disabled,
@@ -889,7 +900,7 @@ export const def = {
           },
           onBlur: (event: FocusEvent) => {
             const host = scope.root();
-            const input = host.querySelector(`[id="${scope.id("input")}"]`);
+            const input = byId(host, scope.id("input"));
             const related: unknown = event.relatedTarget;
             const relatedToInput = related !== null && input !== null &&
               related === input;
@@ -916,7 +927,7 @@ export const def = {
         const state = stateOf(scope, row);
         const handlers = tagHandlers(scope, row);
         return {
-          id: `${tagIdOf(scope.id, row)}:delete-btn`,
+          id: `${tagIdOf(scope.id, row)}${TAG_DELETE_SUFFIX}`,
           type: "button",
           dir: scope.context.dir,
           "data-disabled": scope.attr(state.disabled),
@@ -956,18 +967,8 @@ export const def = {
         const at: unknown = args[0];
         if (at === undefined) return { type: "CLEAR_VALUE" };
         if (typeof at === "number") return { type: "CLEAR_TAG", index: at };
-        const ctx = context;
-        for (const row of rowsOf(ctx.value)) {
-          const tag = tagIdOf(id, row);
-          if (
-            tag === at || `${tag}:delete-btn` === at || `${tag}:input` === at
-          ) {
-            return { type: "CLEAR_TAG", index: indexOfRow(ctx, row) };
-          }
-        }
-        // An unknown id is a no-op: the delete lands on index -1, which the
-        // machine ignores.
-        return { type: "CLEAR_TAG", index: -1 };
+        // An unknown id lands on index -1, which the machine ignores.
+        return { type: "CLEAR_TAG", index: indexByTagId(context, id, at) };
       },
     },
     setInputValue: {
@@ -985,7 +986,7 @@ export const def = {
   readers: {
     value: { read: (context) => context.value },
     inputValue: { read: (context) => context.inputValue },
-    valueAsString: { read: (context) => context.value.join(", ") },
+    valueAsString: { read: (context) => context.value.join(VALUE_SEPARATOR) },
     count: { read: (context) => context.value.length },
     empty: { read: (context) => context.value.length === 0 },
     atMax: {
@@ -1022,19 +1023,7 @@ export const def = {
         [target]: [target: string],
         _props,
         id,
-      ) => {
-        if (typeof target !== "string") return -1;
-        for (const row of rowsOf(context.value)) {
-          const tag = tagIdOf(id, row);
-          if (
-            tag === target || `${tag}:delete-btn` === target ||
-            `${tag}:input` === target
-          ) {
-            return indexOfRow(context, row);
-          }
-        }
-        return -1;
-      },
+      ) => indexByTagId(context, id, target),
     },
     announceLog: {
       call: (
@@ -1089,15 +1078,13 @@ export const def = {
       select: (_event, before: TagsContext, after: TagsContext) => {
         const beforeCtx = before;
         const afterCtx = after;
-        // A refused add reports once, then clears: the fork's send is
-        // synchronous, so the report-and-clear is one atomic step.
+        // A refused add reports once, then clears (one synchronous step).
         if (afterCtx.refusal !== null) {
           const reason = afterCtx.refusal;
           afterCtx.refusal = null;
           return { reason };
         }
-        // Zag's invokeOnInvalid watch: the overflow report is an edge, so
-        // it fires on the way into the state and never while already there.
+        // The overflow report is an edge: fires entering the state only.
         const wasOver = beforeCtx.value.length > beforeCtx.max;
         const isOver = afterCtx.value.length > afterCtx.max;
         if (!wasOver && isOver) return { reason: "rangeOverflow" };
