@@ -1,43 +1,4 @@
-/**
- * The state machine core: a config-first FSM, forked from @xstate/fsm 2.1.0
- * (MIT, © Stately, https://github.com/statelyai/xstate).
- *
- * The machine is HEADLESS: state, transitions, and its own arguments. It
- * knows nothing about props, markup, or the DOM.
- *
- * Why fork rather than depend: the package is correct, tiny, MIT, and the
- * last stable was published in 2023 — a frozen base is a solid foundation
- * and a poor dependency. This fork adapts it to this runtime's needs and
- * keeps the config shape agents and the studio know:
- *
- *   const machine = createMachine({
- *     initial: "idle",
- *     context: { value: [] },
- *     states: {
- *       idle: { on: {
- *         TOGGLE: [
- *           { cond: "isOpen", actions: [{ assign: "collapse" }] },
- *           { actions: [{ assign: "expand" }] },
- *         ],
- *       } },
- *     },
- *   }, { conds: {...}, assigns: {...}, actions: {...} });
- *
- * Transition resolution is PURE (`machine.transition`), and `interpret`
- * executes the resolved actions. The delta from upstream, all deliberate:
- *
- * 1. **Named conds and assigns.** `cond: "name"` resolves from
- *    `implementations.conds`; `{ assign: "name" }` from
- *    `implementations.assigns`. Upstream allows only inline functions, which
- *    puts code inside the config — the config is meant to be data for the
- *    studio's visualizer, test derivation, and agent authoring. Assigns are
- *    pure context transforms, so naming them keeps the whole config
- *    serializable with a lookup table of reviewed pure functions beside it.
- * 2. **Per-field signals.** `interpret` backs `state.value` and each field of
- *    `state.context` with an `alien-signals` signal updated inside `batch()`.
- * 3. **No status enum beyond stopped.** Scope disposal owns teardown;
- *    `stop()` is what `dispose()` calls.
- */
+/** Config-first FSM forked from @xstate/fsm 2.1.0 (MIT, © Stately); headless — no props, markup, or DOM. */
 
 import { batch, signal, type Signal, untrack } from "../../core/signal.ts";
 

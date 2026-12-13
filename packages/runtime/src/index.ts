@@ -1,18 +1,4 @@
-/**
- * The component library's root export.
- *
- * Elements register through `elements.ts` (one import defines them all).
- * Machine-defs are the per-element seam files, exported here as the catalog:
- * each def is a component's public machine contract, and it is small — a
- * bridge factory, the commands, and the event map.
- *
- * The catalog is deliberately short: a machine earns its place only when the
- * component has distinct MODES with different legal events. Widgets whose
- * entire behavior is one mode of derived values — scroll geometry, image
- * load status, a continuous slider value, a page index — are signals and
- * actions, not machines, and the preset's primitives already own the
- * form-control widgets.
- */
+/** Root export: machine defs are the catalog; elements register through `elements.ts`. */
 
 export * from "./runtime/index.ts";
 export { asyncList } from "./async-list/async-list.machine.ts";

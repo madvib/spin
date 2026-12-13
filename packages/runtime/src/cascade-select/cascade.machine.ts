@@ -28,13 +28,7 @@ import {
 } from "./cascade.state.ts";
 import type { CascadeEvents } from "./cascade.events.ts";
 
-/**
- * Cascade-select definition: the DOM contract as data.
- *
- * The visible levels are a derivation: every node along the highlighted path
- * contributes its children as one level, so the level stack IS the
- * highlight.
- */
+/** Visible levels derive from the highlighted path: the level stack is the highlight. */
 
 /** A node of the host's tree: exactly what the JSON transport carries. */
 export interface CascadeNode {
@@ -119,7 +113,7 @@ export type CascadeFormatValue = (
 /** Path segments join with a comma in ids. */
 const SEP = ",";
 
-export const pathKey = (path: readonly string[]): string => path.join(SEP);
+const pathKey = (path: readonly string[]): string => path.join(SEP);
 
 /** The collection crosses the prop channel as JSON text (the grammar has no
  *  recursive type), so it is parsed and validated here rather than trusted
@@ -127,7 +121,7 @@ export const pathKey = (path: readonly string[]): string => path.join(SEP);
 export const parseCollection = parseCollectionState;
 
 
-export const nodeAtPath = (
+const nodeAtPath = (
   collection: readonly CascadeNode[],
   path: readonly string[],
 ): CascadeNode | undefined => {
@@ -142,7 +136,7 @@ export const nodeAtPath = (
 };
 
 /** The nodes along a path, one per level. */
-export const itemsAlongPath = (
+const itemsAlongPath = (
   collection: readonly CascadeNode[],
   path: readonly string[],
 ): readonly CascadeNode[] => {
@@ -157,7 +151,7 @@ export const itemsAlongPath = (
   return chain;
 };
 
-export const hashValue = (value: readonly string[][]): string =>
+const hashValue = (value: readonly string[][]): string =>
   value.map((path) => path.join(",")).join(", ");
 
 const itemAt = <T>(list: readonly T[], index: number): T | undefined =>

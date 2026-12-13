@@ -25,14 +25,7 @@ import {
 } from "./angle-slider.state.ts";
 import type { AngleSliderEvents } from "./angle-slider.events.ts";
 
-/**
- * Angle-slider definition: the DOM contract as data.
- *
- * Everything that needs a node lives here — the pointer-to-angle
- * measurement, the thumb-over test for relative drags, and the thumb focus
- * after a press. The gesture itself (the arming, the pointer capture, the
- * release) is the runtime's `drag` action.
- */
+/** Node work lives here (pointer-to-angle, thumb hit test, thumb focus); the drag gesture is the runtime `drag` action. */
 
 export interface AngleSliderMarkerSlotProps {
   readonly value: number;

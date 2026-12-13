@@ -1,10 +1,4 @@
-/**
- * The reactive primitives alien-signals does not ship: `batch`, `untrack`, and
- * a `scope` whose `dispose` reaches every effect created under its `run`.
- *
- * The cascade is the point: a binding that outlives its element writes into
- * detached DOM and throws nothing, so `dispose` has to be exhaustive.
- */
+/** `dispose` reaches every effect created under `run`: a binding must not outlive its element. */
 
 import {
   computed,

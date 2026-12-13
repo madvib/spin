@@ -1,34 +1,4 @@
-/**
- * The ARIA vocabulary: the attribute sets a part states.
- *
- * The attributes of a part belong to the pattern the part plays — a
- * disclosure trigger, a list surface, a slider thumb, an option row — and
- * not to the component that renders it. Stating a pattern once is what
- * makes a change to it reach every part that plays it.
- *
- * A primitive states the attributes it owns and nothing else, so a part
- * spreads it beside the attributes it owns itself.
- *
- * Two rules govern the shape of a primitive, and both are the framework's
- * own conventions:
- *
- * - A member left out of the options is not in the fragment at all. A
- *   member passed as `undefined` is in the fragment with no value, which
- *   the framework drops when it writes the attribute. The difference is the
- *   difference between a part that does not carry the attribute and a
- *   part that carries it with nothing to say.
- * - A value is the value the part already states. The corpus spells a
- *   state either as the boolean or as the string the attribute reads in
- *   the DOM, and both render the same attribute text, so the type admits
- *   both and a part keeps the one it used.
- *
- * The single-attribute helpers are named after the attribute they own —
- * `ariaDisabled` is `aria-disabled` — so a reader of a part's bag sees
- * where the attribute came from. The composites are named after the role
- * they play: a `disclosureTrigger` opens a region, a `listSurface` holds
- * rows, a `sliderThumb` rides a range, an `optionRow` sits in a set, a
- * `comboboxInput` completes what is typed into it.
- */
+/** Omitted members are absent; `undefined` members are dropped when written. */
 
 import type { PartView } from "./component/define.ts";
 
@@ -83,7 +53,7 @@ export type AriaTarget =
   | { readonly id: string }
   | { readonly parts: readonly AriaPartRef[] };
 
-export const ARIA_IDREF_ATTRIBUTES = [
+const ARIA_IDREF_ATTRIBUTES = [
   "aria-activedescendant",
   "aria-controls",
   "aria-describedby",

@@ -1,16 +1,4 @@
-/**
- * The compiler's ABI. Not the language.
- *
- * Everything here is written into generated code by the emitter. No human
- * types `bindFor` or `runAction`.
- *
- * These are imports of the modules, not re-exports of the root: the ABI is the
- * same functions the author surface carries, reached by their own paths. A
- * missing entry here is a compile error in the emitter, never a silent
- * re-export of whatever the root happens to carry. Adding a symbol means
- * adding its module path here and deciding separately whether it belongs on
- * the root.
- */
+/** The compiler's ABI: symbols the emitter writes into generated code, reached by module path. */
 
 export {
   type ElementAction,

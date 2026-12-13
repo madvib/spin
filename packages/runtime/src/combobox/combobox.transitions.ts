@@ -20,9 +20,6 @@ const completion = (
   return ctx.labels[value] ?? ctx.inputValue;
 };
 
-const inlineSingle = (ctx: Ctx): boolean =>
-  ctx.inputBehavior === "autocomplete" && !ctx.multiple;
-
 const applySelection = (ctx: Ctx, next: readonly string[]): Partial<Ctx> => ({
   value: [...next],
   inputValue: ctx.selectionBehavior === "preserve"
@@ -136,9 +133,5 @@ export const revertsToValue = (ctx: Ctx): boolean =>
 // guards
 export const isCustomValueGuard: GuardFor<Ctx, Ev> = (ctx) =>
   isCustomValue(ctx) && !ctx.allowCustomValue;
-export const inlineSingleGuard: GuardFor<Ctx, Ev> = (ctx) =>
-  inlineAutocomplete(ctx) && ctx.highlightedValue === at(ctx.order, -1)
-    ? true
-    : false;
 
-export { applySelection, at, completion, inlineSingle };
+export { at, completion };

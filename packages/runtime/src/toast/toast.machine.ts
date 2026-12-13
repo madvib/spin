@@ -28,23 +28,7 @@ import type {
   ToastTimerParam,
 } from "@spinjs/runtime";
 
-/**
- * Toast definition: the DOM contract as data. The queue is one context, so
- * the whole contract is one api: `Group` for the region, `Toast` and the
- * `Title`/`Description`/`ActionTrigger`/`CloseTrigger` slots for a row,
- * and `getToasts` as the render source.
- *
- * The clocks live in the actions: `use:toast-timer` owns the dismissal
- * clock (with its pause/remainder report), the remove delay, and the frame
- * after the row attaches that starts the entry motion; `use:toast-row` owns
- * the measured height; `use:toast-region` owns the document reflexes.
- * Neither the machine nor this file keeps a timer.
- *
- * Where the queue lives: the host's `items` prop is the write channel. A
- * toast the machine took out on its own is remembered, so a later host
- * write of the same list does not bring it back. A host that means to
- * re-show a toast gives it a new id.
- */
+/** Clocks live in actions, never the machine; a machine-removed toast stays removed across host writes of the same list. */
 
 /** One queue entry as the host authors it. */
 export interface ToastItem {

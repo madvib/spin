@@ -1,15 +1,4 @@
-/** The component definition: everything a component author writes besides
- * the machine and the markup.
- *
- * The machine owns state. The markup owns structure. This file owns the
- * narrow seam between them: which props exist and how they parse, which
- * parts exist and which attributes each carries as a function of live
- * state, which node reflexes report back in as events, which authored
- * channels stay controlled, and which transitions report out.
- *
- * Nothing here is logic over state — every function reads, none decides.
- * The framework synthesizes the bridge and the connect from this; no
- * hand-written part bags exist for any component. */
+/** Component definitions: declared props and parsers, parts, reflexes, and reported transitions. Nothing here decides over state. */
 
 import type { EventMap, EventUnion, Machine } from "@spinjs/runtime/fsm";
 import type { AttributeParser } from "../scope/element.ts";

@@ -99,6 +99,7 @@ export interface DateInputContext {
   enteredKeys: string;
   granularity: DateGranularity;
   hourCycle: 12 | 24;
+  locale: string;
   min: string | null;
   max: string | null;
   dir: "ltr" | "rtl";
@@ -115,6 +116,7 @@ export interface DateInputArgs {
   value?: string;
   granularity?: string;
   hourCycle?: number;
+  locale?: string;
   min?: string;
   max?: string;
   defaultMax?: string;
@@ -161,6 +163,9 @@ export function initial(
     enteredKeys: "",
     granularity,
     hourCycle,
+    locale: typeof args.locale === "string" && args.locale.length > 0
+      ? args.locale
+      : "en-US",
     min,
     max,
     dir: args.dir === "rtl" ? "rtl" : "ltr",
@@ -348,9 +353,4 @@ export const setActiveSegment = (
 
 export const clearEnteredKeys = (): Partial<DateInputContext> => ({
   enteredKeys: "",
-});
-export const setPrevSegment = (
-  ctx: DateInputContext,
-): Partial<DateInputContext> => ({
-  activeSegment: Math.max(0, ctx.activeSegment - 1),
 });

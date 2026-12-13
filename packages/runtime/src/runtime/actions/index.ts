@@ -1,18 +1,4 @@
-/**
- * The actions Spin ships with the component library: one behavior per
- * action, like uno utilities for behavior.
- *
- * Deliberately NOT here: anything that is a component rather than a
- * behavior. A resizable pane is a component, not an action — but the
- * REFLEXES inside one (listen for pointerdown on a handle, report deltas)
- * are these.
- *
- * Shared house rules, enforced per action:
- * - Mutate only the node: attributes, focus, scroll, class, measured geometry.
- * - Write no visual styles. Visual state goes out as attributes; utilities paint.
- * - Cross no element boundary. `send` (via param) is the only outward path.
- * - Everything acquired is released in `destroy`.
- */
+/** Shipped actions: mutate only the node, write no visual styles, release everything in `destroy`. */
 
 import { createAction } from "./action.ts";
 import type { ElementAction } from "./action.ts";

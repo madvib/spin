@@ -91,7 +91,7 @@ export type NumberInputScalarKey =
   | "clampValueOnBlur"
   | "spinOnPress";
 
-export function numberInputScalars(
+function numberInputScalars(
   args: NumberInputArgs,
   authored: (name: string) => boolean = () => false,
 ): Pick<NumberInputContext, NumberInputScalarKey> {
@@ -206,4 +206,3 @@ export const decrementValue = (value: number, step: number): number =>
 export const clampValue = (value: number, min: number, max: number): number =>
   Math.min(Math.max(Number.isNaN(value) ? 0 : value, min), max);
 
-export { countDecimals, decimalOp };

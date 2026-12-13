@@ -1,11 +1,4 @@
-/**
- * The pure half of the `.spin → define()` transform: markup in, module out.
- *
- * No filesystem, no bundler, no project root. The unplugin stage lives
- * composer-side and calls in with the source it loaded; includes and
- * actions arrive through injected readers because only the stage knows
- * where the project keeps them.
- */
+/** Pure `.spin → define()` transform: no filesystem or project root; includes and actions arrive via injected readers. */
 
 import {
   expandVariantGroups,

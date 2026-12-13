@@ -11,8 +11,6 @@ export {
   type Signal,
 } from "./core/signal.ts";
 
-import type { CustomEventsOf } from "./component/define.ts";
-
 export { attrParsers, define, scopeOf, uniqueId, writeProp, type AttributeParser, type BuildContext, type ElementSpec } from "./scope/element.ts";
 export { focuser, ids, measurer, type IdFn } from "./component/ids.ts";
 export {

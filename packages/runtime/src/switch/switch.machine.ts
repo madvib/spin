@@ -7,16 +7,7 @@ import {
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
 
-/**
- * Switch on the platform: a button owning `role="switch"`, because the
- * native input cannot contain the thumb and on/off labels the track
- * carries. The browser owns the click and keyboard activation; `attach`
- * owns the checked state both render from, reports it through
- * `checked-change`, and mirrors it onto a hidden checkbox when the
- * template renders one, so forms see the value under the control's name.
- * Track and thumb geometry are template styles (the `switch` primitive
- * remains the native-input idiom for label-adjacent switches).
- */
+/** A button owns `role="switch"` (a native input cannot contain thumb and labels); checked mirrors onto a hidden checkbox when rendered. */
 
 export interface SwitchCheckedChange {
   readonly checked: boolean;

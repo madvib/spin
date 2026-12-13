@@ -5,14 +5,7 @@ import {
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
 
-/**
- * Field-group wiring on the platform: there is no machine here — `attach`
- * reads which parts the markup actually rendered (label, helper, error)
- * and wires the ids and aria seams between them. The control carries the
- * generated id, the label points at it, helper/error text describes it,
- * and an error part marks it invalid. Absent parts wire to nothing:
- * no helper, no describedby; no error, no aria-invalid.
- */
+/** No machine: `attach` wires ids/aria between rendered parts; absent helper means no describedby, absent error means no aria-invalid. */
 
 export type FieldGroupInvalidStyle = PartStyleConfig<"invalid" | "valid">;
 

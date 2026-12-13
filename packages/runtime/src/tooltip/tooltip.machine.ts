@@ -8,24 +8,7 @@ import {
 } from "@spinjs/runtime/runtime";
 import type { AnchorGeometry, AnchorPlacement } from "@spinjs/runtime";
 
-/**
- * Tooltip on the platform: the browser owns open/closed, the top layer,
- * light-dismiss, and Escape. There is no machine here — `attach` wires the
- * native popover behavior to the declared commands and events, and the
- * surface comes from the `tooltip` primitive's CSS.
- *
- * The delays the upstream holds as opening/closing states are the
- * `hover-delay` action on the trigger bag: dwell opens, absence closes, and
- * the attach maps both reports onto the native methods. Focus opens
- * immediately and blur closes — keyboard users never wait out a hover clock.
- * Touch never opens: a tooltip that opens on tap steals the tap the trigger
- * wanted.
- *
- * The panel positions against the trigger through the `anchor` action,
- * which reports geometry the bag carries as style properties. Placement
- * is a suggestion the viewport can veto; the flip reports alongside the
- * geometry so the origin utility can follow.
- */
+/** No machine: native popover owns open state; hover dwell is `hover-delay`, focus opens immediately, touch never opens. */
 
 export interface TooltipOpenChange {
   readonly open: boolean;

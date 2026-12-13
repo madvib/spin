@@ -1,8 +1,4 @@
-/**
- * Tour machine: the inactive and running modes, and the three phases a
- * running step passes through — a step resolves its target, scrolls it
- * into view, then shows its spotlight.
- */
+/** Tour machine: inactive/running; a step resolves, scrolls, then spotlights its target. */
 
 import { createMachine, type Machine } from "@spinjs/runtime/fsm";
 import type { TourArgs, TourContext, TourState } from "./tour.state.ts";

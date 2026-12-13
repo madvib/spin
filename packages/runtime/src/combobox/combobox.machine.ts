@@ -30,11 +30,7 @@ import {
   pickOutcome,
 } from "./combobox.state.ts";
 import type { ComboboxEvents } from "./combobox.events.ts";
-/**
- * Combobox definition: the DOM contract as data. The collection parses
- * once per prop identity: row objects are stable, so the `for` bindings
- * never re-stamp.
- */
+/** The collection parses once per prop identity, so row objects stay stable. */
 
 export interface ComboboxItem {
   readonly [key: string]: unknown;

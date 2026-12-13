@@ -1,26 +1,4 @@
-/**
- * The toast's own reflexes — the two timers the upstream toast machine runs
- * as effects, as actions instead, because a timer is never machine state.
- *
- * `toast-timer` rides one toast row and owns two clocks:
- *
- *   - the dismissal clock, which counts down `remaining` while the row is
- *     visible and not paused, reports the remainder when it stops early, and
- *     fires `onTimeout` when it runs out;
- *   - the remove clock, armed when the row starts dismissing, which fires
- *     `onRemove` after `removeDelay` — the exit beat that finally takes the
- *     row out of the queue.
- *
- * The pause is where the `syncRemainingTime` lives: it subtracts the
- * elapsed time from the armed duration and hands it back through
- * `onPause`, so the number the machine holds is the number the clock
- * resumes from. A row that never pauses keeps its `remaining` untouched and
- * the clock never re-arms.
- *
- * `toast-row` is the one-row counterpart of the stdlib's observers: it reads
- * the row's layout height once it is in the document and reports it, which
- * is the measurement the group machine wants for its stack offsets.
- */
+/** Toast timers as actions, never machine state: dismissal and remove clocks per row. */
 
 // Leaf import, not "@spinjs/runtime/runtime": the actions table imports this module,
 // so the package root would cycle back through the table.

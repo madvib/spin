@@ -26,21 +26,7 @@ import type {
   FileUploadValueChange,
 } from "./file-upload.events.ts";
 
-/**
- * File-upload definition: the DOM contract as data. The machine owns the
- * modes (idle/focused/dragging) and the validation split; this file maps
- * props to channels, parts to attribute bags, commands to sends, and value
- * transitions to their event.
- *
- * Everything that needs the platform lives here: the dropzone's drag
- * listeners (which report `DRAG_OVER`/`DROP`/`DRAG_LEAVE` and read the
- * dropped `FileList`), the hidden input the picker writes through
- * (`INPUT.CHANGE` with its records), and the row list.
- *
- * Files cross this boundary as records, never as live `File` handles: the
- * input's `files` are read into `{ name, size, type }` at the event, and
- * the rows show that metadata.
- */
+/** Files cross this boundary as records, never as live `File` handles. */
 
 export type { FileRecord, FileRejection, FileUploadValueChange };
 
@@ -114,7 +100,7 @@ const toRecords = (list: FileList | null): readonly FileRecord[] => {
   return files;
 };
 
-export const formatBytes = (bytes: number): string => {
+const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
   if (kb < 1024) {

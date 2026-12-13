@@ -15,7 +15,7 @@ export interface DrawingTuning {
   readonly streamline: number;
 }
 
-export const defaultTuning: DrawingTuning = {
+const defaultTuning: DrawingTuning = {
   size: 2,
   simulatePressure: false,
   thinning: 0.7,
@@ -84,7 +84,7 @@ export function tuningOf(value: unknown): Partial<DrawingTuning> {
   };
 }
 
-export function svgPathFromStroke(
+function svgPathFromStroke(
   points: readonly (readonly number[])[],
   closed = true,
 ): string {

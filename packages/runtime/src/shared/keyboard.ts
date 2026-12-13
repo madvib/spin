@@ -1,17 +1,4 @@
-/**
- * Shared keyboard intent vocabulary for roving-selection components.
- *
- * A typed table maps physical keys to a small intent set; the consumer
- * owns neighbor resolution, focus moves, and loop policy. This keeps the
- * machine-agnostic key mapping in one place while component-specific
- * behavior stays in the def.
- *
- * Tabs is the first consumer: both axes, loop wrap, automatic activation.
- * A menu-shaped consumer would additionally need orientation (horizontal
- * vs vertical axis selection), non-looping bounds, and per-key modifiers
- * (e.g. typeahead) — none of which are expressible here yet; record as a
- * gap rather than force-fitting.
- */
+/** Physical keys mapped to intents; consumers own neighbor resolution and loop policy. */
 
 /** The intent a key expresses in a roving selection. */
 export type KeyIntent =

@@ -85,19 +85,6 @@ export function pointAngle(
   return 360 - deg;
 }
 
-export function pointerAngle(
-  centerX: number,
-  centerY: number,
-  clientX: number,
-  clientY: number,
-  angularOffset: number | null,
-  dir: "ltr" | "rtl",
-): number {
-  const angle = pointAngle(centerX, centerY, clientX, clientY);
-  if (angularOffset !== null) return angle - angularOffset;
-  return dir === "rtl" ? mirrorAngle(angle) : angle;
-}
-
 export function resolveValue(
   rawAngle: number,
   angularOffset: number | null,

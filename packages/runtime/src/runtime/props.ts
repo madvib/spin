@@ -1,14 +1,4 @@
-/**
- * The prop grammar's coercion, owned by the syntax.
- *
- * One implementation serves every boundary: the parser calls in at build
- * time to turn a declared prop's text into a value, and the element bridge
- * builds its attribute parsers here. No other module parses a prop's text
- * form — the scalar and object-array branches below are the only ones.
- *
- * The module is deliberately pure (no signals, no DOM) so the runtime can
- * depend on it without a cycle back.
- */
+/** Prop-text coercion: the one implementation every boundary calls. Pure — no signals, no DOM. */
 
 
 /**

@@ -1,14 +1,4 @@
-/**
- * Scope-local instance table with DOM-ancestor chain lookup and dispose-on-scope-death.
- *
- * Each element-connection scope owns a `Map<handle, instance>`. Lookup walks
- * the DOM ancestor chain (element → parentElement → …), so a nested element
- * consumes the nearest ancestor's instance. First `watch` instantiates via
- * the registered factory; scope dispose destroys instances created in it.
- *
- * Handle = imported object reference (machine-def module export), never a
- * string. No central registry; the module graph is the registry.
- */
+/** Scope-local instances, looked up through DOM ancestors and destroyed with the scope. */
 
 import type { OwnerScope } from "../core/signal.ts";
 

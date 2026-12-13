@@ -8,18 +8,7 @@ import {
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
 
-/**
- * Accordion on the platform: buttons own `aria-expanded`, the panel is
- * the grid-row wrapper the details primitive uses (0fr closed, 1fr
- * open) so height is asserted every frame with no measurement pass.
- * There is no machine here — `attach` owns the open set, single vs
- * multiple, disabled items, and arrow-key roving; the template owns the
- * track and panel surfaces through the bags.
- *
- * Declarative reads at attach time: `multiple` (several items may stay
- * open), `data-default-value` (comma list of initially open values),
- * `data-disabled-values` (comma list of values that cannot open).
- */
+/** No machine: `attach` owns the open set; panels animate the 0fr/1fr grid-row, so height is never measured. */
 
 export interface AccordionValueChange {
   readonly value: readonly string[];

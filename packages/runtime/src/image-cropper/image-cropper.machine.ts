@@ -30,24 +30,7 @@ import {
 } from "./image-cropper.state.ts";
 import type { ImageCropperEvents } from "./image-cropper.events.ts";
 
-/**
- * Image-cropper definition: the DOM contract as data. The machine owns the
- * three phases, the crop rect, the zoom/rotation/flip and the gesture
- * starts; this file maps props to channels, parts to attribute bags,
- * commands to sends, and crop/zoom/rotation/flip transitions to their
- * events.
- *
- * Everything that needs a node lives here — the viewport and image
- * measurement (reported in as events, because the machine never touches
- * the DOM), the selection and handle drags (which compute their point
- * against the viewport node and send it in), the keyboard map, and the
- * wheel zoom.
- *
- * The crop geometry is CONTINUOUS — a drag lands between utilities — so
- * the bags project it into their own style objects as concrete properties
- * (`left`, `top`, `width`, `height`, `transform`); the markup names no
- * var and no custom property carries the geometry.
- */
+/** Continuous crop geometry rides the bags' style objects; measurement arrives as events, never DOM reads by the machine. */
 
 export interface HandleSlotProps {
   readonly position: CropHandle;

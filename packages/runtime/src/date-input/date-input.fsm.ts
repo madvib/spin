@@ -70,6 +70,7 @@ export function dateInputMachine(
       value: { event: "VALUE.SET" },
       granularity: {},
       hourCycle: {},
+      locale: {},
       min: {},
       max: {},
       dir: {},

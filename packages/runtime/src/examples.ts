@@ -1,14 +1,4 @@
-/**
- * The example gallery: every example recipe as text, by machine and stem,
- * and every example registered as its own element.
- *
- * The gallery is what reference, docs, and studio all read when they show
- * the machine components: a machine with examples to show is listed, named,
- * and rendered, and one without them is not. One module, so the three apps
- * never maintain three manifests. Importing it — for names or for its side
- * effect — also registers every `<machine-stem>` element through the
- * compiled twin below, so the mount tags upgrade in the importing window.
- */
+/** Example recipes by machine and stem; importing registers every example element. */
 
 import { resolveIncludesSync } from "./compiler/includes.ts";
 

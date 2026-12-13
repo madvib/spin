@@ -24,13 +24,7 @@ import { timerMachine } from "./timer.fsm.ts";
 export { timerMachine } from "./timer.fsm.ts";
 import type { TimerEvents } from "./timer.events.ts";
 
-/**
- * Timer definition: the DOM contract as data.
- *
- * The clock is not here: a `use:autoplay` action on the root owns the
- * interval and reports `onTick`; the handler measures the span since the
- * last send (`settled` captures the epoch per bridge).
- */
+/** The clock is a `use:autoplay` action reporting `onTick`; no interval lives here. */
 
 /** One row of the display: the unit, its caption, and whether a separator
  * follows it. */

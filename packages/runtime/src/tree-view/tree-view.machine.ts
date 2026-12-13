@@ -25,13 +25,7 @@ import type {
 import type { TreeEvents } from "./tree-view.events.ts";
 import { nodesOf } from "./tree-view.state.ts";
 
-/**
- * Tree-view definition: the DOM contract as data. This file maps props to
- * channels, parts to attribute bags, commands to sends.
- *
- * Flattening and navigation live here, not in the machine: the visible rows
- * are derived from the tree plus `expandedValue`.
- */
+/** Visible rows derive from the tree plus `expandedValue`, here rather than in the machine. */
 
 export interface TreeNode {
   readonly value: string;

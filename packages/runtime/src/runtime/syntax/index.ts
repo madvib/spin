@@ -1,11 +1,4 @@
-/**
- * The spin syntax: source text in, IR or display text out.
- *
- * Everything here is pure — no signals, no DOM, no theme. The runtime
- * consumes the IR (codegen, bridges); tooling and the reference consume
- * the display side (format, highlight). One grammar, two readers, no
- * second parser anywhere.
- */
+/** Pure syntax: source text in, IR or display text out. */
 export { matchBrace, skipQuoted } from "./braces.ts";
 export {
   type CodeToken,

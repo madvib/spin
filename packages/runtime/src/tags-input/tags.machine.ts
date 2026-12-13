@@ -34,11 +34,7 @@ export interface TagsTranslations {
   readonly noTagsSelected: string;
 }
 
-/**
- * Tags-input definition: the DOM contract as data.
- *
- * Rows are occurrence-keyed: duplicate values render twice.
- */
+/** Rows are occurrence-keyed: duplicate values render twice. */
 
 export type {
   TagsHighlightChange,

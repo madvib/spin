@@ -32,24 +32,7 @@ import {
 } from "./date-picker.state.ts";
 import type { DatePickerEvents } from "./date-picker.events.ts";
 
-/**
- * Date-picker definition: the DOM contract as data. The machine holds the
- * modes, the value, the focused day, and the view; this file maps props to
- * channels, parts to attribute bags, commands to sends, and
- * value/focus/view/open transitions to their events.
- *
- * Everything that needs a calendar grid lives here: the visible days for a
- * month, the twelve months, the decade of years, and which day the arrows
- * move to. That is derivation from the focused day — and the corpus rule
- * puts it in the view, not the machine.
- *
- * The panel is the native `<popover>` behind the same app-controller
- * handle as the machine tier; light-dismiss and Escape are the browser's,
- * and the `anchor` action positions the panel against the trigger exactly
- * as the tooltip does. The trigger shows the committed selection as a
- * formatted string (the picker has no text input: typing a date is the
- * date-input's job).
- */
+/** Calendar derivation lives in the view; the panel is the native popover. */
 
 export type { DatePickerValue, DatePickerView } from "./date-picker.state.ts";
 export type { DatePickerValueChange } from "./date-picker.events.ts";

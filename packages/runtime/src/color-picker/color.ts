@@ -1,11 +1,4 @@
-/**
- * The color value: parse, convert, serialize, and step one channel.
- *
- * @zag-js/color-utils, MIT, (c) Zag. The upstream package owns the
- * contract this file keeps: the parse shapes, the conversion formulas,
- * the serialization cases, and the channel ranges. Vendored so the
- * color-picker stands on the runtime's own math instead of the package.
- */
+/** Color parse/convert/serialize/channel-step, vendored from @zag-js/color-utils (MIT, © Zag). */
 
 import {
   clampValue,

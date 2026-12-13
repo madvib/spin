@@ -98,10 +98,6 @@ export function initial(
   };
 }
 
-export function valuePercent(ctx: SliderContext): number[] {
-  return ctx.value.map((value) => getValuePercent(value, ctx.min, ctx.max));
-}
-
 function rangeAt(
   ctx: SliderContext,
   index: number,

@@ -30,14 +30,7 @@ import type { DateInputValueChange } from "./date-input.events.ts";
 import { dateInputMachine } from "./date-input.fsm.ts";
 
 export { dateInputMachine } from "./date-input.fsm.ts";
-/**
- * Date-input definition: the DOM contract as data.
- *
- * Segments render through `Intl.DateTimeFormat.formatToParts`, which
- * decides the order for the locale — month-first in en-US, day-first in
- * en-GB. The machine's segment list (`segmentFields`) is the canonical
- * order; the view maps each formatted part back to its field.
- */
+/** Segment order comes from `Intl.DateTimeFormat.formatToParts` for the locale. */
 
 export type { DateInputValueChange, DateValue };
 
@@ -60,7 +53,7 @@ const FIELD_LABELS: Readonly<Record<DateInputField, string>> = {
   dayPeriod: "AM/PM",
 };
 
-export const segmentText = (
+const segmentText = (
   field: DateInputField,
   value: number | null,
   hourCycle: 12 | 24,
@@ -131,13 +124,14 @@ const partToField = (
  * read the parts back. January 22 gives every part a distinct shape, so
  * each part maps to exactly one field. */
 const orderFields = (
+  locale: string,
   granularity: DateGranularity,
   hourCycle: 12 | 24,
 ): readonly DateInputField[] => {
   const fields = segmentFields(granularity);
   try {
     const probe = new Date(Date.UTC(2024, 0, 22, 13, 44, 55));
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "numeric",
       day: "numeric",
@@ -304,6 +298,7 @@ export const def = {
     granularity: coerceAttrValue,
     hourCycle: attrParsers.int,
     invalid: attrParsers.bool,
+    locale: coerceAttrValue,
     max: coerceAttrValue,
     min: coerceAttrValue,
     name: coerceAttrValue,
@@ -323,7 +318,7 @@ export const def = {
       variants: (scope, arg?: unknown) => {
         const ctx = scope.context;
         const index = segmentIndexOf(arg);
-        const field = orderFields(ctx.granularity, ctx.hourCycle)[index];
+        const field = orderFields(ctx.locale, ctx.granularity, ctx.hourCycle)[index];
         if (field === undefined) {
           return {
             active: false,
@@ -356,7 +351,7 @@ export const def = {
         const index = segmentIndexOf(arg);
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
-        const field = orderFields(granularity, hourCycle)[index];
+        const field = orderFields(ctx.locale, granularity, hourCycle)[index];
         if (field === undefined) {
           return { id: undefined, "data-state": "separator", "aria-hidden": "true" };
         }
@@ -483,7 +478,7 @@ export const def = {
         const ctx = context;
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
-        const ordered = orderFields(granularity, hourCycle);
+        const ordered = orderFields(ctx.locale, granularity, hourCycle);
         const holders = holdersOf(isIdFn(id) ? id : fallbackId);
         const views: DateSegmentView[] = [];
         let fieldIndex = 0;

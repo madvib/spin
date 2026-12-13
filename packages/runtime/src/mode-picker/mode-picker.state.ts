@@ -22,8 +22,6 @@ export interface ModePickerContext {
 
 export type ModePickerState = "idle";
 
-export const CYCLE_ORDER: readonly ModeChoice[] = ["light", "dark", "system"];
-
 export function nextModeChoice(current: ModeChoice): ModeChoice {
   if (current === "light") return "dark";
   if (current === "dark") return "system";

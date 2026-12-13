@@ -150,4 +150,3 @@ export const toastResume: ToastAssign<"TOAST.RESUME"> = (ctx, event) => {
 };
 
 export const pageIdle = (): Partial<ToastContext> => ({ pageIdle: true });
-export const pageActive = (): Partial<ToastContext> => ({ pageIdle: false });

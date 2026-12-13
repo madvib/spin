@@ -33,22 +33,7 @@ import {
 } from "./color-picker.state.ts";
 import type { ColorPickerEvents } from "./color-picker.events.ts";
 
-/**
- * Color-picker definition: the DOM contract as data.
- *
- * Everything that needs a node lives here — the area and channel drags
- * (the gesture itself is the runtime's `drag` action; the bags only report
- * the percent and send the events carrying it), the keyboard maps, the
- * channel inputs, and the dismissal reflex.
- *
- * Thumb positions and gradient stops are CONTINUOUS values — a drag lands
- * between utilities — so the bags project them into their own style object
- * as concrete properties (`left`, `top`, `background`); the markup names
- * nothing and no custom property carries the geometry.
- *
- * The color object is reconstructed per read: the context holds the
- * serialized string.
- */
+/** Continuous geometry (thumb position, gradient stops) rides the bag's style object; the context holds the serialized color. */
 
 export interface AreaSlotProps {
   readonly xChannel?: ColorChannel | undefined;

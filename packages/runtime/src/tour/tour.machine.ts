@@ -23,11 +23,7 @@ export type {
   TourStepRecord,
 };
 
-/**
- * Tour definition: the DOM contract as data. The machine owns the modes
- * (inactive/resolving/scrolling/active) and the step index; this file maps
- * props to channels, parts to attribute bags, and commands to sends.
- */
+/** Tour modes: inactive, resolving, scrolling, active. */
 
 type ScopeLike = ViewFor<TourContext, TourEvents, TourState>;
 

@@ -1,13 +1,4 @@
-/**
- * The crop geometry, vendored: the slice the image-cropper's machine uses.
- *
- * @zag-js/image-cropper, MIT, (c) Zag. The upstream package does not
- * export these utilities, so the pure functions the crop math needs are
- * copied here rather than reached through the package's build output.
- *
- * The vendored slice is the transitive closure of the nine functions the
- * machine imports: no more, no less.
- */
+/** Crop geometry vendored from @zag-js/image-cropper (MIT, © Zag): the slice the machine imports. */
 
 /** A positioned rectangle. */
 export interface CropRect {
@@ -494,16 +485,6 @@ export var resolveCropAspectRatio = (
   shape: string,
   aspectRatio: number | null,
 ): number | null => shape === "circle" ? 1 : aspectRatio;
-
-export var getCropSizeLimits = (
-  prop: (name: string) => number,
-): {
-  minSize: { width: number; height: number };
-  maxSize: { width: number; height: number };
-} => ({
-  minSize: { width: prop("minWidth"), height: prop("minHeight") },
-  maxSize: { width: prop("maxWidth"), height: prop("maxHeight") },
-});
 
 var DEFAULT_VIEWPORT_FILL = 0.8;
 

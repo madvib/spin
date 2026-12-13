@@ -126,15 +126,6 @@ export const itemClickInner: ListboxAssign<"ITEM.CLICK"> = (ctx, event) => {
   return { value: select(ctx, value, event.metaKey === true) };
 };
 
-export const contentFocusAssigns = (
-  ctx: ListboxContext,
-): Partial<ListboxContext>[] => {
-  if (ctx.value.length > 0 || ctx.highlightedValue !== null) {
-    return [setFocused()];
-  }
-  return [setFocused(), { highlightedValue: orderOf(ctx)[0] ?? null }];
-};
-
 export const typeaheadInner: ListboxAssign<"CONTENT.TYPEAHEAD"> = (
   ctx,
   event,

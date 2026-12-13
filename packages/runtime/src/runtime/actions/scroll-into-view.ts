@@ -1,21 +1,4 @@
-/**
- * scroll-into-view — bring the active descendant into view when it moves, and
- * scroll the lists home when it goes away.
- *
- * The reflex behind `aria-activedescendant` navigation: a listbox that
- * highlights by moving an id rather than focus gets no browser scrolling for
- * free, so the highlighted row would sit outside a scrolled list. The active
- * id is read through a thunk and the action's `update` runs on every machine
- * move, so a host's `setHighlightValue` scrolls exactly like a keypress does.
- *
- * The two directions are one reflex: a new active id reveals that element
- * (`scrollIntoView` with `block: "nearest"` — the browser's own scroll, no
- * offset arithmetic, and the nearest scrollable ancestor is the one that
- * moves), and the active id going away scrolls the lists back to the top,
- * which is what a panel should show on its next open. A host that scrolls its
- * own content supplies `reveal` and owns the how; the reflex still owns the
- * when.
- */
+/** Reveals the active descendant on move; scrolls lists home when the active id goes away. */
 
 export interface ScrollIntoViewParam {
   /** The id of the element to reveal; empty when nothing is active. */

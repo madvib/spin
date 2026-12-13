@@ -36,16 +36,7 @@ import type { CarouselEvents } from "./carousel.events.ts";
 
 export type { CarouselDragStatus, CarouselSlide };
 
-/**
- * Carousel definition: the DOM contract as data. Everything that MOVES is
- * the browser: the item group is a native scroll container with scroll-snap,
- * so a drag, a fling and a settle are one motion the platform owns and no
- * transform is ever written.
- *
- * `index` is this machine's name for the page — the element's prop, its
- * command and its event all say `index`, because a carousel pages slides
- * and `page` is one word for two ideas.
- */
+/** Native scroll-snap owns motion; no transform is written. The page is named `index` throughout. */
 
 export interface CarouselItemProps {
   readonly index: number;

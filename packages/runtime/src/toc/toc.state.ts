@@ -65,7 +65,7 @@ export function parseItems(raw: unknown): TocItem[] {
   return items;
 }
 
-export function parseActiveIds(raw: unknown): string[] {
+function parseActiveIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const out: string[] = [];
   for (const item of raw) {

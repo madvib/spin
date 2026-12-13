@@ -75,7 +75,7 @@ const iso = (value: DatePickerValue): string =>
     `${value.day}`.padStart(2, "0")
   }`;
 
-export function sortKey(value: DatePickerValue): number {
+function sortKey(value: DatePickerValue): number {
   const time = dayOf(value);
   return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
 }
@@ -106,7 +106,7 @@ export function dayRecord(raw: unknown): DatePickerValue | null {
   return { year, month, day };
 }
 
-export function parseDays(raw: unknown): DatePickerValue[] {
+function parseDays(raw: unknown): DatePickerValue[] {
   if (typeof raw !== "string" || raw.length === 0) return [];
   if (raw.startsWith("[")) {
     try {
@@ -255,7 +255,7 @@ function fromDayIndex(time: number): DatePickerValue {
   };
 }
 
-export const inBounds = (
+const inBounds = (
   value: DatePickerValue,
   min: string | null,
   max: string | null,

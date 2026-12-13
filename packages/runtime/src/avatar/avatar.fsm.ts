@@ -1,12 +1,4 @@
-/**
- * Avatar machine: loading/error/loaded over three states.
- *
- * Load and error signals arrive as events from the image node; the
- * machine owns which face shows.
- *
- * Context stays serializable for the scope channel: the src and nothing
- * else. There is no guard: the last signal wins.
- */
+/** Avatar machine: load/error signals from the image node decide the face; last signal wins. */
 
 import { createMachine, type Machine } from "@spinjs/runtime/fsm";
 import type { AvatarArgs, AvatarContext, AvatarState } from "./avatar.state.ts";

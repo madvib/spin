@@ -147,7 +147,3 @@ export const selectLabel = (ctx: SelectContext): string => {
   return ctx.value.map((value) => ctx.labels[value] ?? value).join(", ");
 };
 
-export const inCollection = (
-  ctx: SelectContext,
-  value: string | null,
-): value is string => value !== null && ctx.order.includes(value);

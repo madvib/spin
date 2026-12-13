@@ -1,14 +1,4 @@
-/** The class strings a markup file names.
- *
- * A class attribute is static text or an expression. A static one names
- * its utilities outright. An expression names them in its string
- * literals — `class={"bg-surface" + (slider.dragging ? " scale-110" : "")}`
- * names two — and the vocabulary check has to see through it, or a
- * misspelled utility in a dynamic class is a dead rule nobody catches.
- *
- * The literals are collected, not evaluated: an expression's shape is not
- * the compiler's business, only which utilities it names.
- */
+/** Class literals are collected, not evaluated. */
 
 import type { Attr, AttrValue, ComponentIr, Node } from "./ir.ts";
 import { expandVariantGroups } from "./expand-groups.ts";
@@ -304,7 +294,7 @@ function objectKeysOf(literal: string): string[] {
 
 const PART_CALL_CALLEE = /^(?:[A-Za-z_$][\w$]*\.)*[A-Z][A-Za-z0-9]*$/;
 /** The object args of single-argument part/slot calls that mean config, not styles. */
-export const DOMAIN_ARG_KEYS: ReadonlySet<string> = new Set([
+const DOMAIN_ARG_KEYS: ReadonlySet<string> = new Set([
   "needle",
   "radius",
   "diameter",

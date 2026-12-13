@@ -169,7 +169,7 @@ export function cycleCount(pageCount: number): number {
 export const lastPageOf = (pageCount: number): number =>
   Math.max(0, pageCount - 1);
 
-export const movesPer = (ctx: CarouselContext): number =>
+const movesPer = (ctx: CarouselContext): number =>
   Math.max(1, Math.trunc(ctx.perMove));
 
 export const pageOf = (ctx: CarouselContext, slide: number): number =>

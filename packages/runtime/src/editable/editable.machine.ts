@@ -7,14 +7,7 @@ import type { EditableEvents } from "./editable.events.ts";
 import type { EditableState } from "./editable.state.ts";
 import type { InteractOutsideEvent } from "@spinjs/runtime";
 
-/**
- * Editable definition: the DOM contract as data. The machine owns the two
- * modes, the value, and the previous value; this file maps parts to
- * attribute bags, commands to sends, and value/edit
- * transitions to their events. Entering edit focuses the input (selecting
- * when asked); leaving it blurs and restores focus unless the outside
- * interaction already moved it.
- */
+/** Entering edit focuses (and selects when asked); leaving blurs and restores focus unless focus already moved. */
 
 export interface EditableEditChange {
   readonly edit: boolean;

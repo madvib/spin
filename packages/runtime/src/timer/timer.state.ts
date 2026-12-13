@@ -46,7 +46,7 @@ export function parseMs(raw: unknown): number | undefined {
   return Number.isNaN(at) ? undefined : at;
 }
 
-export function validateTimer(
+function validateTimer(
   startMs: number | undefined,
   targetMs: number | undefined,
   countdown: boolean,

@@ -1,13 +1,4 @@
-/**
- * Variant-group expansion for static markup (`data-[open]:(bg-x text-y)`
- * → `data-[open]:bg-x data-[open]:text-y`).
- *
- * This mirrors core's `parseVariantGroup` for the shapes our markup uses,
- * without dragging `@unocss/core` into the runtime graph: the element
- * transform expands author spellings before emit (the DOM carries expanded
- * tokens), while `?raw` sources and the class gate see the compact form.
- * Nested groups expand inside out; separators are `:` then `-`, as in core.
- */
+/** Expands `data-[open]:(bg-x text-y)` variant groups in static markup. */
 
 const GROUP = /([^\s:"'()]+):\(([^()]*)\)/g;
 

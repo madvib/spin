@@ -23,17 +23,7 @@ import {
 } from "./floating-panel.state.ts";
 import type { FloatingPanelEvents } from "./floating-panel.events.ts";
 
-/**
- * Floating-panel definition: the DOM contract as data. This file maps props
- * to channels, parts to attribute bags, and commands to sends.
- *
- * The boundary is the positioner's measured rect, capped to the part of
- * it inside the viewport, reported to the machine at mount (the
- * resize-observer), at every gesture start, and before a maximize — so
- * the machine always clamps against the stage the panel is actually in,
- * at whatever scroll or viewport size it starts from, never a size
- * measured once at open.
- */
+/** The boundary rect is re-measured at mount, gesture start, and maximize — never measured once at open. */
 
 export type { FloatingPanelSize, FloatingPanelStage };
 

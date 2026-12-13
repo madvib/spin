@@ -1,21 +1,4 @@
-/** The script block: real TypeScript the checker sees.
- *
- * The script is a module the checker checks — not text the compiler
- * parses for types. The compiler's job is the allowlist: only type and
- * interface declarations, imports, and machine-factory calls survive.
- * Everything else is stripped before the check, and a stripped script
- * that leaves nothing meaningful behind is an empty component, not an
- * error somewhere else.
- *
- *   <script lang="ts">
- *     import { slider } from "../slider.machine.ts";
- *     const ctl = slider({ value: [50] });
- *   </script>
- *
- * The call's semantics are the factory's semantics: called here, fresh
- * instance, caller owns lifecycle. The template references the binding
- * (`ctl.Root()`); the compiler wires it.
- */
+/** Only types, imports, and machine-factory calls survive the script allowlist. */
 
 import { skipQuoted } from "./braces.ts";
 

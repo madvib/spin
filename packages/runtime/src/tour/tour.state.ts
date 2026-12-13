@@ -52,7 +52,7 @@ const parseJsonList = (raw: unknown): readonly unknown[] => {
 
 /** The step collection off any transport: well-shaped entries only. The
  * scope grammar coerces `= []` to `["[]"]`, so JSON text parses too. */
-export function stepsOf(raw: unknown): TourStepRecord[] {
+function stepsOf(raw: unknown): TourStepRecord[] {
   const list: readonly unknown[] = Array.isArray(raw)
     ? raw
     : parseJsonList(raw);

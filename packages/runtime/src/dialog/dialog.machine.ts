@@ -6,15 +6,7 @@ import {
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
 
-/**
- * Dialog on the platform: the native `<dialog>` owns modality, the top
- * layer, Escape, focus containment, and focus restoration. There is no
- * machine here — `attach` wires the element's own open/close to the
- * declared commands and events, and the surface comes from the dialog
- * primitive's slots. Light dismiss is the one behavior the platform
- * leaves open: a click whose target is the dialog itself landed on the
- * backdrop, and closes.
- */
+/** No machine: native `<dialog>` owns modality and Escape; a click on the dialog itself (the backdrop) closes. */
 
 export interface DialogOpenChange {
   readonly open: boolean;

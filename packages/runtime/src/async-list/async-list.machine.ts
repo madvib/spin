@@ -36,14 +36,7 @@ export type {
   SortFn,
   SortResult,
 };
-/**
- * Async-list definition: the DOM contract as data.
- *
- * The fetch lives here and nowhere else: the abort controller and the
- * sequence number are per-bridge reflexes over host data. The sequence
- * makes a stale resolution a no-op instead of a write over newer data; the
- * controller tells a superseded fetch to stop.
- */
+/** Fetch lives here: a sequence number makes stale resolutions no-ops; the abort controller stops superseded fetches. */
 
 export interface AsyncListRow {
   readonly value: string;

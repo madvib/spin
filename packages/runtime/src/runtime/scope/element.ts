@@ -1,10 +1,4 @@
-/**
- * Custom elements: a scope per connection, and props that survive both sides.
- *
- * Props are properties, not attributes — an attribute is a string and a machine
- * needs objects. Attributes are supported for the primitives that are strings,
- * and land in the same live prop a property write would.
- */
+/** Props are properties, not attributes; string attributes land in the same live prop. */
 
 import { type OwnerScope, scope, signal } from "../core/signal.ts";
 import {

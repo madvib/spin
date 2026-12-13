@@ -257,11 +257,6 @@ export function handleId(beforeId: string, afterId: string): string {
   return `${beforeId}:${afterId}`;
 }
 
-export function splitHandle(id: string): [string, string] {
-  const pivot = id.indexOf(":");
-  return [id.slice(0, pivot), id.slice(pivot + 1)];
-}
-
 export function isInteractive(ctx: SplitterContext): boolean {
   return !ctx.disabled;
 }
@@ -332,8 +327,6 @@ const sizesOf = (raw: unknown): number[] | null => {
   ) return null;
   return [...list];
 };
-
-export { sizesOf };
 
 export function initial(
   args: SplitterArgs = {},

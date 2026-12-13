@@ -1,22 +1,4 @@
-/**
- * Value math: pure functions over numbers and arrays, typed to return
- * `number` (never `number | undefined`).
- *
- * Vendored from `@zag-js/utils` (`dist/number.mjs`, MIT) with two changes:
- * the NaN-guard is explicit (`nan` → 0 is preserved — a missing value is
- * the bound, not an error), and every function declares its real return
- * type so call sites need no `as number`. The logic is byte-identical;
- * only the types are tighter. If the upstream changes, re-vendor and
- * re-run this file's tests.
- *
- * Plus the generic shapes components kept re-deriving: `closestIndex`
- * (later wins ties — thumb stacking needs determinism), `round10`, and
- * `isInteractive` (structural: any context with the two flags).
- *
- * Rules for this module: pure functions only (no machine, DOM, or signal
- * imports), total (no `null` returns — a missing value is the bound), and
- * deterministic (same inputs, same outputs — testable without a machine).
- */
+/** Vendored from `@zag-js/utils` (MIT): pure, total number math; a missing value is the bound. */
 
 const { abs, floor, max, min, pow, round, sign } = Math;
 
