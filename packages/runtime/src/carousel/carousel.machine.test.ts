@@ -1,10 +1,10 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import {
-  carousel as carouselMachine,
+  carouselMachine,
   type CarouselContext,
   type CarouselEvents,
-} from "./carousel.machine.ts";
+} from "./carousel.fsm.ts";
 import { pageCountFor } from "./carousel.state.ts";
 import { interpret, type Service } from "@spinjs/runtime/fsm";
 

@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { ImageCropperApi } from "./image-cropper.presentation.ts";
+import type { ImageCropperApi } from "./image-cropper.machine.ts";
 import type { CropRect } from "./image-cropper.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

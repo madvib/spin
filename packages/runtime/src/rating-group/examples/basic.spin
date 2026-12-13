@@ -2,7 +2,7 @@
 import { button } from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { ratingGroup } from "../rating-group.presentation.ts";
+import { ratingGroup } from "../rating-group.machine.ts";
 
 const s = ratingGroup({ value: "3.5", allowHalf: true });
 </script>

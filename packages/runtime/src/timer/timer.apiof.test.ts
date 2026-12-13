@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { TimerApi } from "./timer.presentation.ts";
+import type { TimerApi } from "./timer.machine.ts";
 
 test("TimerApi promises the component's surface", () => {
   const keys: (keyof TimerApi)[] = [

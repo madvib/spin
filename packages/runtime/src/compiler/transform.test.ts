@@ -64,7 +64,7 @@ const RUNTIME = {
 };
 
 const SOURCE = `<script lang="ts">
-import { list } from "./list.presentation.ts";
+import { list } from "./list.machine.ts";
 
 const machine = list({ items: [{ label: "seed" }] });
 </script>
@@ -83,7 +83,7 @@ async function compile(tag: string): Promise<string> {
     .replace(/^import .*$/gm, "")
     .replace(/^export default .*$/m, "")
     .replace("export function create", "function create");
-  // The script names a `./list.presentation.ts` module: stand in a stub
+  // The script names a `./list.machine.ts` module: stand in a stub
   // component with the same surface (fields, createBridge, commands,
   // events), so the generated build wires a live bridge.
   const names = [...Object.keys(RUNTIME), "list"];
@@ -274,7 +274,7 @@ test("style-factory script consts wire as values, never as controller bridges", 
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { accordion } from "../accordion.presentation.ts";`,
+      `import { accordion } from "../accordion.machine.ts";`,
       `import { ui } from "@spinjs/runtime";`,
       `const ctl = accordion();`,
       `const item = ui({ display: "flex" });`,
@@ -394,7 +394,7 @@ test("an include hoists the included script's imports", async () => {
   const resolved = await resolveIncludes(
     [
       `<script lang="ts">`,
-      `import { slider } from "../slider.presentation.ts";`,
+      `import { slider } from "../slider.machine.ts";`,
       ``,
       `const s = slider({ value: [7.5] });`,
       `</script>`,
@@ -408,7 +408,7 @@ test("an include hoists the included script's imports", async () => {
         `<script lang="ts">`,
         `import { ui } from "@spinjs/spinnaret/runtime";`,
         `import { tokens } from "@spinjs/theme/tokens";`,
-        `import { slider } from "../slider.presentation.ts";`,
+        `import { slider } from "../slider.machine.ts";`,
         ``,
         `const s = slider({ value: [50] });`,
         `</script>`,
@@ -431,7 +431,7 @@ test("an include hoists the included script's imports", async () => {
 });
 
 test("a compiled select observes HTML attributes and dispatches CustomEvents with no handle", async () => {
-  const { select } = await import("../select/select.presentation.ts");
+  const { select } = await import("../select/select.machine.ts");
   const win = window as unknown as { Event: typeof Event; CustomEvent: typeof CustomEvent };
   const prevEvent = globalThis.Event;
   const prevCustomEvent = globalThis.CustomEvent;

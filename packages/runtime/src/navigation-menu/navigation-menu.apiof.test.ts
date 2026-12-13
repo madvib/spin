@@ -4,7 +4,7 @@ import { deepStrictEqual } from "node:assert/strict";
 import type {
   NavigationMenuApi,
   NavItemRecord,
-} from "./navigation-menu.presentation.ts";
+} from "./navigation-menu.machine.ts";
 
 test("NavigationMenuApi promises the component's surface", () => {
   const keys: (keyof NavigationMenuApi)[] = [

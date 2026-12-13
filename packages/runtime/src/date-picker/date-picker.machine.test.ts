@@ -2,13 +2,13 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { datePicker } from "./date-picker.presentation.ts";
+import { datePicker } from "./date-picker.machine.ts";
 import { readFileSync } from "node:fs";
 const createDatePickerBridge = datePicker.createBridge;
 import type {
   DatePickerApi,
   DatePickerCellView,
-} from "./date-picker.presentation.ts";
+} from "./date-picker.machine.ts";
 import type { DatePickerValue } from "./date-picker.state.ts";
 
 const win = parseHTML(

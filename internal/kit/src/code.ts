@@ -66,7 +66,7 @@ const machineSubpaths = new Map(MACHINES.flatMap(({ id, exportName }) => [
 
 export function rewriteExampleImports(source: string): string {
   return source.replace(
-    /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def)\.[tj]s\1/g,
+    /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def|machine)\.[tj]s\1/g,
     (statement, quote: string, stem: string) => {
       const id = machineSubpaths.get(stem);
       return id === undefined ? statement : `from ${quote}@spinjs/runtime/${id}${quote}`;

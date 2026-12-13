@@ -25,7 +25,7 @@ test("Spin selection components preserve updated application data and submit wit
     await writeFile(
       join(root, "spin/components/select/basic.spin"),
       source
-        .replace('from "../select.presentation.ts"', 'from "@spinjs/runtime"')
+        .replace('from "../select.machine.ts"', 'from "@spinjs/runtime"')
         .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
     );
     const comboSource = await readFile(join(repo, "packages/components/src/combobox/examples/basic.spin"), "utf8");
@@ -33,7 +33,7 @@ test("Spin selection components preserve updated application data and submit wit
     await writeFile(
       join(root, "spin/components/combobox/basic.spin"),
       comboSource
-        .replace('from "../combobox.presentation.ts"', 'from "@spinjs/runtime"')
+        .replace('from "../combobox.machine.ts"', 'from "@spinjs/runtime"')
         .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
     );
     await writeFile(join(root, "src/main.ts"), `import "spin/styles.css";

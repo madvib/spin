@@ -29,176 +29,176 @@
       "default": "./src/compiler/transform.ts"
     },
     "./accordion": {
-      "types": "./src/accordion/accordion.presentation.ts",
-      "default": "./src/accordion/accordion.presentation.ts"
+      "types": "./src/accordion/accordion.machine.ts",
+      "default": "./src/accordion/accordion.machine.ts"
     },
     "./angle-slider": {
-      "types": "./src/angle-slider/angle-slider.presentation.ts",
-      "default": "./src/angle-slider/angle-slider.presentation.ts"
+      "types": "./src/angle-slider/angle-slider.machine.ts",
+      "default": "./src/angle-slider/angle-slider.machine.ts"
     },
     "./async-list": {
-      "types": "./src/async-list/async-list.presentation.ts",
-      "default": "./src/async-list/async-list.presentation.ts"
+      "types": "./src/async-list/async-list.machine.ts",
+      "default": "./src/async-list/async-list.machine.ts"
     },
     "./avatar": {
-      "types": "./src/avatar/avatar.presentation.ts",
-      "default": "./src/avatar/avatar.presentation.ts"
+      "types": "./src/avatar/avatar.machine.ts",
+      "default": "./src/avatar/avatar.machine.ts"
     },
     "./carousel": {
-      "types": "./src/carousel/carousel.presentation.ts",
-      "default": "./src/carousel/carousel.presentation.ts"
+      "types": "./src/carousel/carousel.machine.ts",
+      "default": "./src/carousel/carousel.machine.ts"
     },
     "./cascade-select": {
-      "types": "./src/cascade-select/cascade.presentation.ts",
-      "default": "./src/cascade-select/cascade.presentation.ts"
+      "types": "./src/cascade-select/cascade.machine.ts",
+      "default": "./src/cascade-select/cascade.machine.ts"
     },
     "./color-picker": {
-      "types": "./src/color-picker/color-picker.presentation.ts",
-      "default": "./src/color-picker/color-picker.presentation.ts"
+      "types": "./src/color-picker/color-picker.machine.ts",
+      "default": "./src/color-picker/color-picker.machine.ts"
     },
     "./combobox": {
-      "types": "./src/combobox/combobox.presentation.ts",
-      "default": "./src/combobox/combobox.presentation.ts"
+      "types": "./src/combobox/combobox.machine.ts",
+      "default": "./src/combobox/combobox.machine.ts"
     },
     "./date-input": {
-      "types": "./src/date-input/date-input.presentation.ts",
-      "default": "./src/date-input/date-input.presentation.ts"
+      "types": "./src/date-input/date-input.machine.ts",
+      "default": "./src/date-input/date-input.machine.ts"
     },
     "./date-picker": {
-      "types": "./src/date-picker/date-picker.presentation.ts",
-      "default": "./src/date-picker/date-picker.presentation.ts"
+      "types": "./src/date-picker/date-picker.machine.ts",
+      "default": "./src/date-picker/date-picker.machine.ts"
     },
     "./drawer": {
-      "types": "./src/drawer/drawer.presentation.ts",
-      "default": "./src/drawer/drawer.presentation.ts"
+      "types": "./src/drawer/drawer.machine.ts",
+      "default": "./src/drawer/drawer.machine.ts"
     },
     "./editable": {
-      "types": "./src/editable/editable.presentation.ts",
-      "default": "./src/editable/editable.presentation.ts"
+      "types": "./src/editable/editable.machine.ts",
+      "default": "./src/editable/editable.machine.ts"
     },
     "./field-group": {
-      "types": "./src/field-group/field-group.presentation.ts",
-      "default": "./src/field-group/field-group.presentation.ts"
+      "types": "./src/field-group/field-group.machine.ts",
+      "default": "./src/field-group/field-group.machine.ts"
     },
     "./file-upload": {
-      "types": "./src/file-upload/file-upload.presentation.ts",
-      "default": "./src/file-upload/file-upload.presentation.ts"
+      "types": "./src/file-upload/file-upload.machine.ts",
+      "default": "./src/file-upload/file-upload.machine.ts"
     },
     "./floating-panel": {
-      "types": "./src/floating-panel/floating-panel.presentation.ts",
-      "default": "./src/floating-panel/floating-panel.presentation.ts"
+      "types": "./src/floating-panel/floating-panel.machine.ts",
+      "default": "./src/floating-panel/floating-panel.machine.ts"
     },
     "./hover-card": {
-      "types": "./src/hover-card/hover-card.presentation.ts",
-      "default": "./src/hover-card/hover-card.presentation.ts"
+      "types": "./src/hover-card/hover-card.machine.ts",
+      "default": "./src/hover-card/hover-card.machine.ts"
     },
     "./image-cropper": {
-      "types": "./src/image-cropper/image-cropper.presentation.ts",
-      "default": "./src/image-cropper/image-cropper.presentation.ts"
+      "types": "./src/image-cropper/image-cropper.machine.ts",
+      "default": "./src/image-cropper/image-cropper.machine.ts"
     },
     "./listbox": {
-      "types": "./src/listbox/listbox.presentation.ts",
-      "default": "./src/listbox/listbox.presentation.ts"
+      "types": "./src/listbox/listbox.machine.ts",
+      "default": "./src/listbox/listbox.machine.ts"
     },
     "./menu": {
-      "types": "./src/menu/menu.presentation.ts",
-      "default": "./src/menu/menu.presentation.ts"
+      "types": "./src/menu/menu.machine.ts",
+      "default": "./src/menu/menu.machine.ts"
     },
     "./navigation-menu": {
-      "types": "./src/navigation-menu/navigation-menu.presentation.ts",
-      "default": "./src/navigation-menu/navigation-menu.presentation.ts"
+      "types": "./src/navigation-menu/navigation-menu.machine.ts",
+      "default": "./src/navigation-menu/navigation-menu.machine.ts"
     },
     "./number-input": {
-      "types": "./src/number-input/number-input.presentation.ts",
-      "default": "./src/number-input/number-input.presentation.ts"
+      "types": "./src/number-input/number-input.machine.ts",
+      "default": "./src/number-input/number-input.machine.ts"
     },
     "./pagination": {
-      "types": "./src/pagination/pagination.presentation.ts",
-      "default": "./src/pagination/pagination.presentation.ts"
+      "types": "./src/pagination/pagination.machine.ts",
+      "default": "./src/pagination/pagination.machine.ts"
     },
     "./pin-input": {
-      "types": "./src/pin-input/pin-input.presentation.ts",
-      "default": "./src/pin-input/pin-input.presentation.ts"
+      "types": "./src/pin-input/pin-input.machine.ts",
+      "default": "./src/pin-input/pin-input.machine.ts"
     },
     "./popover": {
-      "types": "./src/popover/popover.presentation.ts",
-      "default": "./src/popover/popover.presentation.ts"
+      "types": "./src/popover/popover.machine.ts",
+      "default": "./src/popover/popover.machine.ts"
     },
     "./rating-group": {
-      "types": "./src/rating-group/rating-group.presentation.ts",
-      "default": "./src/rating-group/rating-group.presentation.ts"
+      "types": "./src/rating-group/rating-group.machine.ts",
+      "default": "./src/rating-group/rating-group.machine.ts"
     },
     "./select": {
-      "types": "./src/select/select.presentation.ts",
-      "default": "./src/select/select.presentation.ts"
+      "types": "./src/select/select.machine.ts",
+      "default": "./src/select/select.machine.ts"
     },
     "./signature-pad": {
-      "types": "./src/signature-pad/signature-pad.presentation.ts",
-      "default": "./src/signature-pad/signature-pad.presentation.ts"
+      "types": "./src/signature-pad/signature-pad.machine.ts",
+      "default": "./src/signature-pad/signature-pad.machine.ts"
     },
     "./slider": {
-      "types": "./src/slider/slider.presentation.ts",
-      "default": "./src/slider/slider.presentation.ts"
+      "types": "./src/slider/slider.machine.ts",
+      "default": "./src/slider/slider.machine.ts"
     },
     "./splitter": {
-      "types": "./src/splitter/splitter.presentation.ts",
-      "default": "./src/splitter/splitter.presentation.ts"
+      "types": "./src/splitter/splitter.machine.ts",
+      "default": "./src/splitter/splitter.machine.ts"
     },
     "./steps": {
-      "types": "./src/steps/steps.presentation.ts",
-      "default": "./src/steps/steps.presentation.ts"
+      "types": "./src/steps/steps.machine.ts",
+      "default": "./src/steps/steps.machine.ts"
     },
     "./tabs": {
-      "types": "./src/tabs/tabs.presentation.ts",
-      "default": "./src/tabs/tabs.presentation.ts"
+      "types": "./src/tabs/tabs.machine.ts",
+      "default": "./src/tabs/tabs.machine.ts"
     },
     "./tags-input": {
-      "types": "./src/tags-input/tags.presentation.ts",
-      "default": "./src/tags-input/tags.presentation.ts"
+      "types": "./src/tags-input/tags.machine.ts",
+      "default": "./src/tags-input/tags.machine.ts"
     },
     "./timer": {
-      "types": "./src/timer/timer.presentation.ts",
-      "default": "./src/timer/timer.presentation.ts"
+      "types": "./src/timer/timer.machine.ts",
+      "default": "./src/timer/timer.machine.ts"
     },
     "./toast": {
-      "types": "./src/toast/toast.presentation.ts",
-      "default": "./src/toast/toast.presentation.ts"
+      "types": "./src/toast/toast.machine.ts",
+      "default": "./src/toast/toast.machine.ts"
     },
     "./toc": {
-      "types": "./src/toc/toc.presentation.ts",
-      "default": "./src/toc/toc.presentation.ts"
+      "types": "./src/toc/toc.machine.ts",
+      "default": "./src/toc/toc.machine.ts"
     },
     "./toggle-group": {
-      "types": "./src/toggle-group/toggle-group.presentation.ts",
-      "default": "./src/toggle-group/toggle-group.presentation.ts"
+      "types": "./src/toggle-group/toggle-group.machine.ts",
+      "default": "./src/toggle-group/toggle-group.machine.ts"
     },
     "./dialog": {
-      "types": "./src/dialog/dialog.presentation.ts",
-      "default": "./src/dialog/dialog.presentation.ts"
+      "types": "./src/dialog/dialog.machine.ts",
+      "default": "./src/dialog/dialog.machine.ts"
     },
     "./switch": {
-      "types": "./src/switch/switch.presentation.ts",
-      "default": "./src/switch/switch.presentation.ts"
+      "types": "./src/switch/switch.machine.ts",
+      "default": "./src/switch/switch.machine.ts"
     },
     "./tooltip": {
-      "types": "./src/tooltip/tooltip.presentation.ts",
-      "default": "./src/tooltip/tooltip.presentation.ts"
+      "types": "./src/tooltip/tooltip.machine.ts",
+      "default": "./src/tooltip/tooltip.machine.ts"
     },
     "./tour": {
-      "types": "./src/tour/tour.presentation.ts",
-      "default": "./src/tour/tour.presentation.ts"
+      "types": "./src/tour/tour.machine.ts",
+      "default": "./src/tour/tour.machine.ts"
     },
     "./tree-view": {
-      "types": "./src/tree-view/tree-view.presentation.ts",
-      "default": "./src/tree-view/tree-view.presentation.ts"
+      "types": "./src/tree-view/tree-view.machine.ts",
+      "default": "./src/tree-view/tree-view.machine.ts"
     },
     "./mode-picker": {
-      "types": "./src/mode-picker/mode-picker.presentation.ts",
-      "default": "./src/mode-picker/mode-picker.presentation.ts"
+      "types": "./src/mode-picker/mode-picker.machine.ts",
+      "default": "./src/mode-picker/mode-picker.machine.ts"
     },
     "./theme-picker": {
-      "types": "./src/theme-picker/theme-picker.presentation.ts",
-      "default": "./src/theme-picker/theme-picker.presentation.ts"
+      "types": "./src/theme-picker/theme-picker.machine.ts",
+      "default": "./src/theme-picker/theme-picker.machine.ts"
     },
     "./runtime": {
       "types": "./src/runtime/index.ts",

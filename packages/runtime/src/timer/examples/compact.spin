@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { cx, ch, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { timer } from "../timer.presentation.ts";
+import { timer } from "../timer.machine.ts";
 
 const machine = timer({
  startMs: "900000",

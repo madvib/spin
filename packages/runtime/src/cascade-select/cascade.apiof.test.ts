@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { CascadeApi } from "./cascade.presentation.ts";
-import type { CascadeItem, CascadeLevel } from "./cascade.presentation.ts";
+import type { CascadeApi } from "./cascade.machine.ts";
+import type { CascadeItem, CascadeLevel } from "./cascade.machine.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,
 // command, part, or slot from the def removes it here, and this test

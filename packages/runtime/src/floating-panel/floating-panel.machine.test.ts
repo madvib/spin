@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { def as floatingPanelDef, floatingPanel } from "./floating-panel.presentation.ts";
+import { def as floatingPanelDef, floatingPanel } from "./floating-panel.machine.ts";
 import { initial } from "./floating-panel.state.ts";
 import {
   dragMove,
@@ -12,7 +12,7 @@ import {
   setBoundary,
 } from "./floating-panel.transitions.ts";
 const createFloatingPanelBridge = floatingPanel.createBridge;
-import type { FloatingPanelApi } from "./floating-panel.presentation.ts";
+import type { FloatingPanelApi } from "./floating-panel.machine.ts";
 import type { FloatingPanelSize } from "./floating-panel.machine.ts";
 
 const win = parseHTML(

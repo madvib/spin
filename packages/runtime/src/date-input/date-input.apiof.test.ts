@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { DateInputApi } from "./date-input.presentation.ts";
+import type { DateInputApi } from "./date-input.machine.ts";
 import type { DateValue } from "./date-input.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { navigationMenu } from "./navigation-menu.presentation.ts";
+import { navigationMenu } from "./navigation-menu.machine.ts";
 const createNavigationMenuBridge = navigationMenu.createBridge;
-import type { NavigationMenuApi } from "./navigation-menu.presentation.ts";
+import type { NavigationMenuApi } from "./navigation-menu.machine.ts";
 
 const win = parseHTML(
   "<!doctype html><html><body></body></html>",

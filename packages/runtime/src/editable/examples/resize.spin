@@ -3,7 +3,7 @@ import { label } from "@spinjs/runtime/primitives";
 import { icon } from "spin/icons";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { editable } from "../editable.presentation.ts";
+  import { editable } from "../editable.machine.ts";
 
   const s = editable({ value: "Short text", placeholder: "Type a longer message…", autoResize: true });
 </script>

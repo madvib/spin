@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { PartStyleConfig } from "@spinjs/runtime/runtime";
-import type { PaginationApi } from "./pagination.presentation.ts";
+import type { PaginationApi } from "./pagination.machine.ts";
 import type { PaginationPageItem } from "./pagination.events.ts";
 
 test("PaginationApi promises the component's surface", () => {

@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { FloatingPanelApi } from "./floating-panel.presentation.ts";
+import type { FloatingPanelApi } from "./floating-panel.machine.ts";
 
 test("FloatingPanelApi promises the component's surface", () => {
   const keys: (keyof FloatingPanelApi)[] = [

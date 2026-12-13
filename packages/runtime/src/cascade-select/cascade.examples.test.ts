@@ -5,19 +5,19 @@ import { readFileSync } from "node:fs";
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
-const presentation = readFileSync(new URL("./cascade.presentation.ts", import.meta.url), "utf8");
+const definition = readFileSync(new URL("./cascade.machine.ts", import.meta.url), "utf8");
 
 /** The variant keys a part declares, read from the source that types its bag. */
 const variantsOf = (part: string): string => {
-  const start = presentation.indexOf(`    ${part}: {`);
-  assert.ok(start !== -1, `presentation must declare the ${part} part/slot`);
-  const variants = presentation.indexOf("      variants:", start);
-  const attrs = presentation.indexOf("      attrs:", start);
+  const start = definition.indexOf(`    ${part}: {`);
+  assert.ok(start !== -1, `definition must declare the ${part} part/slot`);
+  const variants = definition.indexOf("      variants:", start);
+  const attrs = definition.indexOf("      attrs:", start);
   assert.ok(
     variants !== -1 && attrs !== -1 && variants < attrs,
     `${part} must declare variants beside attrs`,
   );
-  return presentation.slice(variants, attrs);
+  return definition.slice(variants, attrs);
 };
 
 test("the basic example binds every surface noun-first", () => {

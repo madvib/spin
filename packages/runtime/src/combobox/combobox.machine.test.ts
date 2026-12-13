@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { combobox } from "./combobox.presentation.ts";
+import { combobox } from "./combobox.machine.ts";
 const createComboboxBridge = combobox.createBridge;
 import type {
   ComboboxApi,
@@ -13,7 +13,7 @@ import type {
   ComboboxRow,
   ComboboxSelect,
   ComboboxValueChange,
-} from "./combobox.presentation.ts";
+} from "./combobox.machine.ts";
 import { initial, type ComboboxArgs } from "./combobox.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { fileUpload } from "./file-upload.presentation.ts";
+import { fileUpload } from "./file-upload.machine.ts";
 const createFileUploadBridge = fileUpload.createBridge;
-import type { FileUploadApi } from "./file-upload.presentation.ts";
+import type { FileUploadApi } from "./file-upload.machine.ts";
 import type { FileRecord } from "./file-upload.state.ts";
 
 const win = parseHTML(

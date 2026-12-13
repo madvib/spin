@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button, hide } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { modePicker } from "../mode-picker.presentation.ts";
+import { modePicker } from "../mode-picker.machine.ts";
 
 const s = modePicker({ hideWhenSingle: true, defaultValue: "system" });
 </script>

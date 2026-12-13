@@ -46,10 +46,10 @@ describe("tokenizeCode", () => {
 
 describe("spin sources", () => {
   test("spin: script highlights as ts, lossless", () => {
-    const source = '<script lang="ts">import { slider } from "../slider.presentation.ts";</script><button class={button({})}>Go</button>';
+    const source = '<script lang="ts">import { slider } from "../slider.machine.ts";</script><button class={button({})}>Go</button>';
     const tokens = tokenizeCode(source, "spin");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
-    expect(tokens).toContainEqual({ type: "code-string", value: '"../slider.presentation.ts"' });
+    expect(tokens).toContainEqual({ type: "code-string", value: '"../slider.machine.ts"' });
     expect(tokens).toContainEqual({ type: "function", value: "button" });
     expect(tokens).toContainEqual({ type: "punct", value: "{" });
     expect(tokens.map((t) => t.value).join("")).toBe(source);
@@ -92,13 +92,13 @@ describe("spin sources", () => {
   });
 
   test("rewriteExampleImports maps repo-relative machine imports to subpaths", () => {
-    const source = 'import { slider } from "../slider.presentation.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "spin/tokens";';
+    const source = 'import { slider } from "../slider.machine.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "spin/tokens";';
     expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/runtime/slider";\nimport { popover } from "@spinjs/runtime/popover";\nimport { tokens } from "spin/tokens";');
   });
 
   test("copied Cascade Select and Tags Input resolve by component ID", () => {
-    const source = `import { cascade } from "../cascade.presentation.ts";
-import { tags } from '../tags.presentation.ts';`;
+    const source = `import { cascade } from "../cascade.machine.ts";
+import { tags } from '../tags.machine.ts';`;
     expect(rewriteExampleImports(source)).toBe(`import { cascade } from "@spinjs/runtime/cascade-select";
 import { tags } from '@spinjs/runtime/tags-input';`);
   });

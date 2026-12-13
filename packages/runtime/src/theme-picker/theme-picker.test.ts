@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { themePicker } from "./theme-picker.presentation.ts";
+import { themePicker } from "./theme-picker.machine.ts";
 const createThemePickerBridge = themePicker.createBridge;
-import type { ThemePickerApi } from "./theme-picker.presentation.ts";
+import type { ThemePickerApi } from "./theme-picker.machine.ts";
 import type {
   ThemePickerOpenChange,
   ThemePickerValueChange,

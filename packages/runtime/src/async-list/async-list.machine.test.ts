@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { asyncList } from "./async-list.presentation.ts";
+import { asyncList } from "./async-list.machine.ts";
 const createAsyncListBridge = asyncList.createBridge;
 import type {
   AsyncListApi,
@@ -12,7 +12,7 @@ import type {
   LoadDetails,
   SortDetails,
   SortTrigger,
-} from "./async-list.presentation.ts";
+} from "./async-list.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

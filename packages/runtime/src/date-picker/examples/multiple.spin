@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { datePicker } from "../date-picker.presentation.ts";
+  import { datePicker } from "../date-picker.machine.ts";
 
   const s = datePicker({ selectionMode: "multiple", value: ["2026-05-10", "2026-05-14", "2026-05-18"] });
 </script>

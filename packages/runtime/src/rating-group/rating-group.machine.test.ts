@@ -2,10 +2,10 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { ratingGroup } from "./rating-group.presentation.ts";
+import { ratingGroup } from "./rating-group.machine.ts";
 const createRatingGroupBridge = ratingGroup.createBridge;
-import type { RatingGroupHoverChange } from "./rating-group.presentation.ts";
-import type { RatingGroupApi } from "./rating-group.presentation.ts";
+import type { RatingGroupHoverChange } from "./rating-group.machine.ts";
+import type { RatingGroupApi } from "./rating-group.machine.ts";
 import type { RatingGroupValueChange } from "./rating-group.events.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

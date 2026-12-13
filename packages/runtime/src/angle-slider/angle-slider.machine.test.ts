@@ -3,15 +3,15 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
-import { angleSlider } from "./angle-slider.presentation.ts";
+import { angleSlider } from "./angle-slider.machine.ts";
 const createAngleSliderBridge = angleSlider.createBridge;
-import type { AngleSliderValueChangeEnd } from "./angle-slider.presentation.ts";
-import type { AngleSliderApi } from "./angle-slider.presentation.ts";
+import type { AngleSliderValueChangeEnd } from "./angle-slider.machine.ts";
+import type { AngleSliderApi } from "./angle-slider.machine.ts";
 import {
   type AngleSliderValueChange,
   constrainAngle,
   pointAngle,
-} from "./angle-slider.machine.ts";
+} from "./angle-slider.fsm.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

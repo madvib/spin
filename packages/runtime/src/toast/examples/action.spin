@@ -4,7 +4,7 @@ import { button } from "@spinjs/runtime/primitives";
 import { uniqueId as toastId } from "@spinjs/runtime/runtime";
 import { min, rem, sub, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { toast } from "../toast.presentation.ts";
+import { toast } from "../toast.machine.ts";
 
 const machine = toast({
  placement: "bottom",

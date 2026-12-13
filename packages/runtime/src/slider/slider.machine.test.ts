@@ -3,9 +3,9 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
-import { slider } from "./slider.presentation.ts";
+import { slider } from "./slider.machine.ts";
 const createSliderBridge = slider.createBridge;
-import type { SliderApi } from "./slider.presentation.ts";
+import type { SliderApi } from "./slider.machine.ts";
 import type {
   SliderFocusChange,
   SliderValueChange,

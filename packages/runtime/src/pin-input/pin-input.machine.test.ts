@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { pinInput } from "./pin-input.presentation.ts";
+import { pinInput } from "./pin-input.machine.ts";
 const createPinInputBridge = pinInput.createBridge;
-import type { PinInputApi } from "./pin-input.presentation.ts";
+import type { PinInputApi } from "./pin-input.machine.ts";
 import type {
   PinInputValueChange,
   PinInputValueComplete,

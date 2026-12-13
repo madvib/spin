@@ -3,15 +3,15 @@ import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
-import { imageCropper } from "./image-cropper.presentation.ts";
+import { imageCropper } from "./image-cropper.machine.ts";
 const createImageCropperBridge = imageCropper.createBridge;
 import type {
   ImageCropperCropChange,
   ImageCropperFlipChange,
   ImageCropperRotationChange,
   ImageCropperZoomChange,
-} from "./image-cropper.presentation.ts";
-import type { ImageCropperApi } from "./image-cropper.presentation.ts";
+} from "./image-cropper.machine.ts";
+import type { ImageCropperApi } from "./image-cropper.machine.ts";
 import type { CropHandle, CropRect } from "./image-cropper.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

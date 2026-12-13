@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { SignaturePadApi } from "./signature-pad.presentation.ts";
+import type { SignaturePadApi } from "./signature-pad.machine.ts";
 
 test("SignaturePadApi promises the component's surface", () => {
   const keys: (keyof SignaturePadApi)[] = [

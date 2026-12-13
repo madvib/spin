@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { cx, outset, rem, scale, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { carousel } from "../carousel.presentation.ts";
+import { carousel } from "../carousel.machine.ts";
 
 const s = carousel({
   allowMouseDrag: true,

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { PartStyleConfig } from "@spinjs/runtime/runtime";
-import type { SliderApi } from "./slider.presentation.ts";
+import type { SliderApi } from "./slider.machine.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,
 // command, part, or slot from the def removes it here, and this test

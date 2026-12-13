@@ -2,11 +2,11 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { toast } from "./toast.presentation.ts";
+import { toast } from "./toast.machine.ts";
 const createToastBridge = toast.createBridge;
-import type { ToastStatusChange } from "./toast.presentation.ts";
-import type { ToastApi, ToastItem } from "./toast.presentation.ts";
-import type { ToastEntry } from "./toast.machine.ts";
+import type { ToastStatusChange } from "./toast.machine.ts";
+import type { ToastApi, ToastItem } from "./toast.machine.ts";
+import type { ToastEntry } from "./toast.fsm.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

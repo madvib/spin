@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { timer } from "./timer.presentation.ts";
+import { timer } from "./timer.machine.ts";
 const createTimerBridge = timer.createBridge;
-import type { TimerTickChange } from "./timer.presentation.ts";
-import type { TimerApi, TimerUnit } from "./timer.presentation.ts";
+import type { TimerTickChange } from "./timer.machine.ts";
+import type { TimerApi, TimerUnit } from "./timer.machine.ts";
 import type { Time, TimePart } from "./timer.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

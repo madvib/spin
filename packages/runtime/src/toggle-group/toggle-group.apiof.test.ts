@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { PartStyleConfig } from "@spinjs/runtime/runtime";
-import type { ToggleGroupApi } from "./toggle-group.presentation.ts";
+import type { ToggleGroupApi } from "./toggle-group.machine.ts";
 
 test("ToggleGroupApi promises the component's surface", () => {
   const keys: (keyof ToggleGroupApi)[] = [

@@ -3,14 +3,14 @@ import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
-import { colorPicker } from "./color-picker.presentation.ts";
+import { colorPicker } from "./color-picker.machine.ts";
 const createColorPickerBridge = colorPicker.createBridge;
 import type {
   ColorPickerFormatChange,
   ColorPickerOpenChange,
   ColorPickerValueChange,
-} from "./color-picker.presentation.ts";
-import type { ColorPickerApi } from "./color-picker.presentation.ts";
+} from "./color-picker.machine.ts";
+import type { ColorPickerApi } from "./color-picker.machine.ts";
 import type { ColorFormat } from "./color-picker.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

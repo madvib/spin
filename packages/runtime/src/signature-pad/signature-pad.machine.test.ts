@@ -3,9 +3,9 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
-import { signaturePad } from "./signature-pad.presentation.ts";
+import { signaturePad } from "./signature-pad.machine.ts";
 const createSignaturePadBridge = signaturePad.createBridge;
-import type { SignaturePadApi } from "./signature-pad.presentation.ts";
+import type { SignaturePadApi } from "./signature-pad.machine.ts";
 import type { SignaturePadDrawDetails } from "./signature-pad.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

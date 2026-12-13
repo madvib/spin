@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { MenuApi } from "./menu.presentation.ts";
+import type { MenuApi } from "./menu.machine.ts";
 import type { MenuBlock, MenuRow } from "./menu.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

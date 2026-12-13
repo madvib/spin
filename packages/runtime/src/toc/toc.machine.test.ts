@@ -3,8 +3,8 @@ import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import { interpret, type Service } from "@spinjs/runtime/fsm";
-import { toc as tocMachine } from "./toc.machine.ts";
-import { toc as tocComponent, type TocApi } from "./toc.presentation.ts";
+import { tocMachine } from "./toc.fsm.ts";
+import { toc as tocComponent, type TocApi } from "./toc.machine.ts";
 import type { TocArgs, TocContext, TocItem } from "./toc.state.ts";
 import type { TocEvents } from "./toc.events.ts";
 

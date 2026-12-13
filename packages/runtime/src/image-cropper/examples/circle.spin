@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { imageCropper } from "../image-cropper.presentation.ts";
+import { imageCropper } from "../image-cropper.machine.ts";
 
 const machine = imageCropper({ cropShape: "circle" });
 </script>

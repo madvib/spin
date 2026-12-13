@@ -25,7 +25,7 @@ interface Specifier {
  *
  * A generic `pkg/(.+)` entry maps a subpath to a source DIRECTORY, which
  * the bundler cannot load — and the filename is not derivable from the
- * subpath (`cascade-select` lives in `cascade.presentation.ts`,
+ * subpath (`cascade-select` lives in `cascade.machine.ts`,
  * `theme/resolve` in `pipeline/resolve.ts`). The exports map already
  * names every file, so the entries are generated from it instead of
  * maintained by hand. Missing map (published layout) falls away, and

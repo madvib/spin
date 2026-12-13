@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 const read = (stem: string): string =>
   readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
 
-const presentation = readFileSync(new URL("./listbox.presentation.ts", import.meta.url), "utf8");
+const definition = readFileSync(new URL("./listbox.machine.ts", import.meta.url), "utf8");
 
 const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .filter((file) => file.endsWith(".spin"))
@@ -14,15 +14,15 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 
 /** The variant keys a part/slot declares, read from the source that types its bag. */
 const variantsOf = (name: string): string => {
-  const start = presentation.indexOf(`    ${name}: {`);
-  assert.ok(start !== -1, `presentation must declare ${name}`);
-  const variants = presentation.indexOf("      variants:", start);
-  const attrs = presentation.indexOf("      attrs:", start);
+  const start = definition.indexOf(`    ${name}: {`);
+  assert.ok(start !== -1, `definition must declare ${name}`);
+  const variants = definition.indexOf("      variants:", start);
+  const attrs = definition.indexOf("      attrs:", start);
   assert.ok(
     variants !== -1 && attrs !== -1 && variants < attrs,
     `${name} must declare variants beside attrs`,
   );
-  return presentation.slice(variants, attrs);
+  return definition.slice(variants, attrs);
 };
 
 test("every example binds its surfaces and rows noun-first", () => {

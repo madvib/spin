@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { AsyncListApi, AsyncListRow } from "./async-list.presentation.ts";
+import type { AsyncListApi, AsyncListRow } from "./async-list.machine.ts";
 import type { SortDescriptor } from "./async-list.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

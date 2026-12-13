@@ -67,11 +67,7 @@ test("the directory is the machine authority: registered ids have directories, a
     .map((e) => e.name)
     .filter((name) => {
       const files = readdirSync(new URL(`./${name}/`, import.meta.url));
-      return files.some(
-        (f) =>
-          f.endsWith(".presentation.ts") ||
-          f.endsWith(".machine.ts"),
-      );
+      return files.some((f) => f.endsWith(".machine.ts"));
     })
     .sort();
   const registered = MACHINES.map((m) => m.id).sort();

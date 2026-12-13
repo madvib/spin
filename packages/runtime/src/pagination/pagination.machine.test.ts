@@ -2,13 +2,13 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { pagination } from "./pagination.presentation.ts";
+import { pagination } from "./pagination.machine.ts";
 const createPaginationBridge = pagination.createBridge;
-import type { PaginationApi } from "./pagination.presentation.ts";
+import type { PaginationApi } from "./pagination.machine.ts";
 import type {
   PaginationPageChange,
   PaginationPageSizeChange,
-} from "./pagination.machine.ts";
+} from "./pagination.fsm.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

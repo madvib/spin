@@ -2,7 +2,7 @@
 import { button } from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { timer } from "../timer.presentation.ts";
+import { timer } from "../timer.machine.ts";
 
 const machine = timer({
  targetMs: "3600000",

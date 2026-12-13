@@ -67,8 +67,8 @@ test("the user example colors the logout row through a ClassInput array", () => 
   );
 });
 
-test("the presentation declares the variants the examples pass", () => {
-  const presentation = readFileSync(new URL("./menu.presentation.ts", import.meta.url), "utf8");
+test("the definition declares the variants the examples pass", () => {
+  const definition = readFileSync(new URL("./menu.machine.ts", import.meta.url), "utf8");
   for (const declaration of [
     'open: scope.state === "open"',
     "disabled: scope.slot.disabled === true",
@@ -77,8 +77,8 @@ test("the presentation declares the variants the examples pass", () => {
     "open: scope.context.openSubmenu === scope.slot.value",
   ]) {
     assert.ok(
-      presentation.includes(declaration),
-      `menu.presentation.ts must declare ${declaration}`,
+      definition.includes(declaration),
+      `menu.machine.ts must declare ${declaration}`,
     );
   }
 });

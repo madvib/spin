@@ -3,7 +3,7 @@ import { deepStrictEqual } from "node:assert/strict";
 import type {
   ComboboxApi,
   ComboboxItemState,
-} from "./combobox.presentation.ts";
+} from "./combobox.machine.ts";
 import type { ComboboxRow } from "./combobox.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

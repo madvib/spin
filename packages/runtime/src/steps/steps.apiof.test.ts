@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { PartStyleConfig } from "@spinjs/runtime/runtime";
-import type { StepsApi } from "./steps.presentation.ts";
+import type { StepsApi } from "./steps.machine.ts";
 import type { StepsItemState } from "./steps.state.ts";
 
 test("StepsApi promises the component's surface", () => {

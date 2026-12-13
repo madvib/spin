@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { modePicker } from "./mode-picker.presentation.ts";
+import { modePicker } from "./mode-picker.machine.ts";
 const createModePickerBridge = modePicker.createBridge;
-import type { ModePickerApi } from "./mode-picker.presentation.ts";
+import type { ModePickerApi } from "./mode-picker.machine.ts";
 import type { ModePickerValueChange } from "./mode-picker.events.ts";
 
 const win = parseHTML(

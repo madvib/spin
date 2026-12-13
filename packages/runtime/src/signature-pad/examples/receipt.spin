@@ -2,7 +2,7 @@
 import { button, label } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { signaturePad } from "../signature-pad.presentation.ts";
+import { signaturePad } from "../signature-pad.machine.ts";
 
 const s = signaturePad({});
 </script>

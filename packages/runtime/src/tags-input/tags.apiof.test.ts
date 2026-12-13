@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { TagsApi } from "./tags.presentation.ts";
-import type { TagsRow } from "./tags.presentation.ts";
+import type { TagsApi } from "./tags.machine.ts";
+import type { TagsRow } from "./tags.machine.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,
 // command, part, or slot from the def removes it here, and this test

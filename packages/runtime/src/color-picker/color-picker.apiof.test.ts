@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { ColorPickerApi } from "./color-picker.presentation.ts";
+import type { ColorPickerApi } from "./color-picker.machine.ts";
 import type { ColorChannel } from "./color.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

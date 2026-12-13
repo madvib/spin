@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
-import { tour } from "../tour.presentation.ts";
+import { tour } from "../tour.machine.ts";
 import { min, outset, rem, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 

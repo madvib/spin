@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { AvatarApi } from "./avatar.presentation.ts";
+import type { AvatarApi } from "./avatar.machine.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,
 // command, or part from the def removes it here, and this test

@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { TourApi } from "./tour.presentation.ts";
+import type { TourApi } from "./tour.machine.ts";
 
 test("TourApi promises the component's surface", () => {
   const keys: (keyof TourApi)[] = [

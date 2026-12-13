@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button, dialog as dialogPrimitive, field, label } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { dialog } from "../dialog.presentation.ts";
+import { dialog } from "../dialog.machine.ts";
 
 const ctl = dialog();
 </script>

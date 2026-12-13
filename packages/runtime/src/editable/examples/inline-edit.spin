@@ -2,7 +2,7 @@
 import { label } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { editable } from "../editable.presentation.ts";
+  import { editable } from "../editable.machine.ts";
 
   const s = editable({ value: "Click to edit inline note" });
 </script>

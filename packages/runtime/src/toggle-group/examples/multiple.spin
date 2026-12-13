@@ -1,5 +1,5 @@
 <script lang="ts">
-import { toggleGroup } from "../toggle-group.presentation.ts";
+import { toggleGroup } from "../toggle-group.machine.ts";
 
 const s = toggleGroup({
   items: [{ "value": "bold", "label": "Bold" }, {

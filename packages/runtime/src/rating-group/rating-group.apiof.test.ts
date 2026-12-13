@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type { PartStyleConfig } from "@spinjs/runtime/runtime";
-import type { RatingGroupApi } from "./rating-group.presentation.ts";
+import type { RatingGroupApi } from "./rating-group.machine.ts";
 
 test("RatingGroupApi promises the component's surface", () => {
   const keys: (keyof RatingGroupApi)[] = [

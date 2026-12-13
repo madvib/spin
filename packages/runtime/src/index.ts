@@ -15,53 +15,53 @@
  */
 
 export * from "./runtime/index.ts";
-export { asyncList } from "./async-list/async-list.presentation.ts";
-export { modePicker } from "./mode-picker/mode-picker.presentation.ts";
-export { themePicker } from "./theme-picker/theme-picker.presentation.ts";
-export { carousel } from "./carousel/carousel.presentation.ts";
-export { cascade } from "./cascade-select/cascade.presentation.ts";
-export { combobox } from "./combobox/combobox.presentation.ts";
-export { listbox } from "./listbox/listbox.presentation.ts";
-export { colorPicker } from "./color-picker/color-picker.presentation.ts";
-export { imageCropper } from "./image-cropper/image-cropper.presentation.ts";
-export { signaturePad } from "./signature-pad/signature-pad.presentation.ts";
-export { ratingGroup } from "./rating-group/rating-group.presentation.ts";
-export { slider } from "./slider/slider.presentation.ts";
-export { splitter } from "./splitter/splitter.presentation.ts";
-export { steps } from "./steps/steps.presentation.ts";
-export { switchComponent } from "./switch/switch.presentation.ts";
-export { pagination } from "./pagination/pagination.presentation.ts";
-export { angleSlider } from "./angle-slider/angle-slider.presentation.ts";
-export { toggleGroup } from "./toggle-group/toggle-group.presentation.ts";
-export { accordion } from "./accordion/accordion.presentation.ts";
-export { avatar } from "./avatar/avatar.presentation.ts";
-export { dateInput } from "./date-input/date-input.presentation.ts";
-export { datePicker } from "./date-picker/date-picker.presentation.ts";
-export { dialog } from "./dialog/dialog.presentation.ts";
-export { drawer } from "./drawer/drawer.presentation.ts";
-export { editable } from "./editable/editable.presentation.ts";
-export { tour } from "./tour/tour.presentation.ts";
-export { navigationMenu } from "./navigation-menu/navigation-menu.presentation.ts";
-export { fileUpload } from "./file-upload/file-upload.presentation.ts";
-export { fieldGroup } from "./field-group/field-group.presentation.ts";
-export { floatingPanel } from "./floating-panel/floating-panel.presentation.ts";
-export { hoverCard } from "./hover-card/hover-card.presentation.ts";
-export { menu } from "./menu/menu.presentation.ts";
-export { numberInput } from "./number-input/number-input.presentation.ts";
-export { pinInput } from "./pin-input/pin-input.presentation.ts";
-export { popover } from "./popover/popover.presentation.ts";
+export { asyncList } from "./async-list/async-list.machine.ts";
+export { modePicker } from "./mode-picker/mode-picker.machine.ts";
+export { themePicker } from "./theme-picker/theme-picker.machine.ts";
+export { carousel } from "./carousel/carousel.machine.ts";
+export { cascade } from "./cascade-select/cascade.machine.ts";
+export { combobox } from "./combobox/combobox.machine.ts";
+export { listbox } from "./listbox/listbox.machine.ts";
+export { colorPicker } from "./color-picker/color-picker.machine.ts";
+export { imageCropper } from "./image-cropper/image-cropper.machine.ts";
+export { signaturePad } from "./signature-pad/signature-pad.machine.ts";
+export { ratingGroup } from "./rating-group/rating-group.machine.ts";
+export { slider } from "./slider/slider.machine.ts";
+export { splitter } from "./splitter/splitter.machine.ts";
+export { steps } from "./steps/steps.machine.ts";
+export { switchComponent } from "./switch/switch.machine.ts";
+export { pagination } from "./pagination/pagination.machine.ts";
+export { angleSlider } from "./angle-slider/angle-slider.machine.ts";
+export { toggleGroup } from "./toggle-group/toggle-group.machine.ts";
+export { accordion } from "./accordion/accordion.machine.ts";
+export { avatar } from "./avatar/avatar.machine.ts";
+export { dateInput } from "./date-input/date-input.machine.ts";
+export { datePicker } from "./date-picker/date-picker.machine.ts";
+export { dialog } from "./dialog/dialog.machine.ts";
+export { drawer } from "./drawer/drawer.machine.ts";
+export { editable } from "./editable/editable.machine.ts";
+export { tour } from "./tour/tour.machine.ts";
+export { navigationMenu } from "./navigation-menu/navigation-menu.machine.ts";
+export { fileUpload } from "./file-upload/file-upload.machine.ts";
+export { fieldGroup } from "./field-group/field-group.machine.ts";
+export { floatingPanel } from "./floating-panel/floating-panel.machine.ts";
+export { hoverCard } from "./hover-card/hover-card.machine.ts";
+export { menu } from "./menu/menu.machine.ts";
+export { numberInput } from "./number-input/number-input.machine.ts";
+export { pinInput } from "./pin-input/pin-input.machine.ts";
+export { popover } from "./popover/popover.machine.ts";
 export {
   attachPopover,
   type PopoverApi,
-} from "./popover/popover.presentation.ts";
-export { select } from "./select/select.presentation.ts";
-export { tags } from "./tags-input/tags.presentation.ts";
-export { timer } from "./timer/timer.presentation.ts";
-export { tabs } from "./tabs/tabs.presentation.ts";
-export { toast } from "./toast/toast.presentation.ts";
-export { toc } from "./toc/toc.presentation.ts";
-export { tooltip } from "./tooltip/tooltip.presentation.ts";
-export { treeView } from "./tree-view/tree-view.presentation.ts";
+} from "./popover/popover.machine.ts";
+export { select } from "./select/select.machine.ts";
+export { tags } from "./tags-input/tags.machine.ts";
+export { timer } from "./timer/timer.machine.ts";
+export { tabs } from "./tabs/tabs.machine.ts";
+export { toast } from "./toast/toast.machine.ts";
+export { toc } from "./toc/toc.machine.ts";
+export { tooltip } from "./tooltip/tooltip.machine.ts";
+export { treeView } from "./tree-view/tree-view.machine.ts";
 
 /** A purpose group for the machine rail: the shape every gallery reuses. */
 export interface ComponentCategory {

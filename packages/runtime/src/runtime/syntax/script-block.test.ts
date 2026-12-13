@@ -32,7 +32,7 @@ el.addEventListener("x", f);`;
 });
 
 test("stripScript keeps style-factory consts as plain calls, not machine calls", () => {
-  const body = `import { accordion } from "../accordion.presentation.ts";
+  const body = `import { accordion } from "../accordion.machine.ts";
 import { ui } from "@spinjs/runtime";
 const ctl = accordion();
 const item = ui({ display: "flex" });`;

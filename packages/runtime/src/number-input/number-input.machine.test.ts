@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { numberInput } from "./number-input.presentation.ts";
+import { numberInput } from "./number-input.machine.ts";
 const createNumberInputBridge = numberInput.createBridge;
 import type {
   NumberInputFocusChange,
@@ -10,7 +10,7 @@ import type {
   NumberInputValueCommit,
   NumberInputValueInvalid,
 } from "./number-input.events.ts";
-import type { NumberInputApi } from "./number-input.presentation.ts";
+import type { NumberInputApi } from "./number-input.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

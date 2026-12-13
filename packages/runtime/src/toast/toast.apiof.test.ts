@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { ToastApi } from "./toast.presentation.ts";
+import type { ToastApi } from "./toast.machine.ts";
 import type { ToastEntry } from "./toast.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

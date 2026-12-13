@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, dialog as dialogPrimitive } from "@spinjs/runtime/primitives";
-import { dialog } from "../dialog.presentation.ts";
+import { dialog } from "../dialog.machine.ts";
 
 const ctl = dialog();
 </script>

@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { avatar } from "./avatar.presentation.ts";
+import { avatar } from "./avatar.machine.ts";
 const createAvatarBridge = avatar.createBridge;
-import type { AvatarApi } from "./avatar.presentation.ts";
+import type { AvatarApi } from "./avatar.machine.ts";
 import type { AvatarStatusChange } from "./avatar.events.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

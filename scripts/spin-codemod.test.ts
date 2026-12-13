@@ -111,7 +111,7 @@ test("convertFile rewrites attrs and bags and adds imports", () => {
   const out = convertFile(
     [
       `<script lang="ts">`,
-      `import { tags } from "../tags.presentation.ts";`,
+      `import { tags } from "../tags.machine.ts";`,
       `const t = tags({});`,
       `</script>`,
       `<div class="flex w-full">`,
@@ -136,7 +136,7 @@ test("convertFile skips files with unmappable tokens", () => {
   const out = convertFile(
     [
       `<script lang="ts">`,
-      `import { tags } from "../tags.presentation.ts";`,
+      `import { tags } from "../tags.machine.ts";`,
       `const t = tags({});`,
       `</script>`,
       `<div class="flex wobble-wobble">x</div>`,
@@ -151,7 +151,7 @@ test("convertFile leaves kept literals alone", () => {
   const out = convertFile(
     [
       `<script lang="ts">`,
-      `import { tags } from "../tags.presentation.ts";`,
+      `import { tags } from "../tags.machine.ts";`,
       `const t = tags({});`,
       `</script>`,
       `<div class="button-ghost visually-hidden">x</div>`,

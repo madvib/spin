@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { flex, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { steps } from "../steps.presentation.ts";
+import { steps } from "../steps.machine.ts";
 
 const s = steps({
  count: 4,

@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { TocApi, TocItem, TocItemState, TocRow } from "./toc.presentation.ts";
+import type { TocApi, TocItem, TocItemState, TocRow } from "./toc.machine.ts";
 
 test("TocApi promises the component's surface", () => {
   const keys: (keyof TocApi)[] = [

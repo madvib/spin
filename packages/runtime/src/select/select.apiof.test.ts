@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { SelectApi, SelectItemState } from "./select.presentation.ts";
+import type { SelectApi, SelectItemState } from "./select.machine.ts";
 import type { SelectRow } from "./select.state.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

@@ -2,18 +2,18 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { listbox } from "./listbox.presentation.ts";
+import { listbox } from "./listbox.machine.ts";
 const createListboxBridge = listbox.createBridge;
 import type {
   ListboxHighlightChange,
   ListboxSelect,
   ListboxValueChange,
-} from "./listbox.presentation.ts";
+} from "./listbox.machine.ts";
 import type {
   ListboxApi,
   ListboxBlock,
   ListboxRow,
-} from "./listbox.presentation.ts";
+} from "./listbox.machine.ts";
 import { initial, type ListboxArgs } from "./listbox.state.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

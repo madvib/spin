@@ -132,7 +132,7 @@ async function main(): Promise<void> {
         ...templateChecks,
         `}`,
       ].join("\n");
-      // Beside the example, so `../slider.presentation.ts` resolves.
+      // Beside the example, so `../slider.machine.ts` resolves.
       const tmp = `${entry.path}.script-check.ts`;
       await writeFile(tmp, virtualModule);
       modules.push(tmp);

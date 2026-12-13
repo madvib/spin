@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { motionStage } from "./motion-stage.machine.ts";
+import { motionStageMachine as motionStage } from "./motion-stage.fsm.ts";
 import { longestOf, withShares } from "./motion-stage.state.ts";
 
 const LANES = withShares([

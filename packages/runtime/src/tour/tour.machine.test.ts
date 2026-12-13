@@ -2,10 +2,10 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { tour } from "./tour.presentation.ts";
+import { tour } from "./tour.machine.ts";
 const createTourBridge = tour.createBridge;
-import type { TourApi } from "./tour.presentation.ts";
-import { tour as tourMachine } from "./tour.machine.ts";
+import type { TourApi } from "./tour.machine.ts";
+import { tourMachine } from "./tour.fsm.ts";
 import type { TourStepRecord } from "./tour.state.ts";
 
 const win = parseHTML(

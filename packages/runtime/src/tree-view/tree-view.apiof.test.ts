@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { TreeApi, VisibleRow } from "./tree-view.presentation.ts";
+import type { TreeApi, VisibleRow } from "./tree-view.machine.ts";
 
 test("TreeApi promises the component's surface", () => {
   const keys: (keyof TreeApi)[] = [

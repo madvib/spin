@@ -2,9 +2,9 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { tags } from "./tags.presentation.ts";
+import { tags } from "./tags.machine.ts";
 const createTagsBridge = tags.createBridge;
-import type { TagsApi, TagsRow } from "./tags.presentation.ts";
+import type { TagsApi, TagsRow } from "./tags.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

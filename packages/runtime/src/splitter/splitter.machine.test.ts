@@ -4,9 +4,9 @@ import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
 import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { parsePanels } from "./splitter.state.ts";
-import { splitter } from "./splitter.presentation.ts";
+import { splitter } from "./splitter.machine.ts";
 const createSplitterBridge = splitter.createBridge;
-import type { SplitterApi } from "./splitter.presentation.ts";
+import type { SplitterApi } from "./splitter.machine.ts";
 import type { SplitterResizeDetails } from "./splitter.events.ts";
 
 /** A live writable read, as the element's prop store exposes one. */

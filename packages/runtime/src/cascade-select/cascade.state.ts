@@ -1,8 +1,8 @@
 import { defaultTwin } from "@spinjs/runtime/runtime";
 import { coerceJsonArray, isRecord } from "@spinjs/runtime/runtime";
-import type { CascadeNode } from "./cascade.presentation.ts";
+import type { CascadeNode } from "./cascade.machine.ts";
 
-// Re-export types that live in presentation for convenience.
+// Re-export types that live in the definition for convenience.
 export type { CascadeNode };
 
 export type CascadeState = "idle" | "focused" | "open";

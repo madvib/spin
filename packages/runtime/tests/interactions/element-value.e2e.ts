@@ -38,7 +38,7 @@ test("element commands drive only their instance, and declared props route after
     await mkdir(join(root, "spin/components/select"), { recursive: true });
     await writeFile(
       join(root, "spin/components/select/basic.spin"),
-      source.replace('from "../select.presentation.ts"', 'from "@spinjs/runtime"'),
+      source.replace('from "../select.machine.ts"', 'from "@spinjs/runtime"'),
     );
     await writeFile(
       join(root, "spin/components/rows-select.spin"),

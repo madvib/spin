@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import {button, label} from "@spinjs/runtime/primitives";
 import { cx, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-  import { combobox } from "../combobox.presentation.ts";
+  import { combobox } from "../combobox.machine.ts";
 
   const s = combobox({
     placeholder: "Search directory...",

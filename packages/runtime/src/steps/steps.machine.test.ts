@@ -2,11 +2,11 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { steps } from "./steps.presentation.ts";
+import { steps } from "./steps.machine.ts";
 const createStepsBridge = steps.createBridge;
-import type { StepsComplete } from "./steps.presentation.ts";
-import type { StepsApi } from "./steps.presentation.ts";
-import type { StepsInvalid, StepsStepChange } from "./steps.machine.ts";
+import type { StepsComplete } from "./steps.machine.ts";
+import type { StepsApi } from "./steps.machine.ts";
+import type { StepsInvalid, StepsStepChange } from "./steps.fsm.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

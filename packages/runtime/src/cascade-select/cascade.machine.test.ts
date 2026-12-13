@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import { deepStrictEqual, notStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { cascade, def as cascadeDef } from "./cascade.presentation.ts";
+import { cascade, def as cascadeDef } from "./cascade.machine.ts";
 const createCascadeBridge = cascade.createBridge;
 import type {
   CascadeApi,
@@ -12,7 +12,7 @@ import type {
   CascadeNode,
   CascadeOpenChange,
   CascadeValueChange,
-} from "./cascade.presentation.ts";
+} from "./cascade.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

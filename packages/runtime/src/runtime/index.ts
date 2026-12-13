@@ -77,13 +77,13 @@ export {
   type ViewFor,
 } from "./component/define.ts";
 /**
- * The machine contract: what a `<name>.presentation.ts` module provides.
+ * The machine contract: what a `<name>.machine.ts` module provides.
  *
  * `createBridge` builds the live api from scope props; `events` is the
  * authored out-side: each CustomEvent name maps to the callback prop that
  * fires it and the detail mapper. The plugin codegen turns each entry into
  * a machine prop that dispatches on `el`. A misspelled `on` never fires,
- * so presentations annotate against this rather than widening to `unknown`.
+ * so definitions annotate against this rather than widening to `unknown`.
  */
 export interface MachineEventContract<TDetail = unknown> {
   /** The callback prop name, e.g. `onValueChange`. */

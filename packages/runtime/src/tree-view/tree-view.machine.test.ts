@@ -6,7 +6,7 @@ import {
   type TreeApi,
   treeView,
   type VisibleRow,
-} from "./tree-view.presentation.ts";
+} from "./tree-view.machine.ts";
 import { loadDone } from "./tree-view.transitions.ts";
 import { initial } from "./tree-view.state.ts";
 import type {

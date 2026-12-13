@@ -1,8 +1,8 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, field } from "@spinjs/runtime/primitives";
-import { tags } from "../tags.presentation.ts";
-import { combobox } from "../../combobox/combobox.presentation.ts";
+import { tags } from "../tags.machine.ts";
+import { combobox } from "../../combobox/combobox.machine.ts";
 import { outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 

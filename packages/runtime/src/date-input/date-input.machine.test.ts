@@ -2,10 +2,10 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import { dateInput } from "./date-input.presentation.ts";
+import { dateInput } from "./date-input.machine.ts";
 const createDateInputBridge = dateInput.createBridge;
-import type { DateInputValueChange } from "./date-input.presentation.ts";
-import type { DateInputApi } from "./date-input.presentation.ts";
+import type { DateInputValueChange } from "./date-input.machine.ts";
+import type { DateInputApi } from "./date-input.machine.ts";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { NumberInputApi } from "./number-input.presentation.ts";
+import type { NumberInputApi } from "./number-input.machine.ts";
 
 test("NumberInputApi promises the component's surface", () => {
   const keys: (keyof NumberInputApi)[] = [

@@ -2,7 +2,7 @@
 import { button } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
-import { pinInput } from "../pin-input.presentation.ts";
+import { pinInput } from "../pin-input.machine.ts";
 
 const s = pinInput({
   count: 6,

@@ -4,7 +4,7 @@ import type { PartStyleConfig } from "@spinjs/runtime/runtime";
 import type {
   DatePickerApi,
   DatePickerCellView,
-} from "./date-picker.presentation.ts";
+} from "./date-picker.machine.ts";
 import type { DatePickerValue } from "./date-picker.state.ts";
 
 test("DatePickerApi promises the component's surface", () => {
