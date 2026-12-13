@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, label, panel } from "@spinjs/runtime/primitives";
-import { outset, rem, sub, ui, vw } from "@spinjs/runtime/styles";
+import { outset, rem, sub, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { cascade } from "../cascade.presentation.ts";
 

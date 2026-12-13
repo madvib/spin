@@ -1,6 +1,6 @@
 <script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
-import { cx, outset, rem, ui } from "@spinjs/runtime/styles";
+import { cx, outset, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { carousel } from "../carousel.presentation.ts";
 

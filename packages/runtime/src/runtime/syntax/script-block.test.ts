@@ -33,7 +33,7 @@ el.addEventListener("x", f);`;
 
 test("stripScript keeps style-factory consts as plain calls, not machine calls", () => {
   const body = `import { accordion } from "../accordion.presentation.ts";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 const ctl = accordion();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);
@@ -45,7 +45,7 @@ const item = ui({ display: "flex" });`;
 
 test("stripScript treats package-subpath machine imports as machine calls", () => {
   const body = `import { combobox } from "@spinjs/runtime/combobox";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 const ctl = combobox();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);

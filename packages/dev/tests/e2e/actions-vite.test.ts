@@ -26,7 +26,7 @@ test("custom and built-in use: actions wire through the real Vite pipeline", asy
     await mkdir(join(root, "spin/components/actions"), { recursive: true });
     await writeFile(
       join(root, "spin/components/actions/mark-busy.action.ts"),
-      `import { createAction } from "@spinjs/runtime/actions";\n\nexport const markBusy = createAction<{ busy: boolean }>((node, param) => {\n  const apply = (next: { busy: boolean }): void => {\n    node.setAttribute("aria-busy", String(next.busy));\n  };\n  apply(param);\n  return { update: apply };\n});\n`,
+      `import { createAction } from "@spinjs/runtime";\n\nexport const markBusy = createAction<{ busy: boolean }>((node, param) => {\n  const apply = (next: { busy: boolean }): void => {\n    node.setAttribute("aria-busy", String(next.busy));\n  };\n  apply(param);\n  return { update: apply };\n});\n`,
     );
     await writeFile(
       join(root, "spin/components/demo.spin"),
@@ -39,7 +39,7 @@ test("custom and built-in use: actions wire through the real Vite pipeline", asy
     await mkdir(join(root, "spin/components/override/actions"), { recursive: true });
     await writeFile(
       join(root, "spin/components/override/actions/dismissable.action.ts"),
-      `import { createAction } from "@spinjs/runtime/actions";\n\nexport const dismissable = createAction<unknown>((node) => {\n  node.setAttribute("data-local-dismissable", "true");\n  return {};\n});\n`,
+      `import { createAction } from "@spinjs/runtime";\n\nexport const dismissable = createAction<unknown>((node) => {\n  node.setAttribute("data-local-dismissable", "true");\n  return {};\n});\n`,
     );
     await writeFile(
       join(root, "spin/components/override/action-check-override.spin"),

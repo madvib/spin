@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { uniqueId as toastId } from "@spinjs/runtime/runtime";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { toast } from "../toast.presentation.ts";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
-import { flex, ui } from "@spinjs/runtime/styles";
+import { flex, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { steps } from "../steps.presentation.ts";
 

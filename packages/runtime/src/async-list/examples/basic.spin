@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, field } from "@spinjs/runtime/primitives";
-import { flex, scale, ui } from "@spinjs/runtime/styles";
+import { flex, scale, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { asyncList } from "../async-list.presentation.ts";
 

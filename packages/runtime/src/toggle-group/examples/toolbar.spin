@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { toggleGroup } from "../toggle-group.presentation.ts";
 

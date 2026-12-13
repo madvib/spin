@@ -2,7 +2,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import {button, field, label} from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime/styles";
+import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { colorPicker } from "../color-picker.presentation.ts";
 

@@ -71,7 +71,7 @@ test("popover and tooltip panels sit off their triggers at content width", async
       join(root, "spin/components/tooltip-long.spin"),
       `<script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { tooltip } from "@spinjs/runtime";
 

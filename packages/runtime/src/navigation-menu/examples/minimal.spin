@@ -1,6 +1,6 @@
 <script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { navigationMenu } from "../navigation-menu.presentation.ts";
 

@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { parsePanels } from "./splitter.state.ts";
 import { splitter } from "./splitter.presentation.ts";
 const createSplitterBridge = splitter.createBridge;

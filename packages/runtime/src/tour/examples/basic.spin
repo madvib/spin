@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
 import { tour } from "../tour.presentation.ts";
-import { min, outset, rem, ui, vw } from "@spinjs/runtime/styles";
+import { min, outset, rem, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 
 const s = tour({

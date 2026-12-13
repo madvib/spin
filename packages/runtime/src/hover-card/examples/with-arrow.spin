@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { neg, rem, ui } from "@spinjs/runtime/styles";
+import { neg, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { hoverCard } from "../hover-card.presentation.ts";
 

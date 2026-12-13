@@ -228,15 +228,14 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
     description: "createMachine and interpret.",
   },
   {
-    name: "@spinjs/runtime/props",
-    badge: "props",
-    description: "Prop parsing and authored-prop helpers.",
+    name: "@spinjs/runtime",
+    badge: "runtime",
+    description: "Signals, elements, directives, machines, actions, prop helpers, and the ui() style helpers.",
   },
-  { name: "@spinjs/runtime/load", badge: "directive", description: "The load directive." },
   {
-    name: "@spinjs/runtime/actions",
-    badge: "actions",
-    description: "The action registry and createAction/runAction lifecycle API.",
+    name: "@spinjs/runtime/primitives",
+    badge: "primitives",
+    description: "Shipped primitive definitions.",
   },
   {
     name: "@spinjs/runtime/testing",

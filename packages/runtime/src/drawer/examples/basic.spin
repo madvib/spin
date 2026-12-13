@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button, checkbox, dialog as dialogPrimitive, radio } from "@spinjs/runtime/primitives";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime/styles";
+import { min, rem, sub, ui, vw } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { drawer } from "../drawer.presentation.ts";
 

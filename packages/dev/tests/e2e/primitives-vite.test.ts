@@ -207,7 +207,7 @@ test("results cards reflow in a narrow pane and keep wide data reachable", async
     await writeFile(join(root, "src", "main.ts"), `
       import "spin/styles.css";
       import { button, card, field, scrollArea, stat, table } from "spin/primitives";
-      import { Row, cx, flex, pct, rem, ui } from "@spinjs/runtime/styles";
+      import { Row, cx, flex, pct, rem, ui } from "@spinjs/runtime";
       import { tokens } from "spin/tokens";
       const paint = (selector: string, styles: string) => {
         for (const node of document.querySelectorAll(selector)) node.className = styles;
@@ -350,7 +350,7 @@ test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", 
     await writeFile(join(root, "src/main.ts"), `
       import "spin/styles.css";
       import "spin/components";
-      import { pct, ui } from "@spinjs/runtime/styles";
+      import { pct, ui } from "@spinjs/runtime";
       import { tokens } from "spin/tokens";
       document.documentElement.className = ui({ fontSize: pct(200) });
       document.querySelector("main")!.className = ui({

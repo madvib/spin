@@ -11,7 +11,7 @@ import {
   sliderThumb,
   type SlotViewFor,
 } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { angleSlider as angleSliderMachine } from "./angle-slider.machine.ts";
 import {
   type AngleSliderArgs,

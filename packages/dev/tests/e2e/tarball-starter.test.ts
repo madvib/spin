@@ -27,7 +27,7 @@ function starter(paddingExpr: string): string {
 import { createRoot } from "react-dom/client";
 import "spin/styles.css";
 import "spin/components";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 import { button } from "../spin/primitives/index.js";
 
 createRoot(document.getElementById("root")!).render(
@@ -158,7 +158,7 @@ test("the installed toolchain builds a preset-only project", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport { ui } from "@spinjs/runtime/styles";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "spin/styles.css";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await run(root, [
       "npm",
@@ -250,7 +250,7 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime/styles";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await writeFile(
       join(root, "src/index.html"),

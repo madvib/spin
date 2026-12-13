@@ -125,7 +125,7 @@ test("included styles are proved against the mounting script, including after an
       files: {
         "spin/components/compact.spin": `<script>const measure = 37;</script><include file="./roomy.spin" />`,
         "spin/components/roomy.spin": `<script>
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 const measure = 83;
 </script>
 <div class={ui({ ${property}: measure })}>Results</div>`,

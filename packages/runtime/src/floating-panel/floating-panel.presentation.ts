@@ -9,7 +9,7 @@ import {
   isRecord,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
-import type { DragDelta } from "@spinjs/runtime/actions";
+import type { DragDelta } from "@spinjs/runtime";
 import { floatingPanel as floatingPanelMachine } from "./floating-panel.machine.ts";
 import {
   type FloatingPanelArgs,

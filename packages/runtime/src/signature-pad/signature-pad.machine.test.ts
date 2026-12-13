@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/runtime/testing";
 import { signal } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { signaturePad } from "./signature-pad.presentation.ts";
 const createSignaturePadBridge = signaturePad.createBridge;
 import type { SignaturePadApi } from "./signature-pad.presentation.ts";

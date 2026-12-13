@@ -1,6 +1,6 @@
 <script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
-import { cx, ui } from "@spinjs/runtime/styles";
+import { cx, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { pagination } from "../pagination.presentation.ts";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
-import { insetShadow, ui } from "@spinjs/runtime/styles";
+import { insetShadow, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { treeView } from "../tree-view.presentation.ts";
 

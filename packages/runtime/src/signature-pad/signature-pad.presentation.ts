@@ -11,7 +11,7 @@ import {
   isRecord,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { signaturePad as signaturePadMachine } from "./signature-pad.machine.ts";
 import {
   isEmpty,

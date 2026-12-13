@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { button } from "@spinjs/runtime/primitives";
-import { cx, ch, rem, ui } from "@spinjs/runtime/styles";
+import { cx, ch, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { timer } from "../timer.presentation.ts";
 

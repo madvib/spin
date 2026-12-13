@@ -6,7 +6,7 @@ import {
   signal,
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
-import type { AnchorGeometry, AnchorPlacement } from "@spinjs/runtime/actions";
+import type { AnchorGeometry, AnchorPlacement } from "@spinjs/runtime";
 
 /**
  * Hover-card on the platform: the browser owns open/closed, the top layer,

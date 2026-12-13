@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import { field, hide, label, panel } from "spin/primitives";
-import { cx, min, pct, translateY, ui, vh } from "@spinjs/runtime/styles";
+import { cx, min, pct, translateY, ui, vh } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { select } from "@spinjs/runtime/select";
 

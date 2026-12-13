@@ -1,6 +1,6 @@
 <script lang="ts">
 import { badge } from "@spinjs/runtime/primitives";
-import { neg, rem, ui } from "@spinjs/runtime/styles";
+import { neg, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
   import { avatar } from "../avatar.presentation.ts";
 

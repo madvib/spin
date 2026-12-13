@@ -14,7 +14,7 @@ import {
   sliderThumb,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { imageCropper as imageCropperMachine } from "./image-cropper.machine.ts";
 import {
   type CropHandle,

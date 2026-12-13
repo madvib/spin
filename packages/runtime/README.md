@@ -80,7 +80,7 @@ track Spin signals directly). View verbs such as `focus` stay element methods.
 Actions provide reusable DOM behavior with `update` and `destroy` lifecycles:
 
 ```ts
-import { createAction } from "@spinjs/runtime/actions";
+import { createAction } from "@spinjs/runtime";
 
 const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) => node.toggleAttribute("aria-busy", busy);
@@ -100,11 +100,8 @@ One subpath per component (`@spinjs/runtime/select`, `@spinjs/runtime/combobox`,
 - `@spinjs/runtime/solid` — `useSpinController` for Solid.
 - `@spinjs/runtime/vue` — `useSpinController` for Vue.
 - `@spinjs/runtime/svelte` — `spinController` action/store for Svelte.
-- `@spinjs/runtime/runtime` — signals, elements, directives, and machines.
+- `@spinjs/runtime` — signals, elements, directives, machines, actions, prop helpers, and the `ui()` style helpers.
 - `@spinjs/runtime/fsm` — the statechart core.
-- `@spinjs/runtime/props` — prop parsing.
-- `@spinjs/runtime/load` — the load directive.
-- `@spinjs/runtime/actions` — the action registry and lifecycle API.
 - `@spinjs/runtime/testing` — DOM and statechart test helpers.
 - `@spinjs/runtime/compiler` — the `.spin` transform.
 - `@spinjs/runtime/examples` — example sources and machines.

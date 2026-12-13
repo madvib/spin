@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tokens } from "spin/tokens";
 import {field, label} from "@spinjs/runtime/primitives";
-import { cx, ui } from "@spinjs/runtime/styles";
+import { cx, ui } from "@spinjs/runtime";
 import { pinInput } from "../pin-input.presentation.ts";
 
 const s = pinInput({

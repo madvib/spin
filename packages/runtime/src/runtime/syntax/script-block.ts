@@ -65,27 +65,79 @@ export interface StrippedScript {
 
 /** The value names an import statement binds: default, namespace, and named
  *  (aliased to the local name). Type-only imports and specifiers bind none. */
-function importNames(statement: string): readonly string[] {
+function importNames(
+  statement: string,
+): readonly { readonly local: string; readonly imported: string }[] {
   if (/^\s*import\s+type\b/.test(statement)) return [];
   const from = statement.lastIndexOf(" from ");
   const head = (from < 0 ? statement : statement.slice(0, from)).replace(/^\s*import\s+/, "");
   if (!head.includes("{") && !head.includes("*") && !/^[A-Za-z_$][\w$]*$/.test(head.trim())) return [];
-  const out: string[] = [];
+  const out: { local: string; imported: string }[] = [];
   const star = /^\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s*$/.exec(head);
-  if (star !== null) return [star[1]!];
+  if (star !== null) return [{ local: star[1]!, imported: "*" }];
   const braced = head.match(/\{([\s\S]*)\}/);
   const named = braced !== null ? braced[1]! : "";
   const rest = braced !== null ? head.slice(0, braced.index) : head;
   const def = /^\s*([A-Za-z_$][\w$]*)\s*,?\s*$/.exec(rest);
-  if (def !== null) out.push(def[1]!);
+  if (def !== null) out.push({ local: def[1]!, imported: def[1]! });
   for (const part of named.split(",")) {
     const spec = part.trim();
     if (spec === "" || spec.startsWith("type ")) continue;
     const local = /^(?:([A-Za-z_$][\w$]*)\s+as\s+)?([A-Za-z_$][\w$]*)$/.exec(spec);
-    if (local !== null) out.push(local[2]!);
+    if (local !== null) out.push({ local: local[2]!, imported: local[1] ?? local[2]! });
   }
   return out;
 }
+
+/**
+ * Style factories re-exported at the `@spinjs/runtime` root: the spinnaret
+ * value list mirrored in `runtime/index.ts`. The root also carries the
+ * machine catalog, so root imports classify by imported name, not specifier.
+ */
+const STYLE_FACTORY_NAMES: ReadonlySet<string> = new Set([
+  "add",
+  "animate",
+  "blur",
+  "Box",
+  "ch",
+  "compilePrimitive",
+  "compileSlotPrimitive",
+  "cx",
+  "definePrimitive",
+  "defineSlotPrimitive",
+  "div",
+  "dotGrid",
+  "dvh",
+  "em",
+  "flex",
+  "Grid",
+  "icon",
+  "inset",
+  "insetShadow",
+  "linearGradient",
+  "max",
+  "min",
+  "mix",
+  "mul",
+  "neg",
+  "outset",
+  "pct",
+  "polygon",
+  "radialGradient",
+  "rem",
+  "Row",
+  "scale",
+  "side",
+  "Stack",
+  "sub",
+  "translate",
+  "translateX",
+  "translateY",
+  "ui",
+  "v",
+  "vh",
+  "vw",
+]);
 
 const IMPORT_START = /^import(?:\s|\{|\*)/;
 const TYPE_START = /^(?:export\s+)?(?:type|interface)\b/;
@@ -265,6 +317,7 @@ export function stripScript(body: string): StrippedScript {
   const calls: ScriptCall[] = [];
   const plainCalls: ScriptCall[] = [];
   const importSources = new Map<string, string>();
+  const importOriginals = new Map<string, string>();
   const consumes: ScriptConsume[] = [];
   const stripped: string[] = [];
   const len = body.length;
@@ -310,8 +363,9 @@ export function stripScript(body: string): StrippedScript {
       if (IMPORT_START.test(rest)) {
         const specifier = /from\s*["']([^"']+)["']/.exec(statement)?.[1];
         for (const imported of importNames(statement)) {
-          imports.push(imported);
-          if (specifier !== undefined) importSources.set(imported, specifier);
+          imports.push(imported.local);
+          importOriginals.set(imported.local, imported.imported);
+          if (specifier !== undefined) importSources.set(imported.local, specifier);
         }
       }
       pos = stmtEnd < len && body[stmtEnd] === "\n" ? stmtEnd + 1 : stmtEnd;
@@ -370,12 +424,18 @@ export function stripScript(body: string): StrippedScript {
             // package (`ui`, primitives, icons): machine presentations are
             // imported from relative paths and from `@spinjs/runtime`
             // package subpaths alike, so bridging must not key on those.
+            // The runtime root carries both the machine catalog and the
+            // style helpers, so root imports classify by imported name.
             // Style factories stay plain bindings — bridging them calls
             // `.attach` on a style bag.
             const specifier = importSources.get(factory);
-            const isMachine =
-              specifier === undefined ||
-              !/(?:^|\/)(styles|primitives|icons)$/.test(specifier);
+            const originalName = importOriginals.get(factory) ?? factory;
+            const isStyleImport =
+              specifier !== undefined &&
+              (/(?:^|\/)(styles|primitives|icons)$/.test(specifier) ||
+                (specifier === "@spinjs/runtime" &&
+                  STYLE_FACTORY_NAMES.has(originalName)));
+            const isMachine = specifier === undefined || !isStyleImport;
             const record = {
               name,
               factory,

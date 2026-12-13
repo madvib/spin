@@ -922,7 +922,7 @@ function synthSpecimen(
       ? `import { ${[...new Set(primitives)].sort().join(", ")} } from "spin/primitives";`
       : "",
     helpers.length > 0
-      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/runtime/styles";`
+      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/runtime";`
       : "",
     /\btokens\./.test(exprs.join("\n")) ? `import { tokens } from "spin/tokens";` : "",
   ].filter(Boolean);

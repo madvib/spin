@@ -24,7 +24,7 @@ import type { ToastEvents } from "./toast.events.ts";
 import type {
   ToastRegionParam,
   ToastTimerParam,
-} from "@spinjs/runtime/actions";
+} from "@spinjs/runtime";
 
 /**
  * Toast definition: the DOM contract as data. The queue is one context, so

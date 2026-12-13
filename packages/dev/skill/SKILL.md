@@ -48,13 +48,13 @@ export default designSystem({
 
 Primitives are typed calls, not tags or class strings. Import them from the
 project surface (`spin/primitives`), tokens from `spin/tokens`, and recipes
-helpers from `@spinjs/runtime/styles`. Selections are literal — the
+helpers from `@spinjs/runtime`. Selections are literal — the
 compiler proves every variant it emits; a dynamic selection is a build error.
 
 ```ts
 import { button, card } from "spin/primitives";
 import { tokens } from "spin/tokens";
-import { cx, ui } from "@spinjs/runtime/styles";
+import { cx, ui } from "@spinjs/runtime";
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -198,7 +198,7 @@ import {
   translate,
   ui,
   v,
-} from "@spinjs/runtime/styles";
+} from "@spinjs/runtime";
 
 const stage = ui({
   transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],

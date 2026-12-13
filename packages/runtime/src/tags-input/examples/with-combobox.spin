@@ -3,7 +3,7 @@ import { icon } from "spin/icons";
 import { button, field } from "@spinjs/runtime/primitives";
 import { tags } from "../tags.presentation.ts";
 import { combobox } from "../../combobox/combobox.presentation.ts";
-import { outset, ui } from "@spinjs/runtime/styles";
+import { outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 
 const t = tags({});

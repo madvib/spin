@@ -2,7 +2,7 @@
 import { icon } from "spin/icons";
 import { button, field, hide } from "@spinjs/runtime/primitives";
 import { tags } from "../tags.presentation.ts";
-import { cx, outset, ui } from "@spinjs/runtime/styles";
+import { cx, outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 
 const t = tags({

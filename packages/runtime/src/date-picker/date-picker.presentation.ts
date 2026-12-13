@@ -15,7 +15,7 @@ import {
   type SlotViewFor,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
-import { ui } from "@spinjs/runtime/styles";
+import { ui } from "@spinjs/runtime";
 import { datePicker as datePickerMachine } from "./date-picker.machine.ts";
 import {
   type DatePickerArgs,

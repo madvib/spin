@@ -18,7 +18,7 @@ import {
   sliderThumb,
 } from "@spinjs/runtime/runtime";
 import { field } from "@spinjs/runtime/primitives";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { colorPicker as colorPickerMachine } from "./color-picker.machine.ts";
 import {
   type ColorFormat,

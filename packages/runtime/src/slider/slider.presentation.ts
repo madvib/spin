@@ -12,7 +12,7 @@ import {
   sliderThumb,
   type SlotViewFor,
 } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime/actions";
+import type { DragDelta, DragPress } from "@spinjs/runtime";
 import { slider as sliderMachine } from "./slider.machine.ts";
 import {
   percentOf,

@@ -204,10 +204,6 @@
       "types": "./src/runtime/index.ts",
       "default": "./src/runtime/index.ts"
     },
-    "./runtime/syntax/classes": {
-      "types": "./src/runtime/syntax/classes.ts",
-      "default": "./src/runtime/syntax/classes.ts"
-    },
     "./testing": {
       "types": "./src/runtime/testing.ts",
       "default": "./src/runtime/testing.ts"
@@ -216,25 +212,9 @@
       "types": "./src/runtime/machine/fsm/machine.ts",
       "default": "./src/runtime/machine/fsm/machine.ts"
     },
-    "./load": {
-      "types": "./src/runtime/directives/load.ts",
-      "default": "./src/runtime/directives/load.ts"
-    },
-    "./props": {
-      "types": "./src/runtime/props.ts",
-      "default": "./src/runtime/props.ts"
-    },
-    "./actions": {
-      "types": "./src/runtime/actions/index.ts",
-      "default": "./src/runtime/actions/index.ts"
-    },
     "./examples": {
       "types": "./src/examples.ts",
       "default": "./src/examples.ts"
-    },
-    "./styles": {
-      "types": "./src/styles.ts",
-      "default": "./src/styles.ts"
     },
     "./primitives": {
       "types": "./src/primitives.ts",
@@ -427,10 +407,6 @@
         "types": "./dist/runtime/index.d.ts",
         "default": "./dist/runtime/index.js"
       },
-      "./runtime/syntax/classes": {
-        "types": "./dist/runtime/syntax/classes.d.ts",
-        "default": "./dist/runtime/syntax/classes.js"
-      },
       "./testing": {
         "types": "./dist/runtime/testing.d.ts",
         "default": "./dist/runtime/testing.js"
@@ -438,22 +414,6 @@
       "./fsm": {
         "types": "./dist/runtime/machine/fsm/machine.d.ts",
         "default": "./dist/runtime/machine/fsm/machine.js"
-      },
-      "./load": {
-        "types": "./dist/runtime/directives/load.d.ts",
-        "default": "./dist/runtime/directives/load.js"
-      },
-      "./props": {
-        "types": "./dist/runtime/props.d.ts",
-        "default": "./dist/runtime/props.js"
-      },
-      "./actions": {
-        "types": "./dist/runtime/actions/index.d.ts",
-        "default": "./dist/runtime/actions/index.js"
-      },
-      "./styles": {
-        "types": "./dist/styles.d.ts",
-        "default": "./dist/styles.js"
       },
       "./primitives": {
         "types": "./dist/primitives.d.ts",

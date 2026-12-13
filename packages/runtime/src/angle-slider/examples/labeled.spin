@@ -1,6 +1,6 @@
 <script lang="ts">
 import { label, stat } from "spin/primitives";
-import { add, pct, translate, translateX, ui } from "@spinjs/runtime/styles";
+import { add, pct, translate, translateX, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { angleSlider } from "@spinjs/runtime/angle-slider";
 

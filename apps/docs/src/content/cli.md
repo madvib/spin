@@ -74,7 +74,7 @@ Every bundler plugin accepts the same options object from `@spinjs/dev`. The exi
 - `launcher` — inject the floating launcher. Default `true`.
 - `prefix` — custom-element prefix for compiled project components.
 
-Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/runtime/styles`.
+Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/runtime`.
 
 ## Published subpaths
 
@@ -92,7 +92,6 @@ Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from 
 ### @spinjs/runtime
 
 - `/<name>` — individual machine and component definitions.
-- `/runtime`, `/fsm`, `/props` — reactive runtime, statecharts, and prop helpers.
-- `/styles`, `/primitives` — style helpers and shipped primitive definitions.
-- `/load`, `/actions` — load directive and action registry.
+- `/runtime`, `/fsm` — reactive runtime and statecharts; the root also carries `ui()` and the style helpers.
+- `/primitives` — shipped primitive definitions.
 - `/testing`, `/compiler`, `/examples` — test helpers, `.spin` transform, and the example catalog.

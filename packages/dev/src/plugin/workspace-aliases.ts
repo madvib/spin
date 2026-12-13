@@ -169,7 +169,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   } catch {
     themeSrc = missing;
   }
-  // Published spinnaret rides inside @spinjs/runtime/styles (the
+  // Published spinnaret rides inside @spinjs/runtime (the
   // runtime surface re-export); remember the entry FILE, not its dir —
   // subpath mapping appends to a directory, and a file is not one.
   let spinnaretFile: string | undefined;
@@ -179,7 +179,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     if (dir !== undefined) {
       spinnaretSrc = dir;
     } else {
-      spinnaretFile = published("@spinjs/runtime/styles", missing);
+      spinnaretFile = published("@spinjs/runtime", missing);
       spinnaretSrc = dirname(spinnaretFile);
       spinnaretPublished = spinnaretFile !== missing;
     }

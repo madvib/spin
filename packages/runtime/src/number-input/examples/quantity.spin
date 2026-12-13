@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "spin/icons";
 import {button, field, label} from "@spinjs/runtime/primitives";
-import { cx, outset, rem, ui } from "@spinjs/runtime/styles";
+import { cx, outset, rem, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { numberInput } from "../number-input.presentation.ts";
 

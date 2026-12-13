@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "spin/icons";
-import { outset, ui } from "@spinjs/runtime/styles";
+import { outset, ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { imageCropper } from "../image-cropper.presentation.ts";
 
