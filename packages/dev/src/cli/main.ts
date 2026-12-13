@@ -1,16 +1,9 @@
-/**
- * The CLI: a client of the service.
- *
- * Project scaffolding, brand reads, component reads, the studio, the agent
- * server, and the language server. The rules live in `@spinjs/diagnostics`
- * behind the oxlint and ESLint plugins — the CLI no longer walks source
- * itself.
- */
+/** The CLI: a client of the service. */
 
 import { realpathSync } from "node:fs";
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { BundlerKind } from "@spinjs/server/project";
 import {
   analyzeContract,
   contractInsertions,
@@ -28,6 +21,26 @@ const FORMATS = ["text", "json"] as const;
 
 /** How the findings are printed. */
 export type Format = (typeof FORMATS)[number];
+
+/** The RPC mount the standalone daemon serves. */
+const RPC_BASE = "/rpc";
+
+/** The resolved `--format` value, or a usage error naming the choices. */
+function parseFormat(value: string | undefined): Format {
+  if (value !== "text" && value !== "json") {
+    throw new CliUsageError(`--format takes ${FORMATS.join(" or ")} — not "${value}".`);
+  }
+  return value;
+}
+
+/** Reject an argument the command does not take. */
+function unknownArgument(argument: Argument): never {
+  throw new CliUsageError(
+    argument.option
+      ? `Unknown option "${argument.raw}".`
+      : `Unexpected argument "${argument.raw}".`,
+  );
+}
 
 /** What the CLI was asked to do: make a project. */
 export interface InitCommand {
@@ -47,7 +60,6 @@ export interface InitCommand {
   readonly vendor?: boolean;
   /** The linter the generated config wires. Defaults to detected, else `"oxlint"` when prompting. */
   readonly linter?: "oxlint" | "eslint" | "none";
-  /** Write the project agent skill under `skillDir` (defaults to `.agents/skills`). */
   readonly skill?: boolean;
   /** Target directory (relative to root) for project agent skills. */
   readonly skillDir?: string;
@@ -128,7 +140,7 @@ export interface ComponentCommand {
   readonly format: Format;
 }
 
-/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+/** Manage CSS primitives. */
 export interface PrimitiveCommand {
   readonly kind: "primitive";
   readonly action: "list" | "copy";
@@ -143,8 +155,18 @@ export interface SkillCommand {
   readonly action: "install";
   readonly root?: string;
   readonly url?: string;
-  readonly skillDir: string;
+  /** Skill folder; unset resolves to the first known skill dir. */
+  readonly skillDir?: string;
   readonly brandSkill: boolean;
+}
+
+/** What the CLI was asked to do: read the brand icons. */
+export interface IconsCommand {
+  readonly kind: "icons";
+  readonly action: "audit";
+  readonly root?: string;
+  readonly url?: string;
+  readonly format: Format;
 }
 
 /** What the CLI was asked to do. */
@@ -159,14 +181,6 @@ export type Command =
   | SkillCommand
   | IconsCommand
   | HelpCommand;
-/** What the CLI was asked to do: read the brand icons. */
-export interface IconsCommand {
-  readonly kind: "icons";
-  readonly action: "audit";
-  readonly root?: string;
-  readonly url?: string;
-  readonly format: Format;
-}
 
 /** What the CLI was asked to do when it was asked what it does. */
 export interface HelpCommand {
@@ -366,11 +380,7 @@ function parseInit(argv: readonly string[]): Command {
         yes = true;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -418,11 +428,7 @@ function parseStudio(argv: readonly string[]): Command {
         host = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -449,11 +455,7 @@ function parseMcp(argv: readonly string[]): Command {
         url = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -475,11 +477,7 @@ function parseLsp(argv: readonly string[]): Command {
         root = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -500,6 +498,13 @@ function parseBrand(argv: readonly string[]): Command {
   let root: string | undefined;
   let url: string | undefined;
   let format: Format = "text";
+  const addContractThemes = (value: string): void => {
+    contractThemes ??= [];
+    for (const entry of value.split(",")) {
+      const theme = entry.trim();
+      if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
+    }
+  };
 
   for (const argument of read(argv)) {
     switch (argument.name) {
@@ -511,34 +516,18 @@ function parseBrand(argv: readonly string[]): Command {
       case "url":
         url = argument.value as string;
         break;
-      case "format": {
-        const value = argument.value as string;
-        if (!FORMATS.includes(value as Format)) {
-          throw new CliUsageError(`--format takes ${FORMATS.join(" or ")}, not "${value}".`);
-        }
-        format = value as Format;
+      case "format":
+        format = parseFormat(argument.value);
         break;
-      }
-      case "contract": {
-        // Bare `--contract` takes the shipped set from the project config;
-        // `--contract=a,b` names it on the line.
+      case "contract":
         contract = true;
-        if (argument.value !== undefined) {
-          contractThemes ??= [];
-          for (const entry of (argument.value as string).split(",")) {
-            const theme = entry.trim();
-            if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
-          }
-        }
+        if (argument.value !== undefined) addContractThemes(argument.value);
         break;
-      }
       case "migrate":
         migrate = true;
         break;
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
           if (
             argument.name !== "list" &&
@@ -566,13 +555,7 @@ function parseBrand(argv: readonly string[]): Command {
     name = positionals[0];
     to = positionals[1];
   } else if (action === "analyze" && contract) {
-    for (const positional of positionals) {
-      contractThemes ??= [];
-      for (const entry of positional.split(",")) {
-        const theme = entry.trim();
-        if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
-      }
-    }
+    for (const positional of positionals) addContractThemes(positional);
   } else if (positionals.length === 1 && name === undefined) {
     name = positionals[0];
   } else if (positionals.length > 0) {
@@ -613,18 +596,11 @@ function parseComponent(argv: readonly string[]): Command {
       case "url":
         url = argument.value as string;
         break;
-      case "format": {
-        const value = argument.value as string;
-        if (!FORMATS.includes(value as Format)) {
-          throw new CliUsageError(`--format takes ${FORMATS.join(" or ")}, not "${value}".`);
-        }
-        format = value as Format;
+      case "format":
+        format = parseFormat(argument.value);
         break;
-      }
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
           if (
             argument.name !== "list" &&
@@ -663,7 +639,7 @@ function parseSkill(argv: readonly string[]): Command {
   let action: SkillCommand["action"] | undefined;
   let root: string | undefined;
   let url: string | undefined;
-  let skillDir = ".agents/skills";
+  let skillDir: string | undefined;
   let brandSkill = false;
   for (const argument of read(argv)) {
     switch (argument.name) {
@@ -682,7 +658,7 @@ function parseSkill(argv: readonly string[]): Command {
         brandSkill = true;
         break;
       default:
-        if (argument.option) throw new CliUsageError(`Unknown option "${argument.raw}".`);
+        if (argument.option) unknownArgument(argument);
         if (action !== undefined || argument.name !== "install") {
           throw new CliUsageError(`skill takes install — not "${argument.raw}".`);
         }
@@ -693,8 +669,8 @@ function parseSkill(argv: readonly string[]): Command {
   return {
     kind: "skill",
     action,
-    skillDir,
     brandSkill,
+    ...(skillDir === undefined ? {} : { skillDir }),
     ...(root === undefined ? {} : { root }),
     ...(url === undefined ? {} : { url }),
   };
@@ -717,15 +693,10 @@ function parsePrimitive(argv: readonly string[]): Command {
         url = argument.value;
         break;
       case "format":
-        if (argument.value !== "text" && argument.value !== "json") {
-          throw new CliUsageError(`--format takes text or json — not "${argument.value}".`);
-        }
-        format = argument.value;
+        format = parseFormat(argument.value);
         break;
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
           if (argument.name !== "list" && argument.name !== "copy") {
             throw new CliUsageError(
@@ -753,6 +724,24 @@ function parsePrimitive(argv: readonly string[]): Command {
   };
 }
 
+/** Options that take the following argument as their value. */
+const VALUE_OPTIONS: Record<string, true> = {
+  format: true,
+  root: true,
+  url: true,
+  name: true,
+  language: true,
+  bundler: true,
+  prefix: true,
+  "specifier-prefix": true,
+  linter: true,
+  "skill-dir": true,
+  primitives: true,
+  from: true,
+  port: true,
+  host: true,
+};
+
 /**
  * The arguments, as name and value.
  *
@@ -761,33 +750,6 @@ function parsePrimitive(argv: readonly string[]): Command {
  */
 function read(argv: readonly string[]): Argument[] {
   const out: Argument[] = [];
-  const takesValue = new Set([
-    "format",
-    "config",
-    "harness",
-    "root",
-    "url",
-    "name",
-    "language",
-    "bundler",
-    "themes-dir",
-    "components-dir",
-    "prefix",
-    "linter",
-    "skill-dir",
-    "from",
-    "port",
-    "host",
-    // they carry are theirs, not the command's.
-    "route",
-    "themes",
-    "modes",
-    "out",
-    "baseline",
-    "write-baseline",
-    "chrome",
-    "viewport",
-  ]);
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index] as string;
     if (argument === "--") {
@@ -814,7 +776,7 @@ function read(argv: readonly string[]): Argument[] {
     }
     const short = argument.replace(/^--?/, "");
     const name = short === "y" ? "yes" : short === "h" ? "help" : short;
-    if (!takesValue.has(name)) {
+    if (!Object.hasOwn(VALUE_OPTIONS, name)) {
       out.push({ name, option: true, raw: argument });
       continue;
     }
@@ -903,13 +865,10 @@ function parseIcons(argv: readonly string[]): Command {
         url = argument.value;
         break;
       case "format":
-        if (argument.value !== "text" && argument.value !== "json") {
-          throw new CliUsageError(`format takes text or json — not "${argument.value}".`);
-        }
-        format = argument.value;
+        format = parseFormat(argument.value);
         break;
       default:
-        if (argument.option) throw new CliUsageError(`Unknown option "${argument.raw}".`);
+        if (argument.option) unknownArgument(argument);
         if (action !== undefined || argument.name !== "audit") {
           throw new CliUsageError(`icons takes audit — not "${argument.raw}".`);
         }
@@ -955,11 +914,12 @@ async function runSkill(
   warn: (line: string) => void,
 ): Promise<number> {
   const { resolveSpinClient } = await import("../api/index.ts");
+  const { KNOWN_SKILL_DIRS } = await import("@spinjs/server/project");
   const client = resolveSpinClient({ root: command.root, url: command.url });
   try {
     const result = await client.project.skills.install({
       ...(command.root === undefined ? {} : { root: command.root }),
-      skillDir: command.skillDir,
+      skillDir: command.skillDir ?? KNOWN_SKILL_DIRS[0],
       brandSkill: command.brandSkill,
     });
     if (result.error !== null) {
@@ -985,13 +945,10 @@ async function runInit(
   warn: (line: string) => void,
 ): Promise<number> {
   const { resolveSpinClient } = await import("../api/index.ts");
-  const { detectBundler } = await import("@spinjs/server/project");
+  const { detectBundler, PROJECT_DIR } = await import("@spinjs/server/project");
   let { name, language, bundler, linter, skill, skillDir, brandSkill } = command;
+  // Interactive init scaffolds, then opens Studio's init wizard to pick.
   const interactive = process.stdin.isTTY && !command.yes;
-  // Interactive init is graphical: scaffold with detected/defaulted choices,
-  // then open Studio's init wizard where language, brand, and seeds are
-  // picked visually. Headless (--yes / pipes) stays flag-driven.
-  const gui = interactive;
   bundler ??= await detectBundler(command.root);
   const client = resolveSpinClient({ root: command.root, url: command.url });
   const fail = (error: string): number => {
@@ -999,13 +956,11 @@ async function runInit(
     return 2;
   };
   try {
-    // One flow, one owner: the project service creates the brand, writes the
-    // build files, and stamps the design language — the CLI only prompts.
     const inited = await client.project.init({
       root: command.root,
       name,
       language,
-      ...(bundler === undefined ? {} : { bundler: bundler as "vite" }),
+      ...(bundler === undefined ? {} : { bundler: bundler as BundlerKind }),
       ...(command.prefix === undefined ? {} : { prefix: command.prefix }),
       ...(command.specifierPrefix === undefined
         ? {}
@@ -1033,13 +988,13 @@ async function runInit(
   } catch (error) {
     return fail(error instanceof Error ? error.message : String(error));
   }
-  write(`Initialized spin/${name}/tokens.json (${language}, ${bundler})`);
-  if (gui) {
+  write(`Initialized ${PROJECT_DIR}/${name}/tokens.json (${language}, ${bundler})`);
+  if (interactive) {
     const { startDaemon } = await import("@spinjs/server/daemon");
     const { createSpinApp } = await import("../api/index.ts");
     const daemon = await startDaemon({
       root: command.root ?? process.cwd(),
-      app: createSpinApp({ root: command.root ?? process.cwd(), base: "/rpc" }),
+      app: createSpinApp({ root: command.root ?? process.cwd(), base: RPC_BASE }),
     });
     const studioUrl = new URL("/studio/#/init", daemon.url).toString();
     write(`${studioUrl} — create your brand`);
@@ -1071,7 +1026,7 @@ async function runStudio(
   const { createSpinApp } = await import("../api/index.ts");
   const daemon = await startDaemon({
     root: command.root,
-    app: createSpinApp({ root: command.root, base: "/rpc" }),
+    app: createSpinApp({ root: command.root, base: RPC_BASE }),
     ...(command.port === undefined ? {} : { port: command.port }),
     ...(command.host === undefined ? {} : { hostname: command.host }),
   });
@@ -1166,7 +1121,7 @@ async function runContract(
   return report.clean ? 0 : 1;
 }
 
-/** Read the brands: list or analyze one. */
+/** Warn about code files inside the themes directory. */
 async function warnForeignFiles(root: string, warn: (line: string) => void): Promise<void> {
   try {
     const { PROJECT_DIR, foreignFiles, readConfiguration, resolveProjectDir } =
@@ -1194,21 +1149,15 @@ async function runBrandRead(
 ): Promise<number> {
   const { resolveSpinClient } = await import("../api/index.ts");
   const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
   try {
     if (command.action === "list") {
       const listed = await client.project.themes.list({
         ...(command.root === undefined ? {} : { root: command.root }),
       });
-      print(listed.map((entry) => entry.name));
+      printValue(command.format, write, listed.map((entry) => entry.name));
       return 0;
     }
     await warnForeignFiles(command.root ?? process.cwd(), warn);
-    // `--contract` answers the per-pair question: whether the shipped set
-    // declares the same scale keys. `--migrate` needs that question asked:
-    // without it there is no gap to place.
     if (command.migrate && !command.contract) {
       warn("--migrate lists the contract's missing keys: pass --contract with it.");
       return 2;
@@ -1224,18 +1173,13 @@ async function runBrandRead(
       }
       return await runContract(command, listed, names, write, warn);
     }
-    // A name answers one document; no name answers every shipped brand.
-    // The listing carries the text, so no second read is needed.
+    const listed = await client.project.themes.list({
+      ...(command.root === undefined ? {} : { root: command.root }),
+    });
     const entries =
       command.name === undefined
-        ? await client.project.themes.list({
-            ...(command.root === undefined ? {} : { root: command.root }),
-          })
-        : await client.project.themes
-            .list({
-              ...(command.root === undefined ? {} : { root: command.root }),
-            })
-            .then((listed) => listed.filter((entry) => entry.name === command.name));
+        ? listed
+        : listed.filter((entry) => entry.name === command.name);
     if (command.name === undefined && entries.length === 0) {
       warn("no brands in this project.");
       return 2;
@@ -1329,13 +1273,10 @@ async function runComponent(
 ): Promise<number> {
   const { resolveSpinClient } = await import("../api/index.ts");
   const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
   try {
     if (command.action === "list") {
       const listed = await client.components.list({});
-      print(listed);
+      printValue(command.format, write, listed);
       return 0;
     }
     if (command.name === undefined) {
@@ -1344,7 +1285,7 @@ async function runComponent(
     }
     if (command.action === "contract") {
       const resolved = await client.components.contract({ name: command.name });
-      print(resolved);
+      printValue(command.format, write, resolved);
       return 0;
     }
     const copied = await client.components.copy({
@@ -1356,7 +1297,7 @@ async function runComponent(
       warn(copied.error);
       return 2;
     }
-    print(copied);
+    printValue(command.format, write, copied);
     return 0;
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));
@@ -1364,7 +1305,7 @@ async function runComponent(
   }
 }
 
-/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+/** Manage CSS primitives. */
 async function runPrimitive(
   command: PrimitiveCommand,
   write: (line: string) => void,
@@ -1377,16 +1318,12 @@ async function runPrimitive(
     await import("@spinjs/server/project");
   const root = command.root ?? process.cwd();
   const client = resolveSpinClient({ root: command.root, url: command.url });
-  const shipped = PRIMITIVE_SOURCES;
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
   try {
     if (command.action === "list") {
       const config = await readConfiguration(root);
-      const rows = await listProjectPrimitives(root, shipped, config.themesDir);
+      const rows = await listProjectPrimitives(root, PRIMITIVE_SOURCES, config.themesDir);
       if (command.format === "json") {
-        print(rows);
+        printValue(command.format, write, rows);
       } else {
         for (const row of rows) {
           const flags = [row.origin, row.active ? "active" : "inactive"].join(", ");
@@ -1410,7 +1347,7 @@ async function runPrimitive(
         warn(res.error);
         return 2;
       }
-      if (command.format === "json") print(res);
+      if (command.format === "json") printValue(command.format, write, res);
       else write(`Copied ${command.name} to ${res.file}`);
       return 0;
     }
@@ -1439,9 +1376,6 @@ async function runBrandRename(
 ): Promise<number> {
   const { resolveSpinClient } = await import("../api/index.ts");
   const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
   try {
     const root = command.root ?? process.cwd();
     const renamed = await client.project.brand.rename({
@@ -1453,12 +1387,17 @@ async function runBrandRename(
       warn(renamed.error);
       return 2;
     }
-    print({ brand: command.to, renamedFrom: command.name });
+    printValue(command.format, write, { brand: command.to, renamedFrom: command.name });
     return 0;
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));
     return 2;
   }
+}
+
+/** Print a value as JSON or text, per format. */
+function printValue(format: Format, write: (line: string) => void, value: unknown): void {
+  write(format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
 }
 
 /** A value as text: one line per string, JSON for the rest. */
@@ -1470,16 +1409,9 @@ function textOf(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-/* ------------------------------------------------------------------ the run -- */
+/* ------------------------------------------------------------ invocation -- */
 
-/**
- * Whether this module is the one that was run.
- *
- * `import.meta.main` is the answer on Deno, on Bun, and on the Node
- * versions that have it; the command line is the answer everywhere else,
- * and a bin installed by npm is run through a link — so the two paths are
- * compared as they resolve.
- */
+/** Whether this module is the one that was run. */
 function invokedDirectly(): boolean {
   const meta = import.meta as { main?: boolean };
   if (meta.main === true) return true;

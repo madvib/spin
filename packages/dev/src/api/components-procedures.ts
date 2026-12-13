@@ -1,8 +1,6 @@
 /**
- * Implements {@link componentsContract}. Primitives are in-memory data from
- * the recipes catalog; machines are discovered on the filesystem — each ships
- * `examples/*.spin` beside it (file stem = variant name), so the directory
- * listing IS the list.
+ * Implements {@link componentsContract}. Machines are discovered on the
+ * filesystem: each ships `examples/*.spin` beside it (stem = variant name).
  */
 
 import { createRequire } from "node:module";
@@ -41,24 +39,14 @@ import { compileRecipesSheet } from "../plugin/index.ts";
 import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
 
-/**
- * The shipped primitive summaries, read once: names, selections, reads, and
- * component tokens are definition truth, independent of any project theme.
- */
+/** Shipped primitive summaries, read once; definition truth, theme-independent. */
 let recipeCatalogCache: ReturnType<typeof describeRecipeCatalog> | undefined;
 function recipeCatalog(): ReturnType<typeof describeRecipeCatalog> {
   recipeCatalogCache ??= describeRecipeCatalog({});
   return recipeCatalogCache;
 }
 
-/**
- * Every primitive a reader can browse: the ones that ship examples.
- *
- * The catalog is not that set. It also holds `hide`, a display primitive
- * no gallery card can open — and the gallery is driven by what has
- * something to show, with the catalog's selections and reads riding along
- * wherever it models the same name.
- */
+/** Primitives that ship examples, with catalog selections and reads by name. */
 export function listedPrimitives(): {
   name: string;
   tags: string[];
@@ -73,7 +61,6 @@ export function listedPrimitives(): {
 }[] {
   const summaries = new Map(recipeCatalog().primitives.map((p) => [p.name, p]));
   return Object.values(componentExamples).map((examples) => {
-    // Class APIs claim no tags: they attach to whatever element wears them.
     const summary = summaries.get(examples.id);
     return {
       name: examples.id,
@@ -103,10 +90,10 @@ const componentsRoot = (): URL =>
 const machineOf = (dir: string): string =>
   dir.startsWith("spin-") ? dir.slice("spin-".length) : dir;
 
-const titleOf = (stem: string): string =>
-  stem.split("-").map((word) =>
-    word.length === 0 ? word : word[0]?.toUpperCase() + word.slice(1)
-  ).join(" ");
+const capitalized = (word: string): string =>
+  word.length === 0 ? word : (word[0]?.toUpperCase() ?? "") + word.slice(1);
+
+const titleOf = (stem: string): string => stem.split("-").map(capitalized).join(" ");
 
 interface SpinExampleRow {
   readonly name: string;
@@ -172,9 +159,7 @@ const readExampleFile = async (
       new URL(`./${dir}/examples/${example}.spin`, root),
       "utf8",
     );
-    // Packaged includes flatten through the compiler's own resolver — the
-    // same markup and hoisted imports the build sees — restricted to this
-    // machine's examples/ dir so a shipped example cannot reach outside it.
+    // Includes flatten through the compiler resolver, kept inside examples/.
     const html = await resolveIncludes(raw, `${dir}/examples/${example}.spin`, async (rel) => {
       if (!rel.startsWith(`${dir}/examples/`)) {
         throw new Error(`include ${rel} escapes ${dir}/examples/`);
@@ -186,6 +171,10 @@ const readExampleFile = async (
     return null;
   }
 };
+
+/** Showcase mount for a tag: a centered column. */
+const mountHtmlFor = (tag: string): string =>
+  `<${tag} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${tag}>`;
 
 const spinRow = async (
   name: string,
@@ -199,7 +188,7 @@ const spinRow = async (
     name: row.title,
     title: row.title,
     html: row.html,
-    mountHtml: `<${name}-${stem} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${name}-${stem}>`,
+    mountHtml: mountHtmlFor(`${name}-${stem}`),
     stem,
     copyable: true,
     ...(onLoad === undefined ? {} : { onLoad }),
@@ -230,21 +219,22 @@ const EMPTY_MANIFEST: ComponentManifest = {
 };
 
 const camelOf = (name: string): string =>
-  name.split("-").map((word, i) =>
-    i === 0
-      ? word
-      : word.length === 0
-      ? word
-      : word[0]?.toUpperCase() + word.slice(1)
-  ).join("");
+  name.split("-").map((word, i) => (i === 0 ? word : capitalized(word))).join("");
+
+const copyManifest = (m: Partial<ComponentManifest>): ComponentManifest => ({
+  parts: [...(m.parts ?? [])],
+  slots: [...(m.slots ?? [])],
+  readers: [...(m.readers ?? [])],
+  methods: [...(m.methods ?? [])],
+  commands: [...(m.commands ?? [])],
+  events: [...(m.events ?? [])],
+});
 
 let catalogCache: Record<string, unknown> | undefined;
 const manifestOf = async (name: string): Promise<ComponentManifest> => {
   catalogCache ??= await import("@spinjs/runtime").catch(() => ({}));
   const rec = catalogCache;
-  // The registry is the name truth: its exportName says which factory a
-  // machine ships under (tags-input → tags, switch → switchComponent), so
-  // the manifest lookup never guesses a camelCase that may not exist.
+  // The registry exportName is the name truth (tags-input → tags); camelCase is the fallback.
   const machines = rec["MACHINES"] as
     | readonly { readonly id: string; readonly exportName: string }[]
     | undefined;
@@ -252,30 +242,11 @@ const manifestOf = async (name: string): Promise<ComponentManifest> => {
   const handle = rec[exportName] as {
     readonly manifest?: Partial<ComponentManifest>;
   } | undefined;
-  if (handle?.manifest !== undefined) {
-    const m = handle.manifest;
-    return {
-      parts: [...(m.parts ?? [])],
-      slots: [...(m.slots ?? [])],
-      readers: [...(m.readers ?? [])],
-      methods: [...(m.methods ?? [])],
-      commands: [...(m.commands ?? [])],
-      events: [...(m.events ?? [])],
-    };
-  }
+  if (handle?.manifest !== undefined) return copyManifest(handle.manifest);
   const sibling = rec[`${camelOf(name)}Manifest`] as
     | Partial<ComponentManifest>
     | undefined;
-  if (sibling !== undefined) {
-    return {
-      parts: [...(sibling.parts ?? [])],
-      slots: [...(sibling.slots ?? [])],
-      readers: [...(sibling.readers ?? [])],
-      methods: [...(sibling.methods ?? [])],
-      commands: [...(sibling.commands ?? [])],
-      events: [...(sibling.events ?? [])],
-    };
-  }
+  if (sibling !== undefined) return copyManifest(sibling);
   return EMPTY_MANIFEST;
 };
 
@@ -306,11 +277,7 @@ interface ProjectEntry {
   readonly manifest: ComponentManifest;
 }
 
-/**
- * The project's own `.spin` entries, resolved through the same dirs and
- * tags the build registers — inherited upstream dirs included, not just
- * the one local components dir.
- */
+/** The project's own `.spin` entries, via the build's resolved dirs and tags. */
 const projectEntries = async (
   root: string,
   moniker: string,
@@ -338,12 +305,7 @@ const projectEntries = async (
   return out.sort((a, b) => a.name < b.name ? -1 : 1);
 };
 
-/**
- * A vendored definition's own contract surface, parsed from its source:
- * the selections it declares and the custom properties it reads. A copied
- * override may declare different variants than the shipped original —
- * the contract says what the project file declares, not what shipped.
- */
+/** A vendored definition's declared variants and reads, from its own source. */
 function actualPrimitiveMeta(source: string): { variants: string[]; reads: string[] } {
   const reads = new Set([...source.matchAll(/--[a-zA-Z][\w-]*/g)].map((m) => m[0]));
   let variants: string[] = [];
@@ -363,6 +325,28 @@ function actualPrimitiveMeta(source: string): { variants: string[]; reads: strin
 /** The catalog summary for a shipped primitive name, when one is modeled. */
 function shippedPrimitiveSummary(name: string) {
   return recipeCatalog().primitives.find((p) => p.name === name);
+}
+
+/** A project's css row for a primitive status; a contract adds `component`. */
+function projectCssRow(
+  status: ProjectPrimitiveStatus,
+  fileInfo: { readonly source: string } | undefined,
+) {
+  const meta = fileInfo !== undefined ? actualPrimitiveMeta(fileInfo.source) : undefined;
+  const summary = shippedPrimitiveSummary(status.name);
+  return {
+    kind: "css" as const,
+    source: "project" as const,
+    origin: status.origin,
+    active: status.active,
+    ...(status.file !== undefined ? { file: status.file } : {}),
+    ...(status.dir !== undefined ? { dir: status.dir } : {}),
+    name: status.name,
+    tags: [] as string[],
+    variants: meta?.variants ?? [...(summary?.variants ?? [])],
+    reads: meta?.reads ?? [...(summary?.reads ?? [])],
+    examples: projectCssExamples(status.name, status.file),
+  };
 }
 
 /** Showcase rows for a project css entry: shipped fixtures when it has them. */
@@ -399,23 +383,35 @@ const projectRow = (entry: ProjectEntry): SpinExampleRow => {
     name: titleOf(stem),
     title: titleOf(stem),
     html: entry.html,
-    mountHtml: `<${entry.tag} class="${ui({ display: "flex", width: "full", minWidth: 0, flexDirection: "column", alignItems: "center" })}"></${entry.tag}>`,
+    mountHtml: mountHtmlFor(entry.tag),
     stem,
     copyable: false,
   };
 };
+
+/** A project's spin summary row; a contract adds `component`. */
+const projectSpinRow = (entry: ProjectEntry) => ({
+  kind: "spin" as const,
+  source: "project" as const,
+  file: entry.file,
+  dir: entry.dir,
+  name: entry.name,
+  tags: [entry.tag],
+  variants: [] as string[],
+  reads: [] as string[],
+  manifest: entry.manifest,
+  examples: {
+    note: "Project .spin component from the project's resolved components dirs.",
+    rows: [projectRow(entry)],
+  },
+});
 
 
 /** `component-` / `spin-` prefixes are caller shorthand, never storage. */
 const bareName = (name: string): string =>
   name.replace(/^(?:component-|spin-)/, "");
 
-/**
- * The moniker a machine's tag carries: the served project's own, or a
- * wildcard when the call is about no project (or one that names nothing).
- * A tag is where a component lands in a user's document, so it carries
- * their moniker — never the catalog's.
- */
+/** The project's moniker, or "*" when the call names no project. */
 const tagMoniker = async (input: Record<string, unknown>): Promise<string> => {
   try {
     return (await prefixOf(rootFor(input))) ?? "*";
@@ -452,57 +448,22 @@ const buildSpinEntry = async (
   };
 };
 
-const SHIPPED_SOURCES: Readonly<Record<string, string>> = PRIMITIVE_SOURCES;
 
-/**
- * The project scope: only what this project adopted or authored — shipped
- * primitives it did not adopt are absent (they remain in the library
- * scope, available for install), and a shadowed duplicate stays visible
- * as its own row, marked inactive and naming the file that wins.
- */
+/** Project scope: adopted or authored rows only; shadowed duplicates stay, inactive. */
 async function projectList(input: { readonly root?: string }) {
   const root = rootFor(input);
   const themesDir = (await readConfiguration(root)).themesDir;
-  const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, themesDir);
+  const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
   const files = await readProjectPrimitiveFiles(root, themesDir);
   const fileByPath = new Map(files.map((f) => [f.file, f]));
   const cssEntries = statuses
     .filter((s) => s.file !== undefined || s.active)
-    .map((status) => {
-      const fileInfo = status.file !== undefined ? fileByPath.get(status.file) : undefined;
-      const meta = fileInfo !== undefined ? actualPrimitiveMeta(fileInfo.source) : undefined;
-      const summary = shippedPrimitiveSummary(status.name);
-      return {
-        kind: "css" as const,
-        source: "project" as const,
-        origin: status.origin,
-        active: status.active,
-        ...(status.file !== undefined ? { file: status.file } : {}),
-        ...(status.dir !== undefined ? { dir: status.dir } : {}),
-        ...(status.shadowedBy !== undefined ? { shadowedBy: status.shadowedBy } : {}),
-        name: status.name,
-        tags: [] as string[],
-        variants: meta?.variants ?? [...(summary?.variants ?? [])],
-        reads: meta?.reads ?? [...(summary?.reads ?? [])],
-        examples: projectCssExamples(status.name, status.file),
-      };
-    });
+    .map((status) => ({
+      ...projectCssRow(status, status.file !== undefined ? fileByPath.get(status.file) : undefined),
+      ...(status.shadowedBy !== undefined ? { shadowedBy: status.shadowedBy } : {}),
+    }));
   const moniker = await tagMoniker(input);
-  const spinEntries = (await projectEntries(root, moniker)).map((entry) => ({
-    kind: "spin" as const,
-    source: "project" as const,
-    file: entry.file,
-    dir: entry.dir,
-    name: entry.name,
-    tags: [entry.tag],
-    variants: [] as string[],
-    reads: [] as string[],
-    manifest: entry.manifest,
-    examples: {
-      note: "Project .spin component from the project's resolved components dirs.",
-      rows: [projectRow(entry)],
-    },
-  }));
+  const spinEntries = (await projectEntries(root, moniker)).map(projectSpinRow);
   return [...cssEntries, ...spinEntries];
 }
 
@@ -515,7 +476,7 @@ const list = os.components.list.handler(async ({ input }) => {
   try {
     const root = rootFor(input);
     themesDir = (await readConfiguration(root)).themesDir;
-    const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, themesDir);
+    const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
     statusByName = new Map(statuses.map((s) => [s.name, s]));
     const files = await readProjectPrimitiveFiles(root, themesDir);
     projectFilesByFile = new Map(files.map((f) => [f.file, f]));
@@ -600,21 +561,7 @@ const list = os.components.list.handler(async ({ input }) => {
   }[] = [];
   try {
     const root = rootFor(input);
-    projectSpin = (await projectEntries(root, moniker)).map((entry) => ({
-      kind: "spin" as const,
-      source: "project" as const,
-      file: entry.file,
-      dir: entry.dir,
-      name: entry.name,
-      tags: [entry.tag],
-      variants: [],
-      reads: [],
-      manifest: entry.manifest,
-      examples: {
-        note: "Project .spin component authored in spin/components.",
-        rows: [projectRow(entry)],
-      },
-    }));
+    projectSpin = (await projectEntries(root, moniker)).map(projectSpinRow);
   } catch {
     // No project in scope: the catalog stands alone.
   }
@@ -624,20 +571,14 @@ const list = os.components.list.handler(async ({ input }) => {
 const ambiguousError = (kind: string, name: string, files: readonly string[]): string =>
   `Ambiguous ${kind} "${name}" in this project: ${files.join(", ")} — name the file.`;
 
-/**
- * A css contract answered from the project's own definitions. With
- * `file`, that file's row answers even when shadowed (marked inactive);
- * without one, the active row answers — several active files for one
- * bare name is an ambiguity the caller must resolve by file. Returns
- * undefined when the project has no such primitive at all.
- */
+/** A css contract from the project's definitions; undefined when it has none. */
 async function projectCssContract(
   input: { readonly name: string; readonly root?: string; readonly file?: string },
   mode: "project" | "default",
 ) {
   const root = rootFor(input);
   const themesDir = (await readConfiguration(root)).themesDir;
-  const statuses = await listProjectPrimitives(root, SHIPPED_SOURCES, themesDir);
+  const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
   const files = await readProjectPrimitiveFiles(root, themesDir);
   const fileByPath = new Map(files.map((f) => [f.file, f]));
   const wanted = bareName(input.name);
@@ -647,9 +588,7 @@ async function projectCssContract(
     status = statuses.find((s) => matches(s) && s.file === input.file);
     if (status === undefined) return { error: `No primitive file "${input.file}" for "${input.name}" in this project.` };
   } else if (mode === "project") {
-    // A bare name defined by two dirs is ambiguous to a caller even
-    // though the build keeps the later one: name the file or the
-    // contract refuses rather than silently picking a winner.
+    // Two files for one bare name: refuse rather than pick a winner.
     const withFiles = statuses.filter((s) => matches(s) && s.file !== undefined);
     if (withFiles.length > 1) {
       return { error: ambiguousError("primitive", wanted, withFiles.map((s) => s.file!)) };
@@ -663,21 +602,10 @@ async function projectCssContract(
     if (status === undefined) return undefined;
   }
   const fileInfo = status.file !== undefined ? fileByPath.get(status.file) : undefined;
-  const meta = fileInfo !== undefined ? actualPrimitiveMeta(fileInfo.source) : undefined;
   const summary = shippedPrimitiveSummary(status.name);
   return {
-    kind: "css" as const,
-    source: "project" as const,
-    origin: status.origin,
-    active: status.active,
-    ...(status.file !== undefined ? { file: status.file } : {}),
-    ...(status.dir !== undefined ? { dir: status.dir } : {}),
-    name: status.name,
-    tags: [] as string[],
-    variants: meta?.variants ?? [...(summary?.variants ?? [])],
-    reads: meta?.reads ?? [...(summary?.reads ?? [])],
+    ...projectCssRow(status, fileInfo),
     component: summary?.component.map((entry) => ({ ...entry })) ?? componentTokensFor(status.name),
-    examples: projectCssExamples(status.name, status.file),
   };
 }
 
@@ -705,20 +633,8 @@ async function projectSpinContract(
     entry = found[0];
   }
   return {
-    kind: "spin" as const,
-    source: "project" as const,
-    file: entry.file,
-    dir: entry.dir,
-    name: entry.name,
-    tags: [entry.tag],
-    variants: [] as string[],
-    reads: [] as string[],
+    ...projectSpinRow(entry),
     component: componentTokensFor(entry.name),
-    manifest: entry.manifest,
-    examples: {
-      note: "Project .spin component from the project's resolved components dirs.",
-      rows: [projectRow(entry)],
-    },
   };
 }
 
@@ -786,22 +702,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
       e.name === name || e.name === input.name || bareName(e.name) === name
     );
     if (entry !== undefined) {
-      return {
-        kind: "spin" as const,
-        source: "project" as const,
-        file: entry.file,
-        dir: entry.dir,
-        name: entry.name,
-        tags: [entry.tag],
-        variants: [],
-        reads: [],
-        component: componentTokensFor(entry.name),
-        manifest: entry.manifest,
-        examples: {
-          note: "Project .spin component from the project's resolved components dirs.",
-          rows: [projectRow(entry)],
-        },
-      };
+      return { ...projectSpinRow(entry), component: componentTokensFor(entry.name) };
     }
     const config = await readConfiguration(root);
     const files = await readProjectPrimitiveFiles(root, config.themesDir);
@@ -857,19 +758,14 @@ function markupExpressions(source: string): string[] {
   return out;
 }
 
-/**
- * The synthetic specimen module: the calls the specimen spends, and only
- * those. Authored markup contributes its `{...}` expressions; built html
- * contributes the primitive selections its class tokens name. Imports
- * follow the names the expressions actually call.
- */
+/** The specimen module: only the calls its markup or class tokens actually spend. */
 function synthSpecimen(
   input: { readonly source?: string; readonly html?: string },
   defFiles: readonly ProjectPrimitiveFile[],
-  specifierPrefix: string = PROJECT_DIR,
+  specifierPrefix: string,
 ): string {
   const exportByName = new Map<string, string>();
-  for (const [name, source] of Object.entries(SHIPPED_SOURCES)) {
+  for (const [name, source] of Object.entries(PRIMITIVE_SOURCES)) {
     exportByName.set(name, shippedExportName(name, source));
   }
   for (const file of defFiles) {
@@ -1106,7 +1002,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
 });
 
 const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
-  const shipped = SHIPPED_SOURCES[input.name];
+  const shipped = PRIMITIVE_SOURCES[input.name];
   if (shipped === undefined) {
     return {
       file: null,
