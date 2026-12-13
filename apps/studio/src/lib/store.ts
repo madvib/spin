@@ -24,8 +24,6 @@ import { indexTree } from "@spinjs/theme";
 import type { Mode, TokenTree } from "@spinjs/theme";
 import { compositeLadders, type CompositeLadders } from "./tokens.ts";
 
-/** The tree before any document parses: no tokens, no modes, no crash. */
-const EMPTY_TREE: TokenTree = [];
 import { documentFailure, editRefusal } from "./live-edit.ts";
 import { keepFocus } from "./keep-focus.ts";
 import { clearPreviewPaint } from "./preview.ts";
@@ -52,6 +50,9 @@ import {
   pendingAgentDrafts,
   pullExternalOverlayDrafts,
 } from "./overlay-sync.ts";
+
+/** The tree before any document parses: no tokens, no modes, no crash. */
+const EMPTY_TREE: TokenTree = [];
 
 /**
  * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
@@ -101,7 +102,9 @@ if (typeof window !== "undefined") {
     );
   };
   pingStudio();
-  globalThis.setInterval(pingStudio, 3_000);
+  /** How often the studio re-reads the overlay cell for agent drafts. */
+  const PING_MS = 3_000;
+  globalThis.setInterval(pingStudio, PING_MS);
 }
 
 /**
@@ -481,7 +484,7 @@ const [history, setHistory] = createSignal<Record<string, History>>({});
  * so the first edit returns "nothing to undo" and undo never works at all.
  */
 function historyFor(name: string): History {
-  return history()[name] ?? { past: [], future: [], present: themeText() };
+  return history()[name] ?? { past: [], future: [], present: seed(name) ?? "" };
 }
 
 /**
@@ -620,12 +623,15 @@ export function lastNotice(): string | undefined {
   return notice();
 }
 
+/** How long a notice stays on screen. */
+const NOTICE_MS = 4_000;
+
 /** Say what the studio did about the file. */
 export function note(message: string): void {
   setNotice(message);
   globalThis.setTimeout(() => {
     if (notice() === message) setNotice(undefined);
-  }, 4000);
+  }, NOTICE_MS);
 }
 
 /** Record that a theme's unsaved edits were dropped. */
@@ -674,12 +680,6 @@ export function setThemeTextFor(
   touched: readonly string[] = [],
 ): boolean {
   const refused = editRefusal(docs()[name] ?? seed(name) ?? "", next, touched);
-  // The rule is the theme's, not the studio's: the same judgement
-  // The build applies the same judgement when it generates, so the two cannot disagree.
-  // What is refused is the edit that BREAKS the theme — a problem the
-  // document already had is the author's to repair, and the studio is where
-  // they repair it.
-  // (refusal already computed above)
   if (refused !== undefined) {
     refuse(refused.message, refused.path);
     return false;

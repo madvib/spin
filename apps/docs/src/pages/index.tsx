@@ -1,11 +1,9 @@
-// Docs landing page: full-bleed orb-weaver canvas with single-stage threshold-scroll carousel, compact w-fit specimens, live component preview HoverCards, and tiny FAB.
 import { icon } from "spin/icons";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
 import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
-// Only the specimens the hover cards mount: the full example registry is a
-// gallery concern, not a first-load one.
+// Only the specimens the hover cards mount.
 import "@spinjs/runtime/mode-picker/examples/basic.spin";
 import "@spinjs/runtime/theme-picker/examples/basic.spin";
 import "@spinjs/runtime/tabs/examples/basic.spin";
@@ -28,12 +26,152 @@ import {
   languageList,
   theme,
 } from "@spinjs/kit";
-import { blur, cx, dvh, mix, rem, sub, ui } from "@spinjs/spinnaret/runtime";
+import { blur, cx, dvh, mix, rem, sub, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;
+const AUTOPLAY_MS = 10500;
+const COPIED_FEEDBACK_MS = 1400;
+const HOVER_OPEN_DELAY_MS = 90;
+const HOVER_CLOSE_DELAY_MS = 150;
+const TOUCH_MIN_SWIPE_PX = 44;
+const HOVER_CARD_WIDTH_PX = 480;
+const HOVER_CARD_HEIGHT_PX = 220;
+const HOVER_EDGE_PX = 16;
+const HOVER_GAP_PX = 10;
+const HOVER_MIN_TOP_PX = 64;
+const STAGE_INDICES = Array.from({ length: STAGE_COUNT }, (_, idx) => idx);
+
+const EYEBROW_CLASS = ui({
+  textStyle: "code",
+  textTransform: "uppercase",
+  color: tokens.color.primary,
+});
+const HEADING_BOX_CLASS = ui({
+  display: "flex",
+  maxWidth: "full",
+  flexDirection: "column",
+  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+  borderRadius: tokens.radius.md,
+  backgroundColor: mix(tokens.color.surface, "transparent", 40),
+  paddingBlock: tokens.spacing[1],
+  backdropFilter: blur(2),
+});
+const SECTION_CLASS = ui({
+  pointerEvents: "auto",
+  marginBlock: "auto",
+  display: "flex",
+  width: "full",
+  minWidth: 0,
+  maxWidth: rem(29),
+  flexDirection: "column",
+  alignItems: "start",
+  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+});
+const HERO_SECTION_CLASS = ui({
+  pointerEvents: "auto",
+  marginBlock: "auto",
+  display: "flex",
+  width: "full",
+  minWidth: 0,
+  maxWidth: rem(42),
+  flexDirection: "column",
+  alignItems: "start",
+  gap: { base: tokens.spacing[2], sm: tokens.spacing[4] },
+});
+const PANEL_CLASS = ui({
+  display: "flex",
+  width: "full",
+  maxWidth: "full",
+  flexDirection: "column",
+  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+  borderRadius: tokens.radius.lg,
+  borderColor: tokens.color.border_strong,
+  backgroundColor: tokens.color.surface_raised,
+  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
+  boxShadow: tokens.shadow.sm,
+});
+const PANEL_FOOTER_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+  textStyle: "caption",
+});
+const PRIMARY_LINK_CLASS = ui({
+  textStyle: "body-emphasized",
+  color: tokens.color.primary,
+  textDecorationLine: "none",
+  states: { hover: { textDecorationLine: "underline" } },
+});
+const ROW_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
+});
+const SWATCH_DOT_CLASS = ui({
+  height: tokens.spacing[2],
+  width: tokens.spacing[2],
+  borderRadius: tokens.radius.full,
+  backgroundColor: tokens.color.primary,
+});
+const FAB_ICON_BUTTON_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex",
+    height: tokens.spacing[5],
+    width: tokens.spacing[5],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: tokens.radius.full,
+    padding: 0,
+    textStyle: "caption",
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.fast,
+  }),
+);
+const FAB_DOT_ACTIVE_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    height: tokens.spacing[2],
+    borderRadius: tokens.radius.full,
+    width: tokens.spacing[4],
+    backgroundColor: tokens.color.primary,
+    color: tokens.color.on_primary,
+    transitionProperty: "all",
+    transitionDuration: tokens.motion.duration.fast,
+  }),
+);
+const FAB_DOT_INACTIVE_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    height: tokens.spacing[2],
+    borderRadius: tokens.radius.full,
+    width: tokens.spacing[2],
+    backgroundColor: tokens.color.surface_raised,
+    transitionProperty: "all",
+    transitionDuration: tokens.motion.duration.fast,
+    states: {
+      hover: {
+        backgroundColor: tokens.color.secondary,
+        color: tokens.color.on_secondary,
+      },
+    },
+  }),
+);
+const STAGE_FEATURES = [
+  { title: "Theme & Type", caption: "Palettes & scales" },
+  { title: "Contrast Gate", caption: "AA / AAA matrix" },
+  { title: "Icons & Motion", caption: "Glyphs & easing" },
+  { title: "Recipes", caption: "Copyable markup" },
+] as const;
 
 const MACHINE_COUNT = UNIFIED_COMPONENT_GROUPS.reduce(
   (total, group) =>
@@ -67,22 +205,22 @@ interface HoverTileSpec {
 }
 
 const MACHINE_TILES = [
-  { name: "mode-picker", stem: "basic" },
-  { name: "theme-picker", stem: "basic" },
-  { name: "tabs", stem: "basic" },
-  { name: "menu", stem: "basic" },
-  { name: "pagination", stem: "basic" },
-  { name: "steps", stem: "basic" },
-  { name: "angle-slider", stem: "basic" },
-  { name: "date-input", stem: "basic" },
+  "mode-picker",
+  "theme-picker",
+  "tabs",
+  "menu",
+  "pagination",
+  "steps",
+  "angle-slider",
+  "date-input",
 ] as const;
 
-function machineTile(tile: (typeof MACHINE_TILES)[number]): HoverTileSpec {
+function machineTile(name: (typeof MACHINE_TILES)[number]): HoverTileSpec {
   return {
-    name: tile.name,
-    href: `/components/${tile.name}`,
-    icon: COMPONENT_ICONS[tile.name] ?? icon("box"),
-    mountHtml: `<${tile.name}-${tile.stem}></${tile.name}-${tile.stem}>`,
+    name,
+    href: `/components/${name}`,
+    icon: COMPONENT_ICONS[name] ?? icon("box"),
+    mountHtml: `<${name}-basic></${name}-basic>`,
     meta: "state machine",
   };
 }
@@ -158,16 +296,13 @@ export default function Home(): JSX.Element {
   const [controlsUnlocked, setControlsUnlocked] = createSignal(false);
   const [pluckedToken, setPluckedToken] = createSignal("color.primary");
 
-  // Section 0: copy command state
   const [copiedCmd, setCopiedCmd] = createSignal(false);
   const [packageManager, setPackageManager] = createSignal<PackageManager>("bun");
   const installCommand = (): string =>
     PACKAGE_MANAGERS.find((manager) => manager.id === packageManager())?.command ??
     PACKAGE_MANAGERS[0].command;
 
-  /** The custom property a token path resolves to. */
   const cssVarOf = (path: string): string => `--${path.replaceAll(".", "-")}`;
-  /** The value the active appearance paints, read from the document. */
   const liveTokenValue = (path: string): string => {
     theme();
     mode();
@@ -177,10 +312,8 @@ export default function Home(): JSX.Element {
     return getComputedStyle(document.documentElement).getPropertyValue(cssVarOf(path)).trim();
   };
 
-  // Section 1 (Themes / DTCG): selected token path
   const [selectedDtcgIdx, setSelectedDtcgIdx] = createSignal(0);
 
-  // Section 2 (Utilities): live utility toggles
   const [utilPad, setUtilPad] = createSignal<3 | 5>(3);
   const [utilRadius, setUtilRadius] = createSignal<"sm" | "lg">("lg");
   const [utilSurface, setUtilSurface] = createSignal<"surface" | "surface-raised">(
@@ -188,10 +321,8 @@ export default function Home(): JSX.Element {
   );
   const [utilTryInvalid, setUtilTryInvalid] = createSignal(false);
 
-  // Section 3 (Primitives): interactive native controls
   const [switchChecked, setSwitchChecked] = createSignal(true);
   const [progressVal, setProgressVal] = createSignal(72);
-  // Section 4 (Components): HoverCard with live component specimen preview (like /components)
   const [hoveredTile, setHoveredTile] = createSignal<HoverTileSpec | null>(null);
   const [hoverCardPos, setHoverCardPos] = createSignal<{ top: number; left: number }>({
     top: 180,
@@ -200,11 +331,9 @@ export default function Home(): JSX.Element {
   let hoverOpenTimer: number | undefined;
   let hoverCloseTimer: number | undefined;
 
-  // Section 5 (Tooling): interactive lint autofix state
   const [fixedIds, setFixedIds] = createSignal<Record<string, boolean>>({
     hex: false,
     scale: false,
-    ink: false,
   });
 
   let wheelAccum = 0;
@@ -231,13 +360,12 @@ export default function Home(): JSX.Element {
     selectStage(next);
   };
 
-  // Auto-play timer: steps smoothly through carousel stages
   createEffect(() => {
     if (!autoPlay()) return;
     const id = window.setInterval(() => {
       const next = (stage() + 1) % STAGE_COUNT;
       selectStage(next);
-    }, 10500);
+    }, AUTOPLAY_MS);
     onCleanup(() => window.clearInterval(id));
   });
 
@@ -304,7 +432,7 @@ export default function Home(): JSX.Element {
       const endY = e.changedTouches[0]?.clientY ?? touchStartY;
       const dy = touchStartY - endY;
       touchStartY = null;
-      if (Math.abs(dy) >= 44) {
+      if (Math.abs(dy) >= TOUCH_MIN_SWIPE_PX) {
         stepStage(dy > 0 ? 1 : -1);
       }
     };
@@ -332,7 +460,7 @@ export default function Home(): JSX.Element {
       void navigator.clipboard.writeText(installCommand());
     }
     setCopiedCmd(true);
-    window.setTimeout(() => setCopiedCmd(false), 1400);
+    window.setTimeout(() => setCopiedCmd(false), COPIED_FEEDBACK_MS);
   };
 
   const openTileHoverCard = (tile: HoverTileSpec, triggerEl: HTMLElement) => {
@@ -340,15 +468,21 @@ export default function Home(): JSX.Element {
     window.clearTimeout(hoverOpenTimer);
     hoverOpenTimer = window.setTimeout(() => {
       const r = triggerEl.getBoundingClientRect();
-      const cardW = 490;
-      const cardH = 220;
-      const left = Math.max(16, Math.min(window.innerWidth - cardW - 16, r.left));
-      const preferTop = r.top - cardH - 10;
+      const left = Math.max(
+        HOVER_EDGE_PX,
+        Math.min(window.innerWidth - HOVER_CARD_WIDTH_PX - HOVER_EDGE_PX, r.left),
+      );
+      const preferTop = r.top - HOVER_CARD_HEIGHT_PX - HOVER_GAP_PX;
       const top =
-        preferTop > 64 ? preferTop : Math.min(window.innerHeight - cardH - 16, r.bottom + 10);
+        preferTop > HOVER_MIN_TOP_PX
+          ? preferTop
+          : Math.min(
+              window.innerHeight - HOVER_CARD_HEIGHT_PX - HOVER_EDGE_PX,
+              r.bottom + HOVER_GAP_PX,
+            );
       setHoverCardPos({ top: Math.round(top), left: Math.round(left) });
       setHoveredTile(tile);
-    }, 90);
+    }, HOVER_OPEN_DELAY_MS);
   };
 
   const scheduleCloseTileHoverCard = () => {
@@ -356,7 +490,7 @@ export default function Home(): JSX.Element {
     window.clearTimeout(hoverCloseTimer);
     hoverCloseTimer = window.setTimeout(() => {
       setHoveredTile(null);
-    }, 150);
+    }, HOVER_CLOSE_DELAY_MS);
   };
 
   const keepTileHoverCardOpen = () => {
@@ -368,7 +502,7 @@ export default function Home(): JSX.Element {
   };
 
   const fixAllFindings = () => {
-    setFixedIds({ hex: true, scale: true, ink: true });
+    setFixedIds({ hex: true, scale: true });
   };
 
   const remainingFindings = () => ORACLE_FINDINGS.filter((item) => !fixedIds()[item.id]).length;
@@ -384,13 +518,12 @@ export default function Home(): JSX.Element {
         height: sub(dvh(100), rem(3.5)),
       })}
     >
-      {/* FULL-PAGE ORB-WEAVER CANVAS (Spans the entire 1440x900 window including behind TopNav) */}
       <div
         class={ui({
           pointerEvents: "none",
           position: "fixed",
           inset: 0,
-          zIndex: 0,
+          zIndex: tokens.z_index.base,
           overflow: "hidden",
         })}
       >
@@ -405,17 +538,20 @@ export default function Home(): JSX.Element {
         />
       </div>
 
-      {/* LIVE COMPONENT SPECIMEN HOVER-CARD (Matches /components gallery cards) */}
       <Show when={hoveredTile()}>
         {(tile) => (
           <div
             style={{
-              position: "fixed",
-              top: `${hoverCardPos().top}px`,
-              left: `${hoverCardPos().left}px`,
-              width: "30rem",
+              "--hover-top": `${hoverCardPos().top}px`,
+              "--hover-left": `${hoverCardPos().left}px`,
             }}
-            class={ui({ zIndex: tokens.z_index.modal })}
+            class={ui({
+              position: "fixed",
+              top: v("--hover-top", 0),
+              left: v("--hover-left", 0),
+              width: rem(30),
+              zIndex: tokens.z_index.modal,
+            })}
             onPointerEnter={keepTileHoverCardOpen}
             onPointerLeave={scheduleCloseTileHoverCard}
           >
@@ -507,7 +643,6 @@ export default function Home(): JSX.Element {
         )}
       </Show>
 
-      {/* TINY FLOATING CONTROL PANEL FAB (Init = Scroll cue; Active = compact dots + prev/next/auto/replay, NO section names) */}
       <div
         class={ui({
           pointerEvents: "none",
@@ -585,19 +720,11 @@ export default function Home(): JSX.Element {
               disabled={stage() === 0}
               onClick={() => selectStage(stage() - 1)}
               class={cx(
-                button({ tone: "bare" }),
+                FAB_ICON_BUTTON_CLASS,
                 ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[5],
-                  width: tokens.spacing[5],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.full,
-                  padding: 0,
-                  textStyle: "caption",
                   states: {
                     hover: { backgroundColor: tokens.color.surface },
-                    disabled: { opacity: 0.4 },
+                    disabled: { opacity: tokens.opacity[40] },
                   },
                 }),
               )}
@@ -612,7 +739,7 @@ export default function Home(): JSX.Element {
               role="tablist"
               aria-label="Stages"
             >
-              <For each={[0, 1, 2, 3, 4, 5, 6]}>
+              <For each={STAGE_INDICES}>
                 {(idx) => {
                   const active = () => stage() === idx;
                   return (
@@ -622,38 +749,7 @@ export default function Home(): JSX.Element {
                       aria-selected={active()}
                       aria-label={`Stage ${idx + 1}`}
                       onClick={() => selectStage(idx)}
-                      class={
-                        active()
-                          ? cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                height: tokens.spacing[2],
-                                borderRadius: tokens.radius.full,
-                                width: tokens.spacing[4],
-                                backgroundColor: tokens.color.primary,
-                                color: tokens.color.on_primary,
-                                transitionProperty: "all",
-                                transitionDuration: tokens.motion.duration.fast,
-                              }),
-                            )
-                          : cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                height: tokens.spacing[2],
-                                borderRadius: tokens.radius.full,
-                                width: tokens.spacing[2],
-                                backgroundColor: tokens.color.surface_raised,
-                                transitionProperty: "all",
-                                transitionDuration: tokens.motion.duration.fast,
-                                states: {
-                                  hover: {
-                                    backgroundColor: tokens.color.secondary,
-                                    color: tokens.color.on_secondary,
-                                  },
-                                },
-                              }),
-                            )
-                      }
+                      class={active() ? FAB_DOT_ACTIVE_CLASS : FAB_DOT_INACTIVE_CLASS}
                     />
                   );
                 }}
@@ -665,19 +761,11 @@ export default function Home(): JSX.Element {
               disabled={stage() === STAGE_COUNT - 1}
               onClick={() => selectStage(stage() + 1)}
               class={cx(
-                button({ tone: "bare" }),
+                FAB_ICON_BUTTON_CLASS,
                 ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[5],
-                  width: tokens.spacing[5],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.full,
-                  padding: 0,
-                  textStyle: "caption",
                   states: {
                     hover: { backgroundColor: tokens.color.surface },
-                    disabled: { opacity: 0.4 },
+                    disabled: { opacity: tokens.opacity[40] },
                   },
                 }),
               )}
@@ -695,40 +783,14 @@ export default function Home(): JSX.Element {
               onClick={() => setAutoPlay((v) => !v)}
               class={
                 autoPlay()
-                  ? cx(
-                      button({ tone: "bare" }),
-                      ui({
-                        display: "inline-flex",
-                        height: tokens.spacing[5],
-                        width: tokens.spacing[5],
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: tokens.radius.full,
-                        padding: 0,
-                        textStyle: "caption",
-                        backgroundColor: tokens.color.primary,
-                        color: tokens.color.on_primary,
-                        transitionProperty: "colors",
-                        transitionDuration: tokens.motion.duration.fast,
-                      }),
-                    )
-                  : cx(
-                      button({ tone: "bare" }),
-                      ui({
-                        display: "inline-flex",
-                        height: tokens.spacing[5],
-                        width: tokens.spacing[5],
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: tokens.radius.full,
-                        padding: 0,
-                        textStyle: "caption",
-                        color: tokens.color.text_muted,
-                        transitionProperty: "colors",
-                        transitionDuration: tokens.motion.duration.fast,
-                        states: { hover: { backgroundColor: tokens.color.surface } },
-                      }),
-                    )
+                  ? cx(FAB_ICON_BUTTON_CLASS, ui({
+                      backgroundColor: tokens.color.primary,
+                      color: tokens.color.on_primary,
+                    }))
+                  : cx(FAB_ICON_BUTTON_CLASS, ui({
+                      color: tokens.color.text_muted,
+                      states: { hover: { backgroundColor: tokens.color.surface } },
+                    }))
               }
               title={autoPlay() ? "Pause auto-play" : "Auto-play stages"}
               aria-label="Toggle auto-play"
@@ -740,16 +802,8 @@ export default function Home(): JSX.Element {
               type="button"
               onClick={() => setReweaveKey((k) => k + 1)}
               class={cx(
-                button({ tone: "bare" }),
+                FAB_ICON_BUTTON_CLASS,
                 ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[5],
-                  width: tokens.spacing[5],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.full,
-                  padding: 0,
-                  textStyle: "caption",
                   color: tokens.color.text_muted,
                   states: {
                     hover: { backgroundColor: tokens.color.surface, color: tokens.color.primary },
@@ -765,7 +819,6 @@ export default function Home(): JSX.Element {
         </Show>
       </div>
 
-      {/* SINGLE ACTIVE CAROUSEL STAGE (Never 2+ sections on screen at once; responsive on mobile, capped on desktop) */}
       <div
         class={ui({
           position: "relative",
@@ -782,23 +835,10 @@ export default function Home(): JSX.Element {
         })}
       >
         <Switch>
-          {/* ===============================================================
-              STAGE 0 · HERO
-             =============================================================== */}
           <Match when={stage() === 0}>
             <section
               id="sec-hero"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(42),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[4] },
-              })}
+              class={HERO_SECTION_CLASS}
             >
               <span
                 class={ui({
@@ -834,18 +874,7 @@ export default function Home(): JSX.Element {
                 </span>
               </span>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h1 class={ui({ textStyle: "display" })}>Design, code, and agents. One system.</h1>
 
                 <p class={ui({ color: tokens.color.text_muted })}>
@@ -1061,14 +1090,7 @@ export default function Home(): JSX.Element {
                             })}
                             aria-hidden="true"
                           >
-                            <span
-                              class={ui({
-                                height: tokens.spacing[2],
-                                width: tokens.spacing[2],
-                                borderRadius: tokens.radius.full,
-                                backgroundColor: tokens.color.primary,
-                              })}
-                            />
+                            <span class={SWATCH_DOT_CLASS} />
                           </span>
                           <span>{`${name[0]!.toUpperCase()}${name.slice(1)}`}</span>
                         </button>
@@ -1151,14 +1173,7 @@ export default function Home(): JSX.Element {
                               })}
                               aria-hidden="true"
                             >
-                              <span
-                                class={ui({
-                                  height: tokens.spacing[2],
-                                  width: tokens.spacing[2],
-                                  borderRadius: tokens.radius.full,
-                                  backgroundColor: tokens.color.primary,
-                                })}
-                              />
+                              <span class={SWATCH_DOT_CLASS} />
                             </span>
                             <span>{option.label}</span>
                           </button>
@@ -1171,45 +1186,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 1 · THEMES
-             =============================================================== */}
           <Match when={stage() === 1}>
             <section
               id="sec-themes"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 01 · Appearance · Language · Palette · Density · Mode
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Change colors and fonts in one place.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Set colors, typefaces, radii, and shadows in your theme. Elements, utilities, and
@@ -1217,20 +1202,7 @@ export default function Home(): JSX.Element {
                 </p>
               </div>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  width: "full",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                  borderRadius: tokens.radius.lg,
-                  borderColor: tokens.color.border_strong,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
-                  boxShadow: tokens.shadow.sm,
-                })}
-              >
+              <div class={PANEL_CLASS}>
                 <div
                   class={ui({
                     display: "flex",
@@ -1383,13 +1355,7 @@ export default function Home(): JSX.Element {
                   </span>
                   <A
                     href="/docs/theme/overview"
-                    class={ui({
-                      flexShrink: 0,
-                      textStyle: "body-emphasized",
-                      color: tokens.color.primary,
-                      textDecorationLine: "none",
-                      states: { hover: { textDecorationLine: "underline" } },
-                    })}
+                    class={cx(PRIMARY_LINK_CLASS, ui({ flexShrink: 0 }))}
                   >
                     Themes →
                   </A>
@@ -1398,45 +1364,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 2 · UTILITIES
-             =============================================================== */}
           <Match when={stage() === 2}>
             <section
               id="sec-utilities"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 02 · Styling · Typed calls
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Arrange a page with typed calls.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Use calls such as{" "}
@@ -1448,20 +1384,7 @@ export default function Home(): JSX.Element {
                 </p>
               </div>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  width: "full",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                  borderRadius: tokens.radius.lg,
-                  borderColor: tokens.color.border_strong,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
-                  boxShadow: tokens.shadow.sm,
-                })}
-              >
+              <div class={PANEL_CLASS}>
                 <div
                   class={ui({
                     display: "flex",
@@ -1627,26 +1550,13 @@ export default function Home(): JSX.Element {
                   </code>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[4],
-                    textStyle: "caption",
-                  })}
-                >
+                <div class={PANEL_FOOTER_CLASS}>
                   <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                     Theme values only
                   </span>
                   <A
                     href="/docs/utilities/catalog"
-                    class={ui({
-                      textStyle: "body-emphasized",
-                      color: tokens.color.primary,
-                      textDecorationLine: "none",
-                      states: { hover: { textDecorationLine: "underline" } },
-                    })}
+                    class={PRIMARY_LINK_CLASS}
                   >
                     Utilities →
                   </A>
@@ -1655,45 +1565,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 3 · ELEMENTS (Standard HTML, styled out of the box)
-             =============================================================== */}
           <Match when={stage() === 3}>
             <section
               id="sec-primitives"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 03 · Elements · Styled HTML
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Use HTML elements with built-in styles.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Write <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code>, <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
@@ -1702,32 +1582,8 @@ export default function Home(): JSX.Element {
                 </p>
               </div>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  width: "full",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderColor: tokens.color.border_strong,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
-                  boxShadow: tokens.shadow.sm,
-                })}
-              >
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[2],
-                    borderBottomWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  })}
-                >
+              <div class={PANEL_CLASS}>
+                <div class={ROW_CLASS}>
                   <div
                     class={ui({
                       display: "flex",
@@ -1746,18 +1602,7 @@ export default function Home(): JSX.Element {
                   <code class={ui({ flexShrink: 0 })}>&lt;button&gt;</code>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[2],
-                    borderBottomWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  })}
-                >
+                <div class={ROW_CLASS}>
                   <label class={ui({ flexShrink: 0, whiteSpace: "nowrap" })}>
                     <input
                       type="checkbox"
@@ -1770,18 +1615,7 @@ export default function Home(): JSX.Element {
                   <code class={ui({ flexShrink: 0 })}>role="switch"</code>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[2],
-                    borderBottomWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  })}
-                >
+                <div class={ROW_CLASS}>
                   <div
                     class={ui({
                       display: "flex",
@@ -1813,18 +1647,7 @@ export default function Home(): JSX.Element {
                   <code class={ui({ flexShrink: 0 })}>&lt;progress&gt;</code>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[2],
-                    borderBottomWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    paddingBottom: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  })}
-                >
+                <div class={ROW_CLASS}>
                   <div
                     class={ui({
                       display: "flex",
@@ -1840,26 +1663,13 @@ export default function Home(): JSX.Element {
                   <code class={ui({ flexShrink: 0 })}>&lt;badge&gt; · &lt;kbd&gt;</code>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[4],
-                    textStyle: "caption",
-                  })}
-                >
+                <div class={PANEL_FOOTER_CLASS}>
                   <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
                     {ELEMENT_COUNT} styled elements
                   </span>
                   <A
                     href="/components?kind=elements"
-                    class={ui({
-                      textStyle: "body-emphasized",
-                      color: tokens.color.primary,
-                      textDecorationLine: "none",
-                      states: { hover: { textDecorationLine: "underline" } },
-                    })}
+                    class={PRIMARY_LINK_CLASS}
                   >
                     Explore elements →
                   </A>
@@ -1868,45 +1678,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 4 · INTERACTIVE COMPONENTS
-             =============================================================== */}
           <Match when={stage() === 4}>
             <section
               id="sec-components"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 04 · Components · {MACHINE_COUNT} Interactive Widgets
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Add a select, menu, or dialog.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Copy a component into your project and edit its markup. The component handles
@@ -1995,45 +1775,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 5 · TOOLING (Lints, CLI & MCP)
-             =============================================================== */}
           <Match when={stage() === 5}>
             <section
               id="sec-tooling"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 05 · Verification · Lints, CLI &amp; MCP
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Find styling mistakes before shipping.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   The build reports unknown classes. Lints can also flag hardcoded colors and other
@@ -2041,20 +1791,7 @@ export default function Home(): JSX.Element {
                 </p>
               </div>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  width: "full",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                  borderRadius: tokens.radius.lg,
-                  borderColor: tokens.color.border_strong,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
-                  boxShadow: tokens.shadow.sm,
-                })}
-              >
+              <div class={PANEL_CLASS}>
                 <div
                   class={ui({
                     display: "flex",
@@ -2163,34 +1900,16 @@ export default function Home(): JSX.Element {
                   </For>
                 </div>
 
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[4],
-                    textStyle: "caption",
-                  })}
-                >
+                <div class={PANEL_FOOTER_CLASS}>
                   <A
                     href="/docs/tooling/lints"
-                    class={ui({
-                      textStyle: "body-emphasized",
-                      color: tokens.color.primary,
-                      textDecorationLine: "none",
-                      states: { hover: { textDecorationLine: "underline" } },
-                    })}
+                    class={PRIMARY_LINK_CLASS}
                   >
                     Lint rules →
                   </A>
                   <A
                     href="/docs/tooling/mcp"
-                    class={ui({
-                      textStyle: "body-emphasized",
-                      color: tokens.color.primary,
-                      textDecorationLine: "none",
-                      states: { hover: { textDecorationLine: "underline" } },
-                    })}
+                    class={PRIMARY_LINK_CLASS}
                   >
                     MCP server →
                   </A>
@@ -2199,45 +1918,15 @@ export default function Home(): JSX.Element {
             </section>
           </Match>
 
-          {/* ===============================================================
-              STAGE 6 · STUDIO (Visual Token & Component Workbench)
-             =============================================================== */}
           <Match when={stage() === 6}>
             <section
               id="sec-studio"
-              class={ui({
-                pointerEvents: "auto",
-                marginBlock: "auto",
-                display: "flex",
-                width: "full",
-                minWidth: 0,
-                maxWidth: rem(29),
-                flexDirection: "column",
-                alignItems: "start",
-                gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-              })}
+              class={SECTION_CLASS}
             >
-              <span
-                class={ui({
-                  textStyle: "code",
-                  textTransform: "uppercase",
-                  color: tokens.color.primary,
-                })}
-              >
+              <span class={EYEBROW_CLASS}>
                 06 · Workbench · Spin Studio
               </span>
-              <div
-                class={ui({
-                  display: "flex",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[1], sm: tokens.spacing[2] },
-                  borderRadius: tokens.radius.md,
-                  backgroundColor: mix(tokens.color.surface, "transparent", 40),
-                  paddingBlock: tokens.spacing[1],
-                  backdropFilter: blur(2),
-                })}
-              >
+              <div class={HEADING_BOX_CLASS}>
                 <h2 class={ui({ textStyle: "title" })}>Edit your theme in Studio.</h2>
                 <p class={ui({ color: tokens.color.text_muted })}>
                   Open Studio from your development server to change colors, fonts, and spacing.
@@ -2245,103 +1934,34 @@ export default function Home(): JSX.Element {
                 </p>
               </div>
 
-              <div
-                class={ui({
-                  display: "flex",
-                  width: "full",
-                  maxWidth: "full",
-                  flexDirection: "column",
-                  gap: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                  borderRadius: tokens.radius.lg,
-                  borderColor: tokens.color.border_strong,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: { base: tokens.spacing[3], sm: tokens.spacing[4] },
-                  boxShadow: tokens.shadow.sm,
-                })}
-              >
+              <div class={PANEL_CLASS}>
                 <div
                   class={ui({ display: "grid", gridTemplateColumns: 2, gap: tokens.spacing[2] })}
                 >
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                    })}
-                  >
-                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                      Theme &amp; Type
-                    </span>
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                      Palettes &amp; scales
-                    </span>
-                  </div>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                    })}
-                  >
-                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                      Contrast Gate
-                    </span>
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                      AA / AAA matrix
-                    </span>
-                  </div>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                    })}
-                  >
-                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                      Icons &amp; Motion
-                    </span>
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                      Glyphs &amp; easing
-                    </span>
-                  </div>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
-                    })}
-                  >
-                    <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                      Recipes
-                    </span>
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                      Copyable markup
-                    </span>
-                  </div>
+                  <For each={STAGE_FEATURES}>
+                    {(feature) => (
+                      <div
+                        class={ui({
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: tokens.spacing[1],
+                          borderRadius: tokens.radius.md,
+                          borderWidth: tokens.border.width,
+                          borderStyle: "solid",
+                          borderColor: tokens.color.border,
+                          backgroundColor: tokens.color.surface,
+                          padding: { base: tokens.spacing[2], sm: tokens.spacing[3] },
+                        })}
+                      >
+                        <span class={ui({ textStyle: "code", color: tokens.color.primary })}>
+                          {feature.title}
+                        </span>
+                        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                          {feature.caption}
+                        </span>
+                      </div>
+                    )}
+                  </For>
                 </div>
 
                 <div

@@ -1,5 +1,5 @@
 import { icon } from "spin/icons";
-import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 
 import { ColorField } from "../components/ColorField.tsx";
 import { ReferencePicker } from "../components/ReferencePicker.tsx";
@@ -39,7 +39,7 @@ import {
 import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, em, mix, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, mix, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, swatch, table } from "spin/primitives";
 
@@ -54,6 +54,10 @@ const JUMP_LINK = ui({
   textDecorationLine: "none",
   states: { hover: { backgroundColor: tokens.color.surface_sunken } },
 });
+
+/** Canvas extremes for a theme that omits surface/text: the contrast math needs hex. */
+const CANVAS = "#ffffff";
+const CANVAS_INK = "#111111";
 
 /** The shell owns its tab signal; use its own tab control to reach the inspector. */
 function showInspector(): void {
@@ -399,6 +403,17 @@ function ContrastTable(props: {
   );
 }
 
+const PAIR_BUTTON = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.sm,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textAlign: "left",
+  textStyle: "caption-emphasized",
+});
+
 /**
  * The right-hand inspector: edits the selected role, lets paired Fill/Ink
  * roles flip in one click, and shows live contrast pairs with 1-click fixes.
@@ -541,16 +556,7 @@ function RolePicker(props: {
                       type="button"
                       class={cx(
                         button({ tone: "bare" }),
-                        ui({
-                          display: "flex",
-                          alignItems: "center",
-                          gap: tokens.spacing[2],
-                          borderRadius: tokens.radius.sm,
-                          paddingInline: tokens.spacing[2],
-                          paddingBlock: tokens.spacing[1],
-                          textAlign: "left",
-                          textStyle: "caption-emphasized",
-                        }),
+                        PAIR_BUTTON,
                         onFill()
                           ? ui({
                               backgroundColor: tokens.color.surface_raised,
@@ -579,16 +585,7 @@ function RolePicker(props: {
                       type="button"
                       class={cx(
                         button({ tone: "bare" }),
-                        ui({
-                          display: "flex",
-                          alignItems: "center",
-                          gap: tokens.spacing[2],
-                          borderRadius: tokens.radius.sm,
-                          paddingInline: tokens.spacing[2],
-                          paddingBlock: tokens.spacing[1],
-                          textAlign: "left",
-                          textStyle: "caption-emphasized",
-                        }),
+                        PAIR_BUTTON,
                         !onFill()
                           ? ui({
                               backgroundColor: tokens.color.surface_raised,
@@ -716,8 +713,8 @@ function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue
   const kind = () => roleKind(props.role.path);
   const hexOf = (path: string): string | null =>
     opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
-  const surfaceHex = () => hexOf("color.surface") ?? "#ffffff";
-  const textHex = () => hexOf("color.text") ?? "#111111";
+  const surfaceHex = () => hexOf("color.surface") ?? CANVAS;
+  const textHex = () => hexOf("color.text") ?? CANVAS_INK;
 
   const bg = createMemo(() => {
     const k = kind();
@@ -750,14 +747,17 @@ function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue
         borderRadius: tokens.radius.md,
         borderWidth: tokens.border.width,
         borderStyle: "solid",
-        borderColor: tokens.color.border,
+        borderColor: v("--specimen-border", tokens.color.border),
+        backgroundColor: v("--specimen-background", tokens.color.surface),
+        color: v("--specimen-foreground", tokens.color.text),
         paddingInline: tokens.spacing[3],
         paddingBlock: tokens.spacing[2],
       })}
       style={{
-        background: bg(),
-        color: fg(),
-        "border-color": kind() === "stroke" ? (props.current?.hex ?? undefined) : undefined,
+        "--specimen-background": bg(),
+        "--specimen-foreground": fg(),
+        "--specimen-border":
+          kind() === "stroke" ? (props.current?.hex ?? undefined) : undefined,
       }}
     >
       <div
@@ -794,19 +794,33 @@ function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue
   );
 }
 
-function CopyButton(props: { text: string; label: string }) {
+interface CopiedControl {
+  copied: () => boolean;
+  copy: (text: string) => Promise<void>;
+}
+
+/** Transient "copied" state; the timer dies with the component. */
+function useCopied(): CopiedControl {
   const [copied, setCopied] = createSignal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(props.text);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    clearTimeout(timer);
-    timer = setTimeout(() => setCopied(false), 1200);
-  }
+  onCleanup(() => clearTimeout(timer));
+  return {
+    copied,
+    copy: async (text) => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        return;
+      }
+      setCopied(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setCopied(false), 1200);
+    },
+  };
+}
+
+function CopyButton(props: { text: string; label: string }) {
+  const { copied, copy } = useCopied();
   return (
     <button
       type="button"
@@ -823,7 +837,7 @@ function CopyButton(props: { text: string; label: string }) {
       aria-label={props.label}
       onClick={(e) => {
         e.stopPropagation();
-        void copy();
+        void copy(props.text);
       }}
     >
       <Show
@@ -933,18 +947,7 @@ function SlotEditor(props: {
  * Single labeled hex copy control inside the inspector: quiet mono text + copy icon.
  */
 function CopyValue(props: { value: string; label: string }) {
-  const [copied, setCopied] = createSignal(false);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(props.value);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    clearTimeout(timer);
-    timer = setTimeout(() => setCopied(false), 1200);
-  }
+  const { copied, copy } = useCopied();
   return (
     <button
       type="button"
@@ -952,7 +955,7 @@ function CopyValue(props: { value: string; label: string }) {
         button({ tone: "bare" }),
         ui({
           position: "relative",
-          zIndex: 10,
+          zIndex: tokens.z_index.dropdown,
           display: "inline-flex",
           alignItems: "center",
           gap: tokens.spacing[1],
@@ -966,7 +969,7 @@ function CopyValue(props: { value: string; label: string }) {
       aria-label={props.label}
       onClick={(e) => {
         e.stopPropagation();
-        void copy();
+        void copy(props.value);
       }}
     >
       <Show when={copied()} fallback={<span>{props.value}</span>}>
@@ -988,18 +991,7 @@ function CopyValue(props: { value: string; label: string }) {
   );
 }
 
-/**
- * A role card in the family grid.
- *
- * - Fill cards (`Primary`, `Accent`, `Success`, `Disabled`, …) paint the card
- *   with the fill and write the specimen in the actual paired `On *` ink,
- *   including a direct sub-target pill for `On *` and the live contrast badge.
- * - Surface cards (`Surface`, `Surface Raised`, …) wear `Text` and `Text Muted`.
- * - Ink cards (`Text`, `Text Muted`, `Link`) sit on `Surface` so their text
- *   legibility is visible directly.
- * - Stroke cards (`Border`, `Border Strong`, `Focus Ring`) frame a sample box
- *   on `Surface`.
- */
+/** A role card: fill cards wear their paired ink, surfaces wear Text, ink and stroke cards sit on Surface. */
 function RoleCardView(props: {
   card: RoleCard;
   mode: string;
@@ -1020,9 +1012,9 @@ function RoleCardView(props: {
 
   const hexOf = (path: string): string | null =>
     opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
-  const surfaceVal = createMemo(() => hexOf("color.surface") ?? "#ffffff");
+  const surfaceVal = createMemo(() => hexOf("color.surface") ?? CANVAS);
   const surfaceRaisedVal = createMemo(() => hexOf("color.surface-raised") ?? surfaceVal());
-  const textVal = createMemo(() => hexOf("color.text") ?? "#111111");
+  const textVal = createMemo(() => hexOf("color.text") ?? CANVAS_INK);
   const textMutedVal = createMemo(() => hexOf("color.text-muted") ?? textVal());
 
   const cardBg = createMemo(() => {
@@ -1111,6 +1103,8 @@ function RoleCardView(props: {
           borderWidth: tokens.border.width,
           borderStyle: "solid",
           borderColor: tokens.color.border,
+          backgroundColor: v("--card-background", tokens.color.surface),
+          color: v("--card-foreground", tokens.color.text),
           padding: tokens.spacing[3],
           transitionProperty: "colors",
         }),
@@ -1122,24 +1116,19 @@ function RoleCardView(props: {
             })
           : null,
       )}
-      style={{
-        background: cardBg(),
-        color: cardInk(),
-      }}
+      style={{ "--card-background": cardBg(), "--card-foreground": cardInk() }}
     >
-      {/* Whole-card click selects the primary role */}
       <button
         type="button"
         class={cx(
           button({ tone: "bare" }),
-          ui({ position: "absolute", inset: 0, zIndex: 0, minWidth: "full" }),
+          ui({ position: "absolute", inset: 0, zIndex: tokens.z_index.base, minWidth: "full" }),
         )}
         title={`Edit ${name()}`}
         aria-label={`Edit ${name()}`}
         aria-current={selectedFill() ? "true" : undefined}
         onClick={() => props.onPick(role().path)}
       />
-      {/* Top row: Role Name + Quiet Metadata */}
       <div
         class={ui({
           display: "flex",
@@ -1193,7 +1182,6 @@ function RoleCardView(props: {
         </Show>
       </div>
 
-      {/* Middle row: Live Legibility Specimen */}
       <div
         class={ui({
           display: "flex",
@@ -1241,8 +1229,9 @@ function RoleCardView(props: {
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
                 textStyle: "body-emphasized",
+                color: v("--surface-specimen-text", tokens.color.text),
               })}
-              style={{ color: safeInk(textVal(), cardBg()) }}
+              style={{ "--surface-specimen-text": safeInk(textVal(), cardBg()) }}
             >
               Aa — Text on {name()}
             </span>
@@ -1252,8 +1241,9 @@ function RoleCardView(props: {
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
                 textStyle: "caption",
+                color: v("--surface-specimen-muted", tokens.color.text_muted),
               })}
-              style={{ color: safeInk(textMutedVal(), cardBg()) }}
+              style={{ "--surface-specimen-muted": safeInk(textMutedVal(), cardBg()) }}
             >
               Muted text specimen
             </span>
@@ -1267,8 +1257,9 @@ function RoleCardView(props: {
               alignItems: "center",
               gap: tokens.spacing[2],
               minWidth: 0,
+              color: v("--ink-specimen-foreground", tokens.color.text),
             })}
-            style={{ color: safeInk(current()?.hex, cardBg()) }}
+            style={{ "--ink-specimen-foreground": safeInk(current()?.hex, cardBg()) }}
           >
             <span
               class={cx(
@@ -1301,15 +1292,17 @@ function RoleCardView(props: {
               borderRadius: tokens.radius.md,
               borderWidth: tokens.border.width_2,
               borderStyle: "solid",
-              borderColor: tokens.color.border,
+              borderColor: v("--stroke-border", tokens.color.border),
+              backgroundColor: v("--stroke-background", tokens.color.surface_raised),
+              color: v("--stroke-foreground", tokens.color.text),
               paddingInline: tokens.spacing[3],
               paddingBlock: tokens.spacing[1],
               textStyle: "caption-emphasized",
             })}
             style={{
-              "border-color": current()?.hex ?? undefined,
-              background: surfaceRaisedVal(),
-              color: safeInk(textVal(), surfaceRaisedVal()),
+              "--stroke-border": current()?.hex ?? undefined,
+              "--stroke-background": surfaceRaisedVal(),
+              "--stroke-foreground": safeInk(textVal(), surfaceRaisedVal()),
             }}
           >
             Framed with {name()}
@@ -1349,7 +1342,7 @@ function RoleCardView(props: {
                   button({ tone: "bare" }),
                   ui({
                     position: "relative",
-                    zIndex: 10,
+                    zIndex: tokens.z_index.dropdown,
                     flexShrink: 0,
                     borderRadius: tokens.radius.sm,
                     borderWidth: tokens.border.width,
@@ -1388,7 +1381,6 @@ function RoleCardView(props: {
         </Show>
       </div>
 
-      {/* In-card FloorFix when failing contrast badge is clicked */}
       <Show
         when={
           fixing() && primaryFloor() && primaryFloor()!.ratio < primaryFloor()!.min
@@ -1397,7 +1389,7 @@ function RoleCardView(props: {
         }
       >
         {(failed) => (
-          <div class={ui({ position: "relative", zIndex: 10 })}>
+          <div class={ui({ position: "relative", zIndex: tokens.z_index.dropdown })}>
             <FloorFix
               floor={failed()}
               role={role()}
@@ -1408,7 +1400,6 @@ function RoleCardView(props: {
         )}
       </Show>
 
-      {/* Bottom row: Paired Ink selector + Other-mode switch */}
       <div
         class={ui({
           display: "flex",
@@ -1450,7 +1441,7 @@ function RoleCardView(props: {
                 button({ tone: "bare" }),
                 ui({
                   position: "relative",
-                  zIndex: 10,
+                  zIndex: tokens.z_index.dropdown,
                   display: "inline-flex",
                   alignItems: "center",
                   gap: tokens.spacing[1],
@@ -1499,7 +1490,7 @@ function RoleCardView(props: {
                 button({ tone: "bare" }),
                 ui({
                   position: "relative",
-                  zIndex: 10,
+                  zIndex: tokens.z_index.dropdown,
                   display: "inline-flex",
                   flexShrink: 0,
                   alignItems: "center",
@@ -1540,10 +1531,10 @@ function PairChip(props: {
   const [numbers, setNumbers] = createSignal(false);
   const holds = () => props.floor.ratio >= props.floor.min;
   const bg = createMemo(
-    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.bg))) ?? "#ffffff",
+    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.bg))) ?? CANVAS,
   );
   const ink = createMemo(
-    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.fg))) ?? "#111111",
+    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.fg))) ?? CANVAS_INK,
   );
   const ratio = () => `${props.floor.ratio.toFixed(1)} of ${props.floor.min}`;
   const label = () =>
@@ -1555,19 +1546,20 @@ function PairChip(props: {
         button({ tone: "bare" }),
         ui({
           position: "relative",
-          zIndex: 10,
+          zIndex: tokens.z_index.dropdown,
           flexShrink: 0,
           borderRadius: tokens.radius.sm,
           borderWidth: tokens.border.width,
           borderStyle: "solid",
           borderColor: tokens.color.border,
           padding: 0,
+          backgroundColor: v("--pair-background", tokens.color.surface),
         }),
         !holds()
           ? ui({ borderColor: tokens.color.semantic.error, borderWidth: tokens.border.width_2 })
           : null,
       )}
-      style={{ background: bg() }}
+      style={{ "--pair-background": bg() }}
       title={label()}
       aria-label={holds() ? label() : `${label()}. Show the fix.`}
       aria-expanded={props.open}
@@ -1585,8 +1577,9 @@ function PairChip(props: {
           paddingInline: tokens.spacing[2],
           paddingBlock: tokens.spacing[1],
           textStyle: "caption-emphasized",
+          color: v("--pair-foreground", tokens.color.text),
         })}
-        style={{ color: safeInk(ink(), bg()) }}
+        style={{ "--pair-foreground": safeInk(ink(), bg()) }}
       >
         <swatch class={swatch({ size: "sm" })} style={{ "--swatch": ink() }} aria-hidden="true" />
         <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
@@ -1635,7 +1628,7 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
             button({ tone: "bare" }),
             ui({
               position: "relative",
-              zIndex: 10,
+              zIndex: tokens.z_index.dropdown,
               flexShrink: 0,
               padding: 0,
               opacity: 0.8,
@@ -1671,7 +1664,7 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
             button({ tone: "bare" }),
             ui({
               position: "relative",
-              zIndex: 10,
+              zIndex: tokens.z_index.dropdown,
               flexShrink: 0,
               justifyContent: "start",
               padding: 0,
@@ -1783,10 +1776,11 @@ function Ramp() {
                         borderWidth: tokens.border.width,
                         borderStyle: "solid",
                         borderColor: tokens.color.border,
+                        backgroundColor: v("--ramp-step-background", tokens.color.surface),
                       }),
                       rolesUsing().length === 0 ? ui({ opacity: 0.6 }) : null,
                     )}
-                    style={{ background: valueInMode(step) ?? "" }}
+                    style={{ "--ramp-step-background": valueInMode(step) ?? "" }}
                   />
                   <div
                     class={ui({

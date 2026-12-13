@@ -1,12 +1,3 @@
-/**
- * Create your brand: the init sequence's four screens.
- *
- * One parent component holds all four screens' state — no route-per-step —
- * and each screen drives one brand procedure: create, setDesignLanguage,
- * setPalette, setType. The studio renders previews and drives the calls;
- * it owns no init logic. A brand that renders a finished page, unique by
- * construction.
- */
 import { createEffect, createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { designLanguages, type DesignLanguageName, typeSuggestions } from "@spinjs/theme";
 import { A, useNavigate } from "@solidjs/router";
@@ -29,15 +20,57 @@ import { ThemePreview } from "../components/ThemePreview.tsx";
 import { FamilyField } from "../components/FamilyField.tsx";
 import ColorField from "../components/ColorField.tsx";
 import { ConcernPage, Section } from "../components/Concern.tsx";
-import { ch, cx, inset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
+import { ch, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
 const TITLES = ["Brand", "Design language", "Color", "Type and icons", "Primitives"];
 
 const NAME_PATTERN = /^[a-z0-9-]+$/;
+const DEFAULT_PRIMARY = "#c8102e";
+const FONT_SEARCH_LIMIT = 6;
+// Index into TITLES.
+const STEP = { brand: 0, language: 1, color: 2, type: 3, primitives: 4 } as const;
 
-/** One line of character per design language, in the chooser's words. */
+const ERROR_CLASS = ui({ color: tokens.color.semantic.error });
+const FIELD_LABEL_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
+const FIELD_ROW_CLASS = ui({
+  display: "flex",
+  flexDirection: "row",
+  flexWrap: "nowrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const FOOTER_ROW_CLASS = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const CHOICE_CARD_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "flex",
+    flexDirection: "column",
+    gap: tokens.spacing[2],
+    borderRadius: tokens.radius.lg,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    padding: tokens.spacing[3],
+    textAlign: "left",
+  }),
+);
+const BRAND_CARD_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "flex",
+    flexDirection: "column",
+    gap: tokens.spacing[1],
+    borderRadius: tokens.radius.lg,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    padding: tokens.spacing[3],
+    textAlign: "left",
+  }),
+);
+
 const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
   minimal: "Quiet surfaces, hairlines, nothing to prove.",
   material: "Tonal steps and ink that means it.",
@@ -55,9 +88,8 @@ export default function InitPage() {
   const [description, setDescription] = createSignal("");
   const [logo, setLogo] = createSignal<{ name: string; svg: string } | undefined>(undefined);
   const [language, setLanguage] = createSignal("minimal");
-  const [primary, setPrimary] = createSignal("#c8102e");
+  const [primary, setPrimary] = createSignal(DEFAULT_PRIMARY);
   const [neutral, setNeutral] = createSignal("");
-  const [modes, setModes] = createSignal<"light" | "dark" | "both">("both");
   const [primitiveNames] = createResource(async () =>
     (await listPrimitives()).filter((entry) => entry.kind === "css").map((entry) => entry.name),
   );
@@ -85,9 +117,6 @@ export default function InitPage() {
     return undefined;
   });
 
-  // Package mode: the design system is consumed by name (`@acme/ds/tokens`)
-  // instead of the co-located `spin/*` spellings. The name defaults from
-  // the brand until edited; the server validates the same shape again.
   const SPECIFIER_PREFIX_RE = /^(@[A-Za-z0-9][\w.-]*\/)?[A-Za-z0-9][\w.-]*$/;
   const [dsMode, setDsMode] = createSignal<"app" | "package">("app");
   const [pkgName, setPkgName] = createSignal("");
@@ -157,7 +186,7 @@ export default function InitPage() {
         .then((result) => ({ error: result.error })),
     );
     if (!ok) return;
-    setStep(1);
+    setStep(STEP.language);
   }
 
   async function chooseLanguage(): Promise<void> {
@@ -173,7 +202,7 @@ export default function InitPage() {
         })
         .then((result) => ({ error: result.error })),
     );
-    if (ok) setStep(2);
+    if (ok) setStep(STEP.color);
   }
 
   async function seedPalette(): Promise<void> {
@@ -190,7 +219,7 @@ export default function InitPage() {
         })
         .then((result) => ({ error: result.error })),
     );
-    if (ok) setStep(3);
+    if (ok) setStep(STEP.type);
   }
 
   async function resetPalette(): Promise<void> {
@@ -321,13 +350,13 @@ export default function InitPage() {
 
           <Show when={problem()}>
             {(message) => (
-              <p class={ui({ color: tokens.color.semantic.error })} role="alert">
+              <p class={ERROR_CLASS} role="alert">
                 {message()}
               </p>
             )}
           </Show>
 
-          <Show when={step() === 0}>
+          <Show when={step() === STEP.brand}>
             <BrandScreen
               name={name()}
               description={description()}
@@ -353,32 +382,30 @@ export default function InitPage() {
               onContinue={() => void create()}
             />
           </Show>
-          <Show when={step() === 1}>
+          <Show when={step() === STEP.language}>
             <LanguageScreen
               languages={languages()}
               language={language()}
               busy={busy()}
               onPick={setLanguage}
-              onBack={() => setStep(0)}
+              onBack={() => setStep(STEP.brand)}
               onContinue={() => void chooseLanguage()}
             />
           </Show>
-          <Show when={step() === 2}>
+          <Show when={step() === STEP.color}>
             <ColorScreen
               languageText={languages().find((entry) => entry.name === language())?.text ?? ""}
               primary={primary()}
               neutral={neutral()}
-              modes={modes()}
               busy={busy()}
               onPrimary={setPrimary}
               onNeutral={setNeutral}
-              onModes={setModes}
               onReset={() => void resetPalette()}
-              onBack={() => setStep(1)}
+              onBack={() => setStep(STEP.language)}
               onContinue={() => void seedPalette()}
             />
           </Show>
-          <Show when={step() === 3}>
+          <Show when={step() === STEP.type}>
             <TypeScreen
               suggestions={suggestions()}
               faces={faces()}
@@ -391,11 +418,11 @@ export default function InitPage() {
               onSuggestion={setSuggestion}
               onIcons={setIcons}
               onStroke={setStroke}
-              onBack={() => setStep(2)}
-              onFinish={() => setStep(4)}
+              onBack={() => setStep(STEP.color)}
+              onFinish={() => setStep(STEP.primitives)}
             />
           </Show>
-          <Show when={step() === 4}>
+          <Show when={step() === STEP.primitives}>
             <PrimitivesScreen
               names={primitiveNames() ?? []}
               selected={selectedPrimitives()}
@@ -406,7 +433,7 @@ export default function InitPage() {
                 else next.add(name);
                 setSelectedPrimitives(next);
               }}
-              onBack={() => setStep(3)}
+              onBack={() => setStep(STEP.type)}
               onFinish={() => void finish()}
             />
           </Show>
@@ -437,7 +464,7 @@ function BrandScreen(props: {
   return (
     <Section title="The brand" fact="identity, not tokens">
       <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-        <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL_CLASS}>
           Name
           <input
             type="text"
@@ -454,32 +481,19 @@ function BrandScreen(props: {
         </div>
         <Show when={props.nameError}>
           {(error) => (
-            <p class={ui({ color: tokens.color.semantic.error })} role="alert">
+            <p class={ERROR_CLASS} role="alert">
               {error()}
             </p>
           )}
         </Show>
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={FIELD_LABEL_CLASS}>
           <span>Where the design system lives</span>
           <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
             <button
               type="button"
               class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[1],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  padding: tokens.spacing[3],
-                  textAlign: "left",
-                }),
-                props.dsMode === "app"
-                  ? ui({ borderColor: tokens.color.primary })
-                  : undefined,
+                BRAND_CARD_CLASS,
+                props.dsMode === "app" ? ui({ borderColor: tokens.color.primary }) : undefined,
               )}
               aria-pressed={props.dsMode === "app"}
               onClick={() => props.onDsMode("app")}
@@ -492,18 +506,7 @@ function BrandScreen(props: {
             <button
               type="button"
               class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[1],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  padding: tokens.spacing[3],
-                  textAlign: "left",
-                }),
+                BRAND_CARD_CLASS,
                 props.dsMode === "package"
                   ? ui({ borderColor: tokens.color.primary })
                   : undefined,
@@ -518,7 +521,7 @@ function BrandScreen(props: {
             </button>
           </div>
           <Show when={props.dsMode === "package"}>
-            <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+            <label class={FIELD_LABEL_CLASS}>
               Package name
               <input
                 type="text"
@@ -531,14 +534,14 @@ function BrandScreen(props: {
             </label>
             <Show when={props.pkgError}>
               {(error) => (
-                <p class={ui({ color: tokens.color.semantic.error })} role="alert">
+                <p class={ERROR_CLASS} role="alert">
                   {error()}
                 </p>
               )}
             </Show>
           </Show>
         </div>
-        <label class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL_CLASS}>
           Description
           <textarea
             rows={2}
@@ -549,7 +552,7 @@ function BrandScreen(props: {
             onInput={(event) => props.onDescription(event.currentTarget.value)}
           />
         </label>
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={FIELD_LABEL_CLASS}>
           <span>Logo</span>
           <label
             class={ui({
@@ -635,18 +638,7 @@ function LanguageScreen(props: {
             <button
               type="button"
               class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  padding: tokens.spacing[3],
-                  textAlign: "left",
-                }),
+                CHOICE_CARD_CLASS,
                 props.language === entry.name
                   ? ui({ borderColor: tokens.color.primary })
                   : undefined,
@@ -673,7 +665,7 @@ function LanguageScreen(props: {
           )}
         </For>
       </div>
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <div class={FOOTER_ROW_CLASS}>
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
@@ -689,11 +681,9 @@ function ColorScreen(props: {
   languageText: string;
   primary: string;
   neutral: string;
-  modes: "light" | "dark" | "both";
   busy: boolean;
   onPrimary: (value: string) => void;
   onNeutral: (value: string) => void;
-  onModes: (modes: "light" | "dark" | "both") => void;
   onReset: () => void;
   onBack: () => void;
   onContinue: () => void;
@@ -702,15 +692,9 @@ function ColorScreen(props: {
     <Section title="Color" fact="one primary seeds the palette">
       <div class={ui({ display: "grid", gap: tokens.spacing[6], gridTemplateColumns: { md: 2 } })}>
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <div class={FOOTER_ROW_CLASS}>
             <label
-              class={ui({
-                display: "flex",
-                flexDirection: "row",
-                flexWrap: "nowrap",
-                alignItems: "center",
-                gap: tokens.spacing[2],
-              })}
+              class={FIELD_ROW_CLASS}
             >
               Primary
               <input
@@ -731,13 +715,7 @@ function ColorScreen(props: {
             />
           </div>
           <label
-            class={ui({
-              display: "flex",
-              flexDirection: "row",
-              flexWrap: "nowrap",
-              alignItems: "center",
-              gap: tokens.spacing[2],
-            })}
+            class={FIELD_ROW_CLASS}
           >
             Neutral seed
             <input
@@ -749,29 +727,6 @@ function ColorScreen(props: {
               onInput={(event) => props.onNeutral(event.currentTarget.value)}
             />
           </label>
-          <div
-            class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
-            role="group"
-            aria-label="Modes"
-          >
-            <For each={["light", "dark", "both"] as const}>
-              {(choice) => (
-                <button
-                  type="button"
-                  class={cx(
-                    button({ tone: "secondary", size: "sm" }),
-                    props.modes === choice
-                      ? ui({ borderColor: tokens.color.primary })
-                      : undefined,
-                  )}
-                  aria-pressed={props.modes === choice}
-                  onClick={() => props.onModes(choice)}
-                >
-                  {choice}
-                </button>
-              )}
-            </For>
-          </div>
           <button
             type="button"
             class={cx(
@@ -785,7 +740,7 @@ function ColorScreen(props: {
         </div>
         <ThemePreview text={props.languageText} name="preview" static />
       </div>
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <div class={FOOTER_ROW_CLASS}>
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
@@ -831,7 +786,7 @@ function TypeScreen(props: {
       .then((client) => client.fonts.catalog({ query: needle }))
       .then((listed) => {
         if (!live) return;
-        const fonts = (listed as readonly CatalogFont[]).slice(0, 6);
+        const fonts = (listed as readonly CatalogFont[]).slice(0, FONT_SEARCH_LIMIT);
         injectFontFaces(fonts.map((font) => fontDeclarationFor(font)));
         setCustom(fonts);
       });
@@ -847,18 +802,7 @@ function TypeScreen(props: {
             <button
               type="button"
               class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  padding: tokens.spacing[3],
-                  textAlign: "left",
-                }),
+                CHOICE_CARD_CLASS,
                 props.suggestion === entry.language
                   ? ui({ borderColor: tokens.color.primary })
                   : undefined,
@@ -881,8 +825,9 @@ function TypeScreen(props: {
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                   textStyle: "title",
+                  fontFamily: v("--face-display", tokens.font.family.heading),
                 })}
-                style={{ "font-family": entry.display }}
+                style={{ "--face-display": entry.display }}
               >
                 Ag
               </span>
@@ -893,8 +838,9 @@ function TypeScreen(props: {
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                   textStyle: "body",
+                  fontFamily: v("--face-body", tokens.font.family.body),
                 })}
-                style={{ "font-family": entry.body }}
+                style={{ "--face-body": entry.body }}
               >
                 The quick brown fox jumps over the lazy dog.
               </span>
@@ -905,8 +851,9 @@ function TypeScreen(props: {
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                   textStyle: "code",
+                  fontFamily: v("--face-mono", tokens.font.family.mono),
                 })}
-                style={{ "font-family": entry.mono }}
+                style={{ "--face-mono": entry.mono }}
               >
                 const brand = true;
               </span>
@@ -916,13 +863,7 @@ function TypeScreen(props: {
       </div>
       <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <label
-          class={ui({
-            display: "flex",
-            flexDirection: "row",
-            flexWrap: "nowrap",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
+          class={FIELD_ROW_CLASS}
         >
           Or search for a face
           <input
@@ -935,54 +876,50 @@ function TypeScreen(props: {
           />
         </label>
         <Show when={custom().length > 0}>
-          <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+          <ul class={FIELD_LABEL_CLASS}>
             <For each={custom()}>
-              {(font) => (
-                <li
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    flexWrap: "wrap",
-                  })}
-                >
-                  <button
-                    type="button"
-                    class={button({ tone: "secondary", size: "sm" })}
-                    onClick={() => {
-                      props.onSuggestion(undefined);
-                      props.onFaces({
-                        ...props.faces,
-                        body: `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
-                      });
-                    }}
+              {(font) => {
+                const faceStack = `"${font.family}", ui-sans-serif, system-ui, sans-serif`;
+                return (
+                  <li
+                    class={ui({
+                      display: "flex",
+                      alignItems: "center",
+                      gap: tokens.spacing[2],
+                      flexWrap: "wrap",
+                    })}
                   >
-                    {font.family}
-                  </button>
-                  <span
-                    style={{
-                      "font-family": `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
-                    }}
-                  >
-                    {font.category}
-                  </span>
-                </li>
-              )}
+                    <button
+                      type="button"
+                      class={button({ tone: "secondary", size: "sm" })}
+                      onClick={() => {
+                        props.onSuggestion(undefined);
+                        props.onFaces({
+                          ...props.faces,
+                          body: faceStack,
+                        });
+                      }}
+                    >
+                      {font.family}
+                    </button>
+                    <span
+                      class={ui({ fontFamily: v("--face", tokens.font.family.sans) })}
+                      style={{ "--face": faceStack }}
+                    >
+                      {font.category}
+                    </span>
+                  </li>
+                );
+              }}
             </For>
           </ul>
         </Show>
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={FIELD_LABEL_CLASS}>
           <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
             Custom faces
           </span>
           <label
-            class={ui({
-              display: "flex",
-              flexDirection: "row",
-              flexWrap: "nowrap",
-              alignItems: "center",
-              gap: tokens.spacing[2],
-            })}
+            class={FIELD_ROW_CLASS}
           >
             Display
             <div class={ui({ minWidth: 0, flex: 1 })}>
@@ -997,13 +934,7 @@ function TypeScreen(props: {
             </div>
           </label>
           <label
-            class={ui({
-              display: "flex",
-              flexDirection: "row",
-              flexWrap: "nowrap",
-              alignItems: "center",
-              gap: tokens.spacing[2],
-            })}
+            class={FIELD_ROW_CLASS}
           >
             Body
             <div class={ui({ minWidth: 0, flex: 1 })}>
@@ -1018,13 +949,7 @@ function TypeScreen(props: {
             </div>
           </label>
           <label
-            class={ui({
-              display: "flex",
-              flexDirection: "row",
-              flexWrap: "nowrap",
-              alignItems: "center",
-              gap: tokens.spacing[2],
-            })}
+            class={FIELD_ROW_CLASS}
           >
             Mono
             <div class={ui({ minWidth: 0, flex: 1 })}>
@@ -1039,7 +964,7 @@ function TypeScreen(props: {
             </div>
           </label>
         </div>
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={FIELD_LABEL_CLASS}>
           <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
             Icons
           </span>
@@ -1072,7 +997,7 @@ function TypeScreen(props: {
             </For>
           </div>
           <div
-            class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+            class={FOOTER_ROW_CLASS}
             role="group"
             aria-label="Icon stroke"
           >
@@ -1096,7 +1021,7 @@ function TypeScreen(props: {
           </div>
         </div>
       </div>
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <div class={FOOTER_ROW_CLASS}>
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
@@ -1108,7 +1033,6 @@ function TypeScreen(props: {
   );
 }
 
-/** The primitives step: adopt Spin's shipped set by re-export, all by default. */
 function PrimitivesScreen(props: {
   names: readonly string[];
   selected: ReadonlySet<string>;
@@ -1145,7 +1069,7 @@ function PrimitivesScreen(props: {
           )}
         </For>
       </div>
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+      <div class={FOOTER_ROW_CLASS}>
         <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
           Back
         </button>
