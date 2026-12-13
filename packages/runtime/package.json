@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/runtime",
-  "version": "0.4.0-dev.80",
+  "version": "0.4.0-dev.81",
   "description": "The machine components: headless statecharts with typed bridges and framework adapters.",
   "license": "MIT",
   "repository": {

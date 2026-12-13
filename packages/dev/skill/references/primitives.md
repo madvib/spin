@@ -54,6 +54,7 @@ Closed variants: `align: between`, `align: end`, `ghost: true`, `interactive: tr
 
 Brand tokens a brand states for this primitive:
 - `card.padding` (dimension).
+- `card.width` (dimension).
 
 ### checkbox
 
