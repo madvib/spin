@@ -461,6 +461,43 @@ test("a dsRoot at the spin dir still finds brand icon maps", async () => {
   }
 });
 
+test("a dsRoot at a package root finds brand icon maps under its spin dir", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-pkg-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "ds", "spin", "acme"), { recursive: true });
+    await writeFile(join(root, "index.html"), "<!doctype html><main></main>");
+    await writeFile(
+      join(root, "ds", "spin", "acme", "tokens.json"),
+      JSON.stringify({ $extends: "minimal" }),
+    );
+    await writeFile(
+      join(root, "ds", "spin", "acme", "icons.json"),
+      JSON.stringify({ icons: { bell: "bell" } }),
+    );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default {
+  themes: { acme: { $extends: "minimal" } },
+  brand: "acme",
+  dsRoot: "ds",
+};
+`,
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    const { readFile } = await import("node:fs/promises");
+    const dts = await readFile(join(root, "spin", "icons.d.ts"), "utf8");
+    assert.ok(dts.includes('"bell"'), "package DS icon names reach the generated module");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a declared specifierPrefix resolves the generated modules and types", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-ds-prefix-"));
   try {

@@ -3,7 +3,7 @@ import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/runtime/runtime";
 import {
@@ -388,21 +388,19 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const sizes = iconSizesOf(tree);
     // Brand maps live at `<themesDir>/<brand>/icons.json`, and loadBrandMap
     // joins `root/spin/<brand>` — so the resolver root is the parent of the
-    // themes dir (the project root when dsRoot names the spin dir itself).
-    const iconsRoot =
-      moduleIntegration?.dsRoot === undefined
-        ? root
-        : resolve(
-            root,
-            dirname(
-              relative(
-                root,
-                isAbsolute(moduleIntegration.dsRoot)
-                  ? moduleIntegration.dsRoot
-                  : resolve(root, moduleIntegration.dsRoot),
-              ).replace(/\\/g, "/"),
-            ),
-          );
+    // themes dir. dsRoot may name the themes dir itself (co-located studio
+    // layout) or the package root containing it (package DS).
+    const dsRootAbs = moduleIntegration?.dsRoot === undefined
+      ? undefined
+      : isAbsolute(moduleIntegration.dsRoot)
+        ? moduleIntegration.dsRoot
+        : resolve(root, moduleIntegration.dsRoot);
+    const themesDirAbs = dsRootAbs === undefined
+      ? resolve(root, PROJECT_DIR)
+      : basename(dsRootAbs) === PROJECT_DIR
+        ? dsRootAbs
+        : join(dsRootAbs, PROJECT_DIR);
+    const iconsRoot = dirname(themesDirAbs);
     const icons = await resolveBrandIcons({
       // Brand maps live with the design system (its `spin/<brand>/` dir);
       // a package DS has no brand dir under the consuming app's root.
