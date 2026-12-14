@@ -1,12 +1,6 @@
 /**
- * Per-project facts assembly over oracle vocabulary + theme leaves.
- *
- * `factsFor` builds the `Facts` the checks decide from: the utility
- * families, the claimed primitives, and the surfaces arrive through
- * `EngineAnswers` — filled by the engine, never reached for — and what
- * the themes can produce arrives through the shared oracle
- * (`deriveVocabulary`), never re-derived. The colours, values, and paths
- * come from the theme documents beside them.
+ * Invariant: engine answers arrive through `EngineAnswers` and theme
+ * producibility through `deriveVocabulary`; never re-derived here.
  */
 
 import {
@@ -16,6 +10,7 @@ import {
 } from "@spinjs/theme";
 import type { ThemeDocument, TokenTree } from "@spinjs/theme";
 import { designLanguages } from "@spinjs/theme";
+import { fallbackAnswers } from "./engine-types.ts";
 import type { EngineAnswers } from "./engine-types.ts";
 import { deriveVocabulary } from "./vocabulary.ts";
 import type { Facts } from "./core.ts";
@@ -25,11 +20,15 @@ import type { Surfaces } from "./surface.ts";
 
 /** The catalog group that holds the variant prefixes. */
 const VARIANTS_GROUP = "variants";
+const COLOR_GROUP = "color";
+const INK_PREFIX = "on-";
 
-/** The trees a set of documents parses to, in order. */
+/** The trees a set of documents parses to, in order; malformed documents skipped. */
 function treesOf(documents: readonly ThemeDocument[]): TokenTree[] {
   const out: TokenTree[] = [];
+  if (!Array.isArray(documents)) return out;
   for (const document of documents) {
+    if (document === null || document === undefined) continue;
     const parsed = parseTokens(document);
     if (!parsed.ok) continue;
     out.push(parsed.tree);
@@ -37,18 +36,29 @@ function treesOf(documents: readonly ThemeDocument[]): TokenTree[] {
   return out;
 }
 
+/** Token paths by custom-property name, and the color leaves' names, in one leaf pass. */
+function themeMaps(trees: readonly TokenTree[]): {
+  paths: Map<string, string>;
+  colors: Set<string>;
+} {
+  const paths = new Map<string, string>();
+  const colors = new Set<string>();
+  for (const tree of trees) {
+    for (const leaf of Object.values(indexTree(tree).leaves)) {
+      if (!Array.isArray(leaf.path) || leaf.path.length === 0) continue;
+      paths.set(cssVarName(leaf.path), leaf.path.join("."));
+      if (leaf.type === "color" && leaf.path[0] === COLOR_GROUP) {
+        colors.add(leaf.path.slice(1).join("-"));
+      }
+    }
+  }
+  return { paths, colors };
+}
+
 /**
- * The facts for a set of theme documents and the engine's answers about them.
- *
- * An empty set of documents is not "a theme with nothing in it" — it is a
- * vocabulary that could not be read, and the checks abstain rather than flag
- * every class in the file.
- *
- * `generated` is the classes the engine produces beyond the families — the
- * ones wind4 answers for. They are added to the vocabulary, not to the
- * tiers: a class no family names has no tier, so the semantic check has
- * nothing to say about it.
- *
+ * Invariant: no readable document means an unreadable vocabulary — the
+ * checks abstain rather than flag every class. `generated` classes join
+ * the vocabulary, not the tiers (no family names them).
  */
 export function factsFor(
   documents: readonly ThemeDocument[],
@@ -58,69 +68,55 @@ export function factsFor(
   iconCollections: ReadonlySet<string> = new Set(),
   savedIcons: ReadonlySet<string> = new Set(),
 ): Facts {
+  const fallback = fallbackAnswers();
+  const families = Array.isArray(answers?.families) ? answers.families : fallback.families;
+  const usable: EngineAnswers = {
+    ...(answers ?? fallback),
+    families,
+    primitives: {
+      scopes: Array.isArray(answers?.primitives?.scopes) ? answers.primitives.scopes : fallback.primitives.scopes,
+      variants: answers?.primitives?.variants ?? fallback.primitives.variants,
+    },
+    surfaces: answers?.surfaces ?? fallback.surfaces,
+  };
   const trees = treesOf(documents);
-  if (trees.length === 0) return unreadable(answers.surfaces);
+  if (trees.length === 0) return unreadable(usable.surfaces);
 
-  const oracle = deriveVocabulary({ trees, answers, generated });
-  const utilities = new Set<string>([...oracle.utilities]);
-  const tiers = tiersForFamilies(answers.families);
+  const oracle = deriveVocabulary({ trees, answers: usable, generated: generated ?? new Set() });
+  const utilities = new Set<string>(oracle.utilities);
+  const tiers = tiersForFamilies(families);
   const paints = new Map<string, Decision>();
-  for (const family of answers.families) {
-    if (family.id === VARIANTS_GROUP) continue;
-    if ((family.tier ?? tiers.get(family.utilities[0] ?? "")) === undefined) continue;
-    for (const utility of family.utilities) {
+  for (const family of families) {
+    if (family?.id === VARIANTS_GROUP) continue;
+    const familyUtilities = Array.isArray(family?.utilities) ? family.utilities : [];
+    if ((family.tier ?? tiers.get(familyUtilities[0] ?? "")) === undefined) continue;
+    for (const utility of familyUtilities) {
       const decision = paintKeyFor(utility, family.id);
       if (decision === undefined) continue;
       if (!paints.has(utility)) paints.set(utility, decision);
     }
   }
   const prefixes = oracle.prefixes;
-
-  const colors = new Set<string>();
-  for (const tree of trees) {
-    for (const leaf of Object.values(indexTree(tree).leaves)) {
-      if (leaf.type !== "color" || leaf.path[0] !== "color") continue;
-      colors.add(leaf.path.slice(1).join("-"));
-    }
-  }
-  const inks = new Set(
-    [...colors].filter((name) => name.startsWith("on-")),
-  );
+  const { paths, colors } = themeMaps(trees);
+  const inks = new Set([...colors].filter((name) => name.startsWith(INK_PREFIX)));
 
   return {
     readable: true,
     utilities,
     variants: oracle.variants,
-    scopes: [...answers.primitives.scopes],
+    scopes: [...(usable.primitives?.scopes ?? [])],
     tiers,
     paints,
     prefixes,
-    components,
+    components: components ?? [],
     colors,
     inks,
     values: new Map(oracle.values),
-    paths: pathsOf(trees),
-    surfaces: answers.surfaces,
-    iconCollections,
-    savedIcons,
+    paths,
+    surfaces: usable.surfaces,
+    iconCollections: iconCollections ?? new Set(),
+    savedIcons: savedIcons ?? new Set(),
   };
-}
-
-/**
- * The theme's token paths, by custom property name.
- *
- * The path is the token's own name in the document, and the variable is the
- * generator's spelling of it. A theme that renames a token renames both, so
- * the path is what a reader asks for.
- */
-function pathsOf(trees: readonly TokenTree[]): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const tree of trees) {
-    for (const leaf of Object.values(indexTree(tree).leaves)) {
-      out.set(cssVarName(leaf.path), leaf.path.join("."));
-    }
-  }
-  return out;
 }
 
 /**
@@ -147,13 +143,8 @@ function unreadable(surfaces: Surfaces): Facts {
 }
 
 /**
-  * The facts of a project: its own themes, and the design languages beside them.
-  *
-  * The languages are the fallback, not the owned set: a project that has forked
-  * a theme still serves the others, so both are in the vocabulary. And the
-  * project's own theme is read LAST, because a value is the project's
-  * answer: where the project and the language it was forked from disagree,
-  * the project is what the pages render.
+ * Invariant: design languages first, project themes last — where they
+ * disagree on a value, the project's is what renders.
  */
 export function projectFacts(
   projectThemes: Record<string, ThemeDocument>,
@@ -164,7 +155,7 @@ export function projectFacts(
   savedIcons: ReadonlySet<string> = new Set(),
 ): Facts {
   return factsFor(
-    [...Object.values(designLanguages), ...Object.values(projectThemes)],
+    [...Object.values(designLanguages), ...Object.values(projectThemes ?? {})],
     answers,
     generated,
     components,

@@ -1,11 +1,6 @@
 /**
- * What the style engines answer, joined.
- *
- * No live engine computes declarations for literal class strings: the
- * compiler emits only typed calls, so a string class in authored source
- * generates no CSS and the vocabulary answers empty — every literal
- * utility is dead on arrival, judged by closed-vocabulary and the build
- * gate alike. cssVars live from the project theme.
+ * Invariant: no live engine computes declarations for literal class
+ * strings, so recipe answers are empty except for theme-derived cssVars.
  */
 import type { EngineAnswers } from "./engine-types.ts";
 import {
@@ -20,7 +15,9 @@ import type { ThemeDocument } from "@spinjs/theme";
 /** Every `--*` name a set of documents declares, unparseable documents skipped. */
 function themeVars(documents: readonly ThemeDocument[]): ReadonlySet<string> {
   const vars = new Set<string>();
+  if (!Array.isArray(documents)) return vars;
   for (const document of documents) {
+    if (document === null || document === undefined) continue;
     const parsed = parseTokens(document);
     if (!parsed.ok) continue;
     for (const leaf of Object.values(indexTree(parsed.tree).leaves)) {
@@ -28,6 +25,13 @@ function themeVars(documents: readonly ThemeDocument[]): ReadonlySet<string> {
     }
   }
   return vars;
+}
+
+/** The shipped themes' vars, parsed once; each answer gets its own copy. */
+let optionalCache: ReadonlySet<string> | undefined;
+function optionalThemeVars(): ReadonlySet<string> {
+  optionalCache ??= themeVars([baseDocument, ...Object.values(designLanguages)]);
+  return new Set(optionalCache);
 }
 
 /** Everything the checks ask the engines, answered. Second engine, same shape. */
@@ -42,6 +46,6 @@ export function recipeAnswers(documents: readonly ThemeDocument[]): EngineAnswer
       worn: () => new Map(),
     },
     cssVars: themeVars(documents),
-    optionalCssVars: themeVars([baseDocument, ...Object.values(designLanguages)]),
+    optionalCssVars: optionalThemeVars(),
   };
 }

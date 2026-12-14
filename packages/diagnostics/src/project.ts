@@ -1,24 +1,17 @@
 /**
- * The project the lint is running in.
- *
- * The project owns where its files are: the lint asks it, and it answers.
- * A spin project is marked by a `spin/` directory at its root, the themes in
- * that directory are the project's own, and the configuration beside it says
- * what the project composes. The lint keeps none of that: it asks, and it
- * works with the answer.
- *
- * A project that has no themes serves none — the absence of the
- * directory is the shape of a project that has not written a theme yet,
- * not an error.
+ * Invariant: the project owns where its files are; a missing themes
+ * directory is an empty project, not an error.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseDefinitions } from "@spinjs/spinnaret";
+import type { ParsedDef } from "@spinjs/spinnaret";
 import {
   cachedIntegration,
   findProjectRoot,
   findProjectRootIn,
+  PROJECT_DIR,
   themeTextsIn,
   themeTextsInAt,
 } from "@spinjs/server/project";
@@ -26,92 +19,93 @@ import type { ThemeDocument } from "@spinjs/theme";
 
 export { findProjectRoot, findProjectRootIn };
 
+const PRIMITIVE_FILE_SUFFIX = ".primitive.ts";
+const DEFAULT_PRIMITIVES_DIR = join(PROJECT_DIR, "primitives");
+const LIB_PRIMITIVES_DIR = join("lib", "primitives");
+
 /** The tree the tool runs in, read once: the walk never climbs above it. */
 let ceiling: string | undefined;
 
 /**
- * The project root a file belongs to, without leaving the tool's tree.
- *
- * The nearest ancestor holding a `spin/` directory wins — but the walk
- * stops at the directory the tool was run from. Without the ceiling a
- * checkout named `spin` reads its own parent as a project, and every file
- * below the tool's root would be judged by a vocabulary that never saw
- * its tree. A file outside the tool's tree never meets the ceiling, so it
- * walks unbounded, as before.
+ * Invariant: the root walk stops at the tool's cwd, so a checkout named
+ * `spin` cannot read its parent as a project.
  */
 export function projectRootFor(filename: string): string | undefined {
   ceiling ??= resolve(process.cwd());
-  return findProjectRootIn(dirname(resolve(filename)), ceiling);
+  const file = typeof filename === "string" ? filename : "";
+  return findProjectRootIn(dirname(resolve(file)), ceiling);
 }
 
-/**
- * The project's own themes, by name.
- *
- * The project hands over the text of each theme it holds; the document in
- * that text is the theme package's shape, and a file that does not parse is
- * skipped rather than thrown on: a half written theme in an editor would
- * otherwise cost the lint every theme the project has, and one bad file
- * should not cost the others.
- */
+/** Themes parsed from texts; one unparseable file costs only itself. */
+function themesFromTexts(texts: Record<string, string>): Record<string, ThemeDocument> {
+  const out: Record<string, ThemeDocument> = {};
+  if (texts === null || typeof texts !== "object") return out;
+  for (const [name, text] of Object.entries(texts)) {
+    try {
+      out[name] = JSON.parse(text) as ThemeDocument;
+    } catch {
+      continue;
+    }
+  }
+  return out;
+}
+
+/** The project's own themes, by name. */
 export function readProjectThemes(
   root: string,
 ): Record<string, ThemeDocument> {
-  const out: Record<string, ThemeDocument> = {};
-  for (const [name, text] of Object.entries(themeTextsIn(root))) {
-    try {
-      out[name] = JSON.parse(text) as ThemeDocument;
-    } catch {
-      // Skipped: see above.
-    }
+  if (typeof root !== "string" || root === "") return {};
+  try {
+    return themesFromTexts(themeTextsIn(root));
+  } catch {
+    return {};
   }
-  return out;
 }
 
-/**
- * The themes a themes directory holds, by name.
- *
- * The directory itself, not the project around it: a custom `themesDir`
- * reads from where the configuration points. Same skips as the project
- * form — a file that does not parse costs nothing.
- */
+/** The themes a themes directory holds, by name. */
 export function readProjectThemesAt(
   themesPath: string,
 ): Record<string, ThemeDocument> {
-  const out: Record<string, ThemeDocument> = {};
-  for (const [name, text] of Object.entries(themeTextsInAt(themesPath))) {
-    try {
-      out[name] = JSON.parse(text) as ThemeDocument;
-    } catch {
-      // Skipped: see above.
-    }
+  if (typeof themesPath !== "string" || themesPath === "") return {};
+  try {
+    return themesFromTexts(themeTextsInAt(themesPath));
+  } catch {
+    return {};
   }
-  return out;
+}
+
+/** Add `base` and each `base--axis-value` class a variants map produces. */
+function addVariantClasses(
+  out: Set<string>,
+  base: string,
+  variants: Record<string, Record<string, unknown>> | undefined,
+): void {
+  out.add(base);
+  for (const [axis, values] of Object.entries(variants ?? {})) {
+    for (const value of Object.keys(values ?? {})) out.add(`${base}--${axis}-${value}`);
+  }
 }
 
 /**
- * The classes the project's own primitive definitions produce.
- *
- * A `*.primitive.ts` definition in the integration's primitives dirs
- * produces its name and variant classes — the build generates them — so
- * the closed vocabulary knows them. An unparseable definition costs
- * nothing here rather than guessing; the compiler reports it at build.
+ * Invariant: primitive classes come from `*.primitive.ts` definitions in
+ * the integration's dirs; an unparseable definition contributes nothing.
  */
 export function projectPrimitiveClasses(root: string): Set<string> {
   const out = new Set<string>();
-  if (root === "") return out;
+  if (typeof root !== "string" || root === "") return out;
   const loaded = cachedIntegration(root)?.integration;
   const rawDirs = [
-    ...(loaded?.primitivesDirs ?? []),
-    loaded?.primitivesDir ?? "spin/primitives",
-    // Convention: app-unique primitives in lib/primitives.
-    ...(existsSync(join(root, "lib", "primitives")) ? ["lib/primitives"] : []),
+    ...(Array.isArray(loaded?.primitivesDirs) ? loaded.primitivesDirs : []),
+    loaded?.primitivesDir ?? DEFAULT_PRIMITIVES_DIR,
+    ...(existsSync(join(root, LIB_PRIMITIVES_DIR)) ? [LIB_PRIMITIVES_DIR] : []),
   ];
   for (const dir of rawDirs) {
+    if (typeof dir !== "string" || dir === "") continue;
     const abs = isAbsolute(dir) ? dir : resolve(root, dir);
     let entries: { name: string; isFile(): boolean }[];
     try {
       entries = readdirSync(abs, { withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith(".primitive.ts"));
+        .filter((entry) => entry.isFile() && entry.name.endsWith(PRIMITIVE_FILE_SUFFIX));
     } catch {
       continue;
     }
@@ -122,20 +116,19 @@ export function projectPrimitiveClasses(root: string): Set<string> {
       } catch {
         continue;
       }
-      const { defs } = parseDefinitions(source, undefined, entry.name);
-      for (const parsed of defs) {
+      let defs: ParsedDef[];
+      try {
+        defs = parseDefinitions(source, undefined, entry.name).defs;
+      } catch {
+        continue;
+      }
+      for (const parsed of defs ?? []) {
+        if (typeof parsed?.name !== "string" || parsed.name === "") continue;
         if (parsed.kind === "primitive") {
-          out.add(parsed.name);
-          for (const [axis, values] of Object.entries(parsed.def.variants ?? {})) {
-            for (const value of Object.keys(values)) out.add(`${parsed.name}--${axis}-${value}`);
-          }
+          addVariantClasses(out, parsed.name, parsed.def?.variants);
         } else {
-          for (const [slot, slotDef] of Object.entries(parsed.def.slots)) {
-            const slotName = `${parsed.name}__${slot}`;
-            out.add(slotName);
-            for (const [axis, values] of Object.entries(slotDef.variants ?? {})) {
-              for (const value of Object.keys(values)) out.add(`${slotName}--${axis}-${value}`);
-            }
+          for (const [slot, slotDef] of Object.entries(parsed.def?.slots ?? {})) {
+            addVariantClasses(out, `${parsed.name}__${slot}`, slotDef?.variants);
           }
         }
       }
