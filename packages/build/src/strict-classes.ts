@@ -35,6 +35,7 @@ import {
   tiersForFamilies,
   type ZoneVocabulary,
 } from "@spinjs/diagnostics/strict";
+import { THEME_STYLE_PROPERTIES } from "@spinjs/diagnostics";
 import type { ContentMap } from "./content-map.ts";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
@@ -195,9 +196,22 @@ export async function analyzeStrictClasses(
   return { dead, zoned, inlineStyles: [...seenInlineStyles].sort() };
 }
 
-/** Whether the file writes a `style=` attribute anywhere in its markup. */
+/**
+ * Whether the file writes a bypassing `style=` attribute: a string
+ * attribute always bypasses; an object attribute bypasses only where it
+ * spends a literal value on a theme property (the linter's rule). Dynamic
+ * values (measured geometry, computed strings) stay silent here.
+ */
 function hasInlineStyleAttribute(text: string): boolean {
-  return /<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=/.test(blankUiSpans(text));
+  const blanked = blankUiSpans(text);
+  if (/<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=\s*["']/.test(blanked)) return true;
+  for (const match of blanked.matchAll(/<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=\s*\{\{([\s\S]*?)\}\}/g)) {
+    for (const prop of (match[1] ?? "").matchAll(/(?:^|[,{])\s*([A-Za-z][\w]*)\s*:\s*(?:"[^"]*"|'[^']*'|\d)/g)) {
+      const kebab = (prop[1] ?? "").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      if (THEME_STYLE_PROPERTIES.has(kebab)) return true;
+    }
+  }
+  return false;
 }
 
 /** The error an inline style fails the build with. */

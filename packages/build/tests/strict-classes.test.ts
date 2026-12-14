@@ -30,6 +30,9 @@ test("the build gate reports style= attributes in markup and template strings", 
       ["/project/src/b.ts", "const html = `<p style=\"color: red\">x</p>`;"],
       ["/project/src/c.tsx", `<p className="flex">y</p>`],
       ["/project/src/d.ts", "const style = { color: 'red' };"],
+      ["/project/src/e.tsx", `<p style={{ fontWeight: 600 }}>x</p>`],
+      ["/project/src/f.tsx", `<p style={{ height, flex: 1 }}>x</p>`],
+      ["/project/src/g.tsx", `<p style={{ color: cond ? cat.color : 'gray' }}>x</p>`],
     ]),
     themes: { minimal: designLanguages["minimal"]! },
     root: "/project",
@@ -38,6 +41,9 @@ test("the build gate reports style= attributes in markup and template strings", 
   ok(analysis.inlineStyles.includes("src/b.ts"), "template-string style attribute reports");
   ok(!analysis.inlineStyles.includes("src/c.tsx"), "class-only markup stays silent");
   ok(!analysis.inlineStyles.includes("src/d.ts"), "a style variable assignment stays silent");
+  ok(analysis.inlineStyles.includes("src/e.tsx"), "a literal theme value in a style object reports");
+  ok(!analysis.inlineStyles.includes("src/f.tsx"), "dynamic and non-theme style values stay silent");
+  ok(!analysis.inlineStyles.includes("src/g.tsx"), "a ternary value is dynamic, not a literal, even when a branch is literal");
 });
 
 test("the build gate ignores variant props on member-expression components", async () => {

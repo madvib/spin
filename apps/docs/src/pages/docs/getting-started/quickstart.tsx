@@ -62,6 +62,16 @@ export default function Quickstart(): JSX.Element {
           the styles to include. Spin generates <code class={ui({ textStyle: "code" })}>spin/manifest.gen.ts</code> and{" "}
           <code class={ui({ textStyle: "code" })}>src/spin-components.d.ts</code>; do not edit those files.
         </p>
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Your brand owns its generated modules: import them as{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;brand&gt;-ui/tokens</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;brand&gt;-ui/primitives</code>,{" "}
+          <code class={ui({ textStyle: "code" })}>&lt;brand&gt;-ui/styles.css</code> — with the brand the initializer printed
+          (the default brand name is <code class={ui({ textStyle: "code" })}>default</code>, so a first project reads{" "}
+          <code class={ui({ textStyle: "code" })}>default-ui/tokens</code>). The snippets below say{" "}
+          <code class={ui({ textStyle: "code" })}>minimal-ui</code> because the playground on this site runs the built-in
+          minimal brand; substitute your own brand name when you copy them.
+        </p>
       </Section>
 
       <Section id="screen" title="2. Build a screen — no framework required">
