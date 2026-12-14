@@ -1,12 +1,6 @@
 /**
- * The components contract: primitives, machines, and vendored examples.
- *
- * One RPC service for both kinds Spin ships. CSS primitives (28 entries)
- * carry their contract and showcase rows in memory; runtime machines (36)
- * ship `examples/*.html` beside each def, so the directory listing IS the
- * list — no index, no map. `kind` tells a caller which one an entry is.
- * Users discover components over RPC and copy examples into their projects
- * at a known location (`spin/<component>/<example>.html`).
+ * Components contract. Invariant: `kind` distinguishes CSS primitives from
+ * `.spin` machines; a machine's examples are its `examples/*.html` listing.
  */
 
 import { oc } from "@orpc/contract";
@@ -75,32 +69,39 @@ const ManifestSchema = v.object({
   events: v.array(v.string()),
 });
 
+const ScopeKind = v.picklist(["library", "project"]);
+const OptionalScopeKind = v.optional(ScopeKind);
+const OptionalOrigin = v.optional(v.picklist(["shipped", "copied", "custom"]));
+const OptionalString = v.optional(v.string());
+const StringArray = v.array(v.string());
+/** Fields every summary/contract row carries, whichever kind it is. */
+const NamedFields = {
+  name: v.string(),
+  tags: StringArray,
+  variants: StringArray,
+  reads: StringArray,
+};
+
 const CssSummary = v.object({
   kind: v.literal("css"),
-  source: v.optional(v.picklist(["library", "project"])),
-  origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
-  file: v.optional(v.string()),
-  dir: v.optional(v.string()),
-  shadowedBy: v.optional(v.string()),
+  source: OptionalScopeKind,
+  origin: OptionalOrigin,
+  file: OptionalString,
+  dir: OptionalString,
+  shadowedBy: OptionalString,
   /** True only in the static sandbox: no project build stands behind the row. */
   disconnected: v.optional(v.boolean()),
   active: v.optional(v.boolean()),
-  name: v.string(),
-  tags: v.array(v.string()),
-  variants: v.array(v.string()),
-  reads: v.array(v.string()),
+  ...NamedFields,
   examples: v.optional(PrimitiveExamples),
 });
 
 const SpinSummary = v.object({
   kind: v.literal("spin"),
-  source: v.picklist(["library", "project"]),
-  file: v.optional(v.string()),
-  dir: v.optional(v.string()),
-  name: v.string(),
-  tags: v.array(v.string()),
-  variants: v.array(v.string()),
-  reads: v.array(v.string()),
+  source: ScopeKind,
+  file: OptionalString,
+  dir: OptionalString,
+  ...NamedFields,
   manifest: ManifestSchema,
   examples: SpinExamples,
 });
@@ -109,28 +110,22 @@ const ComponentSummary = v.union([CssSummary, SpinSummary]);
 
 const CssContractOutput = v.object({
   kind: v.literal("css"),
-  source: v.optional(v.picklist(["library", "project"])),
-  origin: v.optional(v.picklist(["shipped", "copied", "custom"])),
-  file: v.optional(v.string()),
-  dir: v.optional(v.string()),
+  source: OptionalScopeKind,
+  origin: OptionalOrigin,
+  file: OptionalString,
+  dir: OptionalString,
   active: v.optional(v.boolean()),
-  name: v.string(),
-  tags: v.array(v.string()),
-  variants: v.array(v.string()),
-  reads: v.array(v.string()),
+  ...NamedFields,
   component: v.array(ComponentTokenSchema),
   examples: v.optional(PrimitiveExamples),
 });
 
 const SpinContractOutput = v.object({
   kind: v.literal("spin"),
-  source: v.picklist(["library", "project"]),
-  file: v.optional(v.string()),
-  dir: v.optional(v.string()),
-  name: v.string(),
-  tags: v.array(v.string()),
-  variants: v.array(v.string()),
-  reads: v.array(v.string()),
+  source: ScopeKind,
+  file: OptionalString,
+  dir: OptionalString,
+  ...NamedFields,
   component: v.array(ComponentTokenSchema),
   manifest: ManifestSchema,
   examples: SpinExamples,
@@ -172,7 +167,7 @@ const CopyPrimitiveOutput = v.object({
 /** The inventory scope: the shipped library, or what one project adopted. */
 const Scope = v.optional(
   v.pipe(
-    v.picklist(["library", "project"]),
+    ScopeKind,
     v.description(
       "library (default) lists everything shipped; project lists only the adopted/effective set of the named root",
     ),
@@ -216,15 +211,7 @@ const SpecimenOutput = v.object({
   error: v.nullable(v.string()),
 });
 
-/**
- * Compile one specimen's CSS from the project's own definitions.
- *
- * The html is the built markup a showcase row carries; `source` is the
- * authored typed-call markup behind it when shipped. The compile set is
- * the project's resolved primitive files plus the specimen — an unspent
- * adopted call proves its project styling here without entering the
- * project's production sheet.
- */
+/** Compile a specimen against the project's resolved primitive files. */
 export const specimen = oc
   .input(
     v.object({

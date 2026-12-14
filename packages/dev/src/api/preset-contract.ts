@@ -1,12 +1,4 @@
-/**
- * The organization procedure — the read-model for the recipe layer.
- *
- * Catalog description is pure and derivable from a theme, which is exactly
- * what a procedure is for: text in, JSON out, no build context. Every caller
- * that wants to know what a theme can produce asks the same question and
- * gets the same answer — the studio's utility reference and an MCP client
- * listing what is available.
- */
+/** Organization procedure. Invariant: pure theme text in, sections/tokens out. */
 
 import { oc } from "@orpc/contract";
 import * as v from "valibot";
@@ -29,10 +21,14 @@ const TOKEN_GROUPS: readonly string[] = [
   "border.width",
 ];
 
-function tokenDigest(text: string): { path: string; light: string; dark: string | null }[] {
-  const light = resolveTheme(text, "light").values;
-  const servesDark = themeModes(JSON.parse(text) as Record<string, unknown>).includes("dark");
-  const dark = servesDark ? resolveTheme(text, "dark").values : null;
+const SAMPLE_KINDS = ["box", "swatch", "text", "stack"] as const;
+
+function tokenDigest(
+  document: Record<string, unknown>,
+): { path: string; light: string; dark: string | null }[] {
+  const light = resolveTheme(document, "light").values;
+  const servesDark = themeModes(document).includes("dark");
+  const dark = servesDark ? resolveTheme(document, "dark").values : null;
   const out: { path: string; light: string; dark: string | null }[] = [];
   for (const [path, value] of Object.entries(light)) {
     if (!TOKEN_GROUPS.some((group) => path.startsWith(group))) continue;
@@ -44,7 +40,7 @@ function tokenDigest(text: string): { path: string; light: string; dark: string 
       dark: typeof darkValue === "string" || typeof darkValue === "number" ? String(darkValue) : null,
     });
   }
-  out.sort((a, b) => (a.path < b.path ? -1 : 1));
+  out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return out;
 }
 
@@ -53,12 +49,7 @@ const ThemeText = v.pipe(
   v.description("A DTCG theme document as JSON text."),
 );
 
-/**
- * The recipe props grouped by reader intent: the sections an MCP client
- * explains the surface through. The membership is joined here, so a caller
- * never re-derives which props a section holds. Same JSON as the utility
- * organization this replaces — members are prop names now, not classes.
- */
+/** Sections and their member props, joined here so callers never re-derive membership. */
 export const organization = oc
   .input(v.object({ text: ThemeText }))
   .output(
@@ -69,7 +60,7 @@ export const organization = oc
           id: v.string(),
           title: v.string(),
           blurb: v.string(),
-          sample: v.nullable(v.picklist(["box", "swatch", "text", "stack"])),
+          sample: v.nullable(v.picklist(SAMPLE_KINDS)),
           utilities: v.array(v.string()),
         }),
       ),
@@ -99,18 +90,18 @@ const os = implement(presetContract);
 const organizationHandler = os.preset.organization.handler(({ input }) => {
   const parsed: ParseResult = parseTokens(input.text);
   if (!parsed.ok) return { error: parsed.error, sections: [], tokens: [] };
-  // Valid JSON: parseTokens just parsed this same text.
-  const catalog = describeRecipeCatalog({ theme: JSON.parse(input.text) });
+  // parseTokens succeeded, so this text is valid JSON.
+  const document = JSON.parse(input.text) as Record<string, unknown>;
+  const catalog = describeRecipeCatalog({ theme: document });
   return {
     error: null,
-    tokens: tokenDigest(input.text),
+    tokens: tokenDigest(document),
     sections: RECIPE_SECTIONS.map((section) => ({
       id: section.id,
       title: section.title,
       blurb: section.blurb,
-      // The catalog names demo kinds freely; the contract holds the closed
-      // set, so a kind that stops existing renders nothing, not garbage.
-      sample: (["box", "swatch", "text", "stack"] as const).find((kind) => kind === section.sample) ?? null,
+      // Closed set: a catalog kind outside it renders nothing, not garbage.
+      sample: SAMPLE_KINDS.find((kind) => kind === section.sample) ?? null,
       utilities: propsFor(section, catalog.families),
     })),
   };
