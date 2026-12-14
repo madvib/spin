@@ -7,10 +7,7 @@ import type { SpinPluginOptions } from "./project-sources.ts";
 
 installNativeOxcParser();
 
-/**
- * `spin.vite()`: the components stage (only when `@spinjs/runtime`
- * resolves) plus the stylesheet stage, both `pre`.
- */
+/** `spin.vite()`: components stage (when `@spinjs/runtime` resolves) + stylesheet stage, both `pre`. */
 export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
   (options = {}, meta) => {
     const opts = options ?? {};
