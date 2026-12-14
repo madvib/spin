@@ -34,6 +34,10 @@ function panelOf(el: Element): HTMLElement | null {
   return el.querySelector("[popover]") as HTMLElement | null;
 }
 
+function panelOpen(panel: HTMLElement | null): boolean {
+  return panel?.matches(":popover-open") ?? false;
+}
+
 function triggerOf(el: Element): Element | null {
   return el.querySelector('[data-part="trigger"]');
 }
@@ -49,9 +53,9 @@ function placementOf(el: Element): AnchorPlacement {
 let instanceCounter = 0;
 
 export function attachPopover(el: Element): PopoverApi {
-  const readOpen = (): boolean =>
-    panelOf(el)?.matches(":popover-open") ?? false;
-  const openState = signal(false);
+  const readOpen = (): boolean => panelOpen(panelOf(el));
+  const openState = signal(readOpen());
+  let reported: boolean | undefined;
 
   const emit = (open: boolean): void => {
     el.dispatchEvent(
@@ -59,23 +63,31 @@ export function attachPopover(el: Element): PopoverApi {
     );
   };
 
-  // `toggle` does not bubble; a capture listener on the host still sees descendant toggles whenever the panel renders.
-  el.addEventListener("toggle", (event) => {
-    const next = (event as ToggleEvent).newState === "open";
+  const updateOpen = (next: boolean): void => {
     openState(next);
+    if (reported === next) return;
+    reported = next;
     emit(next);
+  };
+
+  // `beforetoggle` updates synchronously; `toggle` covers engines that only report after the change.
+  el.addEventListener("beforetoggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
+    queueMicrotask(() => {
+      if (event.defaultPrevented) updateOpen(readOpen());
+    });
+  }, true);
+  el.addEventListener("toggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
   }, true);
 
-  // Toggle events land async; read the panel live until the signal catches up.
-  const isOpen = (): boolean => (openState() ? true : readOpen());
-
-  const placement: AnchorPlacement = placementOf(el);
+  const isOpen = (): boolean => openState();
   const geometry = signal<AnchorGeometry>({
     x: 0,
     y: 0,
     w: 0,
     h: 0,
-    placement,
+    placement: placementOf(el),
   });
 
   const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
@@ -101,6 +113,7 @@ export function attachPopover(el: Element): PopoverApi {
 
   const content = (style?: PopoverOpenStyle): Record<string, unknown> => {
     const open = isOpen();
+    const placement = placementOf(el);
     return attachPartClass(
       {
         id: panelId,
@@ -112,7 +125,6 @@ export function attachPopover(el: Element): PopoverApi {
         get ["data-placement"](): AnchorPlacement {
           return geometry().placement;
         },
-        // Anchor measures; the bag carries the measured position.
         style: {
           left: `${geometry().x}px`,
           top: `${geometry().y}px`,
@@ -144,10 +156,14 @@ export function attachPopover(el: Element): PopoverApi {
   };
 
   const show = (): void => {
-    panelOf(el)?.showPopover();
+    const panel = panelOf(el);
+    if (panel === null || panelOpen(panel)) return;
+    panel.showPopover();
   };
   const hide = (): void => {
-    panelOf(el)?.hidePopover();
+    const panel = panelOf(el);
+    if (panel === null || !panelOpen(panel)) return;
+    panel.hidePopover();
   };
   const toggle = (): void => {
     panelOf(el)?.togglePopover();

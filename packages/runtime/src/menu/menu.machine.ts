@@ -7,6 +7,8 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  isComposing,
+  isRecord,
   listSurface,
   optionRow,
   type ViewFor,
@@ -27,21 +29,21 @@ import {
   type MenuState,
 } from "./menu.state.ts";
 import type { MenuEvents } from "./menu.events.ts";
+import type { AnchorPlacement } from "@spinjs/runtime";
 
-/**
- * Menu bindings: the DOM contract as data. The machine owns open/closed,
- * the highlight, the anchor point and the open submenu on this level;
- * navigation computes its target against context rows and sends it in.
- */
+/** The machine owns open/closed, highlight, anchor point, and the open
+ * submenu on this level; navigation targets computed from rows are sent in. */
 
 type ScopeLike = ViewFor<MenuContext, MenuEvents, MenuState>;
 type SlotLike<R> = SlotViewFor<R, MenuContext, MenuEvents, MenuState>;
 
-/** Dwell/threshold clocks for the actions below, in milliseconds. */
 const TYPEAHEAD_MS = 500;
 const LONG_PRESS_MS = 700;
 const SUBMENU_OPEN_DELAY_MS = 200;
 const SUBMENU_CLOSE_DELAY_MS = 250;
+const ANCHOR_PLACEMENT: AnchorPlacement = "bottom";
+/** Gap between trigger and panel, in pixels (the `anchor` action's unit). */
+const ANCHOR_OFFSET_PX = 8;
 
 const toRow = (entry: MenuEntry): MenuRow | undefined => {
   if (!("value" in entry)) return undefined;
@@ -143,11 +145,10 @@ const blocksOf = (entries: readonly MenuEntry[]): readonly MenuBlock[] => {
   return built;
 };
 
-/** Every row of every block, in render order. */
 const allRows = (context: MenuContext): readonly MenuRow[] =>
   blocksOf(context.entries).flatMap((block) => block.rows);
 
-const enabledValues = (scope: ScopeLike): readonly MenuRow[] =>
+const enabledRows = (scope: ScopeLike): readonly MenuRow[] =>
   rowsOf(scope.context.entries).filter((row) => !row.disabled);
 
 /** Neighbor, wrapping only when loopFocus holds. */
@@ -156,7 +157,7 @@ const neighbor = (
   value: string,
   direction: 1 | -1,
 ): string | null => {
-  const order = enabledValues(scope);
+  const order = enabledRows(scope);
   if (order.length === 0) return null;
   const at = order.findIndex((entry) => entry.value === value);
   if (at < 0) {
@@ -183,8 +184,8 @@ const rowByValue = (
     ? undefined
     : rowsOf(scope.context.entries).find((row) => row.value === value);
 
-/** Typeahead state keyed by bridge send: a def-built api may rebuild per
- * tick, and a fresh buffer would erase the sequence. */
+/** Keyed by bridge send: a def-built api may rebuild per tick, and a
+ * fresh buffer would erase the typeahead sequence. */
 const typeaheadByBridge = new WeakMap<object, { keys: string; at: number }>();
 const typeaheadOf = (
   scope: ScopeLike,
@@ -197,20 +198,15 @@ const typeaheadOf = (
   return state;
 };
 
-const isMenuBlock = (value: unknown): value is MenuBlock => {
-  if (typeof value !== "object" || value === null) return false;
-  const rows: unknown = Reflect.get(value, "rows");
-  return Array.isArray(rows);
-};
+const isMenuBlock = (value: unknown): value is MenuBlock =>
+  isRecord(value) && Array.isArray(value["rows"]);
 
-const isMenuRow = (value: unknown): value is MenuRow => {
-  if (typeof value !== "object" || value === null) return false;
-  return typeof Reflect.get(value, "value") === "string" &&
-    Array.isArray(Reflect.get(value, "children"));
-};
+const isMenuRow = (value: unknown): value is MenuRow =>
+  isRecord(value) && typeof value["value"] === "string" &&
+  Array.isArray(value["children"]);
 
-/** Row handlers, built once per row per bridge: the scope reads live
- * through proxies, so a cached closure never goes stale. */
+/** Built once per row per bridge: the scope reads live through proxies,
+ * so a cached closure never goes stale. */
 type RowHandlerSet = {
   readonly onPointerMove: (event: PointerEvent) => void;
   readonly onClick: (event: MouseEvent) => void;
@@ -255,8 +251,8 @@ const rowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet =>
     },
   }));
 
-/** Submenu rows: hover highlights within the level, click selects.
- * Grandchildren are not rendered, so a child always selects. */
+/** Hover highlights within the level, click selects: grandchildren
+ * are not rendered, so a child always selects. */
 const submenuRowHandlers = (scope: ScopeLike, row: MenuRow): RowHandlerSet =>
   cachedHandlers(scope, row, () => ({
     onPointerMove: (event: PointerEvent): void => {
@@ -275,7 +271,8 @@ const FOCUSABLE =
 
 /** The press landed inside a focusable, so focus stays where it landed. */
 const withinFocusable = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest(FOCUSABLE) !== null;
+  typeof Element !== "undefined" && target instanceof Element &&
+  target.closest(FOCUSABLE) !== null;
 
 /** Escape and selection close back onto the trigger; an outside press leaves
  * focus where the pointer landed when that target can hold it. */
@@ -299,7 +296,6 @@ const typeaheadMatch = (scope: ScopeLike, key: string): void => {
 const isPrintable = (event: KeyboardEvent): boolean =>
   event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
 
-/** Focus follows through the settled effect. */
 const openSubmenu = (scope: ScopeLike, value: string): void => {
   scope.send({ type: "SUBMENU_OPEN", value });
 };
@@ -314,12 +310,36 @@ const activate = (scope: ScopeLike, row: MenuRow): void => {
   if (scope.context.closeOnSelect) dismissSelf(scope, true);
 };
 
+/** Direction is read from the styled target at gesture time, never stored;
+ * `dir` swaps only the horizontal arrows. */
+const targetDirection = (event: KeyboardEvent): "ltr" | "rtl" => {
+  const target = event.target;
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return "ltr";
+  }
+  try {
+    return target.ownerDocument?.defaultView?.getComputedStyle(target)
+        .direction === "rtl"
+      ? "rtl"
+      : "ltr";
+  } catch {
+    return "ltr";
+  }
+};
+
+const resolveKey = (event: KeyboardEvent): string => {
+  if (targetDirection(event) !== "rtl") return event.key;
+  if (event.key === "ArrowLeft") return "ArrowRight";
+  if (event.key === "ArrowRight") return "ArrowLeft";
+  return event.key;
+};
+
 const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isComposing(event)) return;
+  const key = resolveKey(event);
   // An open level owns the arrows: DOM focus stays on the parent content
   // (the level mounts after settled runs), so the parent routes every key
-  // to the level while one is open. ArrowLeft backs out through the
-  // level's own handler, which returns the highlight to the parent row.
+  // to the level while one is open; back-out returns highlight to the parent.
   const openValue = scope.context.openSubmenu;
   if (openValue !== null) {
     const parent = rowByValue(scope, openValue);
@@ -331,8 +351,8 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   const current = scope.context.highlightedValue;
   // Horizontal arrows are structural (submenu in/out), not roving:
   // they bypass the intent table, which only knows next/prev/first/last.
-  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
-    const intent = ROVING_KEYS[event.key];
+  if (key !== "ArrowRight" && key !== "ArrowLeft") {
+    const intent = ROVING_KEYS[key];
     if (intent !== undefined) {
       if (intent.intent === "next" || intent.intent === "prev") {
         const next = neighbor(
@@ -348,7 +368,7 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       }
       if (intent.intent === "first" || intent.intent === "last") {
         event.preventDefault();
-        const list = enabledValues(scope);
+        const list = enabledRows(scope);
         const row = intent.intent === "first" ? list[0] : list[list.length - 1];
         if (row !== undefined) {
           scope.send({ type: "HIGHLIGHT", value: row.value });
@@ -357,7 +377,7 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       }
     }
   }
-  switch (event.key) {
+  switch (key) {
     case "ArrowRight": {
       const row = rowByValue(scope, current);
       if (row !== undefined && row.children.length > 0) {
@@ -388,15 +408,16 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   event.preventDefault();
 };
 
-/** Submenu arrows stay in the level and preventDefault, so the parent
- * content handler skips keys the level already handled. */
+/** Arrows stay in the level and preventDefault, so the parent content
+ * handler skips keys the level already handled. */
 const onSubmenuKeydown = (
   scope: ScopeLike,
   parent: MenuRow,
   event: KeyboardEvent,
 ): void => {
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isComposing(event)) return;
   const rows = rowsOf(parent.children).filter((row) => !row.disabled);
+  if (rows.length === 0) return;
   const current = scope.context.highlightedValue;
   const at = rows.findIndex((row) => row.value === current);
   const move = (next: MenuRow | undefined): void => {
@@ -404,7 +425,7 @@ const onSubmenuKeydown = (
     event.preventDefault();
     scope.send({ type: "SUBMENU_HIGHLIGHT", value: next.value });
   };
-  switch (event.key) {
+  switch (resolveKey(event)) {
     case "ArrowDown":
       move(rows[at < 0 ? 0 : (at + 1) % rows.length]);
       return;
@@ -437,17 +458,18 @@ const onSubmenuKeydown = (
 };
 
 const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isComposing(event)) return;
   const open = scope.state === "open";
   const openItem = (from: "first" | "last"): void => {
     scope.send({ type: "TRIGGER_CLICK" });
-    const list = enabledValues(scope);
+    const list = enabledRows(scope);
     const row = from === "first" ? list[0] : list[list.length - 1];
     if (row !== undefined) scope.send({ type: "HIGHLIGHT", value: row.value });
   };
   switch (event.key) {
     case "ArrowDown":
     case "Enter":
+    case " ":
       if (open) {
         const next = neighbor(scope, scope.context.highlightedValue ?? "", 1);
         if (next !== null) scope.send({ type: "HIGHLIGHT", value: next });
@@ -459,12 +481,6 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
         if (next !== null) scope.send({ type: "HIGHLIGHT", value: next });
       } else openItem("last");
       break;
-    case " ":
-      if (open) {
-        const next = neighbor(scope, scope.context.highlightedValue ?? "", 1);
-        if (next !== null) scope.send({ type: "HIGHLIGHT", value: next });
-      } else openItem("first");
-      break;
     case "Escape":
       if (open) dismissSelf(scope, true);
       break;
@@ -474,7 +490,10 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   event.preventDefault();
 };
 
-/** Checked rows are checkboxes; disabled/highlighted ride as data attrs. */
+/** One spelling of the open/closed data-state every part carries. */
+const stateOf = (scope: ScopeLike): "open" | "closed" =>
+  scope.state === "open" ? "open" : "closed";
+
 const rowPresentation = (row: MenuRow, highlighted: boolean) => ({
   role: row.checked === undefined ? "menuitem" : "menuitemcheckbox",
   ...optionRow({
@@ -501,12 +520,9 @@ export const def = {
     return props["defaultOpen"] === true ? "open" : "closed";
   },
   reconcile: ({ state, parsed, authored, send }) => {
-    // The items arrive as a host write, so the machine's first entries
-    // are only the first word: every reconcile re-seeds them.
+    // Items arrive as a host write: every reconcile re-seeds them.
     const entries = entriesOf(parsed["items"]);
     send({ type: "ENTRIES.SET", entries });
-    // The host owns the panel when it authored `open`: the machine
-    // follows the prop, and the machine's own move is what reports it.
     // The prop drives the machine's STATE, not a context field, so it
     // cannot travel as a contract entry — the reconcile keeps it.
     if (!authored("open")) return false;
@@ -546,7 +562,7 @@ export const def = {
       }),
       attrs: (scope: ScopeLike) => ({
         ...ariaHidden(true),
-        "data-state": scope.state === "open" ? "open" : "closed",
+        "data-state": stateOf(scope),
       }),
     },
     contextTrigger: {
@@ -569,10 +585,9 @@ export const def = {
     positioner: {
       attrs: (scope: ScopeLike) => ({
         id: scope.id("positioner"),
-        "data-state": scope.state === "open" ? "open" : "closed",
+        "data-state": stateOf(scope),
         hidden: scope.state === "open" ? undefined : true,
-        // Positioning is the anchor action's job.
-        "use:anchor": { placement: "bottom", offset: 8 },
+        "use:anchor": { placement: ANCHOR_PLACEMENT, offset: ANCHOR_OFFSET_PX },
       }),
     },
     content: {
@@ -595,7 +610,7 @@ export const def = {
               : { part: "item", slot: highlightedValue },
             labelledBy: { part: "trigger" },
           }),
-          "data-state": scope.state === "open" ? "open" : "closed",
+          "data-state": stateOf(scope),
           onKeydown: (event: KeyboardEvent): void =>
             onContentKeydown(scope, event),
           "use:dismissable": {
@@ -743,9 +758,8 @@ export const def = {
         hidden: !scope.slot.separator,
       }),
     },
-    // The submenu renders inline in the parent's recipe, gated on
-    // `openSubmenu`: one machine owns both levels, so no child instance
-    // mounts and no JSON crosses an element boundary.
+    // Inline in the parent's recipe: one machine owns both levels, so no
+    // child instance mounts and no JSON crosses an element boundary.
     submenuContent: {
       id: "submenu-content",
       indexes: (context) =>
@@ -837,8 +851,8 @@ export const def = {
         [row]: [row: MenuRow],
       ): readonly MenuBlock[] => {
         if (!isMenuRow(row)) return [];
-        // The level renders beside its parent's blocks: qualify the ids,
-        // or the group's label points at the wrong element.
+        // Qualify ids: the level renders beside its parent's blocks, or
+        // the group's label points at the wrong element.
         return blocksOf(row.children).map((block) => ({
           ...block,
           id: `${row.value}:${block.id}`,
