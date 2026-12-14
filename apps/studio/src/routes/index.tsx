@@ -1,17 +1,9 @@
-/**
- * Studio Overview (/): Project dashboard summarizing the active Brand,
- * the six Token Groups (Color, Type, Spacing, Style, Motion, Icons),
- * Components (Primitives & Machines), and Diagnostics health.
- */
-
 import { icon } from "spin/icons";
 import {
-  createEffect,
   createMemo,
   createResource,
   createSignal,
   For,
-  onCleanup,
   Show,
 } from "solid-js";
 import type { JSX } from "solid-js";
@@ -52,7 +44,7 @@ import {
 } from "../lib/overview.ts";
 import type { Chip, ElementSample, Face } from "../lib/overview.ts";
 import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
-import type { RoutePath } from "../lib/routes.ts";
+import { CHILD_PATHS, ROUTES } from "../lib/routes.ts";
 import { cx, em, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button, field, panel } from "spin/primitives";
@@ -65,13 +57,31 @@ function faceClass(paint: string): string {
   return ui({ textStyle: "body" });
 }
 
+function tableRoutePath(label: string): string {
+  const route = ROUTES.find((candidate) => candidate.label === label);
+  if (route === undefined) throw new Error(`[spin] no route labelled "${label}" in the route table`);
+  return route.path;
+}
+
+const BRAND_PATH = tableRoutePath("Brand");
+const INIT_PATH = tableRoutePath("Create your brand");
+const COMPONENTS_PATH = tableRoutePath("Components");
+const DIAGNOSTICS_PATH = tableRoutePath("Diagnostics");
+const TOKENS_PATH = tableRoutePath("Tokens");
+
+function tokenChildPath(leaf: string): string {
+  const path = `${TOKENS_PATH}${leaf}`;
+  if (!CHILD_PATHS.includes(path)) throw new Error(`[spin] no token route at "${path}" in the route table`);
+  return path;
+}
+
 const BRAND_LAYER_SLOTS: readonly {
   readonly file: string;
   readonly label: string;
-  readonly href: RoutePath | "/tokens/colors" | "/tokens/spacing" | "/tokens/type/styles";
+  readonly href: string;
 }[] = [
-  { file: "tokens.json", label: "Identity & roles", href: "/tokens/colors" },
-  { file: "../reference.json", label: "Reference scales", href: "/tokens/spacing" },
+  { file: "tokens.json", label: "Identity & roles", href: tokenChildPath("/colors") },
+  { file: "../reference.json", label: "Reference scales", href: tokenChildPath("/spacing") },
 ];
 
 const ROW_BETWEEN = ui({
@@ -116,6 +126,11 @@ const LINK_MUTED = ui({
   textDecorationLine: "none",
   states: { hover: { textDecorationLine: "underline" } },
 });
+const STACK_1 = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
+const STACK_2 = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const ROW_2 = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const MUTED = ui({ color: tokens.color.text_muted });
+const CAPTION_MUTED = ui({ textStyle: "caption", color: tokens.color.text_muted });
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
@@ -209,18 +224,18 @@ export default function OverviewPage() {
             flexWrap: "wrap",
           })}
         >
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+          <div class={STACK_1}>
             <h1 class={ui({ textStyle: "display" })}>Overview</h1>
-            <p class={ui({ color: tokens.color.text_muted })}>
+            <p class={MUTED}>
               Brand architecture, token groups, component library, and static verification.
             </p>
           </div>
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-            <A href="/brand" role="button" class={button({ tone: "secondary", size: "sm" })}>
+          <div class={ROW_2}>
+            <A href={BRAND_PATH} role="button" class={button({ tone: "secondary", size: "sm" })}>
               Manage brand
             </A>
             <Show when={activeThemeWritable()}>
-              <A href="/init" role="button" class={button({ tone: "primary", size: "sm" })}>
+              <A href={INIT_PATH} role="button" class={button({ tone: "primary", size: "sm" })}>
                 New brand
               </A>
             </Show>
@@ -232,12 +247,12 @@ export default function OverviewPage() {
             <section
               class={cx(
                 panel({}).root,
-                ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }),
+                STACK_2,
               )}
               aria-label="No project"
             >
               <h2 class={ui({ textStyle: "title" })}>There is no project here</h2>
-              <p class={ui({ color: tokens.color.text_muted })}>
+              <p class={MUTED}>
                 The studio edits a project on disk, and the daemon it is talking to is not serving
                 one: {problemText(failure())}
               </p>
@@ -250,18 +265,18 @@ export default function OverviewPage() {
             <section
               class={cx(
                 panel({}).root,
-                ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }),
+                STACK_2,
               )}
               aria-label="First run"
             >
               <h2 class={ui({ textStyle: "title" })}>This folder is not a spin project yet</h2>
-              <p class={ui({ color: tokens.color.text_muted })}>
+              <p class={MUTED}>
                 A project is a folder with a <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/</code> directory in it. The
                 daemon is serving{" "}
                 <code class={ui({ wordBreak: "break-all" })}>{report().root}</code>.
               </p>
-              <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-                <A href="/init" role="button" class={button({ tone: "primary" })}>
+              <div class={ROW_2}>
+                <A href={INIT_PATH} role="button" class={button({ tone: "primary" })}>
                   Create your brand
                 </A>
                 <button
@@ -294,14 +309,14 @@ export default function OverviewPage() {
         >
           <PolicyCard />
           <section
-            class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+            class={STACK_2}
             aria-label="Live Brand Preview"
           >
             <div
               class={ROW_BETWEEN}
             >
               <h2 class={ui({ textStyle: "title" })}>Live Brand Preview</h2>
-              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              <span class={CAPTION_MUTED}>
                 {brand()?.name ?? activeName()} · {activeMode()}
               </span>
             </div>
@@ -347,14 +362,14 @@ export default function OverviewPage() {
             </div>
           </section>
           <section
-            class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+            class={STACK_2}
             aria-label="Consumer workbenches"
           >
             <div
               class={ROW_BETWEEN}
             >
               <h2 class={ui({ textStyle: "title" })}>Where to work</h2>
-              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              <span class={CAPTION_MUTED}>
                 Upstream tokens are read-only; diagnostics are local.
               </span>
             </div>
@@ -366,10 +381,10 @@ export default function OverviewPage() {
               })}
             >
               <A
-                href="/diagnostics"
+                href={DIAGNOSTICS_PATH}
                 class={CARD_LINK}
               >
-                <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+                <span class={ROW_2}>
                   <span
                     class={cx(
                       icon("activity"),
@@ -379,16 +394,16 @@ export default function OverviewPage() {
                   />
                   <span class={ui({ textStyle: "label" })}>Diagnostics</span>
                 </span>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   {themeIssues().length} theme checks, source lints, and the policy behind them.
                 </span>
                 <span class={ui({ textStyle: "caption" })}>Open the report →</span>
               </A>
               <A
-                href="/components"
+                href={COMPONENTS_PATH}
                 class={CARD_LINK}
               >
-                <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+                <span class={ROW_2}>
                   <span
                     class={cx(
                       icon("layout-grid"),
@@ -398,17 +413,17 @@ export default function OverviewPage() {
                   />
                   <span class={ui({ textStyle: "label" })}>Components (Usage Catalog)</span>
                 </span>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   {primitiveCount() + machineCount()} primitives and machines with copyable usage
                   markup.
                 </span>
                 <span class={ui({ textStyle: "caption" })}>Browse the catalog →</span>
               </A>
               <A
-                href="/tokens/colors"
+                href={tokenChildPath("/colors")}
                 class={CARD_LINK}
               >
-                <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+                <span class={ROW_2}>
                   <span
                     class={cx(
                       icon("eye"),
@@ -418,7 +433,7 @@ export default function OverviewPage() {
                   />
                   <span class={ui({ textStyle: "label" })}>Tokens (Read-only Inspect)</span>
                 </span>
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   Upstream colors, type, and scales — inspect the resolved values without writing
                   into them.
                 </span>
@@ -451,7 +466,7 @@ export default function OverviewPage() {
               gridColumn: { lg: "span 5" },
             })}
           >
-            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+            <div class={STACK_1}>
               <div
                 class={ui({
                   display: "flex",
@@ -475,7 +490,7 @@ export default function OverviewPage() {
               >
                 <h2 class={ui({ textStyle: "title" })}>
                   <A
-                    href="/brand"
+                    href={BRAND_PATH}
                     class={ui({
                       color: tokens.color.text,
                       textDecorationLine: "none",
@@ -491,7 +506,7 @@ export default function OverviewPage() {
                     : (active()?.file ?? "design language")}
                 </code>
               </div>
-              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              <span class={CAPTION_MUTED}>
                 {active()?.tokens ?? 0}{" "}
                 {(active()?.tokens ?? 0) === 1 ? "authored token" : "authored tokens"} ·{" "}
                 {active()?.composed ?? 0} composed across {(active()?.swatches ?? []).length || 2}{" "}
@@ -620,7 +635,7 @@ export default function OverviewPage() {
                           : `via ${currentExtends() ?? "base"}`}
                       </badge>
                     </div>
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                    <span class={CAPTION_MUTED}>
                       {slot.label}
                     </span>
                   </A>
@@ -631,14 +646,14 @@ export default function OverviewPage() {
         </section>
 
         <section
-          class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+          class={STACK_2}
           aria-label="Token Groups"
         >
           <div
             class={ROW_BETWEEN}
           >
             <h2 class={ui({ textStyle: "title" })}>Tokens</h2>
-            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+            <span class={CAPTION_MUTED}>
               6 groups · resolved from <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/</code>
             </span>
           </div>
@@ -662,7 +677,7 @@ export default function OverviewPage() {
         </section>
 
         <section
-          class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+          class={STACK_2}
           aria-label="Components and Diagnostics"
         >
           <div
@@ -685,7 +700,6 @@ export default function OverviewPage() {
   );
 }
 
-/** A composed UI sample in the active brand, on the isolated preview surface. */
 function BrandStage(props: {
   name: string;
   mode: string;
@@ -694,12 +708,12 @@ function BrandStage(props: {
 }) {
   return (
     <section
-      class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+      class={STACK_2}
       aria-label="Live Brand Stage"
     >
       <div class={ROW_BETWEEN}>
         <h2 class={ui({ textStyle: "title" })}>Live Brand Stage</h2>
-        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+        <span class={CAPTION_MUTED}>
           Composed in <code class={ui({ textStyle: "code" })}>{props.name}</code> · {props.mode}
         </span>
       </div>
@@ -719,7 +733,7 @@ function BrandStage(props: {
       >
         <div
           data-testid="brand-stage"
-          class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}
+          class={STACK_2}
         >
           <div
             class={ui({
@@ -736,7 +750,7 @@ function BrandStage(props: {
               paddingBlock: tokens.spacing[3],
             })}
           >
-            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <div class={ROW_2}>
               <span
                 class={cx(
                   icon("palette"),
@@ -764,7 +778,7 @@ function BrandStage(props: {
                 gridColumn: { lg: "span 2" },
               })}
             >
-              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <div class={STACK_1}>
                 <span class={OVERLINE}>
                   The brand at work
                 </span>
@@ -791,7 +805,7 @@ function BrandStage(props: {
                   Ghost
                 </button>
               </div>
-              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+              <div class={STACK_1}>
                 <label for="brand-stage-field" class={ui({ textStyle: "label" })}>
                   Project name
                 </label>
@@ -801,7 +815,7 @@ function BrandStage(props: {
                   placeholder="Aurora design system"
                   class={field({})}
                 />
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   Fields read the brand's own ink and edge.
                 </span>
               </div>
@@ -819,7 +833,7 @@ function BrandStage(props: {
                 <badge class={badge({ tone: "danger" })}>Blocked</badge>
               </div>
             </div>
-            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+            <div class={STACK_2}>
               <span class={OVERLINE}>
                 Surfaces
               </span>
@@ -842,7 +856,7 @@ function BrandStage(props: {
                         paddingBlock: tokens.spacing[2],
                       })}
                     >
-                      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                      <span class={CAPTION_MUTED}>
                         {chip.label}
                       </span>
                       <span class={ui({ textStyle: "code" })}>{chip.value}</span>
@@ -870,9 +884,9 @@ function BrandStage(props: {
               <For each={props.faces}>
                 {(face) => (
                   <div
-                    class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
+                    class={STACK_1}
                   >
-                    <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                    <span class={CAPTION_MUTED}>
                       {face.slot} · {face.role}
                     </span>
                     <span class={faceClass(face.paint)}>{DISPLAY.slice(0, 28)}</span>
@@ -888,15 +902,7 @@ function BrandStage(props: {
 }
 
 function ConcernCard(props: {
-  path:
-    | RoutePath
-    | "/tokens/colors"
-    | "/tokens/type"
-    | "/tokens/type/styles"
-    | "/tokens/icons"
-    | "/tokens/motion"
-    | "/tokens/spacing"
-    | "/tokens/style";
+  path: string;
   title: string;
   meta?: string;
   children?: JSX.Element;
@@ -947,7 +953,7 @@ function ConcernCard(props: {
         </h3>
         <Show when={props.meta}>
           {(m) => (
-            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>{m()}</span>
+            <span class={CAPTION_MUTED}>{m()}</span>
           )}
         </Show>
       </div>
@@ -973,17 +979,17 @@ function ColorGroupCard(props: { chips: readonly Chip[]; steps: readonly Chip[] 
 
   return (
     <ConcernCard
-      path="/tokens/colors"
+      path={tokenChildPath("/colors")}
       title="Color"
       meta={`${props.chips.length} roles · surfaces`}
     >
       <Show
         when={props.chips.length > 0}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>No palette roles declared yet.</p>
+          <p class={MUTED}>No palette roles declared yet.</p>
         }
       >
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={STACK_1}>
           <div
             class={ui({
               display: "flex",
@@ -1063,17 +1069,17 @@ const SPECIMEN: Record<string, string> = {
 function TypeCard(props: { faces: readonly Face[]; styles: number }) {
   return (
     <ConcernCard
-      path="/tokens/type/styles"
+      path={tokenChildPath("/type/styles")}
       title="Type"
       meta={`${props.styles} styles · faces · ramps`}
     >
       <Show
         when={props.faces.length > 0}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>No font families declared yet.</p>
+          <p class={MUTED}>No font families declared yet.</p>
         }
       >
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={STACK_1}>
           <For each={props.faces.slice(0, 3)}>
             {(face) => (
               <div
@@ -1118,19 +1124,19 @@ function ShapeCard(props: { radius: readonly TokenRow[]; shadow: readonly TokenR
   const empty = () => props.radius.length + props.shadow.length === 0;
   return (
     <ConcernCard
-      path="/tokens/style"
+      path={tokenChildPath("/style")}
       title="Style"
       meta={`${props.radius.length} radii · ${props.shadow.length} shadows`}
     >
       <Show
         when={!empty()}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>
+          <p class={MUTED}>
             No radius or shadow steps declared yet.
           </p>
         }
       >
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={STACK_1}>
           <div
             class={ui({
               display: "flex",
@@ -1214,14 +1220,14 @@ function SpaceCard(props: { steps: readonly TokenRow[]; fill: string | undefined
   const longest = () => Math.max(1, ...props.steps.map((row) => toPx(row.value) ?? 0));
 
   return (
-    <ConcernCard path="/tokens/spacing" title="Spacing" meta={`${props.steps.length} scale steps`}>
+    <ConcernCard path={tokenChildPath("/spacing")} title="Spacing" meta={`${props.steps.length} scale steps`}>
       <Show
         when={props.steps.length > 0}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>No spacing steps declared yet.</p>
+          <p class={MUTED}>No spacing steps declared yet.</p>
         }
       >
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+        <div class={STACK_1}>
           <div
             class={ui({
               display: "flex",
@@ -1274,14 +1280,14 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
 
   return (
     <ConcernCard
-      path="/tokens/motion"
+      path={tokenChildPath("/motion")}
       title="Motion"
       meta={`${props.durations.length} durations · easings`}
     >
       <Show
         when={props.durations.length > 0}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>No motion durations declared yet.</p>
+          <p class={MUTED}>No motion durations declared yet.</p>
         }
       >
         <For each={[run()]}>
@@ -1307,7 +1313,7 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
               <For each={props.durations.slice(0, 4)}>
                 {(row) => (
                   <div
-                    class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
+                    class={ROW_2}
                   >
                     <code
                       class={ui({
@@ -1364,11 +1370,11 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
 function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
   return (
     <ConcernCard
-      path="/tokens/icons"
+      path={tokenChildPath("/icons")}
       title="Icons"
       meta={`${props.steps.length} sizes · vendored SVGs`}
     >
-      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+      <div class={STACK_1}>
         <div
           class={ui({
             display: "flex",
@@ -1383,7 +1389,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
             paddingBlock: tokens.spacing[2],
           })}
         >
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <div class={ROW_2}>
             <span
               class={cx(
                 icon("sparkles"),
@@ -1420,7 +1426,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
               aria-hidden="true"
             />
           </div>
-          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Lucide</span>
+          <span class={CAPTION_MUTED}>Lucide</span>
         </div>
         <Show when={props.steps.length > 0}>
           <div
@@ -1433,7 +1439,7 @@ function IconsGroupCard(props: { steps: readonly TokenRow[] }) {
           >
             <For each={props.steps.slice(0, 3)}>
               {(row) => (
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED}>
                   <code class={ui({ textStyle: "code" })}>{row.path.split(".").pop()}</code>{" "}
                   {row.value}
                 </span>
@@ -1453,15 +1459,15 @@ function ComponentsCard(props: {
 }) {
   return (
     <ConcernCard
-      path="/components"
+      path={COMPONENTS_PATH}
       title="Components"
       meta={`${props.primitives} primitives · ${props.machines} machines`}
     >
-      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+      <div class={STACK_1}>
         <Show
           when={props.samples.length > 0}
           fallback={
-            <p class={ui({ color: tokens.color.text_muted })}>Loading component library…</p>
+            <p class={MUTED}>Loading component library…</p>
           }
         >
           <For each={props.samples.slice(0, 1)}>
@@ -1496,13 +1502,13 @@ function ComponentsCard(props: {
           })}
         >
           <A
-            href="/components?kind=css"
+            href={`${COMPONENTS_PATH}?kind=css`}
             class={LINK_MUTED}
           >
             Browse {props.primitives} CSS primitives →
           </A>
           <A
-            href="/components?kind=spin"
+            href={`${COMPONENTS_PATH}?kind=spin`}
             class={LINK_MUTED}
           >
             Browse {props.machines} .spin components →
@@ -1516,11 +1522,11 @@ function ComponentsCard(props: {
 function DiagnosticsCard(props: { issueCount: number }) {
   return (
     <ConcernCard
-      path="/diagnostics"
+      path={DIAGNOSTICS_PATH}
       title="Diagnostics"
       meta={props.issueCount === 0 ? "Theme checks passing" : `${props.issueCount} theme issues`}
     >
-      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
+      <div class={STACK_1}>
         <div
           class={ui({
             display: "flex",
@@ -1536,7 +1542,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
             paddingBlock: tokens.spacing[2],
           })}
         >
-          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+          <span class={CAPTION_MUTED}>
             WCAG contrast floors &amp; scale monotonic checks
           </span>
           <Badge tone={props.issueCount === 0 ? "primary" : "warning"}>
@@ -1557,7 +1563,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
         >
           <span>Static source rules (oxlint / ESLint)</span>
           <A
-            href="/diagnostics"
+            href={DIAGNOSTICS_PATH}
             class={LINK_MUTED}
           >
             Inspect diagnostics →
