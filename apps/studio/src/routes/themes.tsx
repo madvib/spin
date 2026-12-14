@@ -5,6 +5,9 @@ import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
+import { ROUTES } from "../lib/routes.ts";
+
+const TOKENS_PATH = ROUTES.find((route) => route.path === "/tokens")!.path;
 
 const NAV_ROW = ui({
   display: "flex",
@@ -37,7 +40,6 @@ const NAV_LABEL = ui({
   textStyle: "label",
 });
 
-/** The six groups as navigation rows, with room for in-page jump links. */
 export function TokenGroupNav(props: { extra?: JSX.Element }) {
   const location = useLocation();
   /** Both route prefixes name the same groups, and the router may be based. */
@@ -47,11 +49,11 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
       base !== "" && location.pathname.startsWith(base)
         ? location.pathname.slice(base.length) || "/"
         : location.pathname;
-    return path.replace(/^\/themes(\/|$)/, "/tokens$1");
+    return path.replace(/^\/themes(\/|$)/, `${TOKENS_PATH}$1`);
   };
   const active = (path: string): boolean => {
     const current = here();
-    if (current === "/tokens") return path === GROUPS[0][0];
+    if (current === TOKENS_PATH) return path === GROUPS[0][0];
     return current === path || current.startsWith(`${path}/`);
   };
 
@@ -93,16 +95,15 @@ export function TokenGroupNav(props: { extra?: JSX.Element }) {
   );
 }
 
-/** Six static rows; links spell their own child paths under this route. */
 export const GROUPS: ReadonlyArray<
   readonly [path: string, label: string, icon: string, description: string]
 > = [
-  ["/tokens/colors", "Color", icon("palette"), "Roles, ramps, and contrast floors"],
-  ["/tokens/type", "Type", icon("type"), "Faces, styles, and scales"],
-  ["/tokens/spacing", "Spacing", icon("ruler"), "Scale steps and breakpoints"],
-  ["/tokens/style", "Style", icon("contrast"), "Radius, elevation, borders, and focus"],
-  ["/tokens/motion", "Motion", icon("square-play"), "Durations, easings, and transitions"],
-  ["/tokens/icons", "Icons", icon("layers"), "Glyph library and saved icons"],
+  [`${TOKENS_PATH}/colors`, "Color", icon("palette"), "Roles, ramps, and contrast floors"],
+  [`${TOKENS_PATH}/type`, "Type", icon("type"), "Faces, styles, and scales"],
+  [`${TOKENS_PATH}/spacing`, "Spacing", icon("ruler"), "Scale steps and breakpoints"],
+  [`${TOKENS_PATH}/style`, "Style", icon("contrast"), "Radius, elevation, borders, and focus"],
+  [`${TOKENS_PATH}/motion`, "Motion", icon("square-play"), "Durations, easings, and transitions"],
+  [`${TOKENS_PATH}/icons`, "Icons", icon("layers"), "Glyph library and saved icons"],
 ];
 
 export default function ThemesLayout(props: { children?: JSX.Element }) {
