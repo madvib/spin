@@ -1,12 +1,6 @@
 /**
- * The studio's end-to-end tests.
- *
- * They drive a running studio and a running host app — `bun run dev` at
- * the repository root, or the two dev servers on whatever ports they took —
- * the way an author drives them, and read the project back through the
- * studio's own RPC channel: the overlay it publishes, the stylesheet the app
- * renders, the document the reader gets. The app under test is `APP_URL`,
- * reached through the `?app=` door the studio already offers.
+ * Drive a running studio + host app (`APP_URL` via the `?app=` door);
+ * read back via the studio's RPC (overlay, app stylesheet, reader document).
  *
  *   bun run e2e
  *   STUDIO_URL=http://localhost:9173 APP_URL=http://localhost:9174 bun run e2e
@@ -111,9 +105,6 @@ test("every route renders", async (t) => {
           `(() => { const el = document.getElementById("app"); const t = el ? el.innerText : ""; return { text: t.trim().length, buildError: t.indexOf("does not build") > -1 }; })()`,
         );
         const fresh = noisy.slice(errors);
-        // The shell is furniture: an unrouted path renders it and no words.
-        // The error log rides along as diagnostic context — a route that
-        // renders while logging errors still names them.
         assert(
           heading !== undefined && heading.trim() !== "" && probe.text > 50 &&
             !probe.buildError,
@@ -135,8 +126,7 @@ for (const mode of ["Light", "Dark"] as const) {
   test(`the studio is legible in ${label} mode`, async (t) => {
     await withPage(async (page) => {
       await page.goto(`${studioUrl()}/`);
-      // Silk serves both modes, so the mode control is never disabled;
-      // the seated default may serve one.
+      // Silk serves both modes; the seated default may serve one.
       const seated = await seatTheme(page, "minimal");
       assert(seated === "seated", `minimal never seated: ${seated}`);
       const pressed = await page.chooseMode(label);
@@ -186,14 +176,7 @@ for (const mode of ["Light", "Dark"] as const) {
   });
 }
 
-/**
- * Every route at the compact floor.
- *
- * Compact is a 480px viewport with slide-over sheets, and the pages lay out
- * for it rather than being squeezed into it. A page that still needs more
- * width than compact gives scrolls sideways inside a frame the reader
- * cannot widen, so the fit is a gate and not a preference.
- */
+/** Every route at the compact floor (480px): no horizontal scroll. */
 test("every route fits compact", async (t) => {
   await withPage(async (page) => {
     await page.fitDrawer(480, 900);
@@ -225,14 +208,7 @@ test("every route fits compact", async (t) => {
   });
 });
 
-/**
- * The bar is furniture: it does not travel with the content.
- *
- * Desktop shells clip at the viewport and the column scrolls inside them, so
- * the probe moves both scrollers — the window must refuse the scroll, the
- * column must take it — and the bar's top must not shift while it does.
- * A route too short to scroll is skipped rather than passed.
- */
+/** Bar is furniture: window refuses scroll, column takes it, bar top doesn't shift; short routes skipped. */
 test("the bar does not scroll with the content", async (t) => {
   await withPage(async (page) => {
     const routes = await routeTargets(page, studioUrl());
@@ -256,9 +232,7 @@ test("the bar does not scroll with the content", async (t) => {
               return (s.overflowY === "auto" || s.overflowY === "scroll") &&
                 el.scrollHeight > el.clientHeight + 400;
             });
-            // The content column scrolls; the window must not move with it.
-            // (Setting window scroll first would drag a sticky rail along
-            // and blame the rail for the window's own scrollability.)
+            // Scroll the column only: window scroll would drag a sticky rail.
             if (column) column.scrollTop = 400;
             await new Promise((r) =>
               requestAnimationFrame(() => requestAnimationFrame(r))
@@ -336,8 +310,7 @@ test("a studio edit re-themes the app", async () => {
     );
 
     await watcher.settle(3000);
-    // The edited theme is the one the overlay's dirty set names, so the
-    // check reads the project's theme rather than a name it brought with it.
+    // Read the theme the dirty set names, not a brought-in name.
     const state = await watcher.overlay(app);
     const name = state.dirty[0] ?? "";
     const published = valueAt(state.themes[name], ["color", "primary"]);
@@ -353,16 +326,7 @@ test("a studio edit re-themes the app", async () => {
   });
 });
 
-/**
- * One row's track, released: the row lands AND its siblings land with it.
- *
- * The contract is lockstep, stated without the project's own numbers:
- * whatever spacing.1 was, dragging it to 1rem produces a ratio, the ratio
- * lands on every other step, and the sibling two above it arrives in the
- * overlay and in the app's stylesheet at what the ratio says. The watcher
- * reads its own stylesheet, so the verdict is about what the app renders,
- * not about what the studio sent.
- */
+/** Lockstep: dragging spacing.1 lands the ratio on siblings, in overlay and app stylesheet. */
 test("one step dragged lands the whole scale", async () => {
   await withWatcher(async (driver, watcher) => {
     const app = appUrl();
@@ -396,22 +360,10 @@ test("one step dragged lands the whole scale", async () => {
   });
 });
 
-/**
- * Save writes the document to disk and the dirty set empties.
- *
- * The edit is made and saved against the theme the status line names, and
-  * the checkout is left exactly as it was found: a project file goes back
-  * byte for byte, and a shipped language the save forked is un-forked by
-  * removing the file again. The assertion reads the button and the overlay,
- * not the file: the claim is about the studio's own state after its own
- * write.
- */
+/** Save writes to disk and empties the dirty set; checkout restored byte-for-byte after. */
 test("save clears the dirty set", async () => {
   await withPage(async (page) => {
-    // Clear before the editor seats its document: the store reads the
-    // overlay on the way in, so a later clear would leave this run on last
-    // run's leftovers. The status line lives on the overview, so the theme a
-    // save would write is read there, before the editor opens it.
+    // Clear before the editor seats (store reads overlay on entry); read the save target on the overview first.
     await page.goto(`${studioUrl()}/`);
     const seatedSave = await seatTheme(page, "minimal");
     assert(seatedSave === "seated", `minimal never seated: ${seatedSave}`);
@@ -424,8 +376,7 @@ test("save clears the dirty set", async () => {
         const listed = await rpc("/project/themes/list", {});
         const forked = listed.some((t) => t.name === ${JSON.stringify(theme)} && t.file !== null);
         if (!forked) {
-          // A brand theme is read-only: fork it with an explicit copy,
-          // which is the one write the brand allows.
+          // Brand themes are read-only: fork by explicit copy.
           await rpc("/project/themes/copy", { from: ${JSON.stringify(theme)}, to: ${JSON.stringify(theme)} });
         }
       })()`,
@@ -476,16 +427,7 @@ test("save clears the dirty set", async () => {
   });
 });
 
-/**
- * A theme's whole life, driven the way an author drives it: the dialog
- * creates one, the picker seats it, the card deletes it.
- *
- * The picker is the part with a history: it fetched the project's themes
- * once per session, so a theme created beside it stayed invisible to it
- * until a reload — a studio that can write a theme it cannot then select is
- * a studio whose editor and registry disagree. The copy is deleted before it
- * is made, so a run that died midway does not fail the next one.
- */
+/** Theme life: copy-create, picker-seat, card-delete; pre-delete the copy so a dead run can't fail the next. */
 test("a theme is created, seated, and deleted from the registry", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);
@@ -500,8 +442,7 @@ test("a theme is created, seated, and deleted from the registry", async () => {
         if ((await names()).indexOf(NAME) > -1) {
           await rpc("/project/themes/remove", { name: NAME });
         }
-        // No new-theme dialog: the init sequence owns brands, the wizard owns
-        // palettes. Creation rides the copy RPC; seating below rides the picker.
+        // No new-theme dialog: creation rides copy RPC (init/wizard own brands/palettes).
         const copied = await rpc("/project/themes/copy", { from: "minimal", to: NAME });
         if (copied.error !== null && copied.error !== undefined) return "copy-refused";
         return "created";
@@ -532,7 +473,6 @@ test("a theme is created, seated, and deleted from the registry", async () => {
 
         const listed = (await names()).indexOf(NAME) > -1;
         const carded = [...document.querySelectorAll("article button")].some((b) => b.textContent.trim() === NAME);
-        // The panel is the picker: a swatch opens it, a row applies a theme.
         const openPanel = async () => {
           const button = document.querySelector('[data-testid="theme-picker"]');
           const list = document.querySelector('[data-testid="theme-list"]');
@@ -552,8 +492,7 @@ test("a theme is created, seated, and deleted from the registry", async () => {
         await wait(600);
         const seated = ((document.querySelector('[data-testid="seat-badge"]')?.textContent ?? "").trim() === NAME) || ((document.querySelector('[data-testid="seat-badge"]')?.textContent ?? "").trim().endsWith(" · " + NAME));
 
-        // Away from the copy, because its card offers no delete while it is
-        // the theme being edited.
+        // Away from the copy: its card has no delete while it's being edited.
         await openPanel();
         const rest = row(REST);
         if (rest) rest.click();
@@ -593,22 +532,7 @@ test("a theme is created, seated, and deleted from the registry", async () => {
   });
 });
 
-/**
- * Every editor writes the token it names, and the app renders it.
- *
- * One control per concern, driven in its own shape: the colour picker on a
- * palette row, the track under a weight, a duration, a corner, and a spacing
- * step. Each write is checked twice — in the overlay, where the studio put
- * it, and in the app's computed style, where the theme landed — so an editor
- * that painted a preview without writing, or wrote a path no rule reads,
- * cannot pass on its own say-so. The values are the controls' own contract:
- * a track commits what it displayed, in the unit and grid the token was
- * written to.
- *
- * The walk rides the rail after the first route: a full load reseats the
- * editor on the document on disk, which is the right thing for a fresh tab
- * and the wrong thing between edits that have not been saved.
- */
+/** Every editor writes its token (checked in overlay + app computed style); walk rides rail after first route (full load reseats unsaved edits). */
 const SWEEP: readonly {
   readonly route: string;
   readonly variable: string;
@@ -737,15 +661,7 @@ test("every editor writes the token it names, and the app renders it", async (t)
   });
 });
 
-/**
- * A motion commit keeps the page standing.
- *
- * The stage projects its rows out of the rail's own For, so a commit that
- * mints fresh lane objects used to read as all-new rows: replacing nodes
- * the projection had already moved broke the reconciliation the next
- * render depended on, and navigating away crashed the page. Rows are
- * keyed by token path now, so a commit updates bindings in place.
- */
+/** Motion commit keeps page standing: rows keyed by token path update bindings in place. */
 test("a motion commit survives navigation", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/themes/motion`);
@@ -769,17 +685,7 @@ test("a motion commit survives navigation", async () => {
   });
 });
 
-/**
- * The mode a write lands in.
- *
- * The colours page draws both slots at once, and each writes where it sits:
- * the light input commits the token's own `$value`, the dark one its
- * `$modes.dark` override. The check reads both slots to say which happened —
- * a studio that moved `$value` would have changed light while claiming dark.
- * The app side flips its own element into dark, so the rendered claim is that
- * the override is what the dark stylesheet uses, not merely that the studio
- * remembers it.
- */
+/** Dark slot writes `$modes.dark` only; app dark stylesheet renders the override. */
 test("the dark slot writes $modes.dark and the app renders it", async () => {
   await withWatcher(async (driver, watcher) => {
     const app = appUrl();
@@ -827,16 +733,7 @@ test("the dark slot writes $modes.dark and the app renders it", async () => {
   });
 });
 
-/**
- * A theme owns its modes, and the control obeys the theme.
- *
- * The mode control drives the chrome and the preview at once, so a theme
- * that declares one mode cannot be worn in the other: seating neobrutalistalist
- * (light only) while working in dark returns the editor to light, disables
- * the dark button and says why, and the walk to another route keeps it —
- * the failure this pins is a dark chrome over a theme with no dark values
- * to show. Console (dark only) proves the clamp is not "always light".
- */
+/** Single-mode theme clamps the cycle (light-only in dark, dark-only Console proves it's not always-light). */
 test("a theme that declares one mode hides the cycle button", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/brand`);
@@ -875,8 +772,7 @@ test("a theme that declares one mode hides the cycle button", async () => {
           await wait(400);
           return "pressed";
         };
-        // The panel's rows carry the theme's name too, so the pane is named
-        // by its own class: a row is not the preview.
+        // Pane named by class: panel rows also carry the theme's name.
         const paneMode = (name) => {
           const pane = document.querySelector(
             '[data-spin-preview][data-theme="' + name + '"]',
@@ -912,17 +808,12 @@ test("a theme that declares one mode hides the cycle button", async () => {
         await pressCardMenu("neobrutalist", "Remove dark mode");
         await pressCardMenu("neumorphic", "Remove light mode");
 
-        // Work in dark, on a theme that has one.
         await seat("minimal");
         await pageCycleTo("dark");
         const dark = paneMode("minimal") === "dark";
 
-        // Seat the light-only theme while working in dark.
         const seatedLightOnly = (await seat("neobrutalist")) === "seated";
-        // The hide flows through a Solid effect into the bridge: poll for
-        // the settled state rather than sleeping a fixed span. The trigger
-        // mirrors data-single-mode on itself, so closest() would stop at
-        // the button: name the root part explicitly.
+        // Poll for settled state (hide flows via effect); name root part explicitly (trigger mirrors data-single-mode).
         const rootOf = () => document.querySelector('[data-testid="mode-button"]')?.closest('[data-part="root"]') ?? null;
         for (let i = 0; i < 150 && (rootOf() === null || !rootOf().hasAttribute("hidden")); i++) await wait(100);
         const clamped = paneMode("neobrutalist") === "light";
@@ -934,14 +825,11 @@ test("a theme that declares one mode hides the cycle button", async () => {
         const held = paneMode("neobrutalist") === "light" && paneMode("neobrutalist") === before;
         const cycled = button ? button.getAttribute("data-choice") === "light" || button.disabled === true : false;
 
-        // Off the overview, the pane still wears the theme's own mode.
         await navTo("/themes/colors");
         const onAnotherRoute = paneMode("neobrutalist") === "light" && (document.getElementById("app")?.innerText ?? "").indexOf("does not build") === -1;
 
-        // Back to the overview, where the pickers live.
         await navTo("/brand");
 
-        // The dark-only theme clamps the other way.
         await seat("neumorphic");
         for (let i = 0; i < 150 && (rootOf() === null || !rootOf().hasAttribute("hidden")); i++) await wait(100);
         const darkOnlyClamped = paneMode("neumorphic") === "dark";
@@ -952,7 +840,6 @@ test("a theme that declares one mode hides the cycle button", async () => {
         await pressCardMenu("neobrutalist", "Discard changes");
         await pressCardMenu("neumorphic", "Discard changes");
 
-        // Leave the studio where it was found.
         await seat("minimal");
         await pageCycleTo("light");
         const restored = paneMode("minimal") === "light";
@@ -988,18 +875,7 @@ interface Snap {
   readonly border: string;
 }
 
-/**
- * The pane's controls are the theme's controls, wherever the author put them.
- *
- * The overview writes a classless `<button>New theme</button>` inside the
- * preview, so it must rest and hover the way the button page's classless
- * specimen does: the sheet carries the primitives' vocabulary whether or not
- * the route's markup happens to spell it. Breaks if the preview goes back to
- * generating from the page's own samples — the trigger then falls to the
- * studio's sheet and behaves differently from the specimen one route away.
- * Neobrut is seated because it states a lift and a hard shadow, so the
- * difference this pins shows in computed style rather than in taste.
- */
+/** Classless preview controls rest/hover as the theme's specimen does, on every route. */
 test("a classless control behaves the theme's way on every route", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);
@@ -1029,10 +905,7 @@ test("a classless control behaves the theme's way on every route", async () => {
     );
     const triggerHover = await page.eval<Snap | null>(read(trigger));
 
-    // The component's list is a page of its own: the rail reaches
-    // `/components`, and the side list reaches the component. A single hop
-    // from the overview finds no link and stays put — silently comparing the
-    // trigger with itself.
+    // Two hops: rail → `/components`, side list → component (one hop stays put, comparing trigger with itself).
     await page.followRail("/components");
     await page.followRail("/components/button");
     const heading = await page.eval<string | null>(
@@ -1042,8 +915,7 @@ test("a classless control behaves the theme's way on every route", async () => {
       heading === "button",
       `the button page opened a route apart: ${heading}`,
     );
-    // The pointer kept the coordinates it had on the overview, where it may
-    // already be over the specimen this page renders first.
+    // Park: pointer may already hover the specimen this page renders first.
     await page.parkPointer();
     const specimenRest = await page.eval<Snap | null>(read(specimen));
     const reachedSpecimen = await page.hover(
@@ -1076,21 +948,13 @@ test("a classless control behaves the theme's way on every route", async () => {
       `neobrutalist states a lift, so the specimen moves: ${specimenHover.transform}`,
     );
 
-    // Leave the studio where it was found.
     await page.followRail("/");
     await page.chooseTheme(before);
   });
 });
 
 
-/**
- * The component page's own controls are chrome, whatever the theme says.
- *
- * The contract dock lives beside the preview, so the seated theme's rules
- * could reach it too: a caption wearing the theme's 700 weight would make
- * a readout look like a call to action. The panel names its classes, carries
- * no buttons, and keeps its caption below the loudest weight.
- */
+/** Contract dock is chrome: names classes, no buttons, caption below loudest weight. */
 test("the component-token controls read as chrome, not as calls to action", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);
@@ -1149,13 +1013,7 @@ test("the component-token controls read as chrome, not as calls to action", asyn
   });
 });
 
-/**
- * A value below zero sits where its row says it does.
- *
- * Silk tracks tight below zero — `-0.025em` — and the stepper's decrement
- * stays live: the row's own value stations the control, and room below it
- * keeps one more step reachable.
- */
+/** Negative tracking rests where its row says; decrement stays live. */
 test("a negative tracking rests where the row says it does", async () => {
   await withPage(async (page) => {
     await page.goto(`${studioUrl()}/`);

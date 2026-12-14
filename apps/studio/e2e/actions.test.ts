@@ -1,15 +1,4 @@
-/**
- * The studio's every action, end to end.
- *
- * The sweep gates hold geometry; this file operates the studio. Every route's
- * controls are activated the way an author activates them — clicks, commits,
- * dialogs, toggles — across modal and drawer layouts, in light and dark, and
- * every write a test makes is cleaned in-test. The trailing test fails the
- * file if any earlier test leaked a theme, a fixture, a glyph, or an edit.
- *
- * Presence and disabled states that behaviour tests already own live there
- * (`themes.test.ts` owns save/discard/undo/redo); this file owns activation.
- */
+/** Operate the studio end to end (activation, not geometry). Writes are cleaned in-test; trailing test fails on leaks. */
 
 import assert from "node:assert/strict";
 import { readFile, readdir, rm, rmdir, stat, writeFile } from "node:fs/promises";
@@ -58,26 +47,13 @@ async function take(path: string): Promise<void> {
   }
 }
 
-/**
- * The studio, with the overlay it publishes closed.
- *
- * The overlay is a process-global cell: it holds the document the studio last
- * pushed, and it outlives the tab that pushed it. A preview wearing it would
- * show a document the files do not hold, so a walk that means the disk
- * closes it first.
- */
+/** Open the studio with its published overlay closed (overlay outlives its tab). */
 async function openStudio(page: StudioPage): Promise<void> {
   await page.goto(`${studioUrl()}/`);
   await page.clearOverlay(studioUrl());
 }
 
-/**
- * Console errors, failed RPC, and page errors, collected while the walk runs.
- *
- * The same capture the "every route renders" walk keeps: an action that
- * renders while logging errors still names them, and a fresh error fails
- * the walk.
- */
+/** Collect console errors, failed RPC, and page errors while the walk runs. */
 function watchNoise(page: StudioPage): { noisy: string[] } {
   const noisy: string[] = [];
   page.page.on("console", (message) => {
@@ -126,8 +102,6 @@ async function clickText(page: StudioPage, text: string): Promise<string> {
   );
 }
 
-/* ------------------------------------------------------------------ chrome -- */
-
 test("chrome: every rail link navigates, the pickers seat, the dialogs open", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -140,7 +114,6 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     }
     assertQuiet(noisy, "the rail walk");
 
-    // The theme picker seats each language, then Escape-closes without change.
     for (const name of ["neumorphic", "material", "neobrutalist", "minimal", "editorial", "glassmorphic"]) {
       const seated = await seatTheme(page, name);
       assert(seated === "seated", `the picker never seated ${name}: ${seated}`);
@@ -160,14 +133,12 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     );
     assert(escaped === "escaped", `the picker Escape walk says ${escaped}`);
 
-    // The mode cycle reaches light and dark on a two-mode theme.
     await seatTheme(page, "minimal");
     for (const mode of ["light", "dark"] as const) {
       const chosen = await page.chooseMode(mode);
       assert(chosen === "pressed", `the mode cycle never reached ${mode}: ${chosen}`);
     }
 
-    // A single-mode theme disables the cycle rather than letting it lie.
     await page.followRail("/brand");
     await seatTheme(page, "neobrutalist");
     const single = await page.eval<string>(
@@ -192,7 +163,6 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     assert(single === "held", `the mode button stays live on a single-mode theme: ${single}`);
     await seatTheme(page, "minimal");
 
-    // The checks dialog opens, Escape-closes, reopens and Close-closes.
     const checksTrigger = page.page.locator('[data-testid="checks"]');
     await checksTrigger.click();
     await page.settle(400);
@@ -226,7 +196,6 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     checksDialog = page.page.locator('dialog[aria-label="Checks"]');
     assert((await checksDialog.count()) === 0, "Close kept the checks dialog");
 
-    // The palette opens, filters, navigates, and closes.
     await page.page.locator('[data-testid="command-palette-trigger"]').click();
     await page.settle(500);
     const paletteDialog = page.page.locator('[data-testid="command-palette"]');
@@ -247,7 +216,6 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
       "Enter kept the palette open",
     );
 
-    // Save, discard, undo, redo: presence and disabled states only.
     const rail = await railState(page);
     assert(
       typeof rail.undo === "boolean" && typeof rail.redo === "boolean" &&
@@ -257,8 +225,6 @@ test("chrome: every rail link navigates, the pickers seat, the dialogs open", as
     assertQuiet(noisy, "the chrome walk");
   });
 }, 300_000);
-
-/* ---------------------------------------------------------------- overview -- */
 
 test("overview: create by copy, fork, reload, seat, delete", async () => {
   await withPage(async (page) => {
@@ -271,7 +237,6 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
 
     const copy = `${SCRATCH}-copy`;
     try {
-      // Cancel and Escape close the palette dialog without creating.
       const opener = page.page.getByRole("button", { name: "New palette" });
       await opener.click();
       await page.settle(400);
@@ -290,20 +255,17 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       dialog = page.page.locator('dialog[aria-label="New palette"]');
       assert((await dialog.count()) === 0, "Escape kept the New palette dialog");
 
-      // An empty name is a problem, not a theme.
       const empty = await createTheme(page, "", { source: "minimal" });
       assert(
         empty.accepted === false && empty.problem !== null,
         `an empty name was accepted: ${JSON.stringify(empty)}`,
       );
 
-      // By copy: a theme on disk. (Scaffold is gone: blank themes have no
-      // authoring path since the init sequence took brands.)
+      // By copy only: blank themes have no authoring path.
       const made = await createTheme(page, copy, { source: "minimal" });
       assert(made.accepted, `copy creation refused: ${made.problem}`);
       assert(await there(themeFile(root, copy)), "the copied theme never landed on disk");
 
-      // Seat by the card's name button on /brand.
       await page.followRail("/brand");
       await page.settle(600);
       const seated = await page.eval<string>(
@@ -325,8 +287,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       );
       assert(seated === "seated", `the card never seated ${copy}: ${seated}`);
 
-      // Reload-from-disk and reset-to-language answer without error. The
-      // card's verbs live behind its menu: open it, then press Reload.
+      // Card verbs live behind its menu: open it, then press Reload.
       const reloaded = await page.eval<string>(
         `(async () => {
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -355,7 +316,6 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
       );
       assert(reloaded === "answered", `the reload walk says ${reloaded}`);
 
-      // Fork minimal via its card menu, then delete the fork by its card.
       const beforeFork = new Set((await listedThemes(page)).map((theme) => theme.name));
       const forked = await page.eval<string>(
         `(async () => {
@@ -376,9 +336,7 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
         })()`,
       );
       assert(forked === "forked", `the fork walk says ${forked}`);
-      // The copy writes over RPC, and the registry lists the fork only once
-      // the project serves it. Wait for that answer instead of a fixed
-      // sleep, and name the fork from the registry rather than guessing.
+      // Wait for the registry to list the fork; name it from the registry.
       let forkName: string | undefined;
       let names: string[] = [];
       const forkBy = Date.now() + 15_000;
@@ -413,8 +371,6 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
   });
 }, 300_000);
 
-/* ----------------------------------------------------------------- colors -- */
-
 test("colors: card select, picker commit, swatch pick, then discard", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -423,7 +379,6 @@ test("colors: card select, picker commit, swatch pick, then discard", async () =
     assert(seated === "seated", `minimal never seated: ${seated}`);
     await page.followRail("/themes/colors");
 
-    // Clicking role cards moves the inspector through the roles.
     const followed = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -448,9 +403,7 @@ test("colors: card select, picker commit, swatch pick, then discard", async () =
     );
     assert(followed === "followed:3", `the picker heading never followed: ${followed}`);
 
-    // The slot's spell-check input commits straight to the token, so the
-    // commit sets its value and dispatches change with no panel, no focus,
-    // and no machine timing in the loop.
+    // Spell-check input commits straight to the token: set value + dispatch change, no panel/focus.
     await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -492,8 +445,7 @@ test("colors: card select, picker commit, swatch pick, then discard", async () =
     const discarded = await pressRail(page, "Discard changes");
     assert(discarded === "pressed", `discard never pressed: ${discarded}`);
 
-    // The palette swatches pick a reference, then discard. Neutral 900 keeps
-    // white on-primary legible, so the gate takes the edit.
+    // Neutral 900 keeps white on-primary legible, so the gate takes the edit.
     const picked = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -514,8 +466,6 @@ test("colors: card select, picker commit, swatch pick, then discard", async () =
   });
 }, 300_000);
 
-/* ------------------------------------------------------------------- type -- */
-
 test("type: font commit on a scratch theme, then discard and delete", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -528,8 +478,7 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
       const seated = await seatTheme(page, name);
       assert(seated === "seated", `the scratch theme never seated: ${seated}`);
       await page.goto(`${studioUrl()}/themes/type/faces`);
-      // The face rows and their combobox arrive with the registry: wait for
-      // the field an author would type into, not for a fixed slice of time.
+      // Wait for the combobox field, not a fixed slice of time.
       const field = page.page
         .locator('studio-font-combobox input[data-testid="font-combobox-input"]')
         .first();
@@ -537,8 +486,7 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
       await field.click();
       await field.press("ControlOrMeta+a");
       await page.page.keyboard.type("Inter");
-      // The catalogue answers with options; Enter commits only after the
-      // list the author is choosing from is on screen.
+      // Enter commits only once the options list is on screen.
       await page.page.waitForFunction(
         () => {
           const list = document.querySelector(
@@ -560,14 +508,12 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
         );
         committed = "dirty";
       } catch {
-        // The document never became dirty; the assertion names the result.
       }
       assert(committed === "dirty", `the font commit never dirtied the document: ${committed}`);
       const discarded = await pressRail(page, "Discard changes");
       assert(discarded === "pressed", `discard never pressed: ${discarded}`);
 
-      // The scale offers no radio group; the steps render as committed rows.
-      // Sizes live on the ramps tab, beside the font commit's faces tab.
+      // No radio group: steps render as committed rows (sizes on ramps tab).
       await page.goto(`${studioUrl()}/themes/type/ramps`);
       await page.settle(1200);
       const scale = await page.eval<string>(
@@ -588,8 +534,6 @@ test("type: font commit on a scratch theme, then discard and delete", async () =
     assertQuiet(noisy, "the type walk");
   });
 }, 300_000);
-
-/* ---------------------------------------------------------------- spacing -- */
 
 test("spacing: row select, link toggle both ways, reset presence", async () => {
   await withPage(async (page) => {
@@ -642,8 +586,6 @@ test("spacing: row select, link toggle both ways, reset presence", async () => {
   });
 }, 300_000);
 
-/* ------------------------------------------------------------------ style -- */
-
 test("style: first value per section commits and resets, link toggles flip", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -652,7 +594,7 @@ test("style: first value per section commits and resets, link toggles flip", asy
     assert(seated === "seated", `minimal never seated: ${seated}`);
     await page.goto(`${studioUrl()}/themes/style`);
 
-    // Unlink the radius lockstep: a linked commit fans out to siblings.
+    // Unlink radius lockstep (linked commits fan out to siblings).
     const unlink = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -668,10 +610,7 @@ test("style: first value per section commits and resets, link toggles flip", asy
     );
     assert(unlink.startsWith("unlinked:"), `the unlink walk says ${unlink}`);
 
-    // The value field is a combobox literal: real typing plus Enter commits.
-    // WorkbenchShell nests sections, so a plain `has: h2` match lands on an
-    // outer wrapper whose first input belongs to Radius. Tag the innermost
-    // matching section per family first, then drive each family's own rows.
+    // Tag innermost matching section per family: `has: h2` lands on outer wrapper (Radius input).
     await page.eval<string>(
       `(() => {
         for (const disclosure of document.querySelectorAll("main details")) {
@@ -692,8 +631,7 @@ test("style: first value per section commits and resets, link toggles flip", asy
       const field = section.locator('input[type="text"]').first();
       const before = await field.inputValue();
       const trimmed = before.trim();
-      // Stack order is unitless: bump the integer and drop any unit, because
-      // a px-suffixed z-index is refused by the token's own type.
+      // Stack order is unitless (px-suffixed z-index refused by token type).
       const next = title === "Stack order"
         ? String(Number.parseInt(trimmed, 10) + 10)
         : /^-?\d+(\.\d+)?(px|rem|em|%)$/.test(trimmed)
@@ -753,8 +691,6 @@ test("style: first value per section commits and resets, link toggles flip", asy
   });
 }, 300_000);
 
-/* ------------------------------------------------------------------ icons -- */
-
 test("icons: filters, search, size, copy, keep and remove", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -764,7 +700,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     assert(seated === "seated", `minimal never seated: ${seated}`);
     await page.goto(`${studioUrl()}/tokens/icons`);
 
-    // Each collection filter redraws the grid.
     const filtered = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -789,7 +724,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
       `the collection filters never redrew the grid: ${filtered}`,
     );
 
-    // Search narrows, clear restores.
     const searched = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -813,7 +747,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
       `the icon search never narrowed and cleared: ${searched}`,
     );
 
-    // A size pick redraws the grid.
     const sized = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -834,7 +767,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     );
     assert(sized.includes("first="), `the size picks never ran: ${sized}`);
 
-    // Copy a glyph: the clipboard reads back the utility.
     const copied = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -854,7 +786,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
       `the glyph copy never reached the clipboard: ${copied}`,
     );
 
-    // Keep the glyph, then remove it: the file comes and goes.
     const kept = await page.eval<string>(
       `(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -896,8 +827,6 @@ test("icons: filters, search, size, copy, keep and remove", async () => {
     assertQuiet(noisy, "the icons walk");
   }, { permissions: CLIPBOARD });
 }, 300_000);
-
-/* ----------------------------------------------------------------- motion -- */
 
 test("motion: lane select and loop toggle", async () => {
   await withPage(async (page) => {
@@ -943,8 +872,6 @@ test("motion: lane select and loop toggle", async () => {
     assertQuiet(noisy, "the motion walk");
   });
 }, 300_000);
-
-/* ------------------------------------------------------------- components -- */
 
 test("components: filter narrows and clears, rail links land", async () => {
   await withPage(async (page) => {
@@ -1059,8 +986,7 @@ test("component detail: code switch both ways, copy to project", async () => {
       })()`,
     );
     assert(copied.startsWith("tag:<"), `the copy walk says ${copied}`);
-    // The button wears the tag (`<reference-slider-basic>`); the file lands
-    // under the component's own directory by example stem.
+    // File lands under the component's directory by example stem.
     const stem = copied.slice("tag:<".length, -">".length).split("-").pop() ?? "";
     const tag = copied.slice("tag:<".length, -">".length);
     const file = join(root, "spin/components/slider", `${stem}.spin`);
@@ -1079,11 +1005,7 @@ test("component detail: code switch both ways, copy to project", async () => {
   });
 }, 300_000);
 
-/* --------------------------------------------------------------- findings -- */
-
-// The reference project carries real unpaired-ink findings, so the empty
-// states never render there. Re-enable when the corpus is clean — or point
-// the walk at a fixture project with none.
+// Skipped: reference project has real findings, so empty states never render there.
 test.skip("findings: the empty states render with no fixture", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -1114,8 +1036,6 @@ test.skip("findings: the empty states render with no fixture", async () => {
     assertQuiet(noisy, "the findings walk");
   });
 }, 300_000);
-
-/* ------------------------------------------------------------ preferences -- */
 
 test("preferences: launcher corner seats and persists, project section reports", async () => {
   await withPage(async (page) => {
@@ -1150,8 +1070,6 @@ test("preferences: launcher corner seats and persists, project section reports",
     assertQuiet(noisy, "the preferences walk");
   });
 }, 300_000);
-
-/* ----------------------------------------------------------------- compact -- */
 
 test("compact: every route renders, navigates, seats, acts, and fits", async () => {
   await withPage(async (page) => {
@@ -1192,14 +1110,11 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
       assert(fits, `compact overflows on ${route}`);
     }
 
-    // Rail navigation works in compact: the rail offers the Tokens job,
-    // and the job's side list offers the groups.
     await page.goto(`${studioUrl()}/`);
     await page.followRail("/tokens");
     assert((await heading(page)) === "Colors", "compact rail never landed on /tokens");
     await page.followRail("/tokens/colors");
     assert((await heading(page)) === "Colors", "compact never landed on /tokens/colors");
-    // The theme seats in compact.
     const seated = await seatTheme(page, "minimal");
     assert(seated === "seated", `compact picker never seated minimal: ${seated}`);
 
@@ -1251,7 +1166,6 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
       );
       comboOpened = "opened";
     } catch {
-      // The panel never reported itself open; the assertion names the result.
     }
     assert(comboOpened === "opened", `compact font field never opened: ${comboOpened}`);
 
@@ -1343,8 +1257,6 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
   });
 }, 300_000);
 
-/* ------------------------------------------------------------------- dark -- */
-
 test("dark: every route renders under a dark-capable theme with no errors", async () => {
   await withPage(async (page) => {
     const { noisy } = watchNoise(page);
@@ -1367,8 +1279,6 @@ test("dark: every route renders under a dark-capable theme with no errors", asyn
     assertQuiet(noisy, "the dark walk");
   });
 }, 300_000);
-
-/* ------------------------------------------------------------------ clean -- */
 
 test("workspace is clean: no scratch themes, fixtures, glyphs, or edits", async () => {
   await withPage(async (page) => {

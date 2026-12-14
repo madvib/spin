@@ -1,15 +1,4 @@
-/**
- * The studio's theme actions, driven the way an author drives them.
- *
- * The vocabulary the theme tests speak: the dialog that creates a theme, the
- * picker that seats one, the card that deletes one, the rail's save, and the
- * project's own themes directory — read from the daemon the studio is
- * talking to, so a test never has to know where the project lives.
- *
- * Every step here is one an author can take in a tab against the running
- * dev server. Nothing is a test hook: the studio is driven through the
- * controls it draws, and the outcome is read where it is observable.
- */
+/** Theme actions driven through studio controls; outcomes read where observable. */
 
 import { join } from "node:path";
 import { studioUrl, type StudioPage } from "./studio.ts";
@@ -81,14 +70,7 @@ export async function badgeLabel(page: StudioPage): Promise<string> {
     })()`,
   );
 }
-/**
- * The seat badge text, once the studio has drawn it.
- *
- * The overview waits for the registry before it draws, and the registry is
- * refetched after every create and every delete — so the badge is briefly
- * not there while the project answers again. Waiting for the badge is
- * waiting for the studio, not for the test.
- */
+/** Poll the seat badge until it names `name` (registry refetches gap the badge). */
 export async function waitForEditing(
   page: StudioPage,
   name: string,
@@ -103,11 +85,8 @@ export async function waitForEditing(
   }
 }
 
-/** The card one theme's summary is drawn on. */
-export async function cardText(
-  page: StudioPage,
-  name: string,
-): Promise<string> {
+/** Navigate to /brand if no theme cards are on screen yet. */
+async function ensureCards(page: StudioPage): Promise<void> {
   const hasCards = await page.eval<boolean>(
     `document.querySelectorAll('article[data-testid="theme-card"]').length > 0`,
   );
@@ -115,6 +94,14 @@ export async function cardText(
     await page.followRail("/brand");
     await page.settle(600);
   }
+}
+
+/** The card one theme's summary is drawn on. */
+export async function cardText(
+  page: StudioPage,
+  name: string,
+): Promise<string> {
+  await ensureCards(page);
   return await page.eval<string>(
     `(() => {
       const card = [...document.querySelectorAll('article[data-testid="theme-card"]')].find((c) =>
@@ -127,18 +114,7 @@ export async function cardText(
   );
 }
 
-/**
- * Seat a theme through the panel, and wait for the preview to wear it.
- *
- * The panel is the studio's own control for this — a swatch opens it, a row
- * applies a theme — and the preview's `data-theme` is what the studio
- * renders the seated theme under, so both are read here rather than the
- * studio's internal state.
- *
- * The registry is refetched after every create and every delete, so a theme
- * the panel does not offer yet is a theme the registry has not answered
- * with: the row is waited for before the answer is taken for a no.
- */
+/** Seat via picker rows; wait for the preview's `data-theme` to wear it. */
 export async function seatTheme(
   page: StudioPage,
   name: string,
@@ -188,15 +164,7 @@ export interface CreateOutcome {
   readonly problem: string | null;
 }
 
-/**
- * A theme, created and seated.
- *
- * Creation rides the copy RPC: the studio has no new-theme dialog since the
- * init sequence took brands and the wizard took palettes, so there is no
- * dialog to drive. Seating rides the picker's own rows, the way an author
- * seats. `source` names the theme to copy; `scaffold` is refused — blank
- * themes have no authoring path anymore.
- */
+/** Create by copy RPC, reload (picker list is per-session), then seat. `scaffold: true` returns "no-scaffold". */
 export async function createTheme(
   page: StudioPage,
   name: string,
@@ -220,8 +188,7 @@ export async function createTheme(
     })()`,
   );
   if (copied !== null) return { accepted: false, problem: copied };
-  // The picker's list is fetched once per session: an out-of-band copy is
-  // not offered until the studio asks again. A reload is the asking.
+  // Picker list is per-session; reload so the copy is offered.
   await page.goto(`${studioUrl()}/`);
   await page.settle(1500);
   const seated = await seatTheme(page, name);
@@ -230,24 +197,12 @@ export async function createTheme(
 }
 
 
-/**
- * Delete a theme from its card menu.
- *
- * The menu's Delete asks once: the first press arms it ("Confirm
- * delete?"), the second removes it. The outcome is what the studio does
- * with the file, so the answer is the file's own.
- */
+/** Card-menu Delete arms ("Confirm delete?") on first press, removes on second. */
 export async function deleteFromCard(
   page: StudioPage,
   name: string,
 ): Promise<string> {
-  const hasCards = await page.eval<boolean>(
-    `document.querySelectorAll('article[data-testid="theme-card"]').length > 0`,
-  );
-  if (!hasCards) {
-    await page.followRail("/brand");
-    await page.settle(600);
-  }
+  await ensureCards(page);
   return await page.eval<string>(
     `(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -316,13 +271,7 @@ export async function railState(page: StudioPage): Promise<RailState> {
   );
 }
 
-/**
- * Press one of the top bar's controls.
- *
- * The bar's controls are glyphs: they are named by their `aria-label`, not by
- * a text a press could look for. The rail is navigation; the verbs that
- * answer the editing state live in the top bar.
- */
+/** Press a top-bar control by `aria-label` (glyphs carry no text). */
 export async function pressRail(
   page: StudioPage,
   label: string,
@@ -385,9 +334,7 @@ export async function previewMode(page: StudioPage): Promise<string | null> {
   );
 }
 
-/** The colour the editor's own control for a token holds. Reselects the
- * control by id on every read: an undo re-renders the inspector, and a
- * handle taken before it points at the detached element. */
+/** Reselect the control by id each read: undo re-renders the inspector, detaching old handles. */
 export async function tokenValue(
   page: StudioPage,
   control: string,
@@ -406,13 +353,7 @@ export async function tokenValue(
   );
 }
 
-/**
- * Write a token's value through the editor's own control.
- *
- * The control is addressed by its own id — the light slot of a colour is a
- * different control from the dark one — so the write lands where the author
- * aimed it.
- */
+/** Write a token via its control id (light/dark slots are distinct controls). */
 export async function writeToken(
   page: StudioPage,
   control: string,

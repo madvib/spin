@@ -1,11 +1,4 @@
-/**
- * The studio's browser session, for the e2e tests.
- *
- * A page with one vocabulary: navigate and wait for the shell, drive the
- * controls the way a pointer would, and read the project back through its
- * own RPC channel. Nothing here is a test hook — every step a test takes is
- * a step an author can take in a tab against the running dev server.
- */
+/** The studio's browser session for the e2e tests: navigate, drive controls, read the project via RPC. */
 
 import { type Browser, chromium, type Page } from "playwright-core";
 import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
@@ -29,12 +22,8 @@ export function launchBrowser(): Promise<Browser> {
 }
 
 /**
- * One slot of an overlay theme, read by path.
- *
- * The overlay carries the theme as the document it is; a verdict asks about
- * a single leaf — the value an author wrote, or the mode override beside it
- * — and reads exactly that much without asserting on the document's shape.
- * A `null` is the path holding nothing, which is itself a finding.
+ * One overlay-theme slot by path; `null` when the path holds nothing.
+ * Numeric leaves (weights, z-index) return as text.
  */
 export function valueAt(
   theme: Record<string, unknown> | undefined,
@@ -50,44 +39,24 @@ export function valueAt(
   const leaf = node as { $value?: unknown; $modes?: Record<string, unknown> };
   const value = mode === undefined ? leaf.$value : leaf.$modes?.[mode];
   if (typeof value === "string") return value;
-  // A weight or a z-index is a number in the document's own JSON; the
-  // controls speak text, so the digit comes back as text.
   if (typeof value === "number") return String(value);
   return null;
 }
 
-/**
- * The page went away under a read.
- *
- * The browser says so in one way — the execution context is destroyed when
- * the document is replaced — and nothing else is a page that left.
- */
+/** True only for "Execution context was destroyed" (document replaced mid-read). */
 function pageWentAway(error: unknown): boolean {
   return error instanceof Error && error.message.includes("Execution context was destroyed");
 }
 
 export class StudioPage {
-  /**
-   * The Playwright page underneath.
-   *
-   * Some steps are only Playwright's to take: a pointer that must land on a
-   * control, a clipboard the browser hands over. A test that needs one asks
-   * for it here, rather than driving a browser of its own.
-   */
+  /** Playwright page, for steps only Playwright can take (pointer, clipboard). */
   readonly page: Page;
 
   constructor(page: Page) {
     this.page = page;
   }
 
-  /**
-   * Read the page, and read it again if the page went away.
-   *
-   * A dev server that rebuilds reloads the page under the reader's hands, and
-   * a read that lands in the page that is leaving is not a verdict — it is a
-   * question asked of a page that is on its way out. The read is asked once
-   * more, in the page that arrived.
-   */
+  /** Retry once after settle if a dev-server reload destroys the context mid-read. */
   async eval<T>(expression: string): Promise<T> {
     try {
       return (await this.page.evaluate(expression)) as T;
@@ -151,11 +120,7 @@ export class StudioPage {
     await this.settle(400);
   }
 
-  /**
-   * The frame the drawer gets from its host: 38% of the window with a floor,
-   * so the pages are laid out for the narrow edge rather than for a squeezed
-   * desktop.
-   */
+  /** Set the viewport size. */
   async fitDrawer(width: number, height: number): Promise<void> {
     await this.page.setViewportSize({ width, height });
   }
@@ -189,14 +154,7 @@ export class StudioPage {
     );
   }
 
-  /**
-   * A colour slot, addressed by its own id, both events sent.
-   *
-   * Each slot writes where it sits: the light input commits the token's
-   * `$value`, the dark one its `$modes.dark`. Naming the slot is the point —
-   * "the first colour input" is whichever slot the page happens to draw
-   * first, and a test that reaches for it reads as a mode it never chose.
-   */
+  /** Set a colour slot by id: light writes `$value`, dark writes `$modes.dark`. */
   async setColor(selector: string, value: string): Promise<string> {
     return await this.eval<string>(
       `(async () => {
@@ -211,9 +169,7 @@ export class StudioPage {
     );
   }
 
-  /** A row's track, released: `change` commits. Unlinked by default, so the
-   * drag lands one value rather than a lockstep ratio — a walk asserting
-   * the edited token passes `{ linked: true }` to keep the group's move. */
+  /** Release a row's track (`change` commits); default unlinked, `{ linked: true }` keeps the group's move. */
   async dragRange(label: string, value: string, options?: { linked?: boolean }): Promise<string> {
     const keep = options?.linked === true;
     return await this.eval<string>(
@@ -228,9 +184,7 @@ export class StudioPage {
           `input[type="range"][aria-label="${label}"], input[aria-label="${label} value"]`,
         )});
         if (input === null) return "no-track";
-        // A range snaps to min + k·step: write the value the track can
-        // hold, not the decimal the walk names. A walk asserting the
-        // commit reads the same grid the control commits on.
+        // Snap to min + k·step: the track cannot hold other values.
         const min = Number(input.min), step = Number(input.step);
         const snapped = step > 0 ? min + Math.round((Number(${JSON.stringify(value)}) - min) / step) * step : Number(${JSON.stringify(value)});
         input.value = String(snapped);
@@ -242,13 +196,7 @@ export class StudioPage {
     );
   }
 
-  /**
-   * The step a ramp's editor is showing.
-   *
-   * The spacing ramp draws every step but edits only the selected one, so a
-   * row is picked before its track exists. The row's click handler is on the
-   * button, which is why the label is looked up as the row's path text.
-   */
+  /** Select a ramp step by path text (only the selected step has a track). */
   async selectStep(path: string): Promise<string> {
     return await this.eval<string>(
       `(() => {
@@ -276,14 +224,7 @@ export class StudioPage {
     );
   }
 
-  /**
-   * Choose a mode with the single cycle button.
-   *
-   * The mode lives on one button that cycles light → dark → system, so
-   * choosing is pressing until the preview wears the mode — at most three
-   * presses. A single-mode theme disables the button instead, and the
-   * helper says so rather than pressing a dead control.
-   */
+  /** Press the cycle button (≤3 presses) until the preview wears `mode`; a disabled button reports instead. */
   async chooseMode(mode: "light" | "dark" | "system"): Promise<string> {
     const chosen = await this.eval<string>(
       `(async () => {
@@ -305,14 +246,7 @@ export class StudioPage {
     return chosen;
   }
 
-  /**
-   * Seat a theme from the theme panel.
-   *
-   * The panel is the picker: a swatch opens it, a row applies a theme. The
-   * row is waited for, because the registry is refetched after every create
-   * and every delete — a theme the studio has not heard of yet is a theme
-   * whose row is not there yet.
-   */
+  /** Seat a theme: open the picker, wait for its row, click it. */
   async chooseTheme(name: string): Promise<string> {
     const seated = await this.eval<string>(
       `(async () => {
@@ -340,14 +274,7 @@ export class StudioPage {
     return seated;
   }
 
-  /**
-   * Point the pointer at the first match and let the hover state land.
-   *
-   * `eval` can synthesize a click, but only real pointer input raises
-   * `:hover` — so this one goes through playwright's own mouse. The settle
-   * outlasts the transition a themed control carries, so the caller reads a
-   * landed state rather than a frame of it.
-   */
+  /** Real Playwright hover (synthetic events don't raise `:hover`), then settle. */
   async hover(selector: string): Promise<string> {
     const target = this.page.locator(selector).first();
     if ((await target.count()) === 0) return "absent";
@@ -507,8 +434,7 @@ export class StudioPage {
         const hex = (c) => { const m = c.replace(/^#/, ""); if (!/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(m)) return null;
           return { r: parseInt(m.slice(0, 2), 16), g: parseInt(m.slice(2, 4), 16), b: parseInt(m.slice(4, 6), 16), a: m.length > 6 ? parseInt(m.slice(6, 8), 16) / 255 : 1 }; };
         const parse = (c) => {
-          // oklch()/oklab() have no 0-255 channels to match: resolve through
-          // the canvas, which answers every spelling as sRGB hex.
+          // oklch()/oklab(): resolve through canvas, which answers as sRGB hex.
           if (c.includes("oklch") || c.includes("oklab")) {
             if (!canvas) return null;
             canvas.fillStyle = "#000000";
@@ -536,8 +462,7 @@ export class StudioPage {
           const s = getComputedStyle(el);
           if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) < 0.05) continue;
           if (el.getClientRects().length === 0) continue;
-          // Visually-hidden text is clipped to a one-pixel box for a screen
-          // reader; it has no surface to read its colour against.
+          // Visually-hidden text has no surface to read its colour against.
           const r = el.getBoundingClientRect();
           if (s.clipPath !== "none" || s.clip !== "auto" || (r.width <= 1 && r.height <= 1)) continue;
           const fgRaw = parse(s.color); if (!fgRaw) continue;

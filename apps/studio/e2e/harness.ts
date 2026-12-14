@@ -1,10 +1,6 @@
 /**
- * The browser harness the studio's end-to-end tests share.
- *
- * One browser for the file, one page per test, and a test that drives a
- * browser declared as such: its timers and sockets outlive the call that
- * started them, and the op and resource sanitizers cannot tell that from a
- * test that forgot to clean up.
+ * Shared browser harness: one browser, one page per test. Playwright's
+ * timers/sockets outlive calls, so Bun's sanitizers would misread them as leaks.
  */
 
 import type { Browser } from "playwright-core";
@@ -32,41 +28,29 @@ afterAll(async () => {
 });
 
 
-/**
- * A test that drives a browser.
- *
- * The browser is the subject, not the leak: its timers and sockets outlive
- * the call that started them, and the op and resource sanitizers cannot tell
- * that from a test that forgot to clean up.
- */
+type StepCtx = { step: (label: string, run: () => Promise<void>) => Promise<void> };
+const steps: StepCtx = { step: async (_label, run) => { await run(); } };
+
+/** Browser-driving test; the timeout spans a whole sweep walk, not one navigation. */
 export function test(
   name: string,
-  fn: (t: { step: (label: string, run: () => Promise<void>) => Promise<void> }) => Promise<void>,
+  fn: (t: StepCtx) => Promise<void>,
   timeoutMs = 120_000,
 ): void {
-  // bun:test has no t.step; the runner stays shared by naming each route in
-  // the failure it joins, not by nesting test contexts it cannot open. A
-  // sweep visits every route in one test, so the timeout spans the whole
-  // walk rather than the 5s default a single navigation would fit.
-  bunTest(name, () => fn({ step: async (_label, run) => { await run(); } }), timeoutMs);
+  // bun:test has no t.step; steps just run (labels don't nest contexts).
+  bunTest(name, () => fn(steps), timeoutMs);
 }
 
 /** A test the suite names but does not run: the feature it covers is gone or broken. */
 test.skip = (
   name: string,
-  fn: (t: { step: (label: string, run: () => Promise<void>) => Promise<void> }) => Promise<void>,
+  fn: (t: StepCtx) => Promise<void>,
 ): void => {
-  bunTest.skip(name, () => fn({ step: async (_label, run) => { await run(); } }));
+  bunTest.skip(name, () => fn(steps));
 };
 
-/**
- * One page for one test, closed when the test ends.
- *
- * The browser withholds what it has not been given: the clipboard is one such
- * thing, and reading it is a permission the browser grants on request. A test
- * whose contract ends at the clipboard asks for it here — so the shared
- * browser drives it, and the file keeps ONE browser.
- */
+/** One page per test, closed after; `permissions` grants (e.g. clipboard) on the shared browser. */
+
 export async function withPage<T>(
   fn: (page: StudioPage) => Promise<T>,
   options: { permissions?: readonly string[] } = {},
