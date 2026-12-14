@@ -1,11 +1,4 @@
-/**
- * Where the studio is mounted, read from the page that loaded it.
- *
- * The same bundle serves two mounts: the plugin's `/__spin/studio/` and the
- * standalone daemon's `/studio/`. The build cannot bake either one, because
- * a published bundle runs under both — the mount is the page's own path, and
- * the API and the router are derived from it.
- */
+/** Mount derived from the page path: one bundle serves plugin and daemon mounts. */
 export function studioMount(pathname: string): string {
   const at = pathname.indexOf("/studio");
   if (at >= 0) return pathname.slice(0, at + 1);

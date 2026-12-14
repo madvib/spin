@@ -1,12 +1,7 @@
-/**
- * Overlay draft sync and launcher corner preference.
- *
- * Keeps external agent `brand_draft` overlay updates synchronized into
- * Studio's live document state without bloating `store.ts`.
- */
+/** Agent-draft overlay sync and launcher corner preference. */
 
 import { createSignal } from "solid-js";
-import { spinClient, spinClientAt } from "./client.ts";
+import { spinClient } from "./client.ts";
 
 export type FabCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
@@ -155,10 +150,7 @@ export async function pullExternalOverlayDrafts(
   if (localOverlayWrites > 0) return;
   const revision = localOverlayRevision;
   try {
-    const base = new URLSearchParams(location.search).get("app");
-    const client = base !== null
-      ? await spinClientAt(new URL("/__spin/rpc", base).toString())
-      : await spinClient();
+    const client = await spinClient();
     const state = await client.overlay.get({});
     if (localOverlayWrites > 0 || localOverlayRevision !== revision || !state.open) return;
     for (const [name, doc] of Object.entries(state.themes)) {

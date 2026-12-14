@@ -34,7 +34,3 @@ export function hostPath(path: string): string {
   return `${path}${sep}${HOST_APP_PARAM}=${encodeURIComponent(hostApp)}`;
 }
 
-/** A client for another origin's mount. Uncached: the URL varies per call. */
-export async function spinClientAt(url: string): Promise<SpinClient> {
-  return createSpinClient(url);
-}
