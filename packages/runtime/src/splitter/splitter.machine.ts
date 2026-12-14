@@ -32,8 +32,6 @@ import type {
   SplitterResizeDetails,
 } from "./splitter.events.ts";
 
-/** Splitter bindings: the DOM contract as data. */
-
 export type { SplitterResizeDetails };
 
 export interface SplitterPanelSlotProps {
@@ -340,15 +338,10 @@ const handleBag = (
       ...(horizontal ? { minHeight: "0" } : { minWidth: "0" }),
     },
     ...handlersFor(scope, handle),
-    // The gesture is the runtime's: the press arms it, the moves report
-    // the pointer's place in the group, the release commits. The hover
-    // reflex above stays a DOM reflex: it is not part of the gesture.
     "use:drag": {
       // A disabled splitter never arms.
       enabled: isInteractive(context),
-      // The press does not reach the handle's ancestors.
       stopPropagation: true,
-      // No escape path here: Escape does nothing.
       cancelOnEscape: false,
       ...dragFor(scope, handle),
     },

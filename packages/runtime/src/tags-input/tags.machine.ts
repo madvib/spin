@@ -6,6 +6,7 @@ import {
   ariaInvalid,
   type ComponentDef,
   defineComponent,
+  isComposing,
   isRecord,
   liveRegion,
   type ViewFor,
@@ -95,10 +96,14 @@ const windowFocused = (scope: ScopeLike): boolean => {
   return doc.hasFocus();
 };
 
-const byId = (root: Element, id: string): Element | null =>
-  typeof root.querySelector === "function"
-    ? root.querySelector(`[id="${id}"]`)
-    : null;
+const byId = (root: Element, id: string): Element | null => {
+  if (typeof root.querySelector !== "function") return null;
+  try {
+    return root.querySelector(`[id="${id}"]`);
+  } catch {
+    return null;
+  }
+};
 
 const isInert = (context: TagsContext): boolean =>
   context.readOnly || context.disabled;
@@ -715,7 +720,7 @@ export const def = {
           },
           onKeydown: (event: KeyboardEvent) => {
             if (event.defaultPrevented) return;
-            if (event.isComposing) return;
+            if (isComposing(event)) return;
             const caret = caretAtStart(scope, event.currentTarget);
             const ctx = scope.context;
             switch (event.key) {
@@ -886,13 +891,15 @@ export const def = {
           },
           onKeydown: (event: KeyboardEvent) => {
             if (event.defaultPrevented) return;
-            if (event.isComposing) return;
+            if (isComposing(event)) return;
             switch (event.key) {
               case "Enter":
                 scope.send({ type: "TAG_INPUT_ENTER" });
+                event.preventDefault();
                 break;
               case "Escape":
                 scope.send({ type: "TAG_INPUT_ESCAPE" });
+                event.preventDefault();
                 break;
               default:
                 break;
