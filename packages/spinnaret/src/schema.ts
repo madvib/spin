@@ -1,8 +1,6 @@
 // Primitive + declaration schema. Property names verify against csstype;
-// value kinds are ours: tokens, closed keyword unions, unitless numbers,
-// geometry. Strings are keywords or regex-closed notations (percents,
-// single-argument filter and timing functions); open text stays fenced
-// behind helpers like text().
+// strings are closed keywords/notations — open text stays fenced behind
+// helpers like text().
 import type { Properties } from "csstype";
 import type {
   AutoFill,
@@ -291,7 +289,7 @@ export type StyleValue =
 
 export type StyleFn = Translate | ScaleFn | AxisFn;
 /** Transition steps name camelCase props (mapped at emit) or discrete literals. */
-export type TransitionProp = CssProp | "overlay" | "display" | "content-visibility";
+export type TransitionProp = CssProp | "overlay" | "content-visibility";
 export interface TransitionStep {
   readonly property: TransitionProp;
   readonly duration: TokenRef;
