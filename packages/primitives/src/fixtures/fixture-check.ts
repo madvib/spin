@@ -3,6 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { compileProject } from "@spinjs/spinnaret";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+
+installNativeOxcParser();
 import { minimalLanguage } from "@spinjs/theme";
 import type { FixtureExample } from "./example.ts";
 
