@@ -1,10 +1,5 @@
-/**
- * Injects the preview surface's stylesheet.
- *
- * The chrome's theme ships in the build; the project theme is generated here
- * and scoped to its own `data-theme`, so a preview never leaks its variables
- * into the tool around it.
- */
+// Injects the preview stylesheet, scoped to its own `data-theme` so theme
+// variables never leak into the surrounding tool.
 
 import { createEffect, createResource, Show } from "solid-js";
 import type { Mode, TokenTree } from "@spinjs/theme";
@@ -36,22 +31,18 @@ const STUDIO_CHROME_VARS = (() => {
   const parsed = analyzeTheme(JSON.stringify(studioTheme));
   return extractScaleDeclarations(parsed.tree, "light");
 })();
+
+const FAILURE_ALERT = alert({ tone: "danger" });
+
+const rangeThumb = (pseudo: string) =>
+  `input[type="range"]${pseudo} { -webkit-appearance: none; appearance: none; width: var(--spacing-4, 1rem); height: var(--spacing-4, 1rem); border-radius: 50%; background-color: var(--color-surface); border: var(--border-width, 1px) solid var(--color-primary); cursor: pointer; }`;
 export default function PreviewStyles() {
   const [css] = createResource(
-    // Keyed on the theme alone: specimens render through their own sheets,
-    // so only the theme values come over the wire.
     () => previewKey(themeText(), activeName(), activeTree()),
     (key) => previewCssSafely(key.text, key.name),
   );
 
-  // A failure is rendered as a banner on the preview surface, never as a
-  // missing page: the author is looking at the theme that failed, and the
-  // message belongs with it.
-  //
-  // The message, not a flag: the daemon says WHY the theme does not build
-  // ("theme \"x\" is incomplete: color.text: missing required token
-  // \"color.text\""), and a banner that says only that it does not build
-  // asks the author to find the reason themselves.
+  // Show the daemon's reason, not just that the theme failed.
   const failure = () => {
     const rendered = css();
     return typeof rendered === "object" ? rendered.error : undefined;
@@ -69,9 +60,7 @@ export default function PreviewStyles() {
     if (!tag) {
       tag = document.createElement("style");
       tag.id = "spin-preview";
-      // Before the chrome's own stylesheet, not after it: the preview
-      // scope is zero-specificity, so ties fall to the later sheet — and
-      // the later sheet must be the tool's, not the specimen's.
+      // Before the chrome sheet: the tool's sheet must win specificity ties.
       const first = document.head.querySelector('link[rel="stylesheet"], style:not(#spin-preview)');
       if (first?.parentNode === document.head) {
         document.head.insertBefore(tag, first);
@@ -96,8 +85,8 @@ export default function PreviewStyles() {
     const specimenVars = extractScaleDeclarations(tree, mode);
     iso.textContent = [
       `[data-studio-chrome] { ${STUDIO_CHROME_VARS} }`,
-      `input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--spacing-4, 1rem); height: var(--spacing-4, 1rem); border-radius: 50%; background-color: var(--color-surface); border: var(--border-width, 1px) solid var(--color-primary); cursor: pointer; }`,
-      `input[type="range"]::-moz-range-thumb { -moz-appearance: none; appearance: none; width: var(--spacing-4, 1rem); height: var(--spacing-4, 1rem); border-radius: 50%; background-color: var(--color-surface); border: var(--border-width, 1px) solid var(--color-primary); cursor: pointer; }`,
+      rangeThumb("::-webkit-slider-thumb"),
+      rangeThumb("::-moz-range-thumb"),
       specimenVars === ""
         ? ""
         : `[data-spin-preview][data-theme="${name}"], [data-spin-preview][data-theme="${name}"] [data-studio-specimen] { ${specimenVars} }`,
@@ -107,9 +96,9 @@ export default function PreviewStyles() {
   return (
     <Show when={failure()}>
       {(message) => (
-        <div role="alert" class={alert({ tone: "danger" }).root}>
-          <div class={alert({}).body}>
-            <p class={alert({}).description}>This theme does not build: {message()}</p>
+        <div role="alert" class={FAILURE_ALERT.root}>
+          <div class={FAILURE_ALERT.body}>
+            <p class={FAILURE_ALERT.description}>This theme does not build: {message()}</p>
           </div>
         </div>
       )}

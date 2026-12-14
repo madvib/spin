@@ -1,9 +1,39 @@
 import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
-import { cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, swatch } from "spin/primitives";
+
+const PALETTE_NAMES: Record<string, true> = {
+  primary: true,
+  secondary: true,
+  accent: true,
+  link: true,
+};
+const SELECTED_RING = ui({
+  borderWidth: tokens.border.width_2,
+  borderStyle: "solid",
+  borderColor: tokens.color.primary,
+});
+const PALETTE_BUTTON = ui({
+  borderRadius: tokens.radius.sm,
+  padding: 0,
+  transitionProperty: "transform",
+  states: { hover: { scale: 1.1 } },
+});
+const RAMP_BUTTON = ui({
+  height: tokens.spacing[5],
+  flex: 1,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: v("--ref-ramp", "transparent"),
+  padding: 0,
+  transitionProperty: "transform",
+  states: { hover: { scale: 1.05 } },
+});
 export function ReferencePicker(props: {
   /** Every colour the theme declares, with what each is worth now. */
   targets: readonly { path: string; name: string; hex: string | null; ramp?: boolean }[];
@@ -15,10 +45,7 @@ export function ReferencePicker(props: {
   onUnlink: () => void;
 }) {
   const [query, setQuery] = createSignal("");
-  // The machine lists; the host filters. `getRows` answers every row the
-  // collection holds, so the query narrows the collection itself: rows
-  // whose name or path do not contain the query never reach the panel.
-  // Fresh array identity per query, because the row cache keys on it.
+  // Fresh array per call: the row cache keys on items() identity.
   const items = () => {
     const q = query().trim().toLowerCase();
     const prefix =
@@ -40,26 +67,14 @@ export function ReferencePicker(props: {
       meta: target.hex ? { swatch: target.hex } : undefined,
     }));
   };
-  // The machine owns selection: value-change is the only commit channel.
-  // Typing is search, not a draft — a half-typed query tabbed out of must
-  // not commit, and custom values are refused: the palette is closed, so
-  // only a pick writes. The committed choice shows in the chip above,
-  // never in the box: the box always reads empty and searching, because
-  // `clear` empties it on every pick and nothing here refills it. (The
-  // literal-taking fields keep their own Enter/blur wiring in
-  // ReferenceField; this component picks references, it does not take
-  // values.)
+  // Selection commits only via value-change; typing only filters.
   const active = () => props.targets.find((target) => target.path === props.current);
   const paletteTargets = createMemo(() =>
     props.targets.filter(
       (target) =>
         !target.ramp &&
         target.hex !== null &&
-        (target.name === "primary" ||
-          target.name === "secondary" ||
-          target.name === "accent" ||
-          target.name === "link" ||
-          target.name.startsWith("semantic.")),
+        (PALETTE_NAMES[target.name] === true || target.name.startsWith("semantic.")),
     ),
   );
   const rampTargets = createMemo(() =>
@@ -148,19 +163,8 @@ export function ReferencePicker(props: {
                 type="button"
                 class={cx(
                   button({ tone: "bare" }),
-                  ui({
-                    borderRadius: tokens.radius.sm,
-                    padding: 0,
-                    transitionProperty: "transform",
-                    states: { hover: { scale: 1.1 } },
-                  }),
-                  props.current === target.path
-                    ? ui({
-                        borderWidth: tokens.border.width_2,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.primary,
-                      })
-                    : undefined,
+                  PALETTE_BUTTON,
+                  props.current === target.path ? SELECTED_RING : undefined,
                 )}
                 title={`Follow ${humanName(target.path)} (${target.hex ?? ""})`}
                 aria-label={`Follow ${humanName(target.path)}`}
@@ -184,25 +188,10 @@ export function ReferencePicker(props: {
                 type="button"
                 class={cx(
                   button({ tone: "bare" }),
-                  ui({
-                    height: tokens.spacing[5],
-                    flex: 1,
-                    borderRadius: tokens.radius.sm,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    padding: 0,
-                    transitionProperty: "transform",
-                    states: { hover: { scale: 1.05 } },
-                  }),
-                  props.current === target.path
-                    ? ui({
-                        borderWidth: tokens.border.width_2,
-                        borderColor: tokens.color.primary,
-                      })
-                    : undefined,
+                  RAMP_BUTTON,
+                  props.current === target.path ? SELECTED_RING : undefined,
                 )}
-                style={{ background: target.hex ?? undefined }}
+                style={{ "--ref-ramp": target.hex ?? "" }}
                 title={`Follow ${humanName(target.path)} (${target.hex ?? ""})`}
                 aria-label={`Follow ${humanName(target.path)}`}
                 onClick={() => props.onPick(target.path)}
