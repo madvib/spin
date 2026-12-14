@@ -4,15 +4,158 @@ import { summarySwatches, surfaceSteps, tokenValue } from "../lib/overview.ts";
 import type { Chip, SwatchGroup } from "../lib/overview.ts";
 import { facesOf, injectFontFaces } from "../lib/fonts.ts";
 import { PANGRAM } from "../lib/specimen-copy.ts";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
 export const ensureDraftFontStyles = injectFontFaces;
 export { facesOf };
 
+const EMPTY_BOX = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  minHeight: tokens.spacing[24],
+});
+
+const CARD = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  width: "full",
+  minWidth: 0,
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: v("--tp-border", tokens.color.border),
+  backgroundColor: v("--tp-surface", tokens.color.surface),
+  padding: tokens.spacing[3],
+});
+
+const HEADER_ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+});
+
+const HEADING_NAME = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "body-emphasized",
+  fontFamily: v("--tp-heading-font", tokens.font.family.heading),
+  color: v("--tp-text", tokens.color.text),
+});
+
+const MODE_BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({ textStyle: "caption", color: v("--tp-muted", tokens.color.text_muted) }),
+);
+
+const BODY_TEXT = ui({
+  textStyle: "body",
+  fontFamily: v("--tp-body-font", tokens.font.family.body),
+  color: v("--tp-muted", tokens.color.text_muted),
+});
+
+const RAISED_ROW = ui({
+  marginTop: tokens.spacing[2],
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: v("--tp-border", tokens.color.border),
+  backgroundColor: v("--tp-raised", tokens.color.surface_raised),
+  padding: tokens.spacing[2],
+});
+
+const PRIMARY_CHIP = ui({
+  display: "inline-block",
+  borderRadius: tokens.radius.md,
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[2],
+  textStyle: "code",
+  fontFamily: v("--tp-body-font", tokens.font.family.body),
+  backgroundColor: v("--tp-primary", tokens.color.primary),
+  color: v("--tp-on-primary", tokens.color.on_primary),
+});
+
+const PRIMARY_CAPTION = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "caption",
+  fontFamily: v("--tp-body-font", tokens.font.family.body),
+  color: v("--tp-text", tokens.color.text),
+});
+
+const SURFACE_ROW = ui({
+  marginTop: tokens.spacing[2],
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+
+const SURFACE_CHIP = ui({
+  height: tokens.spacing[6],
+  flex: 1,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: v("--tp-border", tokens.color.border),
+  backgroundColor: v("--tp-chip", "transparent"),
+});
+
+const GROUP_STACK = ui({
+  marginTop: tokens.spacing[2],
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[2],
+});
+
+const GROUP_ROW = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+
+const GROUP_LABEL = ui({
+  width: tokens.spacing[10],
+  flexShrink: 0,
+  textStyle: "code",
+  color: v("--tp-muted", tokens.color.text_muted),
+});
+
+const GROUP_STRIP = ui({
+  display: "flex",
+  height: tokens.spacing[6],
+  flex: 1,
+  overflow: "hidden",
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: v("--tp-border", tokens.color.border),
+});
+
+const CHIP = ui({ flex: 1, backgroundColor: v("--tp-chip", "transparent") });
+
+function SwatchStrip(props: { group: SwatchGroup }) {
+  return (
+    <div class={GROUP_ROW}>
+      <span class={GROUP_LABEL}>{props.group.mode}</span>
+      <div class={GROUP_STRIP}>
+        <For each={props.group.chips}>
+          {(chip: Chip) => (
+            <span class={CHIP} style={{ "--tp-chip": chip.value }} title={`${chip.label} ${chip.value}`} />
+          )}
+        </For>
+      </div>
+    </div>
+  );
+}
+
 export function ThemePreview(props: { text: string; name: string; static?: boolean }) {
-  const [mode, setMode] = createSignal("light");
+  const [mode, setMode] = createSignal<string | undefined>(undefined);
 
   const state = createMemo(() => analyzeTheme(props.text));
   const groups = createMemo<readonly SwatchGroup[]>(() => summarySwatches(props.text));
@@ -36,259 +179,79 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
     return tokenValue(t, shownMode(), path);
   };
 
-  const headingStack = createMemo(() => token("font.family.heading"));
-  const bodyStack = createMemo(() => token("font.family.body"));
-  const primary = createMemo(() => token("color.primary"));
-  const onPrimary = createMemo(() => token("color.on-primary"));
-  const surface = createMemo(() => token("color.surface"));
-  const raised = createMemo(() => token("color.surface-raised"));
-  const text = createMemo(() => token("color.text"));
-  const muted = createMemo(() => token("color.text-muted"));
-  const border = createMemo(() => token("color.border"));
-
   const surfaces = createMemo<readonly Chip[]>(() => {
     if (!tree()) return [];
     return surfaceSteps(props.text, shownMode());
   });
 
-  const primaryLabel = "color.primary";
-
   const invalid = createMemo(() => groups().length === 0);
 
   return (
-    <Show
-      when={!invalid()}
-      fallback={
-        <div
-          class={ui({
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            minHeight: tokens.spacing[24],
-          })}
-        />
-      }
-    >
+    <Show when={!invalid()} fallback={<div class={EMPTY_BOX} />}>
       <div
-        class={ui({
-          display: "flex",
-          flexDirection: "column",
-          gap: tokens.spacing[1],
-          width: "full",
-          minWidth: 0,
-          borderRadius: tokens.radius.md,
-          borderWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          padding: tokens.spacing[3],
-        })}
+        class={CARD}
         style={{
-          background: surface() ?? "transparent",
-          "border-color": border() ?? "currentColor",
+          "--tp-surface": token("color.surface"),
+          "--tp-raised": token("color.surface-raised"),
+          "--tp-border": token("color.border"),
+          "--tp-text": token("color.text"),
+          "--tp-muted": token("color.text-muted"),
+          "--tp-primary": token("color.primary"),
+          "--tp-on-primary": token("color.on-primary"),
+          "--tp-heading-font": token("font.family.heading"),
+          "--tp-body-font": token("font.family.body"),
         }}
       >
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[2],
-          })}
-        >
-          <span
-            class={ui({
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textStyle: "body-emphasized",
-            })}
-            style={{ "font-family": headingStack() ?? "inherit", color: text() ?? "inherit" }}
-          >
-            {props.name}
-          </span>
+        <div class={HEADER_ROW}>
+          <span class={HEADING_NAME}>{props.name}</span>
           <Show when={groups().length >= 2 && props.static !== true}>
             <div class={ui({ display: "flex", gap: tokens.spacing[1] })}>
-              <button
-                type="button"
-                class={cx(button({ tone: "bare" }), ui({ textStyle: "caption" }))}
-                style={{ color: muted() ?? "inherit" }}
-                onClick={() => setMode("light")}
-              >
-                Light
-              </button>
-              <button
-                type="button"
-                class={cx(button({ tone: "bare" }), ui({ textStyle: "caption" }))}
-                style={{ color: muted() ?? "inherit" }}
-                onClick={() => setMode("dark")}
-              >
-                Dark
-              </button>
+              <For each={groups()}>
+                {(group: SwatchGroup) => (
+                  <button
+                    type="button"
+                    class={MODE_BUTTON}
+                    aria-pressed={shownMode() === group.mode}
+                    onClick={() => setMode(group.mode)}
+                  >
+                    {group.mode.charAt(0).toUpperCase() + group.mode.slice(1)}
+                  </button>
+                )}
+              </For>
             </div>
           </Show>
         </div>
         <Show when={props.static !== true}>
-          <p class={ui({ textStyle: "body" })} style={{ "font-family": bodyStack() ?? "inherit", color: muted() ?? "inherit" }}>
-            {PANGRAM}
-          </p>
+          <p class={BODY_TEXT}>{PANGRAM}</p>
         </Show>
-        <div
-          class={ui({
-            marginTop: tokens.spacing[2],
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            padding: tokens.spacing[2],
-          })}
-          style={{
-            background: raised() ?? "transparent",
-            "border-color": border() ?? "currentColor",
-          }}
-        >
-          <span
-            class={ui({
-              display: "inline-block",
-              borderRadius: tokens.radius.md,
-              paddingInline: tokens.spacing[3],
-              paddingBlock: tokens.spacing[2],
-              textStyle: "code",
-            })}
-            style={{
-              "font-family": bodyStack() ?? "inherit",
-              background: primary() ?? "transparent",
-              color: onPrimary() ?? "inherit",
-            }}
-          >
-            {primaryLabel}
-          </span>
+        <div class={RAISED_ROW}>
+          <span class={PRIMARY_CHIP}>color.primary</span>
           <Show when={props.static !== true}>
-            <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "caption",
-              })}
-              style={{ "font-family": bodyStack() ?? "inherit", color: text() ?? "inherit" }}
-            >
-              {PANGRAM}
-            </span>
+            <span class={PRIMARY_CAPTION}>{PANGRAM}</span>
           </Show>
         </div>
-        <div
-          class={ui({
-            marginTop: tokens.spacing[2],
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
-        >
+        <div class={SURFACE_ROW}>
           <For each={surfaces()}>
             {(chip: Chip) => (
               <span
-                class={ui({
-                  height: tokens.spacing[6],
-                  flex: 1,
-                  borderRadius: tokens.radius.sm,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                })}
-                style={{ background: chip.value, "border-color": border() ?? "currentColor" }}
+                class={SURFACE_CHIP}
+                style={{ "--tp-chip": chip.value }}
                 title={`${chip.label} ${chip.value}`}
               />
             )}
           </For>
         </div>
-        <div
-          class={ui({
-            marginTop: tokens.spacing[2],
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[2],
-          })}
-        >
+        <div class={GROUP_STACK}>
           <Show
             when={props.static !== true}
             fallback={
               <For each={groups()}>
-                {(group: SwatchGroup) => (
-                  <div
-                    class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
-                  >
-                    <span
-                      class={ui({ width: tokens.spacing[10], flexShrink: 0, textStyle: "code" })}
-                      style={{ color: muted() ?? "inherit" }}
-                    >
-                      {group.mode}
-                    </span>
-                    <div
-                      class={ui({
-                        display: "flex",
-                        height: tokens.spacing[6],
-                        flex: 1,
-                        overflow: "hidden",
-                        borderRadius: tokens.radius.sm,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                      })}
-                      style={{ "border-color": border() ?? "currentColor" }}
-                    >
-                      <For each={group.chips}>
-                        {(chip: Chip) => (
-                          <span
-                            class={ui({ flex: 1 })}
-                            style={{ background: chip.value }}
-                            title={`${chip.label} ${chip.value}`}
-                          />
-                        )}
-                      </For>
-                    </div>
-                  </div>
-                )}
+                {(group: SwatchGroup) => <SwatchStrip group={group} />}
               </For>
             }
           >
             <Show when={activeGroup()}>
-              {(group: () => SwatchGroup) => (
-                <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-                  <span
-                    class={ui({ width: tokens.spacing[10], flexShrink: 0, textStyle: "code" })}
-                    style={{ color: muted() ?? "inherit" }}
-                  >
-                    {group().mode}
-                  </span>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      height: tokens.spacing[6],
-                      flex: 1,
-                      overflow: "hidden",
-                      borderRadius: tokens.radius.sm,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                    })}
-                    style={{ "border-color": border() ?? "currentColor" }}
-                  >
-                    <For each={group().chips}>
-                      {(chip: Chip) => (
-                        <span
-                          class={ui({ flex: 1 })}
-                          style={{ background: chip.value }}
-                          title={`${chip.label} ${chip.value}`}
-                        />
-                      )}
-                    </For>
-                  </div>
-                </div>
-              )}
+              {(group: () => SwatchGroup) => <SwatchStrip group={group()} />}
             </Show>
           </Show>
         </div>

@@ -1,13 +1,11 @@
-/**
- * The components over RPC — never by importing the library.
- *
- * Every consumer reads the same `components.list`, so there is one answer
- * to "what are the button examples" and it lives with the rules.
- */
+/** The components over RPC — never by importing the library. */
 
 import { icon } from "spin/icons";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
+import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
 import { hostPath, spinClient } from "./client.ts";
+
+const COMPONENT_PREFIX = "component-";
 
 /** One example row, as the RPC surface carries it. */
 export interface RpcExample {
@@ -60,30 +58,15 @@ export interface RpcComponent {
   };
 }
 
-type ListedEntry = {
+type ListedEntry = Omit<RpcComponent, "name" | "kind"> & {
   readonly kind: "css" | "spin";
-  readonly source?: "library" | "project";
-  readonly origin?: "shipped" | "copied" | "custom";
-  readonly file?: string;
-  readonly dir?: string;
-  readonly shadowedBy?: string;
-  readonly disconnected?: boolean;
-  readonly active?: boolean;
   readonly name: string;
-  readonly tags: readonly string[];
-  readonly variants: readonly string[];
-  readonly reads: readonly string[];
-  readonly manifest?: RpcComponent["manifest"];
-  readonly examples?: RpcComponent["examples"];
 };
 
 /**
  * Every component, in one call: CSS primitives plus `.spin` components.
- *
- * The library scope (default) is everything shipped, available to
- * install. The project scope is only what the served project adopted or
- * authored — adopted primitives, vendored overrides, and its own `.spin`
- * tags from the resolved dirs.
+ * Library scope (default) is everything shipped; project scope is only
+ * what the served project adopted or authored.
  */
 export async function listPrimitives(
   scope: "library" | "project" = "library",
@@ -106,7 +89,7 @@ export async function listPrimitives(
           }),
         };
       return {
-        name: `component-${entry.name}`,
+        name: `${COMPONENT_PREFIX}${entry.name}`,
         kind: "spin" as const,
         source: entry.source ?? "library",
         ...(entry.file === undefined ? {} : { file: entry.file }),
@@ -137,13 +120,13 @@ export async function listPrimitives(
   });
 }
 
-/** Copy one machine example into the project at `spin/<name>/<example>.html`. */
+/** Copy one machine example into the project. */
 export async function copyComponentExample(
   name: string,
   example?: string,
 ): Promise<{ file: string | null; tag: string | null; error: string | null }> {
-  const bare = name.startsWith("component-")
-    ? name.slice("component-".length)
+  const bare = name.startsWith(COMPONENT_PREFIX)
+    ? name.slice(COMPONENT_PREFIX.length)
     : name;
   return (await spinClient()).components.copy({
     name: bare,
@@ -154,7 +137,7 @@ export async function copyComponentExample(
 export async function copyPrimitiveCss(
   name: string,
 ): Promise<{ file: string | null; stylesFile: string | null; error: string | null }> {
-  return await (await spinClient()).components.copyPrimitive({ name });
+  return (await spinClient()).components.copyPrimitive({ name });
 }
 
 /** One component token a component declares: its path, type, scaffold value. */
@@ -173,15 +156,8 @@ export interface RpcContract {
 }
 
 /**
- * A component's contract in one call — chiefly the component-token axis, which
- * `components.list` does not carry for machines: the manifest's authored idea
- * of what `button.shadow` starts at, so the component page can offer to CREATE
- * the token in themes that do not have it yet, scaffolded as authored.
- *
- * Undefined when the daemon knows no such component: the RPC spells that as
- * an error union rather than a failed call, and a page whose name does not
- * exist should reach its own "no component" fallback rather than crash on a
- * missing field.
+ * A component's contract in one call, including the component tokens
+ * `components.list` does not carry. Undefined for an unknown component.
  */
 export async function primitivesContract(
   name: string,
@@ -193,7 +169,6 @@ export async function primitivesContract(
     ...(options?.file === undefined ? {} : { file: options.file }),
   });
   if ("error" in result) return undefined;
-  // Both `css` primitives and `spin` components (e.g. `card`) can carry component tokens.
   return {
     tags: [...result.tags],
     variants: [...result.variants],
@@ -202,7 +177,6 @@ export async function primitivesContract(
   };
 }
 
-/** The custom properties a component reads, grouped by token group. */
 /** What a specimen compile over the project's definitions answered. */
 export interface RpcSpecimen {
   readonly css: string;
@@ -212,11 +186,8 @@ export interface RpcSpecimen {
 }
 
 /**
- * Compile one specimen's CSS from the served project's definitions —
- * a vendored override restyles the same markup here, and an unspent
- * adopted call proves its project styling without entering the
- * project's production sheet. Any failure is `undefined`: the specimen
- * then renders through the studio's own sheet, unclaimed as project CSS.
+ * Compile one specimen's CSS from the served project's definitions.
+ * Any failure is `undefined`: the specimen renders through the studio's sheet.
  */
 export async function specimenCss(
   name: string | undefined,
@@ -235,7 +206,7 @@ export async function specimenCss(
 }
 
 export async function primitivesTokens(name: string) {
-  return await (await spinClient()).components.tokens({ name });
+  return (await spinClient()).components.tokens({ name });
 }
 
 export { EXAMPLE_ONLOAD };
@@ -250,7 +221,8 @@ export function componentHref(name: string | undefined, scope: "library" | "proj
 }
 
 export function displayComponentName(name: string): string {
-  return name.replace(/^component-/, "").replace(/-/g, " ");
+  const bare = name.startsWith(COMPONENT_PREFIX) ? name.slice(COMPONENT_PREFIX.length) : name;
+  return bare.replace(/-/g, " ");
 }
 
 /** One unified rail group: a purpose, and the rows filed under it. */
@@ -258,17 +230,11 @@ export interface UnifiedGroup {
   readonly label: string;
   readonly rows: readonly { readonly name: string; readonly icon: string }[];
 }
-import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
-const UNIFIED = UNIFIED_COMPONENT_GROUPS;
 
 /**
- * The unified rail: every component filed by purpose, primitives and machines
- * side by side, in the order a reader arrives in.
- *
- * Anything the taxonomy does not name lands in "Other" rather than vanishing:
- * a rail that drops a component it was given is a rail lying about the
- * library. Rows sort by their display name, so the filing is stable however
- * the daemon lists them.
+ * The unified rail: every component filed by purpose, primitives and
+ * machines side by side. Unnamed components land in "Other"; rows sort
+ * by display name.
  */
 export function unifiedComponentGroups(
   items: readonly RpcComponent[],
@@ -299,14 +265,14 @@ export function unifiedComponentGroups(
     .map(rowOf)
     .sort(byName);
   if (projects.length > 0) groups.push({ label: "Project Components", rows: projects });
-  for (const group of UNIFIED) {
+  for (const group of UNIFIED_COMPONENT_GROUPS) {
     const rows = group.members
       .filter((name) => kept.has(name) && kept.get(name)?.source !== "project")
       .map(rowOf)
       .sort(byName);
     if (rows.length > 0) groups.push({ label: group.label, rows });
   }
-  const filed = new Set(UNIFIED.flatMap((group) => group.members));
+  const filed = new Set(UNIFIED_COMPONENT_GROUPS.flatMap((group) => group.members));
   const rest = [...kept.keys()]
     .filter((name) => !filed.has(name) && kept.get(name)?.source !== "project")
     .map(rowOf)
