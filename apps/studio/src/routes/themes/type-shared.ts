@@ -1,9 +1,32 @@
 /** The type pages' shared facts: stacks, specimens, ramps, and face helpers. */
 
 import { firstFamily } from "../../components/FamilyField.tsx";
-import { activeMode, activeTree, themeText } from "../../lib/store.ts";
+import { activeMode, activeTree, noteRefusal, themeText } from "../../lib/store.ts";
 import { groupTokens, type TokenRow } from "../../lib/tokens.ts";
 import { facesOf } from "../../lib/fonts.ts";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
+
+export const FLEX_CENTER = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+export const FLEX_CENTER_WRAP = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+export const FLEX_BETWEEN = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+export const FLEX_COLUMN = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+
+/** Record a caught edit failure as a refusal. */
+export function noteError(err: unknown): void {
+  noteRefusal(err instanceof Error ? err.message : String(err));
+}
 
 /** System fonts the picker offers when no webfont names the family. */
 export const SYSTEM_STACKS: readonly { label: string; stack: string }[] = [
@@ -52,13 +75,7 @@ export function declaredFaces(): readonly string[] {
   return familyRows().map((row) => row.path.split(".").pop()!);
 }
 
-/**
- * The families the theme loads.
- *
- * A name in a stack is not a family on the machine: the theme says which
- * families it loads under `$extensions.spin.fonts`, and a stack that names
- * one the theme does not load falls through to the next name in the stack.
- */
+/** Families loaded under `$extensions.spin.fonts`; other stack names fall through. */
 export function loadedFamilies(): readonly string[] {
   return facesOf(themeText()).map((face) => face.family);
 }

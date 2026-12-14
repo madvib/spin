@@ -7,10 +7,25 @@ import { editToken, editTokens } from "../../lib/editing.ts";
 import { scaleValue } from "../../lib/scale.ts";
 import ValueInput from "../../components/demos/ValueInput.tsx";
 import { ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
-import { RAMPS, stepName } from "./type-shared.ts";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { FLEX_CENTER, FLEX_CENTER_WRAP, noteError, RAMPS, stepName } from "./type-shared.ts";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+const RAMP_SPECIMEN = ui({
+  minWidth: 0,
+  flex: 1,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  paddingInline: tokens.spacing[2],
+});
+const RAMP_VALUE: Record<string, string> = {
+  "font.size": ui({ fontSize: v("--ramp-value", tokens.font.size.md) }),
+  "font.weight": ui({ fontWeight: v("--ramp-value", tokens.font.weight.regular) }),
+  "font.tracking": ui({ letterSpacing: v("--ramp-value", tokens.font.tracking.normal) }),
+  "font.leading": ui({ lineHeight: v("--ramp-value", tokens.font.leading.normal) }),
+};
 
 export default function TypeRampsPage() {
   return (
@@ -40,23 +55,8 @@ function RampSection(props: { group: string; title: string; info: string }) {
                   specimen={
                     <span
                       data-studio-specimen=""
-                      class={ui({
-                        minWidth: 0,
-                        flex: 1,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        paddingInline: tokens.spacing[2],
-                      })}
-                      style={
-                        props.group === "font.size"
-                          ? { "font-size": `var(${row.variable})` }
-                          : props.group === "font.weight"
-                            ? { "font-weight": `var(${row.variable})` }
-                            : props.group === "font.tracking"
-                              ? { "letter-spacing": `var(${row.variable})` }
-                              : { "line-height": `var(${row.variable})` }
-                      }
+                      class={cx(RAMP_SPECIMEN, RAMP_VALUE[props.group] ?? RAMP_VALUE["font.leading"])}
+                      style={{ "--ramp-value": `var(${row.variable})` }}
                     >
                       {props.group === "font.tracking" ? "TRACKING" : "AaBbCc"}
                     </span>
@@ -102,7 +102,7 @@ function ScaleAll(props: { rows: readonly TokenRow[] }) {
     try {
       edits = scaleRampEdits(props.rows, at);
     } catch (err) {
-      noteRefusal(err instanceof Error ? err.message : String(err));
+      noteError(err);
       return;
     }
     if (edits.length === 0) {
@@ -115,15 +115,8 @@ function ScaleAll(props: { rows: readonly TokenRow[] }) {
     );
   };
   return (
-    <div
-      class={ui({
-        display: "flex",
-        alignItems: "center",
-        gap: tokens.spacing[2],
-        flexWrap: "wrap",
-      })}
-    >
-      <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+    <div class={FLEX_CENTER_WRAP}>
+      <label class={FLEX_CENTER}>
         Scale all
         <input
           type="text"

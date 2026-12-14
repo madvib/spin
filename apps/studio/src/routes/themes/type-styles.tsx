@@ -14,19 +14,18 @@ import { editToken, upsertToken } from "../../lib/editing.ts";
 import ValueInput from "../../components/demos/ValueInput.tsx";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Section } from "../../components/Concern.tsx";
-import { ELEMENT_SPECIMENS } from "./type-shared.ts";
+import {
+  ELEMENT_SPECIMENS,
+  FLEX_BETWEEN,
+  FLEX_CENTER,
+  FLEX_CENTER_WRAP,
+  FLEX_COLUMN,
+  noteError,
+} from "./type-shared.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, table } from "spin/primitives";
 
-const FLEX_CENTER = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
-const FLEX_BETWEEN = ui({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "between",
-  gap: tokens.spacing[2],
-  flexWrap: "wrap",
-});
 const SPECIMEN_TEXT = ui({
   overflow: "hidden",
   textOverflow: "ellipsis",
@@ -222,7 +221,7 @@ function StyleCard(props: { group: StyleGroup }) {
     try {
       next = trimStyle(themeText(), name());
     } catch (err) {
-      noteRefusal(err instanceof Error ? err.message : String(err));
+      noteError(err);
       return;
     }
     setThemeText(next, [`font.style.${name()}`]);
@@ -285,28 +284,26 @@ function StyleCard(props: { group: StyleGroup }) {
           {SENTENCE}
         </p>
       </div>
-      <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <ul class={FLEX_COLUMN}>
         <For each={props.group.fields}>
           {(row) => (
             <li
-              class={ui({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "between",
-                gap: tokens.spacing[2],
-                flexWrap: "wrap",
-                borderBottomWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                paddingBlock: tokens.spacing[2],
-                states: {
-                  last: {
-                    borderBottomWidth: 0,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
+              class={cx(
+                FLEX_BETWEEN,
+                ui({
+                  borderBottomWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  paddingBlock: tokens.spacing[2],
+                  states: {
+                    last: {
+                      borderBottomWidth: 0,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                    },
                   },
-                },
-              })}
+                }),
+              )}
             >
               <span class={FLEX_CENTER}>
                 <span
@@ -351,7 +348,7 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
     try {
       next = styleEdits(themeText(), trimmed);
     } catch (err) {
-      noteRefusal(err instanceof Error ? err.message : String(err));
+      noteError(err);
       return;
     }
     if (setThemeText(next, [`font.style.${trimmed}`])) {
@@ -360,15 +357,7 @@ function AddStyle(props: { onAdded?: (name: string) => void }) {
     }
   };
   return (
-    <div
-      data-studio-chrome=""
-      class={ui({
-        display: "flex",
-        alignItems: "center",
-        gap: tokens.spacing[2],
-        flexWrap: "wrap",
-      })}
-    >
+    <div data-studio-chrome="" class={FLEX_CENTER_WRAP}>
       <label class={FLEX_CENTER}>
         New style
         <input
@@ -416,15 +405,7 @@ function AttachmentRow(props: { element: string }) {
         </p>
       </td>
       <td>
-        <div
-          data-studio-chrome=""
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-            flexWrap: "wrap",
-          })}
-        >
+        <div data-studio-chrome="" class={FLEX_CENTER_WRAP}>
           <StudioSelect
             label={`Style <${props.element}> reads`}
             value={attached() ?? ""}

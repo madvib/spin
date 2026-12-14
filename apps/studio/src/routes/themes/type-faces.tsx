@@ -9,10 +9,30 @@ import { fontDeclarationFor, injectFontFaces, type CatalogFont } from "../../lib
 import { spinClient } from "../../lib/client.ts";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
-import { declaredFaces, familyRows, loadedFamilies, SYSTEM_STACKS } from "./type-shared.ts";
-import { ui } from "@spinjs/spinnaret/runtime";
+import {
+  declaredFaces,
+  FLEX_CENTER,
+  FLEX_CENTER_WRAP,
+  FLEX_COLUMN,
+  familyRows,
+  loadedFamilies,
+  SYSTEM_STACKS,
+} from "./type-shared.ts";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+const MAX_FONT_MATCHES = 8;
+const FACE_SPECIMEN = ui({
+  minWidth: 0,
+  flex: 1,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  paddingInline: tokens.spacing[2],
+  textStyle: "title",
+  fontFamily: v("--face-font-family", tokens.font.family.sans),
+});
 
 export default function TypeFacesPage() {
   return (
@@ -23,7 +43,7 @@ export default function TypeFacesPage() {
         info="The faces the theme loads, and the stack each family reads. Pick a webfont into the library or use system fonts."
       >
         <Show when={declaredFaces().length > 0} fallback={<p class={ui({ textStyle: "body" })}>This theme declares no faces yet.</p>}>
-          <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <ul class={FLEX_COLUMN}>
             <For each={declaredFaces()}>{(slot) => <FacePickerRow slot={slot} />}</For>
           </ul>
         </Show>
@@ -53,30 +73,14 @@ function FacePickerRow(props: { slot: string }) {
       specimen={
         <span
           data-studio-specimen=""
-          class={ui({
-            minWidth: 0,
-            flex: 1,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            paddingInline: tokens.spacing[2],
-            textStyle: "title",
-          })}
-          style={row() ? { "font-family": `var(${row()!.variable})` } : undefined}
+          class={FACE_SPECIMEN}
+          style={row() ? { "--face-font-family": `var(${row()!.variable})` } : undefined}
         >
           AaBbCc 0123
         </span>
       }
       editor={
-        <div
-          class={ui({
-            display: "flex",
-            minWidth: 0,
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
-        >
+        <div class={cx(FLEX_CENTER_WRAP, ui({ minWidth: 0 }))}>
           <Show when={status().aliasOf}>
             {(target) => (
               <span
@@ -138,7 +142,7 @@ function FontDiscovery() {
     const listed = await client.fonts.catalog({ query: needle });
     const fonts = listed as readonly CatalogFont[];
     injectFontFaces(fonts.map((font) => fontDeclarationFor(font)));
-    return fonts.slice(0, 8);
+    return fonts.slice(0, MAX_FONT_MATCHES);
   });
   const selectIntoLibrary = (font: CatalogFont): void => {
     const declaration = fontDeclarationFor(font);
@@ -153,29 +157,14 @@ function FontDiscovery() {
     }
     return editFontFamily(
       ["font", "family", "sans"],
-      `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
+      `"${font.family}", ${SYSTEM_STACKS[0]!.stack}`,
       fontDeclarationFor(font),
     );
   };
   return (
-    <Frame class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-      <div
-        class={ui({
-          display: "flex",
-          flexWrap: "nowrap",
-          alignItems: "center",
-          gap: tokens.spacing[2],
-        })}
-      >
-        <label
-          class={ui({
-            display: "flex",
-            flexDirection: "row",
-            flexWrap: "nowrap",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
-        >
+    <Frame class={FLEX_COLUMN}>
+      <div class={cx(FLEX_CENTER, ui({ flexWrap: "nowrap" }))}>
+        <label class={cx(FLEX_CENTER, ui({ flexDirection: "row", flexWrap: "nowrap" }))}>
           Discover
           <input
             type="text"
@@ -194,14 +183,7 @@ function FontDiscovery() {
         <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
           <For each={matches() ?? []}>
             {(font) => (
-              <li
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  flexWrap: "wrap",
-                })}
-              >
+              <li class={FLEX_CENTER_WRAP}>
                 <button
                   type="button"
                   class={button({ tone: "secondary", size: "sm" })}
@@ -217,24 +199,17 @@ function FontDiscovery() {
         </ul>
       </Show>
       <div
-        class={ui({
-          display: "flex",
-          flexDirection: "column",
-          gap: tokens.spacing[2],
-          borderTopWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          paddingTop: tokens.spacing[3],
-        })}
+        class={cx(
+          FLEX_COLUMN,
+          ui({
+            borderTopWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            paddingTop: tokens.spacing[3],
+          }),
+        )}
       >
-        <span
-          class={ui({
-            display: "flex",
-            flexWrap: "nowrap",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
-        >
+        <span class={cx(FLEX_CENTER, ui({ flexWrap: "nowrap" }))}>
           System fonts
           <StudioSelect
             label="System fonts for a family kept local"
@@ -243,14 +218,7 @@ function FontDiscovery() {
             onPick={(value) => setStack(value)}
           />
         </span>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-            flexWrap: "wrap",
-          })}
-        >
+        <div class={FLEX_CENTER_WRAP}>
           <button
             type="button"
             class={button({ tone: "secondary", size: "sm" })}
