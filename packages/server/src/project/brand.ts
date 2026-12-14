@@ -1,18 +1,9 @@
 /**
- * A project's brand: one directory of layered theme documents.
- *
- * A brand is a directory: `spin/<brand>/` holds the definition
- * (`brand.json` — name, description, nothing token-shaped), the token
- * layer (`tokens.json` — identity: faces, styles, palette, modes, and the
- * `$extends` design language), `themes/*.palette.json` and
- * `themes/*.spacing.json` (runtime facets), and `icons/` (saved SVGs the
- * icon operations own — never read here). A global `reference.json` at
- * the root of the themes directory composes under every brand.
- *
- * Only brand directories are served: a file the shape does not name is
- * not a theme.
+ * Project brands: layered theme documents under the themes directory.
+ * A brand directory serves a theme only when it holds `tokens.json`;
+ * facets (`*.palette.json` / `*.spacing.json`) serve under their own
+ * axes, flat or inside a brand.
  */
-
 import { compose } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
 import {
@@ -24,77 +15,95 @@ import {
 import { PROJECT_DIR } from "./facts.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 
-/**
- * The three axes a project serves, classified by suffix.
- *
- * `<name>.json` is a base theme served under
- * `[data-theme]`; `<name>.palette.json` is a palette facet served under
- * `[data-palette]`; `<name>.spacing.json` is a spacing facet served under
- * `[data-spacing]`. The three touch disjoint custom properties, so a palette
- * or spacing file beside a theme of the same name composes with it rather
- * than forking it.
- */
+const REFERENCE_FILE = "reference.json";
+const TOKENS_FILE = "tokens.json";
+const THEMES_DIR = "themes";
+const JSON_SUFFIX = ".json";
+const PALETTE_SUFFIX = ".palette";
+const SPACING_SUFFIX = ".spacing";
+
+/** The three axes a project serves, classified by suffix. */
 export interface ThemeFacets {
-  /** Base themes, by name: one composed brand directory each. */
   themes: Record<string, ThemeDocument>;
-  /** Palette facets, by name: `<name>.palette.json`, flat or under a brand. */
   palettes: Record<string, ThemeDocument>;
-  /** Spacing facets, by name: `<name>.spacing.json`, flat or under a brand. */
   spacings: Record<string, ThemeDocument>;
 }
 
-/** Read JSON, or undefined when the file is missing or does not parse. */
-async function readJson(file: string): Promise<ThemeDocument | undefined> {
+/** Plain-object test for parsed JSON boundaries. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Read a theme JSON document, or undefined when the file is missing,
+ * unparseable, or not a plain object. Dynamic import keeps node: out
+ * of browser bundles that include this module graph.
+ */
+export async function readThemeJson(file: string): Promise<ThemeDocument | undefined> {
   const { readFile } = await import("node:fs/promises");
   try {
-    return JSON.parse(await readFile(file, "utf8")) as ThemeDocument;
+    const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+    return isRecord(parsed) ? (parsed as ThemeDocument) : undefined;
   } catch {
     return undefined;
   }
 }
 
-/**
- * One brand directory, composed to the document the build serves.
- *
- * The brand names its design language in `tokens.json`; the language
- * itself is the parent the layers compose over — what is composed here is
- * the global reference first when the themes directory holds one, then
- * the brand's own `tokens.json`. A composition that does not hold is
- * refused naming the brand, the layer, and the issue, the way a facet
- * names its file.
- */
-async function composeBrand(dir: string, themesRoot: string): Promise<ThemeDocument | undefined> {
+/** Layers in composition order: global reference first, then the brand's tokens. */
+export async function readBrandLayers(
+  brandDir: string,
+  themesRoot: string,
+): Promise<{ file: string; layer: ThemeDocument }[]> {
   const { join } = await import("node:path");
-  const reference = await readJson(join(themesRoot, "reference.json"));
-  const tokens = await readJson(join(dir, "tokens.json"));
   const tagged: { file: string; layer: ThemeDocument }[] = [];
+  const reference = await readThemeJson(join(themesRoot, REFERENCE_FILE));
   if (reference !== undefined) {
-    tagged.push({ file: join(themesRoot, "reference.json"), layer: reference });
+    tagged.push({ file: join(themesRoot, REFERENCE_FILE), layer: reference });
   }
-  if (tokens !== undefined) {
-    tagged.push({ file: join(dir, "tokens.json"), layer: tokens });
+  const tokens = await readThemeJson(join(brandDir, TOKENS_FILE));
+  if (tokens !== undefined) tagged.push({ file: join(brandDir, TOKENS_FILE), layer: tokens });
+  return tagged;
+}
+
+/**
+ * The design language the layers name, tokens winning over reference.
+ * A string name with no known language returns it with no document so
+ * callers can refuse it by name.
+ */
+export function parentOfLayers(
+  tagged: readonly { file: string; layer: ThemeDocument }[],
+): { name: string; document: ThemeDocument | undefined } | { name: undefined; document: undefined } {
+  for (let i = tagged.length - 1; i >= 0; i--) {
+    const name = tagged[i]!.layer["$extends"];
+    if (typeof name !== "string") continue;
+    return isDesignLanguage(name)
+      ? { name, document: designLanguages[name] }
+      : { name, document: undefined };
   }
+  return { name: undefined, document: undefined };
+}
+
+/** One brand directory, composed to the document the build serves. */
+async function composeBrand(dir: string, themesRoot: string): Promise<ThemeDocument | undefined> {
+  const tagged = await readBrandLayers(dir, themesRoot);
   if (tagged.length === 0) return undefined;
-  const parentName = tokens?.["$extends"] ?? reference?.["$extends"];
-  const parent = typeof parentName === "string" && isDesignLanguage(parentName)
-    ? designLanguages[parentName]
-    : undefined;
-  if (typeof parentName === "string" && parent === undefined) {
+  const parent = parentOfLayers(tagged);
+  if (parent.name !== undefined && parent.document === undefined) {
     throw new Error(
-      `spin: brand "${dir}" is invalid: unknown design language "${parentName}" in $extends — expected one of ${
+      `spin: brand "${dir}" is invalid: unknown design language "${parent.name}" in $extends — expected one of ${
         Object.keys(designLanguages).join(", ")
       }`,
     );
   }
   const result = compose(
     tagged.map((entry) => entry.layer),
-    parent,
+    parent.document,
   );
   if (!result.valid) {
     const details = result.issues
       .map((issue) => {
         const file = issue.layer === "parent"
-          ? `design language "${parentName}"`
+          ? `design language "${parent.name}"`
           : issue.layer === "composed"
           ? "composed"
           : tagged[Number(issue.layer.slice("layer[".length, -1))]?.file ??
@@ -104,11 +113,11 @@ async function composeBrand(dir: string, themesRoot: string): Promise<ThemeDocum
       .join("; ");
     throw new Error(`spin: brand "${dir}" is invalid: ${details}`);
   }
-  if (typeof parentName === "string") result.document["$extends"] = parentName;
+  if (parent.name !== undefined) result.document["$extends"] = parent.name;
   return result.document;
 }
 
-/** A facet file that fails its shape check is an author error, said aloud. */
+/** A facet file that fails its shape check is refused naming the file. */
 function assertFacet(
   file: string,
   kind: "palette" | "spacing",
@@ -132,12 +141,12 @@ function fileFacet(
   stem: string,
   document: ThemeDocument,
 ): void {
-  if (stem.endsWith(".palette")) {
-    const name = stem.slice(0, -".palette".length);
+  if (stem.endsWith(PALETTE_SUFFIX)) {
+    const name = stem.slice(0, -PALETTE_SUFFIX.length);
     assertFacet(full, "palette", document);
     facets.palettes[name] = document;
-  } else if (stem.endsWith(".spacing")) {
-    const name = stem.slice(0, -".spacing".length);
+  } else if (stem.endsWith(SPACING_SUFFIX)) {
+    const name = stem.slice(0, -SPACING_SUFFIX.length);
     assertFacet(full, "spacing", document);
     facets.spacings[name] = document;
   }
@@ -145,18 +154,7 @@ function fileFacet(
 
 /**
  * The themes a project's directory holds: one composed brand each.
- *
- * A file that doesn't parse is skipped rather than thrown on: a half
- * written theme in an editor would otherwise break the whole stylesheet,
- * and one bad theme should not cost the app its other themes. The
- * directory is the configured local path, and a value naming one file
- * serves that file alone. Facets — flat or under a brand — are shape
- * checked on load: a facet that carries the wrong tokens is refused with
- * the file that carries them.
- *
- * Only brand directories serve themes. The project files beside them —
- * the global `reference.json` — are read where they belong, never as
- * themes, and anything else the shape does not name is not served.
+ * Unparseable files are skipped; facets are shape-checked on load.
  */
 export async function loadProjectBrand(
   root: string,
@@ -167,10 +165,10 @@ export async function loadProjectBrand(
   const resolved = await resolveProjectDir(root, themesDir, "themes");
   const facets: ThemeFacets = { themes: {}, palettes: {}, spacings: {} };
   if (resolved.file) {
-    if (!resolved.path.endsWith(".json")) return facets;
-    const document = await readJson(resolved.path);
+    if (!resolved.path.endsWith(JSON_SUFFIX)) return facets;
+    const document = await readThemeJson(resolved.path);
     if (document === undefined) return facets;
-    facets.themes[basename(resolved.path, ".json")] = document;
+    facets.themes[basename(resolved.path, JSON_SUFFIX)] = document;
     return facets;
   }
   let entries: string[];
@@ -179,16 +177,15 @@ export async function loadProjectBrand(
   } catch {
     return facets;
   }
-  // Brand directories, in sorted order so facet collisions resolve
-  // deterministically: a later brand's facet of the same name wins.
+  // Sorted so a later brand's facet of the same name wins deterministically.
   const brands: string[] = [];
   for (const entry of entries.sort()) {
-    if (entry === "reference.json") continue;
+    if (entry === REFERENCE_FILE) continue;
     const full = join(resolved.path, entry);
-    if (entry.endsWith(".json")) {
-      const stem = entry.slice(0, -".json".length);
-      if (!stem.endsWith(".palette") && !stem.endsWith(".spacing")) continue;
-      const document = await readJson(full);
+    if (entry.endsWith(JSON_SUFFIX)) {
+      const stem = entry.slice(0, -JSON_SUFFIX.length);
+      if (!stem.endsWith(PALETTE_SUFFIX) && !stem.endsWith(SPACING_SUFFIX)) continue;
+      const document = await readThemeJson(full);
       if (document === undefined) continue;
       fileFacet(facets, full, stem, document);
       continue;
@@ -199,7 +196,7 @@ export async function loadProjectBrand(
       continue;
     }
     try {
-      if (!(await stat(join(full, "tokens.json"))).isFile()) continue;
+      if (!(await stat(join(full, TOKENS_FILE))).isFile()) continue;
     } catch {
       continue;
     }
@@ -211,17 +208,16 @@ export async function loadProjectBrand(
     if (composed !== undefined) facets.themes[brand] = composed;
     let files: string[];
     try {
-      files = (await readdir(join(dir, "themes"))).filter((name) =>
-        name.endsWith(".json")
+      files = (await readdir(join(dir, THEMES_DIR))).filter((name) =>
+        name.endsWith(JSON_SUFFIX)
       ).sort();
     } catch {
-      // No themes directory: the brand serves no facets.
       continue;
     }
     for (const file of files) {
-      const full = join(dir, "themes", file);
-      const stem = file.slice(0, -".json".length);
-      const document = await readJson(full);
+      const full = join(dir, THEMES_DIR, file);
+      const stem = file.slice(0, -JSON_SUFFIX.length);
+      const document = await readThemeJson(full);
       if (document === undefined) continue;
       fileFacet(facets, full, stem, document);
     }

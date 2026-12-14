@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { loadBrandMap, type BrandIconMap } from "./brand-icons.ts";
+import { loadBrandMap, mergeBrandIconMaps, type BrandIconMap } from "./brand-icons.ts";
 
 const STARTER: BrandIconMap = {
   library: "tabler",
@@ -23,6 +23,28 @@ test("a brand map merges over its chain with later keys winning", async () => {
     deepStrictEqual(map.library, "tabler");
     deepStrictEqual(map.icons["close"], "tabler:circle-x");
     deepStrictEqual(map.icons["menu"], "menu-2");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a malformed map falls back at the top and fails in a chain", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
+  try {
+    await mkdir(join(root, "spin", "bad"), { recursive: true });
+    await writeFile(join(root, "spin", "bad", "icons.json"), "null");
+    const map = await loadBrandMap(join(root, "spin"), "bad", STARTER);
+    deepStrictEqual(map.icons, STARTER.icons);
+    await mkdir(join(root, "spin", "child"), { recursive: true });
+    await writeFile(
+      join(root, "spin", "child", "icons.json"),
+      JSON.stringify({ $extends: "bad", icons: {} }),
+    );
+    await assert.rejects(loadBrandMap(join(root, "spin"), "child", STARTER), /icons\.json is invalid/);
+    deepStrictEqual(
+      mergeBrandIconMaps([[] as unknown as Record<string, unknown>, { icons: ["x"] }], STARTER).icons,
+      STARTER.icons,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
