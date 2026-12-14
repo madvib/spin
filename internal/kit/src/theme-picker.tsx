@@ -24,6 +24,16 @@ import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
 import { cx, em, min, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
+import {
+  aliasTarget,
+  isDesignLanguage,
+  languagePalettes,
+  parseTokens,
+  themeModes,
+  validateTheme,
+  valuesInMode,
+} from "@spinjs/theme";
+import type { TokenTree } from "@spinjs/theme";
 
 declare module "solid-js" {
   namespace JSX {
@@ -93,15 +103,130 @@ function titleCase(word: string): string {
   return word.length === 0 ? word : `${word[0]!.toUpperCase()}${word.slice(1)}`;
 }
 
+/** Token path → custom property painted on each swatch row. */
+const SWATCH_VARS: readonly (readonly [path: string, prop: string])[] = [
+  ["color.surface", "--color-surface"],
+  ["color.primary", "--color-primary"],
+  ["color.accent", "--color-accent"],
+  ["color.on-primary", "--color-on-primary"],
+  ["color.text", "--color-text"],
+  ["color.border", "--color-border"],
+];
+
+/** A token's painted value in one mode, aliases followed to their leaf. */
+function swatchTokenValue(
+  tree: TokenTree,
+  mode: string,
+  path: string,
+): string | undefined {
+  const effective = valuesInMode(tree, mode);
+  const seen = new Set<string>();
+  let cursor = path;
+  for (;;) {
+    if (seen.has(cursor)) return undefined;
+    seen.add(cursor);
+    const raw = effective.get(cursor);
+    if (raw === undefined) return undefined;
+    const value =
+      typeof raw === "string" || typeof raw === "number" ? String(raw) : JSON.stringify(raw);
+    const target = aliasTarget(value);
+    if (target === null) return value;
+    cursor = target;
+  }
+}
+
+/** The mode a swatch paints a document in: the active one when served. */
+function swatchModeFor(doc: unknown, activeMode: string): string {
+  if (typeof doc !== "object" || doc === null) return activeMode;
+  const modes = themeModes(Object.fromEntries(Object.entries(doc)));
+  return modes.some((mode) => mode === activeMode) ? activeMode : (modes[0] ?? "light");
+}
+
+function swatchBody(
+  tree: TokenTree,
+  mode: string,
+  vars: readonly (readonly [path: string, prop: string])[] = SWATCH_VARS,
+): string {
+  return vars.map(([path, prop]) => {
+    const value = swatchTokenValue(tree, mode, path);
+    return value === undefined ? "" : `${prop}: ${value};`;
+  })
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
+/**
+ * Paints each served theme's swatches in its own colours.
+ *
+ * The swatch rows carry `data-swatch-theme` (and palettes
+ * `data-swatch-palette`); without these rules every preview would paint
+ * the selected theme, since the dots read the document's own variables.
+ * The rules derive from the state's documents, so any app serving its
+ * own themes gets its own previews painted.
+ */
+function paintSwatches(state: ThemeState): void {
+  if (typeof document === "undefined") return;
+  let style = document.getElementById("kit-theme-swatches");
+  if (style === null) {
+    style = document.createElement("style");
+    style.id = "kit-theme-swatches";
+    document.head.appendChild(style);
+  }
+  const activeMode = state.mode() === "dark" ? "dark" : "light";
+  const rules: string[] = [];
+  for (const name of state.names) {
+    const doc = state.documents[name];
+    const { tree } = validateTheme(JSON.stringify(doc));
+    if (tree === undefined) continue;
+    rules.push(
+      `[data-swatch-theme="${name}"] { ${swatchBody(tree, swatchModeFor(doc, activeMode))} }`,
+    );
+  }
+  const seenPalettes = new Set<string>();
+  for (const name of state.names) {
+    if (!isDesignLanguage(name)) continue;
+    for (const entry of languagePalettes[name]) {
+      if (seenPalettes.has(entry.id)) continue;
+      seenPalettes.add(entry.id);
+      const parsed = parseTokens(entry.document);
+      if (!parsed.ok) continue;
+      const body = swatchBody(
+        parsed.tree,
+        swatchModeFor(entry.document, activeMode),
+        SWATCH_VARS.slice(0, 3),
+      );
+      rules.push(`[data-swatch-palette="${entry.id}"] { ${body} }`);
+    }
+  }
+  style.textContent = rules.join("\n");
+}
+
 export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
   const state = props.state ?? defaultThemeState;
   const [panel, setPanel] = createSignal<HTMLElement>();
   const [appearance, setAppearance] = createSignal<PopoverApi | undefined>(undefined);
   createEffect(() => {
+    paintSwatches(state);
+  });
+  createEffect(() => {
     const host = panel();
     if (host === undefined) return;
     setAppearance(attachPopover(host));
   });
+  const spacingOptions = (): readonly { value: string; label: string }[] => {
+    const known = [
+      { value: "compact", label: "Compact" },
+      { value: "", label: "Default" },
+      { value: "spacious", label: "Spacious" },
+    ];
+    const extra = state.spacings
+      .filter((value) => !known.some((option) => option.value === value))
+      .map((value) => ({ value, label: titleCase(value) }));
+    return [
+      ...known.filter((option) => option.value === "" || state.spacings.includes(option.value)),
+      ...extra,
+    ];
+  };
   const triggerProps = (): Record<string, unknown> => appearance()?.Trigger() ?? {};
   const contentProps = (): Record<string, unknown> => appearance()?.Content() ?? {};
   const id = () => props.id ?? "kit-theme-picker";
@@ -452,13 +577,7 @@ export function ThemePicker(props: ThemePickerProps = {}): JSX.Element {
                       padding: tokens.spacing[1],
                     })}
                   >
-                    <For
-                      each={[
-                        { value: "compact", label: "Compact" },
-                        { value: "", label: "Default" },
-                        { value: "spacious", label: "Spacious" },
-                      ].filter((opt) => opt.value === "" || state.spacings.includes(opt.value))}
-                    >
+                    <For each={spacingOptions()}>
                       {(option) => {
                         const active = () => state.spacing() === option.value;
                         return (

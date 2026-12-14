@@ -13,9 +13,10 @@
  * a mode the theme does not serve falls back to one it does, and the
  * document element is the one place the rendering is declared.
  */
-import { createEffect, createRoot, createSignal } from "solid-js";
+import { createEffect, createRoot, createSignal, getOwner, onCleanup } from "solid-js";
 import type { Accessor } from "solid-js";
 import {
+  MODES,
   demoSpacings,
   type DesignLanguageName,
   designLanguages,
@@ -27,9 +28,12 @@ import {
 /** A theme document, by name. The shape is the theme package's business. */
 export type ThemeDocuments = Readonly<Record<string, unknown>>;
 
-export const languageList: readonly DesignLanguageName[] = (
-  Object.keys(designLanguages) as DesignLanguageName[]
-).sort();
+export const languageList: readonly DesignLanguageName[] = Object.keys(designLanguages)
+  .filter(isDesignLanguage)
+  .sort();
+
+/** The choices a mode request may carry: the served modes, plus `system`. */
+const MODE_CHOICES: readonly string[] = [...MODES, "system"];
 
 export const modesFor = (name: string): readonly string[] => {
   const doc = isDesignLanguage(name) ? designLanguages[name] : undefined;
@@ -129,8 +133,8 @@ function servedModes(
   name: string,
 ): readonly string[] {
   const doc = documents[name];
-  if (doc === undefined) return ["light"];
-  const modes = themeModes(doc as Parameters<typeof themeModes>[0]);
+  if (typeof doc !== "object" || doc === null) return ["light"];
+  const modes = themeModes(Object.fromEntries(Object.entries(doc)));
   const served = modes.filter((mode) => mode === "light" || mode === "dark");
   return served.length > 0 ? served : ["light"];
 }
@@ -160,8 +164,9 @@ export function createThemeState(
   const [system, setSystem] = createSignal<"light" | "dark">(
     systemPreference(),
   );
+  const requestedMode = read(storage.mode) ?? options.initialMode ?? "system";
   const [want, setWant] = createSignal(
-    read(storage.mode) ?? options.initialMode ?? "system",
+    MODE_CHOICES.includes(requestedMode) ? requestedMode : "system",
   );
 
   // The platform preference is live: a reader on `system` whose OS flips must
@@ -174,6 +179,9 @@ export function createThemeState(
     const sync = () => setSystem(query.matches ? "dark" : "light");
     sync();
     query.addEventListener("change", sync);
+    if (getOwner() !== null) {
+      onCleanup(() => query.removeEventListener("change", sync));
+    }
   }
 
   const modes = (): readonly string[] => servedModes(documents, themeName());
@@ -344,62 +352,47 @@ function defaultStateOf(): ThemeState {
   return defaultState;
 }
 
-export const defaultThemeState: ThemeState = new Proxy({} as ThemeState, {
-  get: (_target, key) => Reflect.get(defaultStateOf(), key as string),
-  set: (_target, key, value) => Reflect.set(defaultStateOf(), key as string, value),
-  has: (_target, key) => Reflect.has(defaultStateOf(), key as string),
-  ownKeys: () => Reflect.ownKeys(defaultStateOf()),
-  getOwnPropertyDescriptor: (_target, key) => {
-    const descriptor = Reflect.getOwnPropertyDescriptor(defaultStateOf(), key as string);
-    if (descriptor === undefined) return undefined;
-    return { ...descriptor, configurable: true };
-  },
-});
+/**
+ * A proxy that forwards every trap to the lazily built value, so importing
+ * the bindings below never builds the default state. The target is never
+ * read; it only carries the shape the proxy presents.
+ */
+function lazyForward<T extends object>(target: T, make: () => T): T {
+  return new Proxy(target, {
+    get: (_target, key) => {
+      const value = Reflect.get(make(), key);
+      return typeof value === "function" ? value.bind(make()) : value;
+    },
+    set: (_target, key, value) => Reflect.set(make(), key, value),
+    has: (_target, key) => Reflect.has(make(), key),
+    ownKeys: () => Reflect.ownKeys(make()),
+    getOwnPropertyDescriptor: (_target, key) => {
+      const descriptor = Reflect.getOwnPropertyDescriptor(make(), key);
+      if (descriptor === undefined) return undefined;
+      return key === "length" ? descriptor : { ...descriptor, configurable: true };
+    },
+  });
+}
+
+export const defaultThemeState: ThemeState = lazyForward(
+  Object.create(null),
+  () => defaultStateOf(),
+);
 export const theme: ThemeState["theme"] = () => defaultStateOf().theme();
 export const setTheme: ThemeState["setTheme"] = (name) => defaultStateOf().setTheme(name);
 export const want: ThemeState["want"] = () => defaultStateOf().want();
 export const setWant: ThemeState["setWant"] = (m) => defaultStateOf().setWant(m);
 export const mode: ThemeState["mode"] = () => defaultStateOf().mode();
 export const setMode: ThemeState["setMode"] = (m) => defaultStateOf().setMode(m);
-export const palettes: ThemeState["palettes"] = new Proxy([] as unknown as ThemeState["palettes"], {
-  get: (_target, key) => {
-    const value = Reflect.get(defaultStateOf().palettes, key as never);
-    return typeof value === "function" ? (value as (...args: never[]) => unknown).bind(defaultStateOf().palettes) : value;
-  },
-  has: (_target, key) => Reflect.has(defaultStateOf().palettes, key as never),
-  ownKeys: () => Reflect.ownKeys(defaultStateOf().palettes),
-  getOwnPropertyDescriptor: (_target, key) => {
-    const descriptor = Reflect.getOwnPropertyDescriptor(defaultStateOf().palettes, key as never);
-    if (descriptor === undefined) return undefined;
-    return { ...descriptor, configurable: true };
-  },
-});
+export const palettes: ThemeState["palettes"] = lazyForward([], () => defaultStateOf().palettes);
 export const palette: ThemeState["palette"] = () => defaultStateOf().palette();
 export const setPalette: ThemeState["setPalette"] = (name) => defaultStateOf().setPalette(name);
 export const paletteOptions: ThemeState["paletteOptions"] = () => defaultStateOf().paletteOptions();
-export const spacings: ThemeState["spacings"] = new Proxy([] as unknown as ThemeState["spacings"], {
-  get: (_target, key) => {
-    const value = Reflect.get(defaultStateOf().spacings, key as never);
-    return typeof value === "function" ? (value as (...args: never[]) => unknown).bind(defaultStateOf().spacings) : value;
-  },
-  has: (_target, key) => Reflect.has(defaultStateOf().spacings, key as never),
-  ownKeys: () => Reflect.ownKeys(defaultStateOf().spacings),
-  getOwnPropertyDescriptor: (_target, key) => {
-    const descriptor = Reflect.getOwnPropertyDescriptor(defaultStateOf().spacings, key as never);
-    if (descriptor === undefined) return undefined;
-    return { ...descriptor, configurable: true };
-  },
-});
+export const spacings: ThemeState["spacings"] = lazyForward([], () => defaultStateOf().spacings);
 export const spacing: ThemeState["spacing"] = () => defaultStateOf().spacing();
 export const setSpacing: ThemeState["setSpacing"] = (name) => defaultStateOf().setSpacing(name);
 export const flushThemeState: ThemeState["flush"] = () => defaultStateOf().flush();
-export const languageDocuments: ThemeState["documents"] = new Proxy({} as ThemeState["documents"], {
-  get: (_target, key) => Reflect.get(defaultStateOf().documents, key as string),
-  has: (_target, key) => Reflect.has(defaultStateOf().documents, key as string),
-  ownKeys: () => Reflect.ownKeys(defaultStateOf().documents),
-  getOwnPropertyDescriptor: (_target, key) => {
-    const descriptor = Reflect.getOwnPropertyDescriptor(defaultStateOf().documents, key as string);
-    if (descriptor === undefined) return undefined;
-    return { ...descriptor, configurable: true };
-  },
-});
+export const languageDocuments: ThemeState["documents"] = lazyForward(
+  Object.create(null),
+  () => defaultStateOf().documents,
+);

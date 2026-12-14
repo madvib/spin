@@ -8,17 +8,9 @@
  * next page is a page that reads as a different product.
  */
 import { icon } from "spin/icons";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { CODE_INK, tokenizeCode } from "./specimen.tsx";
-
-/**
- * The bar that marks a section.
- *
- * The acting colour and nothing else: it says "a section starts here", and it
- * is the one mark every page puts in the same place, so a reader who knows one
- * page knows all of them.
- */
+import { CODE_INK, tokenizeCode, type CodeToken } from "./specimen.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { button } from "spin/primitives";
 import { tokens } from "spin/tokens";
@@ -47,6 +39,9 @@ const hintChip = ui({
   },
 });
 
+/**
+ * The bar that marks a section: the acting colour and nothing else.
+ */
 export function Marker(props: { tone?: "primary" | "accent" }) {
   return (
     <span
@@ -173,14 +168,8 @@ export function Section(props: {
                   class={cx(
                     hintChip,
                     ui({
-                      insetInlineStart: 0,
-                      top: "full",
                       marginTop: tokens.spacing[1],
                       whiteSpace: "normal",
-                      states: {
-                        groupHover: { visibility: "visible" },
-                        groupFocus: { visibility: "visible" },
-                      },
                     }),
                   )}
                 >
@@ -250,20 +239,21 @@ export function CodeBlock(props: {
   label?: string;
 }) {
   const [copied, setCopied] = createSignal(false);
-  let timer: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(timer));
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(props.code);
       setCopied(true);
       clearTimeout(timer);
-      timer = setTimeout(() => setCopied(false), COPIED_MS) as unknown as number;
+      timer = setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
       // The clipboard is a permission, not a guarantee: no permission, no copy.
     }
   };
-  const codeTokens = createMemo(() =>
+  const codeTokens = createMemo<readonly CodeToken[]>(() =>
     props.lang === undefined
-      ? [{ type: "plain" as const, value: props.code }]
+      ? [{ type: "plain", value: props.code }]
       : tokenizeCode(props.code, props.lang),
   );
   return (

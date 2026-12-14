@@ -59,10 +59,50 @@ const TS_KEYWORDS = new Set([
   "while",
 ]);
 
-const machineSubpaths = new Map(MACHINES.flatMap(({ id, exportName }) => [
-  [id, id] as const,
-  [exportName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), id] as const,
-]));
+const machineSubpaths = new Map<string, string>();
+for (const { id, exportName } of MACHINES) {
+  machineSubpaths.set(id, id);
+  machineSubpaths.set(
+    exportName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+    id,
+  );
+}
+
+/** Append one token, unless it is empty. */
+function pushToken(out: CodeToken[], type: CodeTokenType, value: string): void {
+  if (value !== "") out.push({ type, value });
+}
+
+/** Just past the run of characters matching `test`, from `start`. */
+function scanWhile(source: string, start: number, test: RegExp): number {
+  let j = start;
+  while (j < source.length && test.test(source[j]!)) j += 1;
+  return j;
+}
+
+/** Just past the quoted string beginning at `start` (escapes honoured). */
+function quotedEnd(source: string, start: number): number {
+  const quote = source[start]!;
+  let j = start + 1;
+  while (j < source.length && source[j] !== quote) {
+    if (source[j] === "\\") j += 1;
+    j += 1;
+  }
+  return j < source.length ? j + 1 : j;
+}
+
+/** The end of the `//` comment beginning at `start`. */
+function lineCommentEnd(source: string, start: number): number {
+  let j = start + 2;
+  while (j < source.length && source[j] !== "\n") j += 1;
+  return j;
+}
+
+/** Just past the block comment beginning at `start`. */
+function blockCommentEnd(source: string, start: number): number {
+  const end = source.indexOf("*/", start + 2);
+  return end === -1 ? source.length : end + 2;
+}
 
 export function rewriteExampleImports(source: string): string {
   return source.replace(
@@ -93,41 +133,30 @@ export function tokenizeCode(
 function tokenizeJson(source: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
   let i = 0;
-  const push = (type: CodeTokenType, value: string) => {
-    if (value !== "") out.push({ type, value });
-  };
+  const push = (type: CodeTokenType, value: string): void => pushToken(out, type, value);
   while (i < source.length) {
     const ch = source[i]!;
     if (ch === '"') {
-      let j = i + 1;
-      while (j < source.length && source[j] !== '"') {
-        if (source[j] === "\\") j += 1;
-        j += 1;
-      }
-      const stop = j < source.length ? j + 1 : j;
-      let k = stop;
-      while (k < source.length && /[\s]/.test(source[k]!)) k += 1;
+      const stop = quotedEnd(source, i);
+      const k = scanWhile(source, stop, /\s/);
       push(source[k] === ":" ? "attr" : "code-string", source.slice(i, stop));
       i = stop;
       continue;
     }
     if (ch === "/" && source[i + 1] === "/") {
-      let j = i + 2;
-      while (j < source.length && source[j] !== "\n") j += 1;
+      const j = lineCommentEnd(source, i);
       push("comment", source.slice(i, j));
       i = j;
       continue;
     }
     if (/[-0-9]/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /[0-9.eE+-]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[0-9.eE+-]/);
       push("number", source.slice(i, j));
       i = j;
       continue;
     }
     if (/[A-Za-z_$]/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /[\w$]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[\w$]/);
       const word = source.slice(i, j);
       push(
         word === "true" || word === "false" || word === "null"
@@ -149,34 +178,26 @@ function tokenizeJson(source: string): readonly CodeToken[] {
 function tokenizeTs(source: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
   let i = 0;
-  const push = (type: CodeTokenType, value: string) => {
-    if (value !== "") out.push({ type, value });
-  };
+  const push = (type: CodeTokenType, value: string): void => pushToken(out, type, value);
   while (i < source.length) {
     const ch = source[i]!;
     const two = source.slice(i, i + 2);
     if (two === "//") {
-      let j = i + 2;
-      while (j < source.length && source[j] !== "\n") j += 1;
+      const j = lineCommentEnd(source, i);
       push("comment", source.slice(i, j));
       i = j;
       continue;
     }
     if (two === "/*") {
-      const end = source.indexOf("*/", i + 2);
-      const stop = end === -1 ? source.length : end + 2;
+      const stop = blockCommentEnd(source, i);
       push("comment", source.slice(i, stop));
       i = stop;
       continue;
     }
     if (ch === '"' || ch === "'") {
-      let j = i + 1;
-      while (j < source.length && source[j] !== ch) {
-        if (source[j] === "\\") j += 1;
-        j += 1;
-      }
-      push("code-string", source.slice(i, j < source.length ? j + 1 : j));
-      i = j < source.length ? j + 1 : j;
+      const stop = quotedEnd(source, i);
+      push("code-string", source.slice(i, stop));
+      i = stop;
       continue;
     }
     if (ch === "`") {
@@ -211,23 +232,20 @@ function tokenizeTs(source: string): readonly CodeToken[] {
       continue;
     }
     if (/[0-9]/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /[0-9.eE_xa-fA-F]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[0-9.eE_xa-fA-F]/);
       push("number", source.slice(i, j));
       i = j;
       continue;
     }
     if (/[A-Za-z_$]/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /[\w$]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[\w$]/);
       const word = source.slice(i, j);
       let prevNonSpace = "";
       for (let k = i - 1; k >= 0; k -= 1) {
         if (!WHITESPACE.test(source[k]!)) { prevNonSpace = source[k]!; break; }
       }
       let nextNonSpace = "";
-      let k2 = j;
-      while (k2 < source.length && WHITESPACE.test(source[k2]!)) k2 += 1;
+      const k2 = scanWhile(source, j, WHITESPACE);
       if (k2 < source.length) nextNonSpace = source[k2]!;
       let type: CodeTokenType;
       if (word === "true" || word === "false" || word === "null" || word === "undefined") {
@@ -280,9 +298,7 @@ function tokenizeTs(source: string): readonly CodeToken[] {
 
 export function tokenizeCss(source: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
-  const push = (type: CodeTokenType, value: string) => {
-    if (value !== "") out.push({ type, value });
-  };
+  const push = (type: CodeTokenType, value: string): void => pushToken(out, type, value);
   let i = 0;
   let depth = 0;
   let brackets = 0;
@@ -290,40 +306,31 @@ export function tokenizeCss(source: string): readonly CodeToken[] {
     const ch = source[i]!;
     const two = source.slice(i, i + 2);
     if (two === "/*") {
-      const end = source.indexOf("*/", i + 2);
-      const stop = end === -1 ? source.length : end + 2;
+      const stop = blockCommentEnd(source, i);
       push("comment", source.slice(i, stop));
       i = stop;
       continue;
     }
     if (ch === '"' || ch === "'") {
-      let j = i + 1;
-      while (j < source.length && source[j] !== ch) {
-        if (source[j] === "\\") j += 1;
-        j += 1;
-      }
-      push("code-string", source.slice(i, j < source.length ? j + 1 : j));
-      i = j < source.length ? j + 1 : j;
+      const stop = quotedEnd(source, i);
+      push("code-string", source.slice(i, stop));
+      i = stop;
       continue;
     }
     if (ch === "@") {
-      let j = i + 1;
-      while (j < source.length && /[a-zA-Z0-9_-]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[a-zA-Z0-9_-]/);
       push("keyword", source.slice(i, j));
       i = j;
       continue;
     }
     if (two === "--") {
-      let j = i + 2;
-      while (j < source.length && /[\w-]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 2, /[\w-]/);
       push("number", source.slice(i, j));
       i = j;
       continue;
     }
     if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(source[i + 1] ?? ""))) {
-      let j = i + 1;
-      while (j < source.length && /[0-9.eE]/.test(source[j]!)) j += 1;
-      while (j < source.length && /[a-zA-Z%]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, scanWhile(source, i + 1, /[0-9.eE]/), /[a-zA-Z%]/);
       push("number", source.slice(i, j));
       i = j;
       continue;
@@ -353,11 +360,9 @@ export function tokenizeCss(source: string): readonly CodeToken[] {
       continue;
     }
     if (/[a-zA-Z_-]/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /[\w-]/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /[\w-]/);
       const word = source.slice(i, j);
-      let k = j;
-      while (k < source.length && /\s/.test(source[k]!)) k += 1;
+      const k = scanWhile(source, j, /\s/);
       if (source[k] === ":" && depth > 0 && brackets === 0) {
         push("property", word);
       } else if (depth === 0 || brackets > 0) {
@@ -370,8 +375,7 @@ export function tokenizeCss(source: string): readonly CodeToken[] {
       continue;
     }
     if (/\s/.test(ch)) {
-      let j = i + 1;
-      while (j < source.length && /\s/.test(source[j]!)) j += 1;
+      const j = scanWhile(source, i + 1, /\s/);
       push("plain", source.slice(i, j));
       i = j;
       continue;
@@ -453,9 +457,7 @@ function pushTextRun(
 
 export function tokenizeHtml(html: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
-  const push = (type: CodeTokenType, value: string) => {
-    if (value !== "") out.push({ type, value });
-  };
+  const push = (type: CodeTokenType, value: string): void => pushToken(out, type, value);
   let i = 0;
   while (i < html.length) {
     const lt = nextTagStart(html, i);
@@ -510,8 +512,7 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
         break;
       }
       if (WHITESPACE.test(ch)) {
-        let stop = i;
-        while (stop < html.length && WHITESPACE.test(html[stop]!)) stop += 1;
+        const stop = scanWhile(html, i, WHITESPACE);
         push("text", html.slice(i, stop));
         i = stop;
         continue;
@@ -537,8 +538,7 @@ export function tokenizeHtml(html: string): readonly CodeToken[] {
         push("punct", "=");
         i += 1;
         while (i < html.length && WHITESPACE.test(html[i]!)) {
-          let stop = i;
-          while (stop < html.length && WHITESPACE.test(html[stop]!)) stop += 1;
+          const stop = scanWhile(html, i, WHITESPACE);
           push("text", html.slice(i, stop));
           i = stop;
         }

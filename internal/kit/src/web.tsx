@@ -1,4 +1,4 @@
-import { createEffect, onMount } from "solid-js";
+import { createEffect } from "solid-js";
 import type { JSX } from "solid-js";
 
 /**
@@ -64,7 +64,6 @@ export function BrandFavicon(
     props.getPrimary();
     apply();
   });
-  onMount(apply);
   return null;
 }
 function WebMark(

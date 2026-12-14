@@ -5,6 +5,9 @@ import { ui } from "@spinjs/spinnaret/runtime";
 /** Which registry a catalog entry came from. Keyed as `kind:id` everywhere. */
 export type CatalogKind = "primitive" | "machine";
 
+/** The route prefix every entry's hash and href are built under. */
+const COMPONENT_ROUTE = "/components/";
+
 /** One demonstrated example: its label, the mounted markup, and (for
  * machines) the authored `.spin` source a reader copies. */
 export interface CatalogExample {
@@ -305,8 +308,8 @@ export function buildShippedCatalog(inputs: CatalogInputs): ShippedCatalog {
       ...(contract.icon !== undefined ? { icon: contract.icon } : {}),
       groupId: group.id,
       groupLabel: group.label,
-      referenceHash: `/components/${fixture.id}`,
-      docsHref: `/components/${slug}`,
+      referenceHash: `${COMPONENT_ROUTE}${fixture.id}`,
+      docsHref: `${COMPONENT_ROUTE}${slug}`,
       docsParam: slug,
       overlay: false,
       examples: fixture.rows.map((row) => ({
@@ -343,8 +346,8 @@ export function buildShippedCatalog(inputs: CatalogInputs): ShippedCatalog {
       icon: machine.icon,
       groupId: group.id,
       groupLabel: group.label,
-      referenceHash: `/components/component-${machine.id}`,
-      docsHref: `/components/${machine.id}`,
+      referenceHash: `${COMPONENT_ROUTE}component-${machine.id}`,
+      docsHref: `${COMPONENT_ROUTE}${machine.id}`,
       docsParam: machine.id,
       overlay: OVERLAY_MACHINE_IDS[machine.id] === true,
       examples: sources.map((source) => {
@@ -401,7 +404,7 @@ export function buildShippedCatalog(inputs: CatalogInputs): ShippedCatalog {
       throw new Error(`${entry.docsHref} is claimed by ${previous.key} and ${entry.key}`);
     }
     byDocsParam.set(entry.docsParam, entry);
-    byReferenceSegment.set(entry.referenceHash.slice("/components/".length), entry);
+    byReferenceSegment.set(entry.referenceHash.slice(COMPONENT_ROUTE.length), entry);
   }
   const aliases = inputs.docsAliases ?? {};
 

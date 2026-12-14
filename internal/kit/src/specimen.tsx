@@ -171,7 +171,7 @@ function StageHost(props: {
 export function Specimen(props: SpecimenProps): JSX.Element {
   const [view, setView] = createSignal<"component" | "code">(props.initial ?? "component");
   const [copied, setCopied] = createSignal(false);
-  let timer: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
   const showCode = () => props.source !== undefined && view() === "code";
@@ -187,8 +187,36 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     }
     setCopied(true);
     clearTimeout(timer);
-    timer = setTimeout(() => setCopied(false), COPIED_MS) as unknown as number;
+    timer = setTimeout(() => setCopied(false), COPIED_MS);
   };
+
+  const viewButton = (label: string, value: "component" | "code") => (
+    <button
+      type="button"
+      aria-pressed={view() === value}
+      onClick={() => setView(value)}
+      class={cx(
+        ui({
+          display: "inline-flex",
+          height: tokens.spacing[6],
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: tokens.radius.sm,
+          paddingInline: tokens.spacing[2],
+          textStyle: "caption-emphasized",
+          transitionProperty: "colors",
+        }),
+        view() === value
+          ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
+          : ui({
+              color: tokens.color.text_muted,
+              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+            }),
+      )}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <section
@@ -240,56 +268,8 @@ export function Specimen(props: SpecimenProps): JSX.Element {
             role="group"
             aria-label="view"
           >
-            <button
-              type="button"
-              aria-pressed={view() === "component"}
-              onClick={() => setView("component")}
-              class={cx(
-                ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[6],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.sm,
-                  paddingInline: tokens.spacing[2],
-                  textStyle: "caption-emphasized",
-                  transitionProperty: "colors",
-                }),
-                view() === "component"
-                  ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
-                  : ui({
-                      color: tokens.color.text_muted,
-                      states: { hover: { backgroundColor: tokens.color.surface_raised } },
-                    }),
-              )}
-            >
-              Preview
-            </button>
-            <button
-              type="button"
-              aria-pressed={view() === "code"}
-              onClick={() => setView("code")}
-              class={cx(
-                ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[6],
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.sm,
-                  paddingInline: tokens.spacing[2],
-                  textStyle: "caption-emphasized",
-                  transitionProperty: "colors",
-                }),
-                view() === "code"
-                  ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
-                  : ui({
-                      color: tokens.color.text_muted,
-                      states: { hover: { backgroundColor: tokens.color.surface_raised } },
-                    }),
-              )}
-            >
-              Code
-            </button>
+            {viewButton("Preview", "component")}
+            {viewButton("Code", "code")}
           </div>
           <button
             type="button"
