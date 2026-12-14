@@ -31,6 +31,55 @@ const ROW_VALUE_CLASS = ui({
   color: tokens.color.text_muted,
   fontVariantNumeric: "tabular-nums",
 });
+const COLUMN_GAP4_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+});
+const COLUMN_GAP2_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[2],
+});
+const MUTED_CLASS = ui({ color: tokens.color.text_muted });
+const CODE_MUTED_CLASS = ui({ textStyle: "code", color: tokens.color.text_muted });
+const CAPTION_MUTED_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const ROW_CENTER_GAP2_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const ROW_CENTER_WRAP_GAP2_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+const LI_FIRST_CLASS = ui({ borderTopWidth: 0 });
+const LI_DIVIDER_CLASS = ui({
+  borderTopWidth: tokens.border.width,
+  borderTopStyle: "solid",
+  borderColor: tokens.color.border,
+});
+const ROW_CELL_BASE_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[3],
+  width: "full",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[2],
+});
+const SELECTED_ROW_CELL_CLASS = ui({
+  borderColor: tokens.color.primary,
+  backgroundColor: tokens.color.surface_sunken,
+});
+const IDLE_ROW_CELL_CLASS = ui({
+  borderColor: "transparent",
+  backgroundColor: "transparent",
+});
 
 export default function SpacingPage() {
   const stepRows = createMemo(() => groupTokens(activeTree(), [["spacing"]], activeMode()));
@@ -66,7 +115,6 @@ export default function SpacingPage() {
     );
   });
 
-  /** This step over the one before it: the ratio the scale is made of. */
   const ratioAt = (index: number): string => {
     const rows = ramp();
     const prev = rows[index - 1]?.px;
@@ -80,7 +128,7 @@ export default function SpacingPage() {
   };
 
   const inspector = (): JSX.Element => (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+    <div class={COLUMN_GAP4_CLASS}>
       <Show when={!activeThemeWritable()}>
         <div
           class={ui({
@@ -101,16 +149,14 @@ export default function SpacingPage() {
       <Show
         when={selected()}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>
-            This theme declares no spacing steps yet.
-          </p>
+          <p class={MUTED_CLASS}>This theme declares no spacing steps yet.</p>
         }
       >
         {(entry) => {
           const shownVal = () => steps.shown(entry().row.path, entry().row.value);
           const shownPx = () => toPx(shownVal()) ?? entry().px ?? 0;
           return (
-            <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+            <div class={COLUMN_GAP4_CLASS}>
               <div
                 class={ui({
                   display: "flex",
@@ -125,9 +171,7 @@ export default function SpacingPage() {
                   <span class={ui({ textStyle: "body-emphasized" })}>
                     Step {stepOf(entry().row.path)}
                   </span>
-                  <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                    {entry().row.path}
-                  </span>
+                  <span class={CODE_MUTED_CLASS}>{entry().row.path}</span>
                 </div>
                 <badge
                   class={cx(
@@ -138,16 +182,9 @@ export default function SpacingPage() {
                   {Math.round(shownPx())}px
                 </badge>
               </div>
-              <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  flexWrap: "wrap",
-                })}
-              >
+              <div class={ROW_CENTER_WRAP_GAP2_CLASS}>
                 <LinkToggle group="spacing" ratio={steps.activeRatio()} />
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+                <span class={CAPTION_MUTED_CLASS}>
                   {ratioFor(entry().row.path) || "—"} over the previous step
                 </span>
               </div>
@@ -165,29 +202,22 @@ export default function SpacingPage() {
                 />
               </div>
               <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderTopWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  paddingTop: tokens.spacing[3],
-                })}
+                class={cx(
+                  COLUMN_GAP2_CLASS,
+                  ui({
+                    borderTopWidth: tokens.border.width,
+                    borderStyle: "solid",
+                    borderColor: tokens.color.border,
+                    paddingTop: tokens.spacing[3],
+                  }),
+                )}
               >
                 <span
                   class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}
                 >
                   Utility classes
                 </span>
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    flexWrap: "wrap",
-                  })}
-                >
+                <div class={ROW_CENTER_WRAP_GAP2_CLASS}>
                   <code class={ui({ textStyle: "code" })}>.p-{stepOf(entry().row.path)}</code>
                   <code class={ui({ textStyle: "code" })}>.gap-{stepOf(entry().row.path)}</code>
                 </div>
@@ -244,7 +274,7 @@ export default function SpacingPage() {
             })}
           >
             <h1 class={ui({ textStyle: "display" })}>Spacing</h1>
-            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+            <div class={ROW_CENTER_GAP2_CLASS}>
               <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>
                 {activeMode()}
               </badge>
@@ -273,9 +303,7 @@ export default function SpacingPage() {
           <Show
             when={steps.rows().length > 0}
             fallback={
-              <p class={ui({ color: tokens.color.text_muted })}>
-                This theme declares no spacing steps yet.
-              </p>
+              <p class={MUTED_CLASS}>This theme declares no spacing steps yet.</p>
             }
           >
             <Frame class={ui({ minWidth: 0, padding: tokens.spacing[2] })}>
@@ -285,17 +313,7 @@ export default function SpacingPage() {
                     const shownVal = () => steps.shown(entry.row.path, entry.row.value);
                     const shownPx = () => toPx(shownVal()) ?? entry.px;
                     return (
-                      <li
-                        class={
-                          index() === 0
-                            ? ui({ borderTopWidth: 0 })
-                            : ui({
-                                borderTopWidth: tokens.border.width,
-                                borderTopStyle: "solid",
-                                borderColor: tokens.color.border,
-                              })
-                        }
-                      >
+                      <li class={index() === 0 ? LI_FIRST_CLASS : LI_DIVIDER_CLASS}>
                         <button
                           type="button"
                           class={cx(
@@ -306,25 +324,12 @@ export default function SpacingPage() {
                           onClick={() => setSelectedPath(entry.row.path)}
                         >
                           <span
-                            class={ui({
-                              display: "flex",
-                              alignItems: "center",
-                              gap: tokens.spacing[3],
-                              width: "full",
-                              borderRadius: tokens.radius.md,
-                              borderWidth: tokens.border.width,
-                              borderStyle: "solid",
-                              borderColor:
-                                selected()?.row.path === entry.row.path
-                                  ? tokens.color.primary
-                                  : "transparent",
-                              backgroundColor:
-                                selected()?.row.path === entry.row.path
-                                  ? tokens.color.surface_sunken
-                                  : "transparent",
-                              paddingInline: tokens.spacing[3],
-                              paddingBlock: tokens.spacing[2],
-                            })}
+                            class={cx(
+                              ROW_CELL_BASE_CLASS,
+                              selected()?.row.path === entry.row.path
+                                ? SELECTED_ROW_CELL_CLASS
+                                : IDLE_ROW_CELL_CLASS,
+                            )}
                           >
                             <span
                               data-studio-chrome=""
@@ -418,20 +423,11 @@ export default function SpacingPage() {
               {breakpoints.rows().length} widths · viewport min-widths
             </span>
           </summary>
-          <div
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[4],
-              paddingTop: tokens.spacing[4],
-            })}
-          >
+          <div class={cx(COLUMN_GAP4_CLASS, ui({ paddingTop: tokens.spacing[4] }))}>
             <Show
               when={breakpoints.rows().length > 0}
               fallback={
-                <p class={ui({ color: tokens.color.text_muted })}>
-                  This theme declares no breakpoints yet.
-                </p>
+                <p class={MUTED_CLASS}>This theme declares no breakpoints yet.</p>
               }
             >
               <Frame
@@ -588,13 +584,11 @@ function FillBlock(props: { fill: string | undefined; wide: boolean }) {
 function StepFigures(props: { row: TokenRow; fill: string | undefined; edge: string | undefined }) {
   const step = () => stepOf(props.row.path);
   return (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div class={COLUMN_GAP2_CLASS}>
       <div class={SPECIMEN_CARD_CLASS}>
         <div class={SPECIMEN_HEAD_CLASS}>
           <span class={ui({ textStyle: "caption-emphasized" })}>Container padding</span>
-          <span
-            class={ui({ textStyle: "code", color: tokens.color.text_muted })}
-          >{`p-${step()}`}</span>
+          <span class={CODE_MUTED_CLASS}>{`p-${step()}`}</span>
         </div>
         <div
           data-spin-preview=""
@@ -618,9 +612,7 @@ function StepFigures(props: { row: TokenRow; fill: string | undefined; edge: str
       <div class={SPECIMEN_CARD_CLASS}>
         <div class={SPECIMEN_HEAD_CLASS}>
           <span class={ui({ textStyle: "caption-emphasized" })}>Stack / row gap</span>
-          <span
-            class={ui({ textStyle: "code", color: tokens.color.text_muted })}
-          >{`gap-${step()}`}</span>
+          <span class={CODE_MUTED_CLASS}>{`gap-${step()}`}</span>
         </div>
         <div
           data-spin-preview=""
