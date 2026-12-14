@@ -1,13 +1,19 @@
 import { createEffect, createSignal, on, Show } from "solid-js";
 import { formatHex, parseColor } from "@spinjs/theme";
-/**
- * A shadow is four lengths, a colour swatch picker, and an opacity percentage.
- * Every shadow color is normalized into hex + alpha% so rows never mix raw
- * `rgb(...)`, `oklch(...)`, and `#hex` text boxes.
- */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+// Invariant: colour is normalized to hex + alpha, never raw mixed formats.
+const FALLBACK_HEX = "#000000";
+const DEFAULT_SHADOW = "0 4px 12px 0 rgb(0 0 0 / 0.12)";
+const FIELD_LABEL = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] });
+const FIELD_INPUT = ui({
+  width: tokens.spacing[12],
+  textAlign: "center",
+  fontVariantNumeric: "tabular-nums",
+});
+
 export default function ShadowEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -92,80 +98,60 @@ export default function ShadowEditor(props: {
                   states: { hover: { borderColor: tokens.color.primary } },
                 }),
               )}
-              onClick={() => props.onCommit("0 4px 12px 0 rgb(0 0 0 / 0.12)")}
+              onClick={() => props.onCommit(DEFAULT_SHADOW)}
             >
               + shadow
             </button>
           </>
         }
       >
-        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL}>
           <span>x</span>
           <input
             type="text"
-            class={ui({
-              width: tokens.spacing[12],
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={FIELD_INPUT}
             value={draft().x}
             onKeyDown={(e) => stepKey(e, "x")}
             onChange={(e) => commit({ ...draft(), x: e.currentTarget.value })}
           />
         </label>
-        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL}>
           <span>y</span>
           <input
             type="text"
-            class={ui({
-              width: tokens.spacing[12],
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={FIELD_INPUT}
             value={draft().y}
             onKeyDown={(e) => stepKey(e, "y")}
             onChange={(e) => commit({ ...draft(), y: e.currentTarget.value })}
           />
         </label>
-        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL}>
           <span>blur</span>
           <input
             type="text"
-            class={ui({
-              width: tokens.spacing[12],
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={FIELD_INPUT}
             value={draft().blur}
             onKeyDown={(e) => stepKey(e, "blur")}
             onChange={(e) => commit({ ...draft(), blur: e.currentTarget.value })}
           />
         </label>
-        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL}>
           <span>spread</span>
           <input
             type="text"
-            class={ui({
-              width: tokens.spacing[12],
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={FIELD_INPUT}
             value={draft().spread}
             onKeyDown={(e) => stepKey(e, "spread")}
             onChange={(e) => commit({ ...draft(), spread: e.currentTarget.value })}
           />
         </label>
         <ShadowColorSwatch value={draft().hex} onCommit={(hex) => commit({ ...draft(), hex })} />
-        <label class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[1] })}>
+        <label class={FIELD_LABEL}>
           <span>α</span>
           <input
             type="text"
             aria-label="Shadow opacity"
-            class={ui({
-              width: tokens.spacing[12],
-              textAlign: "center",
-              fontVariantNumeric: "tabular-nums",
-            })}
+            class={FIELD_INPUT}
             value={`${draft().alpha}%`}
             onKeyDown={stepAlpha}
             onChange={(e) => {
@@ -232,7 +218,7 @@ function parseShadowColor(raw: string): { hex: string; alpha: number } {
       alpha: Math.round((c.a ?? 1) * 100),
     };
   } catch {
-    return { hex: "#000000", alpha: 12 };
+    return { hex: FALLBACK_HEX, alpha: 12 };
   }
 }
 
@@ -255,7 +241,7 @@ function parse(value: string): ShadowParts {
       y: "0",
       blur: "0",
       spread: "0",
-      hex: "#000000",
+      hex: FALLBACK_HEX,
       alpha: 12,
     };
   }
@@ -270,7 +256,7 @@ function parse(value: string): ShadowParts {
       y: "4px",
       blur: "8px",
       spread: "0",
-      hex: "#000000",
+      hex: FALLBACK_HEX,
       alpha: 10,
     };
   }

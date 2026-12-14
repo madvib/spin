@@ -1,20 +1,4 @@
-/**
- * One token: its name, what it looks like, and the only control that
- * changes it.
- *
- * A `<Card>`, not a repetition of the classes that draw one: the row spends
- * the theme's own surface, radius, elevation and edge tokens, so editing a
- * theme redraws the tool you are editing it with — you watch a change land
- * on a surface before you scroll to a specimen.
- *
- * A swatch is optional and is the one row-specific thing. Colour rows show
- * the token's own utility applied at its own size; every other row shows the
- * control alone. It lives here rather than in a second component because
- * two components rendering one concept is how the colours page ended up
- * with its own markup and its own spacing while the other routes shared this
- * one, and neither could see the other drift.
- */
-
+// One token row: name, optional swatch (the token's own variable), and its control.
 import { createMemo, Show } from "solid-js";
 import type { TokenRow } from "../../lib/tokens";
 import { tokenStatus } from "../../lib/live-edit.ts";
@@ -28,13 +12,25 @@ import {
 } from "../../lib/store.ts";
 import { layersOf, leafOrigin, originFile, originLabel } from "../../lib/origin.ts";
 import ValueInput from "./ValueInput.tsx";
-
-/** `color.neutral.50` → `neutral-50`, the utility suffix a swatch spends. */
-import { ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
-function tokenSuffix(path: string): string {
-  return path.split(".").slice(1).join("-").toLowerCase();
-}
+
+const BADGE = ui({
+  borderRadius: tokens.radius.sm,
+  backgroundColor: tokens.color.surface_sunken,
+  paddingInline: tokens.spacing[1],
+  paddingBlock: 0,
+});
+const SWATCH = ui({
+  height: tokens.spacing[8],
+  width: tokens.spacing[16],
+  flexShrink: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: v("--token-swatch", "transparent"),
+});
 
 export default function TokenRow_(props: {
   row: TokenRow;
@@ -80,18 +76,7 @@ export default function TokenRow_(props: {
           class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
         >
           <Show when={props.swatch ?? false}>
-            <div
-              class={ui({
-                height: tokens.spacing[8],
-                width: tokens.spacing[16],
-                flexShrink: 0,
-                borderRadius: tokens.radius.sm,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-              })}
-              style={{ background: `var(${props.row.variable})` }}
-            />
+            <div class={SWATCH} style={{ "--token-swatch": `var(${props.row.variable})` }} />
           </Show>
           <label
             for={id()}
@@ -102,14 +87,7 @@ export default function TokenRow_(props: {
           <Show when={status().aliasOf}>
             {(target) => (
               <span
-                class={ui({
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: tokens.color.surface_sunken,
-                  paddingInline: tokens.spacing[1],
-                  paddingBlock: 0,
-                  textStyle: "code",
-                  color: tokens.color.text_muted,
-                })}
+                class={cx(BADGE, ui({ textStyle: "code", color: tokens.color.text_muted }))}
                 title={`Points at ${target()}`}
               >
                 → {target()}
@@ -118,13 +96,7 @@ export default function TokenRow_(props: {
           </Show>
           <Show when={activeMode() === "dark" && status().restatedInDark}>
             <span
-              class={ui({
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.surface_sunken,
-                paddingInline: tokens.spacing[1],
-                paddingBlock: 0,
-                color: tokens.color.accent,
-              })}
+              class={cx(BADGE, ui({ color: tokens.color.accent }))}
               title="Overridden in dark mode"
             >
               dark
@@ -132,13 +104,7 @@ export default function TokenRow_(props: {
           </Show>
           <Show when={status().modified}>
             <span
-              class={ui({
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.surface_sunken,
-                paddingInline: tokens.spacing[1],
-                paddingBlock: 0,
-                color: tokens.color.primary,
-              })}
+              class={cx(BADGE, ui({ color: tokens.color.primary }))}
               title="Modified in this session"
             >
               edited
@@ -149,14 +115,7 @@ export default function TokenRow_(props: {
               const origin = () => leafOrigin(props.row.path.split("."), held());
               return (
                 <span
-                  class={ui({
-                    borderRadius: tokens.radius.sm,
-                    backgroundColor: tokens.color.surface_sunken,
-                    paddingInline: tokens.spacing[1],
-                    paddingBlock: 0,
-                    textStyle: "caption",
-                    color: tokens.color.text_muted,
-                  })}
+                  class={cx(BADGE, ui({ textStyle: "caption", color: tokens.color.text_muted }))}
                   title={originFile(origin(), props.row.path.split("."), held())}
                 >
                   {originLabel(origin())}
@@ -193,8 +152,6 @@ export default function TokenRow_(props: {
           />
         </div>
       </card>
-      {/* The refusal belongs beside the control that asked for the value:
-          the banner at the top of the work is a different line of sight. */}
       <Show when={refusalFor(props.row.path)}>
         {(message) => (
           <p class={ui({ color: tokens.color.semantic.error })} role="alert">
