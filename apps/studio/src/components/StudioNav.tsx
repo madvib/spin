@@ -7,7 +7,7 @@ import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { menu } from "@spinjs/runtime/menu";
 import { Web } from "@spinjs/kit";
-import { CONCERNS, MARK, ROUTES } from "../lib/routes.ts";
+import { CHILD_PATHS, CONCERNS, MARK, REDIRECTS, ROUTES } from "../lib/routes.ts";
 import type { StudioRoute } from "../lib/routes.ts";
 import { GROUPS } from "../routes/themes.tsx";
 import { hostPath } from "../lib/client.ts";
@@ -131,8 +131,66 @@ const CHEVRON_ICON = cx(
     color: tokens.color.text_muted,
   }),
 );
-/** Legacy `/themes` paths name the same groups as `/tokens`. */
-const tokenPath = (path: string): string => path.replace(/^\/themes(\/|$)/, "/tokens$1");
+const NAV_CARD_BODY = ui({ display: "flex", minWidth: 0, flex: 1, flexDirection: "column", gap: tokens.spacing[1] });
+const NAV_CARD_TOP = ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] });
+const NAV_CARD_LABEL = ui({
+  minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  textStyle: "label", color: tokens.color.primary,
+});
+const NAV_CARD_BADGE = ui({
+  flexShrink: 0, whiteSpace: "nowrap", borderRadius: tokens.radius.full,
+  borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface, paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1], textStyle: "caption", color: tokens.color.text_muted,
+});
+const NAV_CARD_DESC = ui({
+  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  textStyle: "caption", color: tokens.color.text_muted,
+});
+const NAV_BAR = ui({
+  display: "inline-flex", minWidth: 0, maxWidth: "full", alignItems: "center", gap: tokens.spacing[1],
+});
+const NAV_TITLE = ui({
+  display: "inline-flex", minWidth: 0, flex: 1, alignItems: "center", gap: tokens.spacing[1],
+  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "center", textStyle: "label",
+});
+const HOME_LINK = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], flexShrink: 0,
+    alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md,
+    color: tokens.color.primary, transitionProperty: "colors",
+    states: { hover: { backgroundColor: tokens.color.surface } },
+  }),
+);
+const HOME_ICON = ui({
+  height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0, color: tokens.color.primary,
+});
+const TYPE_PANEL = ui({
+  display: "flex", width: tokens.spacing[36], flexDirection: "column", gap: tokens.spacing[1],
+  borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid",
+  borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[2], boxShadow: tokens.shadow.lg,
+});
+const TAB_LABEL = ui({
+  minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textStyle: "label",
+});
+const LEAF_TITLE = ui({
+  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  paddingInline: tokens.spacing[2], textStyle: "label", color: tokens.color.text_muted,
+});
+const NAV_MENU = ui({ minWidth: 0, maxWidth: "full" });
+const MENU_WRAP = ui({
+  position: "relative", display: "inline-flex", minWidth: 0, flexShrink: 1, alignItems: "center",
+});
+const TOKENS_PATH = GROUPS[0]?.[0].replace(/\/[^/]+$/, "") ?? "/tokens";
+const TYPE_PATH = `${TOKENS_PATH}/type`;
+const COMPONENTS_PATH =
+  CHILD_PATHS.find((p) => p.endsWith("/:name"))?.replace(/\/:name$/, "") ?? "/components";
+
+/** Legacy `/themes` paths name the same groups as `/tokens`; known ones via `REDIRECTS`. */
+const tokenPath = (path: string): string =>
+  REDIRECTS[path] ?? path.replace(/^\/themes(\/|$)/, "/tokens$1");
 
 /** A card the route table does not own: a section anchor, a kind filter. */
 interface OwnedCard {
@@ -167,63 +225,14 @@ function NavCard(props: {
       <span class={CARD_TILE} aria-hidden="true">
         <span class={cx(props.icon, ICON_SPAN)} />
       </span>
-      <span
-        class={ui({
-          display: "flex",
-          minWidth: 0,
-          flex: 1,
-          flexDirection: "column",
-          gap: tokens.spacing[1],
-        })}
-      >
-        <span
-          class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[2] })}
-        >
-          <span
-            class={ui({
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textStyle: "label",
-              color: tokens.color.primary,
-            })}
-          >
-            {props.label}
-          </span>
+      <span class={NAV_CARD_BODY}>
+        <span class={NAV_CARD_TOP}>
+          <span class={NAV_CARD_LABEL}>{props.label}</span>
           <Show when={props.badge?.()}>
-            {(badge) => (
-              <span
-                class={ui({
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                  borderRadius: tokens.radius.full,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                  paddingInline: tokens.spacing[2],
-                  paddingBlock: tokens.spacing[1],
-                  textStyle: "caption",
-                  color: tokens.color.text_muted,
-                })}
-              >
-                {badge()}
-              </span>
-            )}
+            {(badge) => <span class={NAV_CARD_BADGE}>{badge()}</span>}
           </Show>
         </span>
-        <span
-          class={ui({
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            textStyle: "caption",
-            color: tokens.color.text_muted,
-          })}
-        >
-          {props.description}
-        </span>
+        <span class={NAV_CARD_DESC}>{props.description}</span>
       </span>
     </A>
   );
@@ -242,8 +251,8 @@ function componentCounts(): { readonly css: number; readonly spin: number } | un
 }
 
 function routeBadge(route: StudioRoute): string | undefined {
-  if (route.path === "/tokens") return `${GROUPS.length} groups`;
-  if (route.path === "/components") {
+  if (route.path === TOKENS_PATH) return `${GROUPS.length} groups`;
+  if (route.path === COMPONENTS_PATH) {
     const counts = componentCounts();
     return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
   }
@@ -255,8 +264,8 @@ function routeBadge(route: StudioRoute): string | undefined {
 
 const COMPONENT_CARDS: readonly OwnedCard[] = [
   {
-    href: "/components",
-    value: "/components",
+    href: COMPONENTS_PATH,
+    value: COMPONENTS_PATH,
     label: "All",
     icon: icon("layout-dashboard"),
     description: "Every CSS primitive and .spin component",
@@ -266,8 +275,8 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     },
   },
   {
-    href: "/components?kind=css",
-    value: "/components?kind=css",
+    href: `${COMPONENTS_PATH}?kind=css`,
+    value: `${COMPONENTS_PATH}?kind=css`,
     label: "CSS Primitives",
     icon: icon("box"),
     description: "Zero-JS HTML element styles and token reads",
@@ -277,8 +286,8 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     },
   },
   {
-    href: "/components?kind=spin",
-    value: "/components?kind=spin",
+    href: `${COMPONENTS_PATH}?kind=spin`,
+    value: `${COMPONENTS_PATH}?kind=spin`,
     label: ".spin Components",
     icon: icon("square-mouse-pointer"),
     description: "Multi-part and statechart-driven .spin SFCs",
@@ -290,10 +299,16 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
 ];
 
 const TYPE_TABS: readonly { readonly path: string; readonly label: string }[] = [
-  { path: "/tokens/type/styles", label: "Styles" },
-  { path: "/tokens/type/faces", label: "Faces" },
-  { path: "/tokens/type/ramps", label: "Ramps" },
-];
+  "styles",
+  "faces",
+  "ramps",
+].flatMap((leaf) => {
+  const path = CHILD_PATHS.find((p) => p === `${TYPE_PATH}/${leaf}`);
+  const first = leaf[0];
+  return path === undefined || first === undefined
+    ? []
+    : [{ path, label: `${first.toUpperCase()}${leaf.slice(1)}` }];
+});
 
 function RouteCard(props: { route: StudioRoute; onFollow: () => void }) {
   return (
@@ -347,11 +362,11 @@ export default function StudioNav() {
   };
   const inTokens = (): boolean => {
     const path = tokenPath(cleanPath());
-    return path === "/tokens" || path.startsWith("/tokens/");
+    return path === TOKENS_PATH || path.startsWith(`${TOKENS_PATH}/`);
   };
   const inComponents = (): boolean => {
     const path = cleanPath();
-    return path === "/components" || path.startsWith("/components/");
+    return path === COMPONENTS_PATH || path.startsWith(`${COMPONENTS_PATH}/`);
   };
   const areaLabel = (): string => {
     const path = cleanPath();
@@ -362,20 +377,18 @@ export default function StudioNav() {
   };
   const tokenGroup = (): (typeof GROUPS)[number] | undefined => {
     const path = tokenPath(cleanPath());
-    if (path === "/tokens") return GROUPS[0];
+    if (path === TOKENS_PATH) return GROUPS[0];
     for (const entry of GROUPS) {
       const [group] = entry;
       if (path === group || path === hostPath(group)) return entry;
-      if (group === "/tokens/type" && path.startsWith(`${group}/`)) return entry;
+      if (group === TYPE_PATH && path.startsWith(`${group}/`)) return entry;
     }
     return undefined;
   };
   const typeLeaf = (): { readonly path: string; readonly label: string } | undefined => {
     const path = tokenPath(cleanPath());
-    if (path === "/tokens/type" || path === "/tokens/type/styles") return TYPE_TABS[0];
-    if (path === "/tokens/type/faces") return TYPE_TABS[1];
-    if (path === "/tokens/type/ramps") return TYPE_TABS[2];
-    return undefined;
+    return TYPE_TABS.find((tab) => path === tab.path) ??
+      (path === TYPE_PATH ? TYPE_TABS[0] : undefined);
   };
   const componentKind = (): OwnedCard | undefined => {
     if (!inComponents()) return undefined;
@@ -386,8 +399,8 @@ export default function StudioNav() {
   };
   const componentLeaf = (): string | undefined => {
     const path = cleanPath();
-    if (!path.startsWith("/components/")) return undefined;
-    const raw = path.slice("/components/".length).split("/")[0];
+    if (!path.startsWith(`${COMPONENTS_PATH}/`)) return undefined;
+    const raw = path.slice(COMPONENTS_PATH.length + 1).split("/")[0];
     if (!raw || raw.length === 0) return undefined;
     let slug = raw;
     try {
@@ -470,57 +483,23 @@ export default function StudioNav() {
         navEl = node;
       }}
       aria-label="Breadcrumb"
-      class={ui({
-        display: "inline-flex",
-        minWidth: 0,
-        maxWidth: "full",
-        alignItems: "center",
-        gap: tokens.spacing[1],
-      })}
+      class={NAV_BAR}
     >
       <A
-        href={hostPath("/")}
+        href={hostPath(MARK.path)}
         data-testid="studio-home"
-        title="Overview"
-        aria-label="Overview"
-        class={cx(
-          button({ tone: "bare" }),
-          ui({
-            display: "inline-flex",
-            height: tokens.spacing[8],
-            width: tokens.spacing[8],
-            flexShrink: 0,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: tokens.radius.md,
-            color: tokens.color.primary,
-            transitionProperty: "colors",
-            states: { hover: { backgroundColor: tokens.color.surface } },
-          }),
-        )}
+        title={MARK.label}
+        aria-label={MARK.label}
+        class={HOME_LINK}
         onClick={close}
       >
-        <Web
-          size={16}
-          class={ui({
-            height: tokens.spacing[4],
-            width: tokens.spacing[4],
-            flexShrink: 0,
-            color: tokens.color.primary,
-          })}
-        />
+        <Web size={16} class={HOME_ICON} />
       </A>
 
       <span class={CRUMB_SEP} aria-hidden="true">/</span>
 
       <span
-        class={ui({
-          position: "relative",
-          display: "inline-flex",
-          minWidth: 0,
-          flexShrink: 1,
-          alignItems: "center",
-        })}
+        class={MENU_WRAP}
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
           cancelClose();
@@ -540,22 +519,8 @@ export default function StudioNav() {
           }, HOVER_CLOSE_MS);
         }}
       >
-        <studio-nav ref={(el) => setMenuEl(el)} class={ui({ minWidth: 0, maxWidth: "full" })}>
-          <span
-            slot="title"
-            class={ui({
-              display: "inline-flex",
-              minWidth: 0,
-              flex: 1,
-              alignItems: "center",
-              gap: tokens.spacing[1],
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textAlign: "center",
-              textStyle: "label",
-            })}
-          >
+        <studio-nav ref={(el) => setMenuEl(el)} class={NAV_MENU}>
+          <span slot="title" class={NAV_TITLE}>
             <span>{areaLabel()}</span>
           </span>
           <div slot="cards">
@@ -637,23 +602,7 @@ export default function StudioNav() {
                 <div
                   class={CRUMB_DROPDOWN}
                 >
-                  <div
-                    class={ui({
-                      display: "flex",
-                      width: tokens.spacing[36],
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.lg,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface_raised,
-                      padding: tokens.spacing[2],
-                      boxShadow: tokens.shadow.lg,
-                    })}
-                    role="menu"
-                    aria-label="Type"
-                  >
+                  <div class={TYPE_PANEL} role="menu" aria-label="Type">
                     <For each={TYPE_TABS}>
                       {(tab) => (
                         <A
@@ -663,17 +612,7 @@ export default function StudioNav() {
                           class={CARD_ROW}
                           onClick={close}
                         >
-                          <span
-                            class={ui({
-                              minWidth: 0,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              textStyle: "label",
-                            })}
-                          >
-                            {tab.label}
-                          </span>
+                          <span class={TAB_LABEL}>{tab.label}</span>
                         </A>
                       )}
                     </For>
@@ -723,20 +662,7 @@ export default function StudioNav() {
             </span>
           }
         >
-          {(title) => (
-            <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                paddingInline: tokens.spacing[2],
-                textStyle: "label",
-                color: tokens.color.text_muted,
-              })}
-            >
-              {title()}
-            </span>
-          )}
+          {(title) => <span class={LEAF_TITLE}>{title()}</span>}
         </Show>
       </Show>
     </nav>
