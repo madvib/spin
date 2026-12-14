@@ -173,6 +173,8 @@ type StylesheetStage = UnpluginOptions & {
 export function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
   let root = process.cwd(); // `configResolved` overwrites; default covers non-vite hosts.
   let envMode: "dev" | "build" = "build";
+  // Whether the overlay's iframe has a studio bundle to load; set in `configureServer`.
+  let studioServable = false;
   // Scan cache: cleared by watched disk edits; overlay changes regenerate from it.
   let cachedFiles: ContentMap | null = null;
   const recipesCache = createProjectCache();
@@ -1022,6 +1024,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       transformIndexHtml(html) {
         if (envMode !== "dev") return html;
         if (options.studio === false || options.launcher === false) return html;
+        // No studio bundle to load means no launcher: an injected overlay
+        // would only frame a 404. configureServer decides before any request.
+        if (!studioServable) return html;
         const { sideRoot, rpcBase } = studioPaths(options.apiBase);
         return html.replace(
           "</body>",
@@ -1056,7 +1061,8 @@ spinOverlay("${rpcBase}"${
       });
       // `options.mount` overrides the automatic mount at the resolved root.
       if (options.studio !== false) {
-        const { mountSpinApp } = await import("@spinjs/dev/api");
+        const { defaultStudioDir, mountSpinApp } = await import("@spinjs/dev/api");
+        studioServable = options.studioUrl !== undefined || defaultStudioDir() !== undefined;
         (options.mount ?? mountSpinApp(root, { base: rpcBase }))({ server, root });
       }
     },

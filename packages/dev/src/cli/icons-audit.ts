@@ -2,8 +2,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadBrandMap, PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
-import { MINIMAL_ICONS as starterDoc, TABLER_ICONS } from "../plugin/icon-maps.ts";
-import { parseLibraryMapping } from "../plugin/brand-icons.ts";
+import {
+  MINIMAL_ICONS as starterDoc,
+  parseLibraryMapping,
+  TABLER_ICONS,
+} from "../plugin/index.ts";
 
 /** One brand's audit: names served, spent, and silent. */
 export interface BrandIconAudit {

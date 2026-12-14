@@ -179,15 +179,20 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       : join(spinnaretSrc, "runtime.ts"),
     primitivesIndex: primitivesSrc.endsWith("package.json") ? primitivesSrc : join(primitivesSrc, "index.ts"),
   };
-  // Subpaths must precede their parent prefix; Vite applies aliases in order.
+  // Subpaths must precede their parent prefix and literals must precede
+  // catch-all patterns; Vite applies aliases in order, so a regex sorting
+  // above a literal silently shadows it.
+  const findRank = (find: Specifier["find"]): [number, number] =>
+    find instanceof RegExp ? [0, find.source.length] : [1, find.length];
   const generatedEntries = [
     ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/runtime")),
     ...(await exportsSubpathEntries(source.themeIndex, "@spinjs/theme")),
     ...(await exportsSubpathEntries(source.primitivesIndex, "@spinjs/primitives")),
-  ].sort((a, b) =>
-    (b.find instanceof RegExp ? b.find.source.length : b.find.length) -
-    (a.find instanceof RegExp ? a.find.source.length : a.find.length)
-  );
+  ].sort((a, b) => {
+    const [ak, al] = findRank(a.find);
+    const [bk, bl] = findRank(b.find);
+    return ak !== bk ? bk - ak : bl - al;
+  });
   const table: readonly Specifier[] = [
     ...generatedEntries,
     {

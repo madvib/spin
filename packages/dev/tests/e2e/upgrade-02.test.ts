@@ -99,7 +99,9 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
     await writeFile(
       oldComponent,
       oldText
-        .replace("../select.presentation.js", "@spinjs/runtime")
+        // 0.2 predates the @spinjs/runtime rename: its components package
+        // (and the machine exports) live under @spinjs/components.
+        .replace("../select.presentation.js", "@spinjs/components")
         .replace(">Fruit</label>", ">Produce</label>"),
     );
     await run(root, [join(root, "node_modules/.bin/vite"), "build"]);
@@ -110,12 +112,18 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
       "install",
       "--no-audit",
       "--no-fund",
-      component(newTarballs, manifest.version, "components"),
+      component(newTarballs, manifest.version, "runtime"),
       component(newTarballs, manifest.version, "dev"),
     ]);
     await writeFile(
       join(root, "src/main.js"),
       'import "default-ui/styles.css";\nimport "default-ui/components";\n',
+    );
+    // 0.2's plugin entry is gone: the config moves to the plugin subpath,
+    // keeping the prefix so the element tag stays upgrade-check-select-basic.
+    await writeFile(
+      join(root, "vite.config.ts"),
+      'import { defineConfig } from "vite";\nimport { spin } from "@spinjs/dev/plugin";\n\nexport default defineConfig({\n  plugins: [spin.vite({ prefix: "upgrade-check" })],\n});\n',
     );
     await run(root, [spin, "component", "copy", "select", "basic"]);
     // Migration completes by removing the 0.2 component: lib/components is
@@ -124,7 +132,7 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
     const nextComponent = join(root, "spin/components/select/basic.spin");
     await writeFile(
       nextComponent,
-      (await readFile(nextComponent, "utf8")).replace(">Fruit</label>", ">Produce</label>"),
+      (await readFile(nextComponent, "utf8")).replace('label: "Fruit"', 'label: "Produce"'),
     );
     await run(root, [join(root, "node_modules/.bin/vite"), "build"]);
     await selectFruit(root);

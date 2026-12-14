@@ -10,7 +10,9 @@ Copy this into `spin/components/desk.spin`:
 
 ```html
 <script lang="ts">
-import { tabs } from "@spinjs/runtime";
+import { ui } from "@spinjs/runtime";
+import { tabs } from "@spinjs/runtime/tabs";
+import { tokens } from "<brand>-ui/tokens";
 
 const s = tabs({
   items: [
@@ -21,22 +23,22 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
-  <div {...s.List({ base: "mb-4 flex gap-1 rounded-lg bg-surface-raised p-1" })}>
+<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
+  <div {...s.List({ base: ui({ marginBottom: tokens.spacing[4], display: "flex", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1] }) })}>
     <template for={s.items} as={row} key={row.value}>
       <button
         {...s.Trigger(row, {
-          base: "button-bare rounded-md px-4 py-2 type-label transition-all",
-          selected: "bg-surface shadow-sm",
-          notSelected: "text-muted",
+          base: ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" }),
+          selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
+          notSelected: ui({ color: tokens.color.text_muted }),
         })}
       >{row.label}</button>
     </template>
   </div>
   <template for={s.items} as={row} key={row.value}>
-    <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+    <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
   </template>
-  <button class="button-bare mt-4 rounded-md px-4 py-2 type-label" on:click={() => s.select("kitchen")}>Show kitchen</button>
+  <button class={ui({ marginTop: tokens.spacing[4], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label" })} on:click={() => s.select("kitchen")}>Show kitchen</button>
 </div>
 ```
 
@@ -53,9 +55,12 @@ import "<brand>-ui/components";
 Then render the tag from the existing React project. Replace `src/App.tsx` with:
 
 ```tsx
+import { ui } from "@spinjs/runtime";
+import { tokens } from "<brand>-ui/tokens";
+
 export default function App() {
   return (
-    <main className="mx-auto flex max-w-xl flex-col p-8">
+    <main className={ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.md, flexDirection: "column", padding: tokens.spacing[8] })}>
       <h1>Cafe board</h1>
       <acme-desk />
     </main>
@@ -77,6 +82,6 @@ An expression in braces re-evaluates when the state it reads changes. `{row.labe
 
 ## Where the styling goes
 
-Styling goes in the part spread's config object: `base` applies always, and keys such as `selected` and `notSelected` apply when that state holds. Write theme utilities (`bg-surface`, `text-muted`, `type-label`). The syntax guide lists the markup restrictions that keep visual decisions in the theme; interaction handling such as focus, keyboard, and ARIA comes from the spread, so keep the spread on the element and do not add your own.
+Styling goes in the part spread's config object: `base` applies always, and keys such as `selected` and `notSelected` apply when that state holds. Write `ui()` calls over your theme: `textStyle` voices (`"label"`, `"body"`) instead of size classes, and `tokens.spacing[...]` / `tokens.color.*` instead of utility names. The syntax guide lists the markup restrictions that keep visual decisions in the theme; interaction handling such as focus, keyboard, and ARIA comes from the spread, so keep the spread on the element and do not add your own.
 
 Next steps: browse the [component catalog](/components) for a behavior to copy, read [Interactive components](/docs/components/overview) for props and events, and [Actions](/docs/components/actions) when one node needs direct DOM work.

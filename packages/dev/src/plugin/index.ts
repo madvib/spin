@@ -30,5 +30,7 @@ export {
   type RecipesSheetInput,
   type RecipesSheetOut,
 } from "./recipes-sheet.ts";
+export { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "./icon-maps.ts";
+export { parseLibraryMapping } from "./brand-icons.ts";
 export type { DevServer } from "./stylesheet-stage.ts";
 export type { SpinPluginOptions } from "./project-sources.ts";

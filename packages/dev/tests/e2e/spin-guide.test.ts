@@ -18,7 +18,9 @@ async function tutorialComponent(): Promise<string> {
   const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!);
   const component = blocks.find((b) => b.includes("<script") && b.includes("on:click"));
   assert.ok(component, "tutorial must fence one .spin example with a script and an on:click handler");
-  return `${component.trimEnd()}\n`;
+  // The tutorial spells the design-system namespace as `<brand>-ui`; this
+  // project's brand is `brand`.
+  return `${component.replaceAll("<brand>", "brand").trimEnd()}\n`;
 }
 
 test("the tutorial component compiles and switches tabs on click", async () => {

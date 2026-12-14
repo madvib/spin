@@ -226,6 +226,10 @@ const BASELINE_EXCLUDED_PREFIXES = [
 const BASELINE_EXCLUDED_PATHS: Record<string, true> = {
   "font.family.heading": true,
   "font.family.body": true,
+  // Constants, not brand roles: gradient overlays and scrims may spend
+  // them, but a theme that predates them still builds.
+  "color.white": true,
+  "color.black": true,
 };
 
 let cachedBaselineScales: readonly BaselineScale[] | undefined;

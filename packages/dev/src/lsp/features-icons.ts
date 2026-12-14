@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Diagnostic } from "@spinjs/diagnostics";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { closest } from "@spinjs/spinnaret";
-import { MINIMAL_ICONS } from "../plugin/icon-maps.ts";
+import { MINIMAL_ICONS } from "../plugin/index.ts";
 import { PROJECT_DIR } from "@spinjs/server/project";
 
 /** The starter names: the shipped minimal map's own keys. */
