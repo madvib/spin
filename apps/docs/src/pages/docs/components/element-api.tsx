@@ -32,6 +32,14 @@ function ElementApiDemo(): JSX.Element {
   const [value, setValue] = createSignal<readonly string[]>(["bun"]);
   const [open, setOpen] = createSignal(false);
   const [events, setEvents] = createSignal<readonly string[]>([]);
+  const pushEvent = (entry: string): void => {
+    setEvents((previous) => [entry, ...previous].slice(0, 4));
+  };
+  const commands: readonly { readonly label: string; readonly run: () => void }[] = [
+    { label: "setOpen(true)", run: () => el?.setOpen(true) },
+    { label: "close()", run: () => el?.close() },
+    { label: "clearValue()", run: () => el?.clearValue() },
+  ];
   return (
     <div
       class={ui({
@@ -55,15 +63,11 @@ function ElementApiDemo(): JSX.Element {
           prop:items={[...ITEMS]}
           on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
             setValue(event.detail.value);
-            setEvents((previous) =>
-              [`value-change → ${event.detail.value.join(", ")}`, ...previous].slice(0, 4),
-            );
+            pushEvent(`value-change → ${event.detail.value.join(", ")}`);
           }}
           on:open-change={(event: CustomEvent<{ open: boolean }>) => {
             setOpen(event.detail.open);
-            setEvents((previous) =>
-              [`open-change → ${String(event.detail.open)}`, ...previous].slice(0, 4),
-            );
+            pushEvent(`open-change → ${String(event.detail.open)}`);
           }}
         />
         <div
@@ -74,27 +78,11 @@ function ElementApiDemo(): JSX.Element {
             gap: tokens.spacing[2],
           })}
         >
-          <button
-            type="button"
-            class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => el?.setOpen(true)}
-          >
-            setOpen(true)
-          </button>
-          <button
-            type="button"
-            class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => el?.close()}
-          >
-            close()
-          </button>
-          <button
-            type="button"
-            class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => el?.clearValue()}
-          >
-            clearValue()
-          </button>
+          {commands.map((command) => (
+            <button type="button" class={button({ tone: "secondary", size: "sm" })} onClick={command.run}>
+              {command.label}
+            </button>
+          ))}
         </div>
       </div>
       <div

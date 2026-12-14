@@ -23,6 +23,55 @@ const ICON_STEPS: readonly IconStep[] = [
   { sizeLabel: "icon-lg", glyphClass: icon("sparkles", { size: "lg" }), label: "Section header glyph" },
 ];
 
+const SWATCH_STEPS: readonly { readonly label: string; readonly swatchClass: string }[] = [
+  {
+    label: "w-4",
+    swatchClass: ui({ height: tokens.spacing[3], width: tokens.spacing[4], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
+  },
+  {
+    label: "h-4",
+    swatchClass: ui({ height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
+  },
+  {
+    label: "w-8",
+    swatchClass: ui({ height: tokens.spacing[4], width: tokens.spacing[8], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
+  },
+];
+
+function PipelinePanel(props: { readonly compact?: boolean }): JSX.Element {
+  return (
+    <div
+      data-spacing={props.compact ? "compact" : undefined}
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[4],
+      })}
+    >
+      <strong>Release pipeline</strong>
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: tokens.spacing[4],
+        })}
+      >
+        <button type="button" class={button({ tone: "primary" })}>
+          Promote build
+        </button>
+        <button type="button" class={button({})}>Compare diff</button>
+      </div>
+    </div>
+  );
+}
+
 type PreviewWidth = "compact" | "sm" | "md" | "lg";
 
 const DENSITY_SNIPPET = `<div data-spacing="compact" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
@@ -189,39 +238,14 @@ export default function StylingLayout(): JSX.Element {
               padding: tokens.spacing[4],
             })}
           >
-            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-              <span
-                class={ui({
-                  height: tokens.spacing[3],
-                  width: tokens.spacing[4],
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: tokens.color.primary,
-                })}
-              />
-              <code class={ui({ textStyle: "code" })}>w-4</code>
-            </div>
-            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-              <span
-                class={ui({
-                  height: tokens.spacing[4],
-                  width: tokens.spacing[4],
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: tokens.color.primary,
-                })}
-              />
-              <code class={ui({ textStyle: "code" })}>h-4</code>
-            </div>
-            <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-              <span
-                class={ui({
-                  height: tokens.spacing[4],
-                  width: tokens.spacing[8],
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: tokens.color.primary,
-                })}
-              />
-              <code class={ui({ textStyle: "code" })}>w-8</code>
-            </div>
+            <For each={SWATCH_STEPS}>
+              {(step) => (
+                <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+                  <span class={step.swatchClass} />
+                  <code class={ui({ textStyle: "code" })}>{step.label}</code>
+                </div>
+              )}
+            </For>
           </div>
         </div>
         <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
@@ -249,63 +273,8 @@ export default function StylingLayout(): JSX.Element {
                   gridTemplateColumns: { sm: 2 },
                 })}
               >
-                <div
-                  class={ui({
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: tokens.spacing[4],
-                    borderRadius: tokens.radius.lg,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: tokens.color.surface,
-                    padding: tokens.spacing[4],
-                  })}
-                >
-                  <strong>Release pipeline</strong>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: tokens.spacing[4],
-                    })}
-                  >
-                    <button type="button" class={button({ tone: "primary" })}>
-                      Promote build
-                    </button>
-                    <button type="button" class={button({})}>Compare diff</button>
-                  </div>
-                </div>
-                <div
-                  data-spacing="compact"
-                  class={ui({
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: tokens.spacing[4],
-                    borderRadius: tokens.radius.lg,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: tokens.color.surface,
-                    padding: tokens.spacing[4],
-                  })}
-                >
-                  <strong>Release pipeline</strong>
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: tokens.spacing[4],
-                    })}
-                  >
-                    <button type="button" class={button({ tone: "primary" })}>
-                      Promote build
-                    </button>
-                    <button type="button" class={button({})}>Compare diff</button>
-                  </div>
-                </div>
+                <PipelinePanel />
+                <PipelinePanel compact />
               </div>
             }
           />

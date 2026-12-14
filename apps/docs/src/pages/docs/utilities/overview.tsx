@@ -71,6 +71,32 @@ const MEASUREMENT_SNIPPET = `<div
   <small class={ui({ display: "block" })}>rem(13) · top: 3</small>
 </div>`;
 
+function BuildStatusCard(props: {
+  readonly cardClass: string;
+  readonly title: JSX.Element;
+  readonly tone: "success" | "danger";
+  readonly badgeLabel: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return (
+    <div class={props.cardClass}>
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[2],
+        })}
+      >
+        <strong>{props.title}</strong>
+        <badge class={badge({ tone: props.tone })}>{props.badgeLabel}</badge>
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
 export default function StylingUtilities(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
@@ -189,8 +215,8 @@ export default function StylingUtilities(): JSX.Element {
             lang="bash"
             preview={
               <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
-                <div
-                  class={ui({
+                <BuildStatusCard
+                  cardClass={ui({
                     borderRadius: tokens.radius.md,
                     borderWidth: tokens.border.width,
                     borderStyle: "solid",
@@ -198,19 +224,10 @@ export default function StylingUtilities(): JSX.Element {
                     backgroundColor: tokens.color.surface,
                     padding: tokens.spacing[4],
                   })}
+                  title={<>Resolved against {theme()}</>}
+                  tone="success"
+                  badgeLabel="Build green"
                 >
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "between",
-                      gap: tokens.spacing[2],
-                    })}
-                  >
-                    <strong>Resolved against {theme()}</strong>
-                    <badge class={badge({ tone: "success" })}>Build green</badge>
-                  </div>
                   <div
                     class={ui({
                       marginTop: tokens.spacing[3],
@@ -224,9 +241,9 @@ export default function StylingUtilities(): JSX.Element {
                     <code class={ui({ textStyle: "code" })}>bg-surface-raised</code>
                     <code class={ui({ textStyle: "code" })}>rounded-md</code>
                   </div>
-                </div>
-                <div
-                  class={ui({
+                </BuildStatusCard>
+                <BuildStatusCard
+                  cardClass={ui({
                     borderRadius: tokens.radius.md,
                     borderWidth: tokens.border.width,
                     borderStyle: "solid",
@@ -234,19 +251,10 @@ export default function StylingUtilities(): JSX.Element {
                     backgroundColor: tokens.color.surface,
                     padding: tokens.spacing[3],
                   })}
+                  title="Undeclared step or palette class"
+                  tone="danger"
+                  badgeLabel="Build error"
                 >
-                  <div
-                    class={ui({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "between",
-                      gap: tokens.spacing[2],
-                    })}
-                  >
-                    <strong>Undeclared step or palette class</strong>
-                    <badge class={badge({ tone: "danger" })}>Build error</badge>
-                  </div>
                   <div
                     class={ui({
                       marginTop: tokens.spacing[2],
@@ -262,7 +270,7 @@ export default function StylingUtilities(): JSX.Element {
                     <code class={ui({ textStyle: "code" })}>bg-blue-500</code>
                     <small class={ui({ textStyle: "caption" })}>→ use a semantic role</small>
                   </div>
-                </div>
+                </BuildStatusCard>
               </div>
             }
           />

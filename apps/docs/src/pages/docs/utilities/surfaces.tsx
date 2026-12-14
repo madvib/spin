@@ -58,13 +58,17 @@ const ALPHA_STEPS: readonly {
   readonly swatchClass: string;
   readonly pct: string;
 }[] = [
-  { utility: "bg-primary/10", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.1 }), pct: "10%" },
-  { utility: "bg-primary/20", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.2 }), pct: "20%" },
-  { utility: "bg-primary/40", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.4 }), pct: "40%" },
-  { utility: "bg-primary/60", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.6 }), pct: "60%" },
-  { utility: "bg-primary/80", swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.8 }), pct: "80%" },
-  { utility: "bg-primary", swatchClass: ui({ backgroundColor: tokens.color.primary }), pct: "100%" },
-];
+  { pct: 10, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.1 }) },
+  { pct: 20, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.2 }) },
+  { pct: 40, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.4 }) },
+  { pct: 60, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.6 }) },
+  { pct: 80, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.8 }) },
+  { pct: 100, swatchClass: ui({ backgroundColor: tokens.color.primary }) },
+].map((step) => ({
+  utility: step.pct === 100 ? "bg-primary" : `bg-primary/${step.pct}`,
+  swatchClass: step.swatchClass,
+  pct: `${step.pct}%`,
+}));
 
 const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>

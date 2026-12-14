@@ -20,7 +20,7 @@ interface BundlerTab {
   readonly note: JSX.Element;
 }
 
-const bundlerList = (): readonly BundlerTab[] => [
+const BUNDLERS: readonly BundlerTab[] = [
   {
     id: "vite",
     name: "Vite",
@@ -83,7 +83,7 @@ const bundlerList = (): readonly BundlerTab[] => [
 ];
 
 function BundlerPicker(): JSX.Element {
-  const list = bundlerList();
+  const list = BUNDLERS;
   const [selectedId, setSelectedId] = createSignal("vite");
   const current = (): BundlerTab => list.find((item) => item.id === selectedId()) ?? list[0]!;
   const buttons: HTMLButtonElement[] = [];
