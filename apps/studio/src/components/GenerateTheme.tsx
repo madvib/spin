@@ -5,11 +5,26 @@ import { refetchProjectThemes } from "../components/Settings.tsx";
 import { createFacet, problemText } from "../lib/themes.ts";
 import { ThemePreview } from "./ThemePreview.tsx";
 import { seedTokens } from "../lib/overview.ts";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
 const TITLES = ["Source", "Palette", "Name"];
+
+type Role = "primary" | "secondary" | "accent";
+
+const ROLES: readonly { role: Role; label: string }[] = [
+  { role: "primary", label: "Primary" },
+  { role: "secondary", label: "Secondary" },
+  { role: "accent", label: "Accent" },
+];
+
+const SELECTED_BORDER = ui({
+  borderColor: tokens.color.primary,
+  borderWidth: tokens.border.width_2,
+});
+
+const DISABLED_FADE = ui({ states: { disabled: { opacity: tokens.opacity[50] } } });
 
 function defaultSource(): string {
   const all = registry() ?? [];
@@ -26,6 +41,11 @@ function defaultSource(): string {
 export function GenerateTheme(props: { onDone: () => void; onCancel: () => void }) {
   const [step, setStep] = createSignal(0);
   const [sourceName, setSourceName] = createSignal<string>(defaultSource());
+
+  // The registry may still be loading when the wizard first mounts.
+  createEffect(() => {
+    if (sourceName() === "" && (registry() ?? []).length > 0) setSourceName(defaultSource());
+  });
 
   const sourceText = createMemo<string>(() => {
     const found = (registry() ?? []).find((t) => t.name === sourceName());
@@ -53,7 +73,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
     if (next === "" || sourceName() === "") return;
     setProblem(null);
     try {
-      const tokens: Record<string, unknown> = {
+      const paletteTokens: Record<string, unknown> = {
         color: {
           $type: "color",
           primary: { $value: primary() },
@@ -61,7 +81,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
           accent: { $value: accent() },
         },
       };
-      const created = await createFacet(sourceName(), next, "palette", tokens);
+      const created = await createFacet(sourceName(), next, "palette", paletteTokens);
       if (created.error !== null) {
         setProblem(created.error);
         return;
@@ -75,7 +95,6 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
     }
   }
 
-  type Role = "primary" | "secondary" | "accent";
   const [role, setRole] = createSignal<Role>("primary");
   const roleValue = (r: Role): string =>
     r === "primary" ? primary() : r === "secondary" ? secondary() : accent();
@@ -88,9 +107,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
   function PaletteStep() {
     const shown = createMemo(() => roleValue(role()));
     const seed = createMemo(() => toHex(shown()) ?? shown());
-    const roles: readonly Role[] = ["primary", "secondary", "accent"];
-    const labelOf = (r: Role): string =>
-      r === "primary" ? "Primary" : r === "secondary" ? "Secondary" : "Accent";
+
     return (
       <div
         class={ui({
@@ -105,8 +122,8 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
           role="group"
           aria-label="Roles"
         >
-          <For each={roles}>
-            {(r) => (
+          <For each={ROLES}>
+            {(entry) => (
               <button
                 type="button"
                 class={cx(
@@ -124,12 +141,10 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                     padding: tokens.spacing[2],
                     textAlign: "left",
                   }),
-                  role() === r
-                    ? ui({ borderColor: tokens.color.primary, borderWidth: tokens.border.width_2 })
-                    : undefined,
+                  role() === entry.role ? SELECTED_BORDER : undefined,
                 )}
-                aria-pressed={role() === r}
-                onClick={() => setRole(r)}
+                aria-pressed={role() === entry.role}
+                onClick={() => setRole(entry.role)}
               >
                 <span
                   class={ui({
@@ -140,8 +155,9 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                     borderWidth: tokens.border.width,
                     borderStyle: "solid",
                     borderColor: tokens.color.border,
+                    backgroundColor: v("--swatch", "transparent"),
                   })}
-                  style={{ background: toHex(shownFor(r)) ?? shownFor(r) }}
+                  style={{ "--swatch": toHex(roleValue(entry.role)) ?? roleValue(entry.role) }}
                 />
                 <span class={ui({ minWidth: 0 })}>
                   <span
@@ -153,7 +169,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                       textStyle: "label",
                     })}
                   >
-                    {labelOf(r)}
+                    {entry.label}
                   </span>
                 </span>
               </button>
@@ -169,15 +185,11 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
               setRoleValue(role(), e.detail.value)
             }
           >
-            <span slot="label">{labelOf(role())}</span>
+            <span slot="label">{ROLES.find((e) => e.role === role())?.label ?? role()}</span>
           </studio-color-picker-inline>
         </div>
       </div>
     );
-  }
-
-  function shownFor(r: "primary" | "secondary" | "accent"): string {
-    return roleValue(r);
   }
 
   return (
@@ -280,12 +292,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                         padding: tokens.spacing[1],
                         textAlign: "left",
                       }),
-                      sourceName() === theme.name
-                        ? ui({
-                            borderColor: tokens.color.primary,
-                            borderWidth: tokens.border.width_2,
-                          })
-                        : undefined,
+                      sourceName() === theme.name ? SELECTED_BORDER : undefined,
                     )}
                     aria-pressed={sourceName() === theme.name}
                     onClick={() => setSourceName(theme.name)}
@@ -344,10 +351,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
         >
           <button
             type="button"
-            class={cx(
-              button({ tone: "secondary" }),
-              ui({ states: { disabled: { opacity: 0.5 } } }),
-            )}
+            class={cx(button({ tone: "secondary" }), DISABLED_FADE)}
             disabled={step() === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
           >
@@ -355,11 +359,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
           </button>
           <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
             <Show when={step() < 2}>
-              <button
-                type="button"
-                class={ui({ states: { disabled: { opacity: 0.5 } } })}
-                onClick={() => setStep((s) => Math.min(2, s + 1))}
-              >
+              <button type="button" onClick={() => setStep((s) => Math.min(2, s + 1))}>
                 Next
               </button>
             </Show>

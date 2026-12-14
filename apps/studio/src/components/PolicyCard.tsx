@@ -1,20 +1,12 @@
-/**
- * The `spin.ts` policy that governs this project, at the point of decision.
- *
- * A consumer app inherits its design system from another project: the reader
- * needs to see the role, the upstream name, and the policy that decides which
- * classes exist BEFORE they try to change a token or read a diagnostic. The
- * compact form sits above the findings, where the same facts explain the
- * report without taking the page over.
- */
 import { For, Show } from "solid-js";
 import { activeName, projectRole, projectTopology } from "../lib/store.ts";
 import { Frame } from "./Concern.tsx";
-
-/** The project's role, upstream name, and active `spin.ts` policy. */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge } from "spin/primitives";
+
+const MUTED_CAPTION = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const CODE_TEXT = ui({ textStyle: "code" });
 export function PolicyCard(props: { compact?: boolean }) {
   const topology = () => projectTopology();
   const consumer = () => projectRole() === "consumer";
@@ -90,7 +82,7 @@ export function PolicyCard(props: { compact?: boolean }) {
                   <p class={ui({ color: tokens.color.text_muted })}>
                     {consumer() ? "Upstream design system" : "Design system"}{" "}
                     <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span> ·{" "}
-                    <code class={ui({ textStyle: "code" })}>{source()}</code>
+                    <code class={CODE_TEXT}>{source()}</code>
                   </p>
                 </div>
                 <Show when={consumer()}>
@@ -131,10 +123,8 @@ export function PolicyCard(props: { compact?: boolean }) {
                         paddingBlock: tokens.spacing[2],
                       })}
                     >
-                      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                        {row.label}
-                      </span>
-                      <span class={ui({ textStyle: "code" })}>{row.value}</span>
+                      <span class={MUTED_CAPTION}>{row.label}</span>
+                      <span class={CODE_TEXT}>{row.value}</span>
                     </div>
                   )}
                 </For>
@@ -157,13 +147,13 @@ export function PolicyCard(props: { compact?: boolean }) {
               </span>{" "}
               <span class={ui({ textStyle: "body-emphasized" })}>{upstream()}</span>
             </span>
-            <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-              <code class={ui({ textStyle: "code" })}>{source()}</code>
+            <span class={MUTED_CAPTION}>
+              <code class={CODE_TEXT}>{source()}</code>
             </span>
             <For each={rows()}>
               {(row) => (
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                  {row.label}: <span class={ui({ textStyle: "code" })}>{row.value}</span>
+                <span class={MUTED_CAPTION}>
+                  {row.label}: <span class={CODE_TEXT}>{row.value}</span>
                 </span>
               )}
             </For>
