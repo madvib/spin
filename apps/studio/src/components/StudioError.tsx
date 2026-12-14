@@ -1,33 +1,12 @@
-/**
- * The studio's own error boundary.
- *
- * A studio that cannot show you its own error is a studio you cannot trust.
- * The failure that matters most is the one that happens while the studio is
- * talking to the daemon about a document that has just broken — and a blank
- * window tells the author nothing at all: not what broke, not where, and not
- * what to do about it. A white screen is the one answer a tool must never
- * give.
- *
- * So the failure is shown IN the studio, in the studio's own theme and the
- * studio's own words, and the way out is offered: try again, or reload.
- * The chrome around the boundary is still there — the studio is broken, not
- * gone, and the document being edited is still the author's.
- */
-
+/** Error boundary: renders the raw error in the studio theme, with a way out. */
 import { ErrorBoundary } from "solid-js";
 import type { JSX } from "solid-js";
-
-/**
- * The studio's failure panel.
- *
- * The message is the error's own: the studio does not translate what went
- * wrong into a nicer sentence, because a sentence about a failure that is
- * not the failure's own words is a guess. What the studio adds is the way
- * out, and the fact that nothing was lost.
- */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, panel } from "spin/primitives";
+
+const actionButtonClass = button({});
+
 function Failure(props: { error: unknown; reset: () => void }) {
   const message = () => (props.error instanceof Error ? props.error.message : String(props.error));
   return (
@@ -61,10 +40,10 @@ function Failure(props: { error: unknown; reset: () => void }) {
         {message()}
       </pre>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-        <button type="button" class={button({})} onClick={() => props.reset()}>
+        <button type="button" class={actionButtonClass} onClick={() => props.reset()}>
           Try again
         </button>
-        <button type="button" class={button({})} onClick={() => location.reload()}>
+        <button type="button" class={actionButtonClass} onClick={() => location.reload()}>
           Reload the studio
         </button>
       </div>
@@ -72,14 +51,7 @@ function Failure(props: { error: unknown; reset: () => void }) {
   );
 }
 
-/**
- * The boundary around the studio's own work.
- *
- * It wraps the shell's CONTENT rather than the shell itself, so the theme
- * the failure is drawn in is the studio's own — the panel needs the studio's
- * surfaces and ink, and a failure outside the themed shell would be drawn
- * with no theme at all.
- */
+/** Wraps the shell content so the failure panel inherits the studio theme. */
 export default function StudioError(props: { children: JSX.Element }) {
   return (
     <ErrorBoundary fallback={(error, reset) => <Failure error={error} reset={reset} />}>

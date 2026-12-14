@@ -1,10 +1,4 @@
-/**
- * The bar's overflow: the chrome verbs, in one menu.
- *
- * Preferences and close — the verbs that belong to the tool rather than the
- * document. Checks has its own bar button with a live count and needs no
- * second entry here; findings is a page, reached through the title menu.
- */
+/** The bar's overflow menu: tool verbs (preferences, close when embedded). */
 import { useNavigate } from "@solidjs/router";
 import { closeStudio, embedded } from "../lib/host.ts";
 import { hostPath } from "../lib/client.ts";

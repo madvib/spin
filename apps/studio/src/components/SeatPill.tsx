@@ -1,14 +1,11 @@
 /**
- * The seat pill: what the studio is showing, as one joined object.
- *
- * Mode toggle, theme select, and the seat badge — the `join` primitive
- * merges them, so the seams collapse to one border. The pickers keep their
- * machines and binds; only their triggers live inside the pill. The badge
- * names the seat, and its hover card carries the facts the bar used to
- * narrate: counts, file state, scope, and design language.
+ * The seat pill: mode toggle, theme select, and seat badge in one bordered
+ * row. The badge's hover card carries counts, file state, and scope.
  */
 import { icon } from "spin/icons";
 import { createEffect, Show } from "solid-js";
+import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "spin/tokens";
 import {
   activeBrand,
   activeModes,
@@ -26,15 +23,35 @@ import {
 import { stateLabel } from "../lib/theme.ts";
 import { paintThemeSwatches, themeOffered } from "./Settings.tsx";
 import Checks from "./Checks.tsx";
-/** The studio's words for what is true about the file. */
-import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+
+const SEPARATOR = " · ";
+const dividerClass = ui({
+  height: tokens.spacing[5],
+  borderInlineStartWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
+const responsiveDividerClass = ui({
+  display: { base: "none", sm: "inline-block" },
+  height: tokens.spacing[5],
+  borderInlineStartWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
+const mutedClass = ui({ color: tokens.color.text_muted });
+const badgeIconClass = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.sm,
+});
+const bodyTextClass = ui({ textStyle: "body" });
+
 function fileStateText(dirty: boolean, diverged: boolean): string {
   const parts: string[] = [];
   if (dirty) parts.push(stateLabel("unsaved"));
   if (diverged) parts.push(stateLabel("changed"));
   if (parts.length === 0) parts.push(stateLabel("saved"));
-  return parts.join(" · ");
+  return parts.join(SEPARATOR);
 }
 
 export default function SeatPill() {
@@ -42,7 +59,6 @@ export default function SeatPill() {
   const dirty = () => isDirty(theme());
   const diverged = () => divergedFromDisk(theme());
   createEffect(() => paintThemeSwatches());
-  /** Where the theme is served from, when it is not the project's own file. */
   const scopeLine = (): string | undefined => {
     if (hasProjectFile(theme())) return undefined;
     const origin = registry()?.find((entry) => entry.name === theme())?.origin;
@@ -52,12 +68,16 @@ export default function SeatPill() {
   };
   const badgeText = () => {
     const brand = activeBrand();
-    // A theme backed by its own brand names it once: `probe · probe` says
-    // nothing twice does not. The pair shows only when they differ.
-    return brand === undefined || brand.name === theme() ? theme() : `${brand.name} · ${theme()}`;
+    // The brand leads only when it differs from the theme it backs.
+    return brand === undefined || brand.name === theme()
+      ? theme()
+      : `${brand.name}${SEPARATOR}${theme()}`;
   };
   const language = (): string | undefined => activeBrand()?.designLanguage;
-  const counts = () => activeTokenCount();
+  const countsLine = () => {
+    const counts = activeTokenCount();
+    return `${counts.authored} authored${SEPARATOR}${counts.composed} composed`;
+  };
   return (
     <div
       class={ui({
@@ -83,15 +103,7 @@ export default function SeatPill() {
           setActiveMode(next === "dark" || next === "system" ? next : "light");
         }}
       />
-      <span
-        class={ui({
-          height: tokens.spacing[5],
-          borderInlineStartWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-        })}
-        aria-hidden="true"
-      />
+      <span class={dividerClass} aria-hidden="true" />
       <studio-theme-picker
         class={ui({ display: "inline-flex", alignItems: "center" })}
         prop:value={activeName()}
@@ -101,16 +113,7 @@ export default function SeatPill() {
           setActiveName(event.detail.value);
         }}
       />
-      <span
-        class={ui({
-          display: { base: "none", sm: "inline-block" },
-          height: tokens.spacing[5],
-          borderInlineStartWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-        })}
-        aria-hidden="true"
-      />
+      <span class={responsiveDividerClass} aria-hidden="true" />
       <studio-seat-card
         class={ui({ display: { base: "none", sm: "inline-flex" }, alignItems: "center" })}
       >
@@ -147,7 +150,6 @@ export default function SeatPill() {
                 width: tokens.spacing[2],
                 borderRadius: tokens.radius.full,
                 backgroundColor: tokens.color.primary,
-                color: tokens.color.on_primary,
               })}
               aria-hidden="true"
             />
@@ -155,30 +157,10 @@ export default function SeatPill() {
           <Show
             when={scopeLine()}
             fallback={
-              <span
-                class={cx(
-                  icon("info", { size: "sm" }),
-                  ui({
-                    display: "inline-block",
-                    verticalAlign: em(-0.125),
-                    fontSize: tokens.icon.sm,
-                  }),
-                )}
-                aria-hidden="true"
-              />
+              <span class={cx(icon("info", { size: "sm" }), badgeIconClass)} aria-hidden="true" />
             }
           >
-            <span
-              class={cx(
-                icon("lock", { size: "sm" }),
-                ui({
-                  display: "inline-block",
-                  verticalAlign: em(-0.125),
-                  fontSize: tokens.icon.sm,
-                }),
-              )}
-              aria-hidden="true"
-            />
+            <span class={cx(icon("lock", { size: "sm" }), badgeIconClass)} aria-hidden="true" />
           </Show>
         </span>
         <div
@@ -190,35 +172,23 @@ export default function SeatPill() {
             textStyle: "body",
           })}
         >
-          <p class={ui({ textStyle: "body" })}>
+          <p class={bodyTextClass}>
             Theme: {theme()}
             <Show when={activeBrand()} keyed>
-              {(brand) => (
-                <span class={ui({ color: tokens.color.text_muted })}> · Brand: {brand.name}</span>
-              )}
+              {(brand) => <span class={mutedClass}>{`${SEPARATOR}Brand: ${brand.name}`}</span>}
             </Show>
           </p>
-          <p class={ui({ textStyle: "body" })}>
-            {counts().authored} authored · {counts().composed} composed
-          </p>
-          <p class={ui({ color: tokens.color.text_muted })}>{fileStateText(dirty(), diverged())}</p>
+          <p class={bodyTextClass}>{countsLine()}</p>
+          <p class={mutedClass}>{fileStateText(dirty(), diverged())}</p>
           <Show when={scopeLine()} keyed>
-            {(line) => <p class={ui({ color: tokens.color.text_muted })}>{line}</p>}
+            {(line) => <p class={mutedClass}>{line}</p>}
           </Show>
           <Show when={language()} keyed>
-            {(name) => <p class={ui({ color: tokens.color.text_muted })}>{name}</p>}
+            {(name) => <p class={mutedClass}>{name}</p>}
           </Show>
         </div>
       </studio-seat-card>
-      <span
-        class={ui({
-          height: tokens.spacing[5],
-          borderInlineStartWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-        })}
-        aria-hidden="true"
-      />
+      <span class={dividerClass} aria-hidden="true" />
       <Checks />
     </div>
   );
