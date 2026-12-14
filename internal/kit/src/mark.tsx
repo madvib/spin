@@ -1,25 +1,23 @@
-// Brand mark and wordmark: full-page organic spiral orb-weaver canvas with 7-stage camera zoom, ~10s weave, and CTM-exact mouse crawling.
+// Brand mark and wordmark: orb-weaver canvas with staged camera zoom and CTM mouse crawling.
 import { animate } from "animejs";
 import type { JSX } from "solid-js";
 import { createEffect, For, onCleanup, onMount } from "solid-js";
 import { Web } from "./web.tsx";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 const RAD = Math.PI / 180;
 
-// Widescreen 1440x900 canvas: hub sits at (800, 455) with wide organic aspect so the web spans edge-to-edge
+// Canvas is 1440x900 with hub at (800, 455).
 const HUB_X = 800;
 const HUB_Y = 455;
 const ASPECT_X = 1.56;
 const ASPECT_Y = 1.05;
 
-// 15 irregular, natural radial spoke angles (non-uniform sector widths for an organic orb web)
 const SPOKE_ANGLES = [
   -93, -67, -39, -15, 8, 31, 57, 82, 106, 132, 154, 177, -159, -136, -115,
 ] as const;
 
-// Long boundary guy-line extents reaching past all edges/corners of the 1440x900 screen
 const ANCHOR_EXTENTS = [
   680, 740, 820, 780, 760, 790, 820, 720, 680, 790, 920, 960, 940, 900, 760,
 ] as const;
@@ -33,7 +31,6 @@ export interface OrbRingSpec {
   readonly spokeIndex: number;
 }
 
-// 7 organic spiral revolutions (0..6) — one dedicated revolution per landing stage (Hero + 6 architecture stages)
 export const ORB_RINGS: readonly OrbRingSpec[] = [
   {
     ringIndex: 0,
@@ -155,7 +152,6 @@ const SPOKES: readonly SpokeGeom[] = SPOKE_ANGLES.map((deg, index) => {
   const rad = deg * RAD;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-  // Organic variation in outer frame attachment radius
   const wave = Math.sin(index * 1.9 + 0.4) * 24 + Math.cos(index * 3.1) * 12;
   const outerR = ORB_RINGS[0]!.radius + 26 + wave;
   const anchorR = ANCHOR_EXTENTS[index] ?? 780;
@@ -163,7 +159,6 @@ const SPOKES: readonly SpokeGeom[] = SPOKE_ANGLES.map((deg, index) => {
   const outerY = HUB_Y + sin * outerR * ASPECT_Y;
   const anchorX = HUB_X + cos * anchorR * ASPECT_X;
   const anchorY = HUB_Y + sin * anchorR * ASPECT_Y;
-  // Secondary Y-fork guy-line near the outer frame for natural anchor tension
   const forkMidX = outerX + (anchorX - outerX) * 0.35;
   const forkMidY = outerY + (anchorY - outerY) * 0.35;
   const perpX = -sin * 48;
@@ -185,11 +180,7 @@ const SPOKES: readonly SpokeGeom[] = SPOKE_ANGLES.map((deg, index) => {
   };
 });
 
-/**
- * Computes an organic spiral knot point for `(ringIdx, spokeIdx)`.
- * Unlike rigid concentric polygons, the radius spirals inward continuously
- * across spokes and carries subtle natural asymmetry + gravity droop.
- */
+// Spiral knot point: radius pitches inward continuously across spokes, with droop on downward spokes.
 function knotPoint(ringIdx: number, spokeIdx: number): [number, number] {
   const ring = ORB_RINGS[ringIdx]!;
   const nextRingRadius =
@@ -198,7 +189,6 @@ function knotPoint(ringIdx: number, spokeIdx: number): [number, number] {
       : ring.radius * 0.58;
   const spoke = SPOKES[spokeIdx]!;
   const spokeFrac = spokeIdx / SPOKES.length;
-  // Continuous inward spiral pitch + organic per-knot variation
   const spiralR =
     ring.radius - (ring.radius - nextRingRadius) * spokeFrac * 0.62;
   const organicOffset =
@@ -212,14 +202,12 @@ function knotPoint(ringIdx: number, spokeIdx: number): [number, number] {
   ];
 }
 
-// 7 rings × 15 spokes = 105 organic catenary silk segments
 const SILK_SEGMENTS: readonly SilkSegmentGeom[] = ORB_RINGS.flatMap(
   (_ring, ringIndex) =>
     SPOKES.map((spoke, spokeIndex) => {
       const nextSpokeIndex = (spokeIndex + 1) % SPOKES.length;
       const nextSpoke = SPOKES[nextSpokeIndex]!;
       const [ax, ay] = knotPoint(ringIndex, spokeIndex);
-      // On the last spoke of a ring, step smoothly inward toward the next ring's start knot
       const [bx, by] =
         spokeIndex === SPOKES.length - 1 && ringIndex + 1 < ORB_RINGS.length
           ? knotPoint(ringIndex + 1, 0)
@@ -229,7 +217,6 @@ const SILK_SEGMENTS: readonly SilkSegmentGeom[] = ORB_RINGS.flatMap(
       const chordMidY = (ay + by) * 0.5;
       const dx = chordMidX - HUB_X;
       const dy = chordMidY - HUB_Y;
-      // Inward radial tension + subtle downward gravity sag on each catenary strand
       const inwardPull = 0.915 + ((ringIndex + spokeIndex) % 3) * 0.012;
       const gravitySag = 4.2 + Math.max(0, (spoke.sin + nextSpoke.sin) * 0.5) * 6.5;
       const baseCx = HUB_X + dx * inwardPull;
@@ -324,12 +311,10 @@ interface LegRig {
 }
 
 const LEG_RIGS: readonly LegRig[] = [
-  // Left 4 legs
   { side: -1, pair: 0, hipX: -2.8, hipY: -7.2, restFootX: -12.0, restFootY: -20.0, l1: 8.2, l2: 9.2, phaseOffset: 0 },
   { side: -1, pair: 1, hipX: -4.1, hipY: -4.8, restFootX: -19.0, restFootY: -8.0, l1: 8.6, l2: 9.2, phaseOffset: Math.PI },
   { side: -1, pair: 2, hipX: -4.1, hipY: -2.2, restFootX: -19.0, restFootY: 6.0, l1: 8.6, l2: 9.2, phaseOffset: 0.4 },
   { side: -1, pair: 3, hipX: -3.0, hipY: 0.3, restFootX: -12.5, restFootY: 18.0, l1: 9.0, l2: 10.2, phaseOffset: Math.PI + 0.4 },
-  // Right 4 legs
   { side: 1, pair: 0, hipX: 2.8, hipY: -7.2, restFootX: 12.0, restFootY: -20.0, l1: 8.2, l2: 9.2, phaseOffset: Math.PI },
   { side: 1, pair: 1, hipX: 4.1, hipY: -4.8, restFootX: 19.0, restFootY: -8.0, l1: 8.6, l2: 9.2, phaseOffset: 0 },
   { side: 1, pair: 2, hipX: 4.1, hipY: -2.2, restFootX: 19.0, restFootY: 6.0, l1: 8.6, l2: 9.2, phaseOffset: Math.PI + 0.4 },
@@ -358,7 +343,20 @@ function shortestAngleDelta(fromDeg: number, toDeg: number): number {
   return diff;
 }
 
-// Camera keyframes per stage (0..6): gently zooms inward as the spider weaves from the outer perimeter to the hub
+// No exact motion tokens for this duration/easing; named consts keep the values exact.
+const CAMERA_DURATION = "1150ms";
+const CAMERA_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const CAMERA_ORIGIN = `${HUB_X}px ${HUB_Y}px`;
+
+const CAMERA_CLASS = ui({
+  transform: v("--mark-camera-transform", 0),
+  transformOrigin: v("--mark-camera-origin", 0),
+  transitionProperty: "transform",
+  transitionDuration: v("--mark-camera-duration", tokens.motion.duration.slow),
+  transitionTimingFunction: v("--mark-camera-easing", tokens.motion.easing.standard),
+});
+
+// Camera keyframes per stage (0..6), zooming inward as the weave proceeds.
 const CAMERA_KEYFRAMES: readonly {
   readonly scale: number;
   readonly tx: number;
@@ -397,16 +395,15 @@ export function Mark(props: {
   const legEls: SVGPathElement[] = [];
   const legJointEls: SVGCircleElement[] = [];
 
-  // Plain non-reactive hover index so pointer hover NEVER triggers SolidJS createEffect or resets the animation!
+  // Non-reactive by design: hover must not retrigger effects or the weave.
   let hoveredRingIdx: number | null = null;
 
-  // Progress ∈ [0, 7]: Stage s weaves from s to s + 1 (15 spokes per revolution)
+  // Progress ∈ [0, 7]: stage s weaves from s to s + 1.
   const weaveState = { progress: 0 };
   let activeWeaveAnim: { pause?: () => void } | null = null;
   let isCurrentlyWeaving = false;
   let lastReportedMode: SpiderStatus["mode"] | "" = "";
 
-  // Spider kinematic state
   let spiderX = HUB_X;
   let spiderY = HUB_Y - ORB_RINGS[0]!.radius;
   let spiderDeg = 90;
@@ -414,7 +411,7 @@ export function Mark(props: {
   let strideActivity = 0;
   let anchorKnotX = HUB_X;
   let anchorKnotY = HUB_Y;
-  // Mouse-cursor target in cameraGroup local coordinates (transformed via getScreenCTM().inverse())
+  // Cursor target in cameraGroup-local coordinates (via inverse screen CTM).
   const cursorTarget = {
     x: HUB_X,
     y: HUB_Y,
@@ -498,7 +495,6 @@ export function Mark(props: {
     }
   };
 
-  // Pure DOM highlight updater for completed strands — never touches spider position or reactive effects
   const updateStrandHighlights = () => {
     const totalSegs = SILK_SEGMENTS.length;
     const exactSeg = Math.max(0, Math.min(totalSegs, weaveState.progress * SPOKES.length));
@@ -531,7 +527,6 @@ export function Mark(props: {
     const currentSegIdx = Math.min(totalSegs - 1, Math.floor(exactSeg));
     const localT = exactSeg - currentSegIdx;
 
-    // 1. Radial spokes
     const spokeAlpha = Math.max(0.35, Math.min(0.68, progress * 1.4));
     for (let s = 0; s < SPOKES.length; s++) {
       const el = spokeEls[s];
@@ -540,7 +535,6 @@ export function Mark(props: {
       el.setAttribute("stroke-dashoffset", "0");
     }
 
-    // 2. Capture silk segments
     const activeStageRing = Math.min(
       ORB_RINGS.length - 1,
       Math.max(0, Math.floor(progress - 0.0001)),
@@ -583,7 +577,6 @@ export function Mark(props: {
       }
     }
 
-    // 3. Layer nodes appear as their ring weaves
     for (let r = 0; r < ORB_RINGS.length; r++) {
       const nodeEl = nodeGroupEls[r];
       if (!nodeEl) continue;
@@ -596,7 +589,6 @@ export function Mark(props: {
       );
     }
 
-    // 4. Position spider along the active segment
     const prevX = spiderX;
     const prevY = spiderY;
 
@@ -608,8 +600,7 @@ export function Mark(props: {
       anchorKnotY = HUB_Y;
       spinneretSilkRef?.setAttribute("opacity", "0");
     } else {
-      // If exactSeg is at an exact integer boundary (localT === 0) and we are not actively weaving,
-      // rest at the end of the just-completed segment (`currentSegIdx - 1`) instead of jumping to the next ring!
+      // At an exact boundary while idle, rest at the just-completed segment's end.
       const restingAtEnd = !isCurrentlyWeaving && localT < 0.001 && currentSegIdx > 0;
       const seg = restingAtEnd
         ? SILK_SEGMENTS[currentSegIdx - 1]!
@@ -653,7 +644,6 @@ export function Mark(props: {
   };
 
   const animateToStage = (targetStage: number, forceReweaveRing = false) => {
-    // Stage s ∈ [0..6] weaves ring s, bringing progress from s to s + 1!
     const clampedStage = Math.max(0, Math.min(ORB_RINGS.length - 1, targetStage));
     const targetProgress = clampedStage + 1;
 
@@ -672,8 +662,7 @@ export function Mark(props: {
       weaveState.progress = startProgress;
       syncWeaveDOM(startProgress);
     } else if (weaveState.progress < clampedStage) {
-      // Complete earlier outer rings immediately so the spider spends the full ~9.8s
-      // spinning the newly entered stage's ring!
+      // Jump straight to the target ring; only that ring is woven.
       weaveState.progress = clampedStage;
       syncWeaveDOM(weaveState.progress);
     }
@@ -688,7 +677,7 @@ export function Mark(props: {
     }
 
     const isForward = targetProgress > weaveState.progress;
-    // ~9.8 seconds per ring revolution forward; 1.8s when stepping backward
+    // 9.8s per ring forward; 1.8s backward.
     const duration = isForward
       ? Math.round(deltaRings * 9800)
       : Math.max(1100, Math.round(deltaRings * 1800));
@@ -750,7 +739,7 @@ export function Mark(props: {
     spiderDeg = 90;
     syncWeaveDOM(0);
 
-    // Hardware-exact conversion from window pointer (clientX, clientY) into cameraGroup local SVG space!
+    // Window pointer into cameraGroup-local SVG space via inverse CTM.
     const handleWindowPointerMove = (e: PointerEvent) => {
       if (!cameraGroupRef) return;
       const ctm = cameraGroupRef.getScreenCTM();
@@ -766,7 +755,6 @@ export function Mark(props: {
       passive: true,
     });
 
-    // Continuous 60fps loop for post-weave mouse-cursor crawling + idle breathing
     let lastTime = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -815,7 +803,7 @@ export function Mark(props: {
     });
   });
 
-  // React ONLY to props.stage changes (never to hover state!)
+  // Hover state is non-reactive; this effect depends only on props.stage.
   createEffect(() => {
     const targetStage = Math.max(
       0,
@@ -823,17 +811,19 @@ export function Mark(props: {
     );
     const cam = CAMERA_KEYFRAMES[targetStage] ?? CAMERA_KEYFRAMES[0]!;
     if (cameraGroupRef && !reducedMotion) {
-      cameraGroupRef.style.transition =
-        "transform 1150ms cubic-bezier(0.22, 1, 0.36, 1)";
-      cameraGroupRef.style.transformOrigin = `${HUB_X}px ${HUB_Y}px`;
-      cameraGroupRef.style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.scale.toFixed(3)})`;
+      cameraGroupRef.style.setProperty("--mark-camera-origin", CAMERA_ORIGIN);
+      cameraGroupRef.style.setProperty("--mark-camera-duration", CAMERA_DURATION);
+      cameraGroupRef.style.setProperty("--mark-camera-easing", CAMERA_EASING);
+      cameraGroupRef.style.setProperty(
+        "--mark-camera-transform",
+        `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.scale.toFixed(3)})`,
+      );
     }
     if (svgRef) {
       animateToStage(targetStage, false);
     }
   });
 
-  // React ONLY to explicit replay button clicks
   createEffect(() => {
     const key = props.reweaveKey;
     if (key !== undefined && key > 0 && svgRef) {
@@ -871,11 +861,9 @@ export function Mark(props: {
         </filter>
       </defs>
 
-      <g ref={cameraGroupRef}>
-        {/* Ambient radial web glow */}
+      <g ref={cameraGroupRef} class={CAMERA_CLASS}>
         <circle cx={HUB_X} cy={HUB_Y} r="620" fill="url(#spin-orb-glow)" />
 
-        {/* Long outer anchor guy-lines + Y-forks stretching past all edges of the 1440x900 page */}
         <g stroke="var(--color-border-strong)" stroke-width="1" opacity="0.45">
           <For each={SPOKES}>
             {(s) => (
@@ -900,7 +888,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* Organic catenary outer boundary frame connecting spoke tips */}
         <g stroke="var(--color-border-strong)" stroke-width="1.2" opacity="0.48" fill="none">
           <For each={SPOKES}>
             {(s, idx) => {
@@ -918,7 +905,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* 15 natural asymmetric radial spokes from hub to perimeter */}
         <g
           stroke="var(--color-border-strong)"
           stroke-width="1.25"
@@ -943,7 +929,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* Faint organic spiral guide path for unwritten inner layers */}
         <g
           stroke="var(--color-border)"
           stroke-width="0.75"
@@ -960,7 +945,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* 105 organic spiral capture silk segments (7 revolutions × 15 spokes, outside-in) */}
         <g stroke-linecap="round" fill="none">
           <For each={SILK_SEGMENTS}>
             {(seg, idx) => (
@@ -1005,7 +989,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* Hub irregular silk mesh */}
         <circle
           cx={HUB_X}
           cy={HUB_Y}
@@ -1033,7 +1016,6 @@ export function Mark(props: {
           stroke-width="2"
         />
 
-        {/* Pluck ripple ring */}
         <circle
           ref={rippleCircleRef}
           cx={HUB_X}
@@ -1046,7 +1028,6 @@ export function Mark(props: {
           pointer-events="none"
         />
 
-        {/* Clickable layer badges anchored on rings 1..6 */}
         <g>
           <For each={ORB_RINGS}>
             {(ring, rIdx) => {
@@ -1128,7 +1109,6 @@ export function Mark(props: {
           </For>
         </g>
 
-        {/* Gossamer safety dragline from hub to spider spinnerets */}
         <line
           ref={draglineRef}
           x1={HUB_X}
@@ -1142,7 +1122,6 @@ export function Mark(props: {
           pointer-events="none"
         />
 
-        {/* Active silk strand emerging from spinnerets during weave */}
         <path
           ref={spinneretSilkRef}
           d=""
@@ -1154,14 +1133,12 @@ export function Mark(props: {
           pointer-events="none"
         />
 
-        {/* Garden Orb-Weaver (Araneus) with bounded non-crossing radial 2-bone IK legs */}
         <g
           ref={spiderGroupRef}
           filter="url(#spin-spider-shadow)"
           transform={`translate(${HUB_X} ${HUB_Y - ORB_RINGS[0]!.radius}) rotate(90) scale(${SPIDER_SCALE})`}
           pointer-events="none"
         >
-          {/* 8 2-bone IK legs */}
           <g
             stroke="var(--color-text)"
             stroke-width="1.65"
@@ -1181,7 +1158,6 @@ export function Mark(props: {
             </For>
           </g>
 
-          {/* Patella knee joints */}
           <g
             fill="var(--color-surface-raised)"
             stroke="var(--color-primary)"
@@ -1199,7 +1175,6 @@ export function Mark(props: {
             </For>
           </g>
 
-          {/* Spider body: pedicel, prosoma, pedipalps, and botanical orb-weaver abdomen */}
           <g ref={bodyGroupRef}>
             <path
               d="M-1.9 -7.8 Q-4.4 -11.0 -2.3 -12.8 M1.9 -7.8 Q4.4 -11.0 2.3 -12.8"
@@ -1249,33 +1224,32 @@ export function Mark(props: {
   );
 }
 
-/**
- * The wordmark beside the mark.
- *
- * Voiced in the brand text style (`textStyle: "brand"`, `font.style.brand`) so
- * each design language or brand renders the wordmark in its declared
- * `font.family.brand` lockup face.
- */
+// Wordmark in the brand text style, so each brand renders its declared lockup face.
 // Static per-size classes: the recipes compiler only accepts literal token
 // references inside `ui()`, so each size's class is a module-local constant
 // selected by ternary at the call site — never a prop-derived value.
+const LOGO_GAP_CLOSE = ui({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+
 const LOGO_GAP: Record<LogoSize, string> = {
-  sm: ui({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: tokens.spacing[2],
-  }),
-  md: ui({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: tokens.spacing[2],
-  }),
+  sm: LOGO_GAP_CLOSE,
+  md: LOGO_GAP_CLOSE,
   lg: ui({
     display: "inline-flex",
     alignItems: "center",
     gap: tokens.spacing[3],
   }),
 };
+
+const LOGO_MARK_BOX_MD = ui({
+  width: tokens.spacing[8],
+  height: tokens.spacing[8],
+  flexShrink: 0,
+  color: tokens.color.primary,
+});
 
 const LOGO_MARK_BOX: Record<LogoSize, string> = {
   sm: ui({
@@ -1284,18 +1258,8 @@ const LOGO_MARK_BOX: Record<LogoSize, string> = {
     flexShrink: 0,
     color: tokens.color.primary,
   }),
-  md: ui({
-    width: tokens.spacing[8],
-    height: tokens.spacing[8],
-    flexShrink: 0,
-    color: tokens.color.primary,
-  }),
-  lg: ui({
-    width: tokens.spacing[8],
-    height: tokens.spacing[8],
-    flexShrink: 0,
-    color: tokens.color.primary,
-  }),
+  md: LOGO_MARK_BOX_MD,
+  lg: LOGO_MARK_BOX_MD,
 };
 
 export type LogoSize = "sm" | "md" | "lg";
