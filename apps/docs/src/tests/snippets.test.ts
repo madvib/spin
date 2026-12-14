@@ -5,7 +5,6 @@ import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
 import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import {
   indexTree,
-  ownedStyleNames,
   parseTokens,
   resolveAliases,
   designLanguages,

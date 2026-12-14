@@ -1,17 +1,7 @@
 /**
- * The studio's interaction mechanism, end to end.
- *
- * The other suites ask what the studio WRITES. This one asks what it FEELS
- * like to write it: that a gesture paints before it commits, that a commit
- * leaves exactly one step of history, that undo/redo/reset put every control
- * back on the document's word, that the keyboard reaches the surplus the bar
- * and the panels carry, and that the seat an author is working in survives a
- * reload.
- *
- * The distinction matters because the two failures look nothing alike: a
- * studio that writes the wrong value is caught by reading the file, and a
- * studio that writes the right value with a dead preview is caught only by
- * watching the pane while the pointer is down.
+ * The studio's interaction mechanism, end to end: a gesture paints before
+ * it commits, a commit leaves one history step, and undo/redo/reset put
+ * every control back on the document's word.
  *
  *   STUDIO_URL=http://localhost:5174 bun run e2e
  */

@@ -1,12 +1,8 @@
 /**
- * The component page's own controls: one switch per section, and a copy that
- * belongs to the code it copies.
- *
- * Everything here is the same driving the shared suite does: navigate, point
- * the pointer, read what the page says. One thing is not: the copy control's
- * contract ends at the clipboard, and reading the clipboard is a permission
- * the browser withholds — so that one test asks the shared harness for it
- * rather than driving a browser of its own.
+ * The component page's own controls: one switch per section, and a copy
+ * that belongs to the code it copies. The copy test asks the shared
+ * harness for the clipboard: reading it is a permission the browser
+ * withholds from a page-driven test.
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";

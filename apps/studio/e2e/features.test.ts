@@ -1,19 +1,7 @@
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 /**
- * The studio's newest surfaces, end to end.
- *
- * Five surfaces the rest of the studio's tests do not reach: the findings
- * panel (what the lints say about the project's own source, and the fix the
- * panel applies on demand), the composite-type editors (a typography taken
- * apart into the theme's own steps), the saved-icons library (the project's
- * own glyphs, and the API that lists them), the colours page's picker (the
- * role a swatch names, and the value the document ends up holding), and the
- * rail's hover (the row the pointer is on).
- *
- * Every action is taken the way an author takes it — through the studio's own
- * controls — and every outcome is read where it is observable: the file on
- * disk, the daemon's own procedures, the document the editor holds, and the
- * page a reader looks at. Nothing here asserts on the studio's internals.
+ * The studio's newest surfaces, end to end: outcomes are read where they
+ * are observable (disk, daemon RPC, document, page), never from internals.
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
@@ -28,7 +16,6 @@ import {
   seatTheme,
 } from "./themes.ts";
 
-/* -------------------------------------------------------------- the project -- */
 
 /**
  * The studio, with the overlay it publishes closed.
@@ -62,7 +49,6 @@ async function openProject(page: StudioPage): Promise<string> {
   return root;
 }
 
-/* -------------------------------------------------------------------- the api -- */
 
 /** Where the daemon's procedures live, on the studio's own origin. */
 function rpc(path: string): string {
@@ -112,7 +98,6 @@ interface FindingsReport {
   readonly files: number;
 }
 
-/** What the lints say about the project's source. */
 function findings(): Promise<FindingsReport> {
   return call<FindingsReport>("findings/list");
 }
@@ -133,7 +118,6 @@ function savedIcons(): Promise<SavedIcon[]> {
   return call<SavedIcon[]>("icons/saved/list");
 }
 
-/* ------------------------------------------------------------------- waiting -- */
 
 /**
  * Wait for a reading to become true.
@@ -159,7 +143,6 @@ async function until<T>(
   }
 }
 
-/* --------------------------------------------------------------- the fixture -- */
 
 /**
  * A class the theme cannot produce.
@@ -215,7 +198,6 @@ async function there(path: string): Promise<boolean> {
   }
 }
 
-/* ---------------------------------------------------------------- the panel -- */
 
 /** The group the panel draws for one rule. */
 interface DrawnGroup {
@@ -294,7 +276,6 @@ async function assertPanelAgrees(
   }
 }
 
-/* ------------------------------------------------------------ the findings -- */
 
 test("the findings panel groups what the lints say by the rule that said it", async () => {
   await withPage(async (page) => {
@@ -443,7 +424,6 @@ test("a fix applied from the panel changes the file, and the finding goes away",
   });
 });
 
-/* -------------------------------------------------------------- the composite -- */
 
 /** One part of a composite, as the editor shows it. */
 interface CompositeRow {
@@ -661,7 +641,6 @@ test.skip("a composite token opens an editor of the theme's own steps, and one p
   });
 });
 
-/* --------------------------------------------------------------- the library -- */
 
 /** The glyph the library test keeps, and the collection it comes from. */
 const GLYPH = "flame";
@@ -851,7 +830,6 @@ test("the saved icons library keeps what the studio saved, and the api lists it"
   });
 });
 
-/* ---------------------------------------------------------------- the colours -- */
 
 /** The value the picker writes, through its own panel. */
 const WRITTEN = "#7c3aed";
@@ -989,7 +967,6 @@ const errs: string[] = [];
   });
 });
 
-/* ------------------------------------------------------------------- the rail -- */
 
 /**
  * The background a rail row wears.

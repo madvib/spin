@@ -1,13 +1,7 @@
 /**
- * The QA sweep gates: geometry, resilience, and visibility across every
- * theme and route.
- *
- * Gate A walks every theme over every concern route and holds each page to
- * its geometry: no console errors, no failed RPC, no dead scroll below the
- * last section, and split panes that fit the viewport. Gate B dispatches a
- * window focus (the refetch trigger) and asserts projected slots survive.
- * Gate C measures the controls themselves: range heights, combobox borders
- * and icons, and the colors page's mode parity.
+ * The QA sweep gates across every theme and route: A = page geometry (no
+ * console errors, failed RPC, dead scroll, or pane overflow), B = projected
+ * slots survive a window-focus refetch, C = control metrics and mode parity.
  */
 
 import assert from "node:assert/strict";

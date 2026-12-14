@@ -1,16 +1,10 @@
 import { mkdir, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 /**
- * The studio's theme actions, end to end.
- *
- * Every action an author takes on a theme — create, copy, edit, save, undo,
- * seat, mode, delete — is driven through the studio's own controls and read
- * back where the outcome is observable: the file on disk, the registry the
- * project serves, and the preview the studio renders.
- *
- * The project is the one the studio's dev server mounts, and it is found
- * through the daemon rather than assumed, so a test never has to know where
- * the project lives. Every theme a test creates is taken away again.
+ * The studio's theme actions, end to end, driven through its own controls
+ * and read back from disk, the served registry, and the preview. The
+ * project is found through the daemon, never assumed; every created theme
+ * is taken away again.
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
