@@ -18,32 +18,29 @@ function language(doc: unknown): ThemeDocument {
   return expandExtends(doc as ThemeDocument, { base: baseDocument });
 }
 
-export const minimalLanguage = language(minimal);
-export const neobrutalistLanguage = language(neobrutalist);
-export const materialLanguage = language(material);
-export const editorialLanguage = language(editorial);
-export const neumorphicLanguage = language(neumorphic);
-export const glassmorphicLanguage = language(glassmorphic);
-export const cyberpunkLanguage = language(cyberpunk);
+const languageDocs = [
+  ["minimal", minimal],
+  ["material", material],
+  ["neobrutalist", neobrutalist],
+  ["neumorphic", neumorphic],
+  ["editorial", editorial],
+  ["glassmorphic", glassmorphic],
+  ["cyberpunk", cyberpunk],
+] as const;
 
-export type DesignLanguageName =
-  | "minimal"
-  | "editorial"
-  | "material"
-  | "neobrutalist"
-  | "neumorphic"
-  | "glassmorphic"
-  | "cyberpunk";
+export type DesignLanguageName = (typeof languageDocs)[number][0];
 
-export const designLanguages: Record<DesignLanguageName, ThemeDocument> = {
-  minimal: minimalLanguage,
-  material: materialLanguage,
-  neobrutalist: neobrutalistLanguage,
-  neumorphic: neumorphicLanguage,
-  editorial: editorialLanguage,
-  glassmorphic: glassmorphicLanguage,
-  cyberpunk: cyberpunkLanguage,
-};
+export const designLanguages: Record<DesignLanguageName, ThemeDocument> = Object.fromEntries(
+  languageDocs.map(([name, doc]) => [name, language(doc)]),
+) as Record<DesignLanguageName, ThemeDocument>;
+
+export const minimalLanguage = designLanguages.minimal;
+export const neobrutalistLanguage = designLanguages.neobrutalist;
+export const materialLanguage = designLanguages.material;
+export const editorialLanguage = designLanguages.editorial;
+export const neumorphicLanguage = designLanguages.neumorphic;
+export const glassmorphicLanguage = designLanguages.glassmorphic;
+export const cyberpunkLanguage = designLanguages.cyberpunk;
 
 export function isDesignLanguage(name: string): name is DesignLanguageName {
   return Object.hasOwn(designLanguages, name);

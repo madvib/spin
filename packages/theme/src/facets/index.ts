@@ -19,22 +19,53 @@ import spaciousSpacingDoc from "./spacious.spacing.json" with { type: "json" };
 import terracottaPaletteDoc from "./terracotta.palette.json" with { type: "json" };
 import vaporPaletteDoc from "./vapor.palette.json" with { type: "json" };
 
-export const acidPalette = acidPaletteDoc as ThemeDocument;
-export const auroraPalette = auroraPaletteDoc as ThemeDocument;
-export const bauhausPalette = bauhausPaletteDoc as ThemeDocument;
-export const botanicalPalette = botanicalPaletteDoc as ThemeDocument;
-export const catppuccinPalette = catppuccinPaletteDoc as ThemeDocument;
-export const ceramicPalette = ceramicPaletteDoc as ThemeDocument;
-export const eucalyptusPalette = eucalyptusPaletteDoc as ThemeDocument;
-export const graphitePalette = graphitePaletteDoc as ThemeDocument;
-export const nordicPalette = nordicPaletteDoc as ThemeDocument;
-export const ochrePalette = ochrePaletteDoc as ThemeDocument;
-export const risographPalette = risographPaletteDoc as ThemeDocument;
-export const rosewaterPalette = rosewaterPaletteDoc as ThemeDocument;
-export const terracottaPalette = terracottaPaletteDoc as ThemeDocument;
-export const vaporPalette = vaporPaletteDoc as ThemeDocument;
-export const compactSpacing = compactSpacingDoc as ThemeDocument;
-export const spaciousSpacing = spaciousSpacingDoc as ThemeDocument;
+const paletteDocs = [
+  ["acid", acidPaletteDoc],
+  ["aurora", auroraPaletteDoc],
+  ["bauhaus", bauhausPaletteDoc],
+  ["botanical", botanicalPaletteDoc],
+  ["catppuccin", catppuccinPaletteDoc],
+  ["ceramic", ceramicPaletteDoc],
+  ["eucalyptus", eucalyptusPaletteDoc],
+  ["graphite", graphitePaletteDoc],
+  ["nordic", nordicPaletteDoc],
+  ["ochre", ochrePaletteDoc],
+  ["risograph", risographPaletteDoc],
+  ["rosewater", rosewaterPaletteDoc],
+  ["terracotta", terracottaPaletteDoc],
+  ["vapor", vaporPaletteDoc],
+] as const;
+
+type PaletteId = (typeof paletteDocs)[number][0];
+
+const paletteById = Object.fromEntries(
+  paletteDocs.map(([id, doc]) => [id, doc as ThemeDocument]),
+) as Record<PaletteId, ThemeDocument>;
+
+export const auroraPalette = paletteById.aurora;
+export const bauhausPalette = paletteById.bauhaus;
+export const botanicalPalette = paletteById.botanical;
+export const catppuccinPalette = paletteById.catppuccin;
+export const ceramicPalette = paletteById.ceramic;
+export const eucalyptusPalette = paletteById.eucalyptus;
+export const graphitePalette = paletteById.graphite;
+export const nordicPalette = paletteById.nordic;
+export const ochrePalette = paletteById.ochre;
+export const risographPalette = paletteById.risograph;
+export const rosewaterPalette = paletteById.rosewater;
+export const terracottaPalette = paletteById.terracotta;
+
+const spacingDocs = [
+  ["compact", compactSpacingDoc],
+  ["spacious", spaciousSpacingDoc],
+] as const;
+
+const spacingById = Object.fromEntries(
+  spacingDocs.map(([id, doc]) => [id, doc as ThemeDocument]),
+) as Record<(typeof spacingDocs)[number][0], ThemeDocument>;
+
+export const compactSpacing = spacingById.compact;
+export const spaciousSpacing = spacingById.spacious;
 
 export interface LanguagePaletteOption {
   readonly id: string;
@@ -52,53 +83,48 @@ export const languageDefaultPaletteLabels: Readonly<Record<DesignLanguageName, s
   cyberpunk: "Neon",
 };
 
-export const languagePalettes: Readonly<Record<DesignLanguageName, readonly LanguagePaletteOption[]>> = {
-  editorial: [
-    { id: "terracotta", label: "Terracotta", document: terracottaPalette },
-    { id: "botanical", label: "Botanical", document: botanicalPalette },
-  ],
-  minimal: [
-    { id: "graphite", label: "Graphite", document: graphitePalette },
-    { id: "catppuccin", label: "Catppuccin", document: catppuccinPalette },
-  ],
-  neobrutalist: [
-    { id: "bauhaus", label: "Bauhaus", document: bauhausPalette },
-    { id: "risograph", label: "Risograph", document: risographPalette },
-  ],
-  material: [
-    { id: "eucalyptus", label: "Eucalyptus", document: eucalyptusPalette },
-    { id: "ochre", label: "Ochre", document: ochrePalette },
-  ],
-  neumorphic: [
-    { id: "ceramic", label: "Ceramic", document: ceramicPalette },
-    { id: "nordic", label: "Nordic", document: nordicPalette },
-  ],
-  glassmorphic: [
-    { id: "aurora", label: "Aurora", document: auroraPalette },
-    { id: "rosewater", label: "Rosewater", document: rosewaterPalette },
-  ],
-  cyberpunk: [
-    { id: "vapor", label: "Vapor", document: vaporPalette },
-    { id: "acid", label: "Acid", document: acidPalette },
-  ],
-};
+const languagePaletteIds = {
+  editorial: ["terracotta", "botanical"],
+  minimal: ["graphite", "catppuccin"],
+  neobrutalist: ["bauhaus", "risograph"],
+  material: ["eucalyptus", "ochre"],
+  neumorphic: ["ceramic", "nordic"],
+  glassmorphic: ["aurora", "rosewater"],
+  cyberpunk: ["vapor", "acid"],
+} as const satisfies Record<DesignLanguageName, readonly PaletteId[]>;
 
-export const demoPalettes: Readonly<Record<string, ThemeDocument>> = {
-  aurora: auroraPalette,
-  bauhaus: bauhausPalette,
-  botanical: botanicalPalette,
-  catppuccin: catppuccinPalette,
-  ceramic: ceramicPalette,
-  eucalyptus: eucalyptusPalette,
-  graphite: graphitePalette,
-  nordic: nordicPalette,
-  ochre: ochrePalette,
-  risograph: risographPalette,
-  rosewater: rosewaterPalette,
-  terracotta: terracottaPalette,
-};
+export const languagePalettes: Readonly<
+  Record<DesignLanguageName, readonly LanguagePaletteOption[]>
+> = Object.fromEntries(
+  Object.entries(languagePaletteIds).map(([name, ids]) => [
+    name,
+    ids.map((id) => ({
+      id,
+      label: id.charAt(0).toUpperCase() + id.slice(1),
+      document: paletteById[id],
+    })),
+  ]),
+) as unknown as Readonly<
+  Record<DesignLanguageName, readonly LanguagePaletteOption[]>
+>;
 
-export const demoSpacings: Readonly<Record<string, ThemeDocument>> = {
-  compact: compactSpacing,
-  spacious: spaciousSpacing,
-};
+const demoPaletteIds = [
+  "aurora",
+  "bauhaus",
+  "botanical",
+  "catppuccin",
+  "ceramic",
+  "eucalyptus",
+  "graphite",
+  "nordic",
+  "ochre",
+  "risograph",
+  "rosewater",
+  "terracotta",
+] as const satisfies readonly PaletteId[];
+
+export const demoPalettes: Readonly<Record<string, ThemeDocument>> = Object.fromEntries(
+  demoPaletteIds.map((id) => [id, paletteById[id]]),
+) as Readonly<Record<string, ThemeDocument>>;
+
+export const demoSpacings: Readonly<Record<string, ThemeDocument>> = spacingById;
