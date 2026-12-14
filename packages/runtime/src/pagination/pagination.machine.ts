@@ -38,11 +38,20 @@ type SlotLike<R> = SlotViewFor<
   PaginationState
 >;
 
-/** Stable item-array identity per window. */
-const itemsCache = new Map<string, ReturnType<typeof pageItems>>();
+/** Stable item-array identity per window, keyed by bridge context so
+ * entries die with the instance (a module Map would grow unbounded). */
+const itemsCache = new WeakMap<
+  PaginationContext,
+  Map<string, ReturnType<typeof pageItems>>
+>();
 const windowItems = (
   context: PaginationContext,
 ): ReturnType<typeof pageItems> => {
+  let perContext = itemsCache.get(context);
+  if (perContext === undefined) {
+    perContext = new Map();
+    itemsCache.set(context, perContext);
+  }
   const key = [
     context.page,
     context.pageSize,
@@ -50,17 +59,21 @@ const windowItems = (
     context.siblingCount,
     context.boundaryCount,
   ].join("|");
-  const hit = itemsCache.get(key);
+  const hit = perContext.get(key);
   if (hit !== undefined) return hit;
   const made = pageItems(context);
-  itemsCache.set(key, made);
+  perContext.set(key, made);
   return made;
+};
+
+const itemLabelOf = (context: PaginationContext, value: number): string => {
+  const total = totalPages(context);
+  const last = total > 1 && value === total ? "last page, " : "";
+  return `${last}page ${value}`;
 };
 
 const triggerBag = (
   scope: ScopeLike,
-  key: string,
-  part: string,
   label: string | undefined,
   enabled: boolean,
   type: keyof PaginationEvents,
@@ -104,8 +117,6 @@ export const def = {
       attrs: (scope: ScopeLike) =>
         triggerBag(
           scope,
-          "firstTrigger",
-          "first-trigger",
           scope.context.firstLabel,
           scope.context.page !== 1,
           "FIRST_PAGE",
@@ -116,8 +127,6 @@ export const def = {
       attrs: (scope: ScopeLike) =>
         triggerBag(
           scope,
-          "prevTrigger",
-          "prev-trigger",
           scope.context.prevLabel,
           previousPage(scope.context) !== null,
           "PREVIOUS_PAGE",
@@ -128,8 +137,6 @@ export const def = {
       attrs: (scope: ScopeLike) =>
         triggerBag(
           scope,
-          "nextTrigger",
-          "next-trigger",
           scope.context.nextLabel,
           nextPageFn(scope.context) !== null,
           "NEXT_PAGE",
@@ -141,8 +148,6 @@ export const def = {
         const ctx = scope.context;
         return triggerBag(
           scope,
-          "lastTrigger",
-          "last-trigger",
           ctx.lastLabel,
           ctx.page < totalPages(ctx),
           "LAST_PAGE",
@@ -171,7 +176,7 @@ export const def = {
           id: scope.id("item", item.value),
           type: "button",
           ...ariaCurrent(current ? "page" : undefined),
-          "aria-label": `page ${item.value}`,
+          "aria-label": itemLabelOf(scope.context, item.value),
           onClick: (e: MouseEvent) => {
             if (e.defaultPrevented) return;
             scope.send({ type: "SET_PAGE", page: item.value });
@@ -228,11 +233,8 @@ export const def = {
       call: (context) => windowItems(context),
     },
     getItemLabel: {
-      call: (context, _state, [value]: [value: number]) => {
-        const total = totalPages(context);
-        const last = total > 1 && value === total ? "last page, " : "";
-        return `${last}page ${value}`;
-      },
+      call: (context, _state, [value]: [value: number]) =>
+        itemLabelOf(context, value),
     },
   },
   events: {

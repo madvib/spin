@@ -8,6 +8,7 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  isComposing,
   isRecord,
   optionRow,
   type ViewFor,
@@ -24,6 +25,11 @@ import type {
 } from "./tree-view.state.ts";
 import type { TreeEvents } from "./tree-view.events.ts";
 import { nodesOf } from "./tree-view.state.ts";
+
+const TYPEAHEAD_WINDOW_MS = 500;
+/** One indent column: 0.875rem == 14px at the 16px root. */
+const INDENT_STEP_REM = 0.875;
+const INDENT_STEP_PX = 14;
 
 /** Visible rows derive from the tree plus `expandedValue`, here rather than in the machine. */
 
@@ -224,7 +230,7 @@ const ensureChildren = (scope: ScopeLike, value: string): void => {
 };
 
 /** Typeahead buffers, keyed per bridge: printable keys accumulate within
- * 500ms, and the first visible label match wins. */
+ * TYPEAHEAD_WINDOW_MS, and the first visible label match wins. */
 const typeaheadByBridge = new WeakMap<IdFn, { keys: string; at: number }>();
 const typeaheadOf = (scope: ScopeLike): { keys: string; at: number } => {
   let buffer = typeaheadByBridge.get(scope.id);
@@ -240,7 +246,7 @@ const rowKeydown = (
   row: VisibleRow,
   event: KeyboardEvent,
 ): void => {
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isComposing(event)) return;
   const ctx = scope.context;
   const nodes = scope.context.nodes;
   const rows = rowsOf(nodes, ctx.expandedValue);
@@ -327,7 +333,7 @@ const rowKeydown = (
       ) {
         const buffer = typeaheadOf(scope);
         const now = Date.now();
-        buffer.keys = now - buffer.at < 500
+        buffer.keys = now - buffer.at < TYPEAHEAD_WINDOW_MS
           ? buffer.keys + event.key
           : event.key;
         buffer.at = now;
@@ -535,8 +541,8 @@ export const def = {
           // goes with it (0.875rem == 14px). The recipe names no var —
           // the bag carries the geometry.
           style: {
-            width: `calc(100% - ${row.depth * 14}px)`,
-            marginInlineStart: `${row.depth * 0.875}rem`,
+            width: `calc(100% - ${row.depth * INDENT_STEP_PX}px)`,
+            marginInlineStart: `${row.depth * INDENT_STEP_REM}rem`,
           },
           ...stateAttrs(state),
           onClick: (event: MouseEvent): void => rowClick(scope, row, event),
@@ -600,7 +606,7 @@ export const def = {
           // hugging the parent button's edge. The recipe names no var —
           // the bag carries the geometry.
           style: {
-            left: `${Math.max(0, row.depth - 1) * 0.875 + 1}rem`,
+            left: `${Math.max(0, row.depth - 1) * INDENT_STEP_REM + 1}rem`,
           },
         };
       },
