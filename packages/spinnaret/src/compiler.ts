@@ -459,6 +459,7 @@ export const TOKEN_PROPS: readonly CssProp[] = [
   "top",
   "left",
   "borderColor",
+  "accentColor",
   "borderTopColor",
   "borderBottomColor",
   "borderLeftColor",

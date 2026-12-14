@@ -496,6 +496,13 @@ test("state compounds qualify variant classes over the base state", () => {
   );
 });
 
+test("accent color compiles from a color token", () => {
+  const v = { base: { accentColor: tokens.color.primary } };
+  const out = compilePrimitive("x", v, [{}], (p) => p === "color.primary");
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("accent-color:var(--color-primary)"), "accent-color emits");
+});
+
 test("logical border color compiles", () => {
   const v = { base: { borderInlineStartColor: tokens.color.accent } };
   const out = compilePrimitive("x", v, [{}], (p) => p === "color.accent");

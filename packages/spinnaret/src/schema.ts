@@ -243,6 +243,7 @@ const SUPPORTED = [
   "scrollBehavior",
   "overscrollBehavior",
   "fill",
+  "accentColor",
   "stroke",
   "justifySelf",
 ] as const satisfies readonly (keyof Properties)[];
