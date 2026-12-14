@@ -13,8 +13,6 @@ import type { AvatarEvents, AvatarStatus } from "./avatar.events.ts";
 
 export type { AvatarArgs, AvatarState };
 
-/** Avatar definition: the DOM contract as data. */
-
 type ScopeLike = ViewFor<AvatarContext, AvatarEvents, AvatarState>;
 
 export const def = {
@@ -41,7 +39,7 @@ export const def = {
         const src = scope.context.src;
         const loaded = scope.state === "loaded";
         return {
-          src: src.length > 0 ? src : undefined,
+          src: typeof src === "string" && src.length > 0 ? src : undefined,
           alt: scope.context.label,
           "data-state": loaded ? "visible" : "hidden",
           onLoad: () => {
@@ -50,9 +48,7 @@ export const def = {
           onError: () => {
             scope.send({ type: "IMG.ERROR" });
           },
-          // A src swap outside the machine still reloads: the observer
-          // reports the node's live attribute and the machine returns to
-          // loading. The observer lives on the node, so it attaches here.
+          // The observer reports the node's live src, so an outside swap reloads.
           "use:observe": {
             attributes: ["src"],
             onAttributes: (node: Element): void => {

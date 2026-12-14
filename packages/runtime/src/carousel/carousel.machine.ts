@@ -10,6 +10,7 @@ import {
   authoredProps,
   type ComponentDef,
   defineComponent,
+  isComposing,
   isRecord,
   liveRegion,
   resolveTwins,
@@ -26,6 +27,7 @@ import {
   type CarouselSlide,
   type CarouselState,
   initial,
+  lastPageOf,
   pageCountFor,
   pageOf,
   slidesOf,
@@ -36,7 +38,7 @@ import type { CarouselEvents } from "./carousel.events.ts";
 
 export type { CarouselDragStatus, CarouselSlide };
 
-/** Native scroll-snap owns motion; no transform is written. The page is named `index` throughout. */
+/** Native scroll-snap owns motion; no transform is written. */
 
 export interface CarouselItemProps {
   readonly index: number;
@@ -48,7 +50,6 @@ export interface CarouselIndicatorProps {
   readonly readOnly?: boolean;
 }
 
-/** A live value the markup's one-shot text channel cannot otherwise render. */
 export interface CarouselReadout {
   value: string;
 }
@@ -68,10 +69,13 @@ export interface CarouselAutoplayStatusChange {
   readonly index: number;
 }
 
-/** The in-view threshold is a percentage; the observer wants a 0..1
- * fraction. Normalizing here keeps the prop's authored unit. */
+const DEFAULT_IN_VIEW_THRESHOLD_PERCENT = 60;
+
+/** The authored threshold is a percentage; the observer wants a 0..1 fraction. */
 const intersectThreshold = (raw: unknown): number => {
-  const percent = typeof raw === "number" && Number.isFinite(raw) ? raw : 60;
+  const percent = typeof raw === "number" && Number.isFinite(raw)
+    ? raw
+    : DEFAULT_IN_VIEW_THRESHOLD_PERCENT;
   return Math.min(1, Math.max(0, percent / 100));
 };
 
@@ -105,15 +109,12 @@ type SlotLike<R> = SlotViewFor<
   CarouselState
 >;
 
-const lastPageOf = (ctx: Ctx): number => Math.max(0, ctx.pageCount - 1);
 const movesOf = (ctx: Ctx): number => Math.max(1, Math.trunc(ctx.perMove));
+const canPrev = (ctx: Ctx): boolean => ctx.loop || ctx.index > 0;
+const canNext = (ctx: Ctx): boolean =>
+  ctx.loop || ctx.index < lastPageOf(ctx.pageCount);
 
-/**
- * State that must outlive one api build: the scroll container has
- * continuous history — which page it was last positioned on — and the live
- * readout needs a stable identity so the row that renders it can re-read
- * it. Keyed by the bridge's id function, which is stable per element.
- */
+/** Outlives one api build, keyed by the bridge's stable id function. */
 interface CarouselView {
   appliedKey: string;
   readonly readout: CarouselReadout;
@@ -133,9 +134,7 @@ const viewOf = (id: (part: string, slot?: number) => string): CarouselView => {
 /** Whether the track holds a tabbable descendant: the track itself
  * leaves the tab order then. */
 const hasTabbable = (scope: ScopeLike): boolean => {
-  const host = scope.root();
-  if (typeof host.querySelector !== "function") return false;
-  const group = host.querySelector(`[id="${scope.id("itemGroup")}"]`);
+  const group = queryChild(scope.root(), `[id="${scope.id("itemGroup")}"]`);
   if (group === null || typeof group.querySelector !== "function") return false;
   return group.querySelector(TABBABLE) !== null;
 };
@@ -148,48 +147,38 @@ const isIdFn = (id: unknown): id is (part: string, slot?: number) => string =>
 
 const fallbackId: (part: string, slot?: number) => string = () => "";
 
-const countOf = (raw: unknown): number | null => {
-  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-  if (typeof raw === "string" && raw.trim().length > 0) {
-    const n = Number(raw.trim());
-    return Number.isFinite(n) ? n : null;
-  }
-  return null;
-};
-
-/**
- * In view is the current page first, the observer second. The page is what
- * the machine IS on, so its slides are in view the moment the index moves;
- * the observer still adds whatever a drag passes THROUGH.
- */
-const slideInView = (scope: ScopeLike, index: number): boolean => {
-  const ctx = scope.context;
+/** Current page first (in view the moment the index moves); the observer adds slides a drag passes through. */
+const onCurrentPage = (ctx: Ctx, index: number): boolean => {
   if (ctx.slidesInView.includes(index)) return true;
-  const slides = scope.context.slides;
   const start = ctx.index * movesOf(ctx);
-  const perPage: unknown = scope.context.slidesPerPage;
   const perMove = Math.max(
     1,
     Math.min(
-      typeof perPage === "number" && perPage > 0 ? perPage : 1,
-      slides.length - start || 1,
+      ctx.slidesPerPage > 0 ? ctx.slidesPerPage : 1,
+      ctx.slides.length - start || 1,
     ),
   );
   return index >= start && index < start + perMove;
 };
 
-/**
- * Position the container on a page. The target is the first slide of that
- * page, MEASURED rather than computed from a formula, so padding, gaps and
- * fractional widths are already accounted for. `behavior` is explicit
- * because the class supplies `scroll-smooth` and the very first
- * positioning must not glide into place while the observer is still
- * reporting the page the element rendered at.
- */
+const slideInView = (scope: ScopeLike, index: number): boolean =>
+  onCurrentPage(scope.context, index);
+
+/** Root-scoped lookup only; a malformed selector reports null, never a throw. */
 const queryChild = (root: Element | null, selector: string): Element | null => {
   if (root === null || typeof root.querySelector !== "function") return null;
-  return root.querySelector(selector);
+  try {
+    return root.querySelector(selector);
+  } catch {
+    return null;
+  }
 };
+
+/** Capability check, not `instanceof`: the node may come from another realm. */
+const isScrollable = (node: Element | null): node is HTMLElement =>
+  node !== null &&
+  typeof (node as HTMLElement).scrollTo === "function" &&
+  typeof node.getBoundingClientRect === "function";
 
 const applyScroll = (
   id: (part: string, slot?: number) => string,
@@ -199,12 +188,10 @@ const applyScroll = (
   perMove: number,
   behavior: ScrollBehavior,
 ): void => {
-  // DOM reads stay inside the owned root, never the global document.
-  const host = root();
-  const group = host.querySelector(`[id="${id("itemGroup")}"]`);
-  if (!(group instanceof HTMLElement)) return;
+  const group = queryChild(root(), `[id="${id("itemGroup")}"]`);
+  if (!isScrollable(group)) return;
   const target = queryChild(group, `[data-index="${page * perMove}"]`);
-  if (!(target instanceof HTMLElement)) return;
+  if (target === null || typeof target.getBoundingClientRect !== "function") return;
   const axis: "left" | "top" = horizontal ? "left" : "top";
   const from = group.getBoundingClientRect()[axis];
   const to = target.getBoundingClientRect()[axis];
@@ -236,25 +223,24 @@ const syncView = (
   );
 };
 
-/**
- * The page the track is actually showing, measured from the DOM: the slide
- * whose start edge sits closest to the container's start edge. The view owns
- * the measurement; the machine never walks the DOM.
- */
+/** The slide whose start edge sits closest to the container's start edge. */
 const settlePage = (scope: ScopeLike): number => {
   const ctx = scope.context;
   const horizontal = scope.context.orientation !== "vertical";
-  // DOM reads stay inside the owned root, never the global document.
-  const host = scope.root();
-  if (typeof host.querySelectorAll !== "function") return ctx.index;
-  const group = host.querySelector(`[id="${scope.id("itemGroup")}"]`);
-  if (!(group instanceof HTMLElement)) return ctx.index;
+  const group = queryChild(scope.root(), `[id="${scope.id("itemGroup")}"]`);
+  if (
+    group === null || typeof group.querySelectorAll !== "function" ||
+    typeof group.getBoundingClientRect !== "function"
+  ) return ctx.index;
   const axis: "left" | "top" = horizontal ? "left" : "top";
   const start = group.getBoundingClientRect()[axis];
   let best = ctx.index;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const slide of group.querySelectorAll("[data-index]")) {
-    if (!(slide instanceof HTMLElement)) continue;
+    if (
+      typeof slide.getBoundingClientRect !== "function" ||
+      typeof slide.getAttribute !== "function"
+    ) continue;
     const at = Number.parseInt(slide.getAttribute("data-index") ?? "", 10);
     if (!Number.isFinite(at)) continue;
     const distance = Math.abs(slide.getBoundingClientRect()[axis] - start);
@@ -262,7 +248,7 @@ const settlePage = (scope: ScopeLike): number => {
       bestDistance = distance;
       best = Math.min(
         Math.max(0, Math.floor(at / movesOf(ctx))),
-        lastPageOf(ctx),
+        lastPageOf(ctx.pageCount),
       );
     }
   }
@@ -271,7 +257,8 @@ const settlePage = (scope: ScopeLike): number => {
 
 const onTrackKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (
-    event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
+    event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+    isComposing(event)
   ) return;
   const horizontal = scope.context.orientation !== "vertical";
   const rtl = scope.context.dir === "rtl";
@@ -285,14 +272,15 @@ const onTrackKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   else if (back) scope.send({ type: "PREV" });
   else if (event.key === "Home") scope.send({ type: "GO_TO", index: 0 });
   else if (event.key === "End") {
-    scope.send({ type: "GO_TO", index: lastPageOf(scope.context) });
+    scope.send({
+      type: "GO_TO",
+      index: lastPageOf(scope.context.pageCount),
+    });
   } else return;
   event.preventDefault();
 };
 
-/** Indexed rows, memoized on the slides' identity: the slot bag memo
- * keys on the row object, so a fresh copy per read would strand the cache
- * and re-attach every action on every tick. */
+/** Memoized on the slides' identity: the slot bag memo keys on the row object. */
 const indexedRowsBySlides = new WeakMap<
   readonly CarouselSlide[],
   readonly (CarouselSlide & { readonly index: number })[]
@@ -330,11 +318,8 @@ export const def = {
   start: (
     raw: Record<string, unknown>,
   ) => (raw["autoplay"] === true ? "autoplay" : "idle"),
-  // The first positioning must not glide: mounted positions without motion,
-  // and every later page move glides through settled.
+  // The first positioning must not glide; later moves glide.
   mounted: ({ props, id, root }) => {
-    // The twins resolved the way the factory saw them, so the view lands
-    // on the page the machine is on.
     const shaped = initial(
       resolveTwins(props, authoredProps(() => props)) as CarouselArgs,
       authoredProps(() => props),
@@ -380,13 +365,15 @@ export const def = {
       ? "vertical"
       : "horizontal";
     ctx.allowMouseDrag = parsed["allowMouseDrag"] === true;
-    ctx.autoplayDelay = typeof parsed["autoplayDelay"] === "number"
-      ? parsed["autoplayDelay"]
-      : ctx.autoplayDelay;
+    const delay = parsed["autoplayDelay"];
+    if (typeof delay === "number" && Number.isFinite(delay)) {
+      ctx.autoplayDelay = delay;
+    }
     ctx.dir = typeof parsed["dir"] === "string" ? parsed["dir"] : ctx.dir;
-    ctx.inViewThreshold = typeof parsed["inViewThreshold"] === "number"
-      ? parsed["inViewThreshold"]
-      : ctx.inViewThreshold;
+    const threshold = parsed["inViewThreshold"];
+    if (typeof threshold === "number" && Number.isFinite(threshold)) {
+      ctx.inViewThreshold = threshold;
+    }
     ctx.autoSize = d.autoSize;
     ctx.slidesPerPage = d.slidesPerPage;
     let moved = false;
@@ -398,8 +385,6 @@ export const def = {
       send({ type: "PAGES.SET", count: d.pageCount });
       moved = true;
     }
-    // The controlled `index` is the machine's business: the contract
-    // carries it, and the machine clamps it into the page count.
     return moved;
   },
   parts: {
@@ -437,9 +422,6 @@ export const def = {
         return {
           id: scope.id("itemGroup"),
           "data-orientation": scope.context.orientation,
-          // The one place a state is a utility switch: with snap mandatory
-          // the platform would fight the pointer, so the drag turns it off
-          // and the class turns it back on. Nobody writes a style.
           ...(ctx.dragStatus === "dragging" ? { "data-dragging": "" } : {}),
           ...liveRegion({ live: playing ? "off" : "polite" }),
           tabindex: hasTabbable(scope) ? -1 : 0,
@@ -453,8 +435,7 @@ export const def = {
             ? {
               "use:drag-scroll": {
                 onDragStart: (): void => scope.send({ type: "DRAG.START" }),
-                // A press that moved nothing produces no scroll and so no
-                // `scrollend`: the velocity is zero, and the gesture is over.
+                // No movement means no `scrollend` will fire.
                 onDragEnd: (velocity: number): void => {
                   scope.send({ type: "DRAG.END" });
                   if (velocity === 0) {
@@ -491,8 +472,7 @@ export const def = {
         focused: scope.context.focusedId === scope.id("prevTrigger"),
       }),
       attrs: (scope) => {
-        const ctx = scope.context;
-        const can = ctx.loop || ctx.index > 0;
+        const can = canPrev(scope.context);
         return {
           id: scope.id("prevTrigger"),
           type: "button",
@@ -517,8 +497,7 @@ export const def = {
         focused: scope.context.focusedId === scope.id("nextTrigger"),
       }),
       attrs: (scope) => {
-        const ctx = scope.context;
-        const can = ctx.loop || ctx.index < lastPageOf(ctx);
+        const can = canNext(scope.context);
         return {
           id: scope.id("nextTrigger"),
           type: "button",
@@ -736,18 +715,8 @@ export const def = {
     isDragging: { read: (context) => context.dragStatus === "dragging" },
     isSettling: { read: (context) => context.dragStatus === "settling" },
     dragStatus: { read: (context) => context.dragStatus },
-    canScrollNext: {
-      read: (context) => {
-        const ctx = context;
-        return ctx.loop || ctx.index < lastPageOf(ctx);
-      },
-    },
-    canScrollPrev: {
-      read: (context) => {
-        const ctx = context;
-        return ctx.loop || ctx.index > 0;
-      },
-    },
+    canScrollNext: { read: (context) => canNext(context) },
+    canScrollPrev: { read: (context) => canPrev(context) },
   },
   methods: {
     getProgress: {
@@ -772,18 +741,8 @@ export const def = {
         context: CarouselContext,
         _state,
         [index]: [index: number],
-      ): boolean => {
-        const ctx = context;
-        if (!Number.isFinite(index)) return false;
-        if (ctx.slidesInView.includes(index)) return true;
-        const slides = ctx.slides;
-        const start = ctx.index * movesOf(ctx);
-        const perMove = Math.max(
-          1,
-          Math.min(countOf(ctx.slidesPerPage) ?? 1, slides.length - start || 1),
-        );
-        return index >= start && index < start + perMove;
-      },
+      ): boolean =>
+        Number.isFinite(index) && onCurrentPage(context, index),
     },
   },
   events: {
