@@ -19,29 +19,37 @@ import { editToken } from "../lib/editing.ts";
 import { createLockstep } from "../lib/lockstep.ts";
 import { paintPreview } from "../lib/preview.ts";
 
-/**
- * Motion — durations raced under one shared easing, easings raced over one
- * shared duration, and every easing editable on one chart. Dragging a
- * control point previews via the token's custom property and writes on release.
- */
-
 import { cx, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
-// Chart geometry: unit square scaled to CHART units, plus a margin so a
-// control point on an edge keeps its whole handle inside the SVG clip.
+/** Durations raced under one shared easing; easings over one shared duration. */
 const CHART = 128;
 const MARGIN = 12;
 const MIN_PERIOD_MS = 50;
 const HOLD_MS = 500;
 const FALLBACK_MS = 400;
+const CHART_WIDTH = rem(20);
+const LIST_MIN_WIDTH = rem(14);
+const STROKE_HAIRLINE = 1;
+const STROKE_CURVE = 2;
+const STROKE_ACTIVE = 3;
+const HANDLE_RADIUS = 6;
+const PLAYHEAD_RADIUS = 4;
+const GUIDE_DASH = "3 3";
+const LEGEND_WIDTH = 20;
+const LEGEND_HEIGHT = 8;
+const MIDPOINT = 0.5;
 
-/** How each easing is told apart in the shared chart, by dash rather than hue. */
+// Dash, not hue, tells easings apart in the shared chart.
 const DASH = ["", "4 3", "1 3", "6 3 1 3"];
 
-// Chart inks arrive as runtime theme values; the wrapper sets them as
-// custom properties and these classes read them through v().
+const PANEL = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
 const AXIS_LINE = ui({ stroke: v("--chart-axis", tokens.color.border) });
 const GUIDE_LINE = ui({ stroke: v("--chart-guide", tokens.color.border_strong) });
 const CURVE_LINE = ui({ stroke: v("--chart-curve", tokens.color.text) });
@@ -49,22 +57,44 @@ const ACTIVE_CURVE_LINE = ui({ stroke: v("--chart-ink", tokens.color.accent) });
 const HANDLE_PAINT = ui({
   fill: v("--chart-surface", tokens.color.surface),
   stroke: v("--chart-ink", tokens.color.accent),
+  cursor: "grab",
 });
 const PLAYHEAD_FILL = ui({ fill: v("--chart-ink", tokens.color.accent) });
-const HANDLE_CURSOR = ui({ cursor: "grab" });
+const LANE_ROW = ui({
+  display: "flex",
+  width: "full",
+  minWidth: 0,
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[2],
+});
+const LANE_ACTIVE = ui({
+  borderColor: tokens.color.accent,
+  backgroundColor: tokens.color.surface,
+});
+const LANE_IDLE = ui({ borderColor: "transparent" });
+const LOOP_SHELL = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "caption",
+});
 
 /** Clamped to the unit square: x is time, y is progress, both 0…1. */
 function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }
 
-/** One lane of a race: its token path, the utility it runs, and its editor. */
 interface Lane {
   path: string;
   utility: string;
   value: string;
   type: string;
-  /** The token's custom property, painted on the preview surface while dragging. */
   variable: string;
   points?: [number, number, number, number];
 }
@@ -84,29 +114,20 @@ function lanesFor(
   }));
 }
 
-/** A stage: a lane per token, run by the motion-stage machine. Lane rows
- * are keyed by token path, never rebuilt on edit: the element projects
- * them out of Solid's tree, so a fresh object identity would replace
- * projected nodes. A lane's clock is its own custom property, not a
- * utility name a scanner must see. */
+// Lane rows keep object identity across edits: the stage element projects
+// them out of Solid's tree, so a fresh identity would replace nodes.
 function Stage(props: {
   id: string;
   lanes: Lane[];
-  /** The lane's own time, as the custom property that carries it. */
   durationOf: (lane: Lane) => string | undefined;
-  /** The lane's own curve, as the custom property that carries it. */
   easingOf: (lane: Lane) => string | undefined;
   onEdit: (path: string, value: string) => boolean;
-  /** Reports a value a lane's control proposes while dragged. */
   onPreview?: (path: string, value: string) => void;
-  /** Reports a drag abandoned before it committed. */
   onCancel?: () => void;
-  /** Returns the live proposed value for a path while the group is dragged. */
   shown?: (path: string, committed: string) => string;
 }) {
   const bare = (name: string | undefined): string =>
     (name ?? "").replace(/^var\(/, "").replace(/\)$/, "");
-  // Cache reuses the prior row object while every field matches (see above).
   const rowCache = new Map<string, Lane>();
   const stableLanes = (lanes: readonly Lane[]): readonly Lane[] => {
     const next: Lane[] = [];
@@ -151,7 +172,6 @@ function Stage(props: {
     );
   return (
     <studio-motion-stage prop:lanes={motionLanes()}>
-      {/* Keyed by path, not lane object — see the row cache above. */}
       <For each={props.lanes.map((lane) => lane.path)}>
         {(path, index) => {
           const lane = () => props.lanes.find((row) => row.path === path) ?? props.lanes[index()]!;
@@ -179,31 +199,21 @@ function Stage(props: {
     </studio-motion-stage>
   );
 }
-/** Every easing on one chart: dash distinguishes curves, the picked curve
- * wears the accent and carries draggable control points. */
 function EasingChart(props: {
   lanes: Lane[];
-  /** The colour the picked curve wears, and the playhead wears. */
-  ink: string;
-  /** The chart's own axes: the theme's hairline. */
+  ink: string | undefined;
   axis: string | undefined;
-  /** The guide that carries the picked curve's handles. */
   guide: string | undefined;
-  /** The ink the curves that are not picked wear. */
   curve: string | undefined;
-  /** The page the handles are drawn on. */
   surface: string | undefined;
   onEdit: (path: string, value: string) => boolean;
-  /** Playheads run the shared duration while the section loops. */
   running: boolean;
-  /** The shared duration, in ms — how long a playhead takes to cross. */
   periodMs: number;
 }) {
   const [selected, setSelected] = createSignal<string | undefined>(undefined);
   const active = () => {
     const chosen = props.lanes.find((lane) => lane.path === selected());
-    // At rest the theme's default easing is selected, not whichever curve
-    // sorts first: linear puts both handles on the diagonal and shows nothing.
+    // Default to the standard easing: linear's handles sit on the diagonal.
     return (
       chosen ??
       props.lanes.find((lane) => lane.utility.endsWith("standard")) ??
@@ -236,7 +246,6 @@ function EasingChart(props: {
     }
     const rect = svg?.getBoundingClientRect();
     if (rect === undefined || rect.width <= 0 || rect.height <= 0) return;
-    // Local pixels → viewBox units (the margin is in the box too) → 0…1.
     const span = CHART + 2 * MARGIN;
     const vx = ((event.clientX - rect.left) / rect.width) * span - MARGIN;
     const vy = ((event.clientY - rect.top) / rect.height) * span - MARGIN;
@@ -256,7 +265,9 @@ function EasingChart(props: {
   };
 
   const releaseHandle = (event: PointerEvent) => {
-    (event.currentTarget as Element).releasePointerCapture?.(event.pointerId);
+    if (event.currentTarget instanceof Element) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
     const moved = drag();
     setGrabbed(undefined);
     setDrag(undefined);
@@ -267,8 +278,7 @@ function EasingChart(props: {
     }
   };
 
-  // A dot slides along each curve with linear TIME; the height it holds is
-  // the progress, so an ease-out dot sprints and settles while linear walks.
+  // Playhead x is linear time; y is the eased progress at that time.
   const [t, setT] = createSignal(0);
   createEffect(() => {
     if (!props.running) {
@@ -276,11 +286,10 @@ function EasingChart(props: {
       return;
     }
     const period = Math.max(MIN_PERIOD_MS, props.periodMs);
-    const hold = HOLD_MS;
     const start = performance.now();
     let raf = 0;
     const frame = (now: number) => {
-      const within = (now - start) % (period + hold);
+      const within = (now - start) % (period + HOLD_MS);
       setT(Math.min(1, within / period));
       raf = requestAnimationFrame(frame);
     };
@@ -293,6 +302,36 @@ function EasingChart(props: {
     cx: x * CHART,
     cy: CHART - y * CHART,
   });
+  const guideLine = (x1: number, y1: number, x: number, y: number) => (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={handleAt(x, y).cx}
+      y2={handleAt(x, y).cy}
+      class={GUIDE_LINE}
+      stroke-dasharray={GUIDE_DASH}
+      stroke-width={STROKE_HAIRLINE}
+    />
+  );
+  const grabHandle = (which: 1 | 2) => (event: PointerEvent) => {
+    event.preventDefault();
+    setGrabbed(which);
+    if (event.currentTarget instanceof Element) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+  };
+  const handleCircle = (which: 1 | 2, x: number, y: number) => (
+    <circle
+      {...handleAt(x, y)}
+      r={HANDLE_RADIUS}
+      class={HANDLE_PAINT}
+      stroke-width={STROKE_CURVE}
+      onPointerDown={grabHandle(which)}
+      onPointerMove={moveHandle}
+      onPointerUp={releaseHandle}
+      onPointerCancel={releaseHandle}
+    />
+  );
 
   return (
     <div
@@ -316,33 +355,36 @@ function EasingChart(props: {
         <svg
           ref={svg}
           viewBox={`${-MARGIN} ${-MARGIN} ${CHART + 2 * MARGIN} ${CHART + 2 * MARGIN}`}
-          // Demo geometry, not a theme decision; capped to the panel.
-          class={ui({
-            width: rem(20),
-            maxWidth: "full",
-            aspectRatio: 1,
-            flexShrink: 0,
-            touchAction: "none",
-            borderRadius: tokens.radius.md,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_sunken,
-          })}
+          class={cx(
+            PANEL,
+            ui({
+              width: CHART_WIDTH,
+              maxWidth: "full",
+              aspectRatio: 1,
+              flexShrink: 0,
+              touchAction: "none",
+              backgroundColor: tokens.color.surface_sunken,
+            }),
+          )}
           role="img"
           aria-label="every easing this theme declares, drawn on one chart; the selected curve carries draggable control points"
         >
-          {/* The time and progress axes, so the corner each curve starts
-              from and ends at has a line to be a corner of. */}
           <line
-            x1="0"
+            x1={0}
             y1={CHART}
             x2={CHART}
             y2={CHART}
             class={AXIS_LINE}
-            stroke-width="1"
+            stroke-width={STROKE_HAIRLINE}
           />
-          <line x1="0" y1="0" x2="0" y2={CHART} class={AXIS_LINE} stroke-width="1" />
+          <line
+            x1={0}
+            y1={0}
+            x2={0}
+            y2={CHART}
+            class={AXIS_LINE}
+            stroke-width={STROKE_HAIRLINE}
+          />
           <For each={props.lanes}>
             {(lane, index) => (
               <Show when={pointsOf(lane)}>
@@ -354,7 +396,9 @@ function EasingChart(props: {
                     )} ${at(1, 1)}`}
                     class={active()?.path === lane.path ? ACTIVE_CURVE_LINE : CURVE_LINE}
                     stroke-dasharray={DASH[index() % DASH.length]}
-                    stroke-width={active()?.path === lane.path ? 3 : 2}
+                    stroke-width={
+                      active()?.path === lane.path ? STROKE_ACTIVE : STROKE_CURVE
+                    }
                     fill="none"
                   />
                 )}
@@ -363,54 +407,12 @@ function EasingChart(props: {
           </For>
           <Show when={activePoints()}>
             {(points) => (
-              <>
-                <line
-                  x1="0"
-                  y1={CHART}
-                  x2={handleAt(points()[0], points()[1]).cx}
-                  y2={handleAt(points()[0], points()[1]).cy}
-                  class={GUIDE_LINE}
-                  stroke-dasharray="3 3"
-                  stroke-width="1"
-                />
-                <line
-                  x1={CHART}
-                  y1="0"
-                  x2={handleAt(points()[2], points()[3]).cx}
-                  y2={handleAt(points()[2], points()[3]).cy}
-                  class={GUIDE_LINE}
-                  stroke-dasharray="3 3"
-                  stroke-width="1"
-                />
-                <circle
-                  {...handleAt(points()[0], points()[1])}
-                  r="6"
-                  class={cx(HANDLE_CURSOR, HANDLE_PAINT)}
-                  stroke-width="2"
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    setGrabbed(1);
-                    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-                  }}
-                  onPointerMove={moveHandle}
-                  onPointerUp={releaseHandle}
-                  onPointerCancel={releaseHandle}
-                />
-                <circle
-                  {...handleAt(points()[2], points()[3])}
-                  r="6"
-                  class={cx(HANDLE_CURSOR, HANDLE_PAINT)}
-                  stroke-width="2"
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    setGrabbed(2);
-                    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-                  }}
-                  onPointerMove={moveHandle}
-                  onPointerUp={releaseHandle}
-                  onPointerCancel={releaseHandle}
-                />
-              </>
+                <>
+                  {guideLine(0, CHART, points()[0], points()[1])}
+                  {guideLine(CHART, 0, points()[2], points()[3])}
+                  {handleCircle(1, points()[0], points()[1])}
+                  {handleCircle(2, points()[2], points()[3])}
+                </>
             )}
           </Show>
           <Show when={props.running}>
@@ -421,7 +423,7 @@ function EasingChart(props: {
                     <circle
                       cx={t() * CHART}
                       cy={CHART - bezierY(points(), t()) * CHART}
-                      r="4"
+                      r={PLAYHEAD_RADIUS}
                       class={PLAYHEAD_FILL}
                     />
                   )}
@@ -436,7 +438,7 @@ function EasingChart(props: {
             flex: 1,
             flexDirection: "column",
             gap: tokens.spacing[1],
-            minWidth: rem(14),
+            minWidth: LIST_MIN_WIDTH,
           })}
         >
           <For each={props.lanes}>
@@ -453,27 +455,9 @@ function EasingChart(props: {
                 >
                   <span
                     class={cx(
-                      ui({
-                        display: "flex",
-                        width: "full",
-                        minWidth: 0,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        justifyContent: "between",
-                        gap: tokens.spacing[2],
-                        borderRadius: tokens.radius.md,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        paddingInline: tokens.spacing[2],
-                        paddingBlock: tokens.spacing[2],
-                      }),
-                      active()?.path === lane.path
-                        ? ui({
-                            borderColor: tokens.color.accent,
-                            backgroundColor: tokens.color.surface,
-                          })
-                        : ui({ borderColor: "transparent" }),
+                      PANEL,
+                      LANE_ROW,
+                      active()?.path === lane.path ? LANE_ACTIVE : LANE_IDLE,
                     )}
                   >
                     <span
@@ -485,15 +469,15 @@ function EasingChart(props: {
                         flexWrap: "wrap",
                       })}
                     >
-                      <svg width="20" height="8" aria-hidden="true">
+                      <svg width={LEGEND_WIDTH} height={LEGEND_HEIGHT} aria-hidden="true">
                         <line
-                          x1="0"
-                          y1="4"
-                          x2="20"
-                          y2="4"
+                          x1={0}
+                          y1={LEGEND_HEIGHT / 2}
+                          x2={LEGEND_WIDTH}
+                          y2={LEGEND_HEIGHT / 2}
                           class={active()?.path === lane.path ? ACTIVE_CURVE_LINE : CURVE_LINE}
                           stroke-dasharray={DASH[index() % DASH.length]}
-                          stroke-width="2"
+                          stroke-width={STROKE_CURVE}
                         />
                       </svg>
                       <span class={ui({ textStyle: "code" })}>{lane.path.split(".").pop()}</span>
@@ -510,7 +494,7 @@ function EasingChart(props: {
                             fontVariantNumeric: "tabular-nums",
                           })}
                         >
-                          {Math.round(bezierY(points(), 0.5) * 100)}% at t=0.5
+                          {Math.round(bezierY(points(), MIDPOINT) * 100)}% at t={MIDPOINT}
                         </span>
                       )}
                     </Show>
@@ -525,12 +509,10 @@ function EasingChart(props: {
   );
 }
 
-/** Loop control: quiet ghost at rest, family paint while running. */
 function LoopButton(props: {
   running: boolean;
   onToggle: () => void;
   label: string;
-  /** The fill and the ink on it, while the race runs. */
   paint: string;
 }) {
   return (
@@ -541,27 +523,15 @@ function LoopButton(props: {
         props.running
           ? cx(
               button({ tone: "bare" }),
-              ui({
-                borderRadius: tokens.radius.md,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: "transparent",
-                paddingInline: tokens.spacing[2],
-                paddingBlock: tokens.spacing[1],
-                textStyle: "caption",
-              }),
+              LOOP_SHELL,
+              ui({ borderColor: "transparent" }),
               props.paint,
             )
           : cx(
               button({ tone: "ghost" }),
+              LOOP_SHELL,
               ui({
-                borderRadius: tokens.radius.md,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
                 borderColor: tokens.color.border,
-                paddingInline: tokens.spacing[2],
-                paddingBlock: tokens.spacing[1],
-                textStyle: "caption",
                 minHeight: 0,
                 color: tokens.color.text_muted,
               }),
@@ -580,30 +550,25 @@ export default function MotionPage() {
     "motion.duration",
   );
   const easings = createMemo(() => groupTokens(activeTree(), [["motion", "easing"]], activeMode()));
-  // Transition tokens carry duration+easing as one value; listed separately.
   const transitions = createMemo(() =>
     groupTokens(activeTree(), [["motion"]], activeMode()).filter(
       (row) => row.type === "transition",
     ),
   );
   const edit = (path: string, value: string) => editToken(path.split("."), value);
-  // Theme colour values in the shown mode, read as values for the chart.
   const colour = (path: string): string | undefined => tokenValue(activeTree(), activeMode(), path);
 
   const [easingLoop, setEasingLoop] = createSignal(false);
 
-  // Every duration races under one shared easing, and every easing over one
-  // shared duration: a lane that set both would compare nothing.
+  // A lane that set both duration and easing would compare nothing.
   const preferredDuration = () => {
     const rows = durations.rows();
     return rows.find((row) => row.path.endsWith(".base")) ?? rows[0];
   };
-  // Shared curve: the theme's standard easing, else its first.
   const sharedEasing = () => {
     const rows = easings();
     return rows.find((row) => row.path.endsWith(".standard")) ?? rows[0];
   };
-  /** The shared duration in ms: the race's unit, and the playhead's period. */
   const anchorMs = () => {
     const preferred = preferredDuration();
     return (preferred === undefined ? undefined : durationMs(preferred.value)) ?? FALLBACK_MS;
@@ -675,19 +640,18 @@ export default function MotionPage() {
             })}
           >
             <div
-              class={ui({
-                minWidth: 0,
-                borderRadius: tokens.radius.md,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                backgroundColor: tokens.color.surface_sunken,
-                padding: tokens.spacing[3],
-              })}
+              class={cx(
+                PANEL,
+                ui({
+                  minWidth: 0,
+                  backgroundColor: tokens.color.surface_sunken,
+                  padding: tokens.spacing[3],
+                }),
+              )}
             >
               <EasingChart
                 lanes={lanesFor(easings(), easingUtility, true)}
-                ink={colour("color.accent") ?? "currentColor"}
+                ink={colour("color.accent")}
                 axis={colour("color.border")}
                 guide={colour("color.border-strong")}
                 curve={colour("color.text")}
