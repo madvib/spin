@@ -1,15 +1,9 @@
 /**
- * Token tree -> resolved token tree.
+ * Token tree -> resolved token tree, and the single place that addresses a
+ * token: exact DTCG path first, then CSS custom-property name.
  *
- * Also the single place that knows how to *address* a token in a tree, because
- * every downstream stage (CSS emission, validation) needs the same answer to
- * "what does `{color.primary}` mean". Addresses resolve in one step, in
- * priority order: exact DTCG path (`color.primary`), then the CSS custom
- * property name (`color-primary`) so a file written in either dialect works.
- *
- * Resolution never throws. A cycle or a dangling reference leaves the alias
- * text in place and is reported, because the caller generating CSS still wants
- * to emit a file and the caller validating wants the full list.
+ * Invariant: resolution never throws — a cycle or dangling reference leaves
+ * the alias text in place and is reported.
  */
 
 import type {
@@ -51,13 +45,17 @@ export interface TokenIndex {
   vars: Record<string, TokenLeaf>;
 }
 
+function dotted(path: string[]): string {
+  return path.join(".");
+}
+
 /** Index a tree so tokens can be looked up by path instead of walked. */
 export function indexTree(tree: TokenTree): TokenIndex {
   const index: TokenIndex = { nodes: {}, leaves: {}, vars: {} };
 
   const visit = (nodes: TokenNode[]): void => {
     for (const node of nodes) {
-      const key = node.path.join(".");
+      const key = dotted(node.path);
       index.nodes[key] = node;
       if (node.kind === "token") {
         index.leaves[key] = node;
@@ -90,52 +88,41 @@ function lookupLeaf(index: TokenIndex, address: string): TokenLeaf | null {
 }
 
 /**
- * Follow an alias chain to the leaf that holds the concrete value.
- *
- * Returns null when the chain dangles, ends on a group, or revisits a node —
- * a cycle has no value, and saying so is more useful than looping.
+ * Walk an alias chain from `from`. Exactly one of `leaf`/`cycle` is set:
+ * the concrete leaf, or the cycle's paths when the chain revisits a node.
+ * Both are unset when the chain dangles or ends on a group.
  */
-function followChain(index: TokenIndex, from: string): TokenLeaf | null {
-  const visited = new Set<string>([from]);
+function walkChain(
+  index: TokenIndex,
+  from: string,
+): { leaf: TokenLeaf | null; cycle: string[] | null } {
+  const chain: string[] = [];
+  const onChain = new Set<string>();
   let cursor: TokenLeaf | null = lookupLeaf(index, from);
 
   while (cursor !== null) {
+    const key = dotted(cursor.path);
+    if (onChain.has(key)) {
+      return { leaf: null, cycle: chain.slice(chain.indexOf(key)) };
+    }
+    onChain.add(key);
+    chain.push(key);
     const target = aliasTarget(cursor.value);
-    if (target === null) return cursor;
-    const next = lookupLeaf(index, target);
-    if (next === null || visited.has(next.path.join("."))) return null;
-    visited.add(next.path.join("."));
-    cursor = next;
+    if (target === null) return { leaf: cursor, cycle: null };
+    cursor = lookupLeaf(index, target);
   }
 
-  return null;
+  return { leaf: null, cycle: null };
 }
 
-/**
- * Every alias cycle in the tree, each as the DTCG paths that form it.
- *
- * A cycle is reported once even when several tokens feed into it.
- */
-export function detectCycles(tree: TokenTree): string[][] {
-  const index = indexTree(tree);
+/** Every alias cycle in the index, each reported once. */
+function cyclesIn(index: TokenIndex): string[][] {
   const cycles: string[][] = [];
   const reported = new Set<string>();
 
   for (const key of Object.keys(index.leaves)) {
-    const chain: string[] = [];
-    const onChain = new Set<string>();
-    let cursor: string | null = key;
-
-    while (cursor !== null && !onChain.has(cursor)) {
-      onChain.add(cursor);
-      chain.push(cursor);
-      const target = aliasTarget(index.leaves[cursor]?.value);
-      const next = target === null ? null : lookupLeaf(index, target);
-      cursor = next === null ? null : next.path.join(".");
-    }
-
-    if (cursor === null) continue;
-    const cycle = chain.slice(chain.indexOf(cursor));
+    const { cycle } = walkChain(index, key);
+    if (cycle === null) continue;
     const canonical = [...cycle].sort().join(">");
     if (reported.has(canonical)) continue;
     reported.add(canonical);
@@ -145,15 +132,18 @@ export function detectCycles(tree: TokenTree): string[][] {
   return cycles;
 }
 
+/** Every alias cycle in the tree, each as the DTCG paths that form it. */
+export function detectCycles(tree: TokenTree): string[][] {
+  return cyclesIn(indexTree(tree));
+}
+
 /**
- * Replace every resolvable alias with the value it points at.
- *
- * The input is not mutated. Leaves on a cycle, and leaves whose alias does not
- * exist, keep their `{...}` text and are listed in the result.
+ * Replace every resolvable alias with the value it points at. The input is
+ * not mutated; unresolvable leaves keep their `{...}` text and are listed.
  */
 export function resolveAliases(tree: TokenTree): ResolvedTokenTree {
   const index = indexTree(tree);
-  const cycles = detectCycles(tree);
+  const cycles = cyclesIn(index);
   const unresolved: string[] = [];
 
   const clone = (nodes: TokenNode[]): TokenNode[] =>
@@ -161,9 +151,9 @@ export function resolveAliases(tree: TokenTree): ResolvedTokenTree {
       if (node.kind === "token") {
         const copy: TokenLeaf = { ...node };
         if (isAliasValue(node.value)) {
-          const source = followChain(index, node.path.join("."));
+          const source = walkChain(index, dotted(node.path)).leaf;
           if (source === null) {
-            unresolved.push(node.path.join("."));
+            unresolved.push(dotted(node.path));
           } else {
             copy.value = source.value;
           }
