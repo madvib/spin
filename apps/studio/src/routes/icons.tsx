@@ -14,6 +14,7 @@ import {
   onCleanup,
   Show,
   Switch,
+  type JSX,
 } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";
@@ -51,6 +52,7 @@ function cssLength(value: string): string {
   return /^\d*\.?\d+$/.test(value) ? `${value}px` : value;
 }
 type IconTab = "available" | "library";
+const ICON_TABS: readonly IconTab[] = ["available", "library"];
 
 const COPIED_MS = 1200;
 const MUTED = ui({ color: tokens.color.text_muted });
@@ -140,6 +142,61 @@ const SR_ONLY = ui({
   whiteSpace: "nowrap",
   clipPath: inset(pct(50)),
 });
+const GRID_BUTTON = ui({
+  display: "flex",
+  width: "full",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[2],
+  color: tokens.color.text_muted,
+  states: { hover: { borderColor: tokens.color.primary } },
+});
+const GRID_SELECTED = ui({
+  borderColor: tokens.color.primary,
+  borderWidth: tokens.border.width_2,
+});
+const GRID_LABEL = ui({
+  width: "full",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textAlign: "center",
+  textStyle: "caption",
+});
+const PREVIEW_CARD = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  alignItems: "center",
+  justifyContent: "end",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+  padding: tokens.spacing[3],
+});
+const SIZE_CHIP = ui({
+  display: "flex",
+  height: tokens.spacing[10],
+  width: tokens.spacing[10],
+  flexShrink: 0,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[2],
+});
+const TITLE_TEXT = ui({ textStyle: "title" });
 
 function GridSwitch(props: {
   results: readonly IconEntry[];
@@ -162,55 +219,32 @@ function GridSwitch(props: {
           })}
         >
           <For each={props.results}>
-            {(entry) => (
-              <li class={ui({ margin: 0 })}>
-                <button
-                  type="button"
-                  class={cx(
-                    button({ tone: "bare" }),
-                    ui({
-                      display: "flex",
-                      width: "full",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: tokens.spacing[2],
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface_raised,
-                      padding: tokens.spacing[2],
-                      color: tokens.color.text_muted,
-                      states: { hover: { borderColor: tokens.color.primary } },
-                    }),
-                    props.copied === iconUtility(entry) ||
-                    (props.chosen?.collection === entry.collection &&
-                      props.chosen?.name === entry.name)
-                      ? ui({
-                          borderColor: tokens.color.primary,
-                          borderWidth: tokens.border.width_2,
-                        })
-                      : null,
-                  )}
-                  aria-label={`Copy ${iconUtility(entry)}`}
-                  onClick={() => props.onChoose(entry)}
-                >
-                  <Glyph entry={entry} box={props.box} />
-                  <span
-                    class={ui({
-                      width: "full",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textAlign: "center",
-                      textStyle: "caption",
-                    })}
+            {(entry) => {
+              const utility = iconUtility(entry);
+              return (
+                <li class={ui({ margin: 0 })}>
+                  <button
+                    type="button"
+                    class={cx(
+                      button({ tone: "bare" }),
+                      GRID_BUTTON,
+                      props.copied === utility ||
+                        (props.chosen?.collection === entry.collection &&
+                          props.chosen?.name === entry.name)
+                        ? GRID_SELECTED
+                        : null,
+                    )}
+                    aria-label={`Copy ${utility}`}
+                    onClick={() => props.onChoose(entry)}
                   >
-                    {props.copied === iconUtility(entry) ? "copied" : entry.name}
-                  </span>
-                </button>
-              </li>
-            )}
+                    <Glyph entry={entry} box={props.box} />
+                    <span class={GRID_LABEL}>
+                      {props.copied === utility ? "copied" : entry.name}
+                    </span>
+                  </button>
+                </li>
+              );
+            }}
           </For>
         </ul>
       }
@@ -311,7 +345,7 @@ function LibraryBrowser(props: {
       }
     >
       <Match when={props.saved === undefined}>
-        <p class={MUTED}>reading the library…</p>
+        <ReadingLibrary />
       </Match>
       <Match when={(props.saved ?? []).length === 0}>
         <div
@@ -376,6 +410,22 @@ function BrowserContent(props: {
         onChoose={props.onChoose}
       />
     </Show>
+  );
+}
+
+function ReadingLibrary() {
+  return <p class={MUTED}>reading the library…</p>;
+}
+
+function AsideHead(props: { title: string; children?: JSX.Element }) {
+  return (
+    <div class={SECTION_HEAD}>
+      <div class={FLEX_CENTER_2}>
+        <Marker />
+        <h2 class={TITLE_TEXT}>{props.title}</h2>
+      </div>
+      {props.children}
+    </div>
   );
 }
 
@@ -477,21 +527,7 @@ function InspectorAside(props: {
                 {(step) => {
                   const currentVal = () => props.sizes.shown(`icon.${step.step}`, step.value);
                   return (
-                    <div
-                      class={ui({
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: tokens.spacing[1],
-                        alignItems: "center",
-                        justifyContent: "end",
-                        borderRadius: tokens.radius.md,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        backgroundColor: tokens.color.surface_sunken,
-                        padding: tokens.spacing[3],
-                      })}
-                    >
+                    <div class={PREVIEW_CARD}>
                       <Glyph entry={entry} box={cssLength(currentVal())} />
                       <span class={ui({ textStyle: "code" })}>{step.step}</span>
                       <span class={CODE_MUTED}>{currentVal()}</span>
@@ -514,13 +550,9 @@ function InspectorAside(props: {
         )}
       </Show>
       <section class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
-        <div class={SECTION_HEAD}>
-          <div class={FLEX_CENTER_2}>
-            <Marker />
-            <h2 class={ui({ textStyle: "title" })}>Glyph sizes</h2>
-          </div>
+        <AsideHead title="Glyph sizes">
           <LinkToggle group="icon" ratio={props.sizes.activeRatio()} />
-        </div>
+        </AsideHead>
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
           <For each={props.sizes.rows()}>
             {(row) => {
@@ -542,22 +574,7 @@ function InspectorAside(props: {
                     >
                       <Show when={props.chosen} keyed>
                         {(entry) => (
-                          <div
-                            class={ui({
-                              display: "flex",
-                              height: tokens.spacing[10],
-                              width: tokens.spacing[10],
-                              flexShrink: 0,
-                              alignItems: "center",
-                              justifyContent: "center",
-                              borderRadius: tokens.radius.md,
-                              borderWidth: tokens.border.width,
-                              borderStyle: "solid",
-                              borderColor: tokens.color.border,
-                              backgroundColor: tokens.color.surface,
-                              padding: tokens.spacing[2],
-                            })}
-                          >
+                          <div class={SIZE_CHIP}>
                             <Glyph entry={entry} box={cssLength(liveVal())} />
                           </div>
                         )}
@@ -593,11 +610,7 @@ function InspectorAside(props: {
         </div>
       </section>
       <section class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-        <div class={SECTION_HEAD}>
-          <div class={FLEX_CENTER_2}>
-            <Marker />
-            <h2 class={ui({ textStyle: "title" })}>Saved icons</h2>
-          </div>
+        <AsideHead title="Saved icons">
           <div class={FLEX_CENTER_2}>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               {props.saved?.length ?? 0} kept
@@ -615,7 +628,7 @@ function InspectorAside(props: {
               </button>
             </Show>
           </div>
-        </div>
+        </AsideHead>
         <Switch
           fallback={
             <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
@@ -660,12 +673,12 @@ function InspectorAside(props: {
             </ul>
           }
         >
-          <Match when={props.saved === undefined}>
-            <p class={MUTED}>reading the library…</p>
-          </Match>
-          <Match when={(props.saved ?? []).length === 0}>
-            <p class={MUTED}>Nothing kept yet.</p>
-          </Match>
+      <Match when={props.saved === undefined}>
+        <ReadingLibrary />
+      </Match>
+      <Match when={(props.saved ?? []).length === 0}>
+        <p class={MUTED}>Nothing kept yet.</p>
+      </Match>
         </Switch>
       </section>
     </aside>
@@ -832,24 +845,21 @@ export default function IconsPage() {
                 padding: tokens.spacing[1],
               })}
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab() === "available"}
-                class={cx(button({ tone: "bare" }), TAB_BASE, tab() === "available" ? TAB_ON : TAB_OFF)}
-                onClick={() => setTab("available")}
-              >
-                Available ({results().length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab() === "library"}
-                class={cx(button({ tone: "bare" }), TAB_BASE, tab() === "library" ? TAB_ON : TAB_OFF)}
-                onClick={() => setTab("library")}
-              >
-                Library ({(currentSaved() ?? []).length})
-              </button>
+              <For each={ICON_TABS}>
+                {(key) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab() === key}
+                    class={cx(button({ tone: "bare" }), TAB_BASE, tab() === key ? TAB_ON : TAB_OFF)}
+                    onClick={() => setTab(key)}
+                  >
+                    {key === "available"
+                      ? `Available (${results().length})`
+                      : `Library (${(currentSaved() ?? []).length})`}
+                  </button>
+                )}
+              </For>
             </div>
           </div>
           <div
@@ -917,21 +927,14 @@ export default function IconsPage() {
               gap: tokens.spacing[2],
             })}
           >
-            <button
-              type="button"
-              class={cx(button({ tone: "bare" }), PILL_BASE, picked() === "" ? PILL_ON : PILL_OFF)}
-              onClick={() => setPicked("")}
-            >
-              All
-            </button>
-            <For each={collections()}>
+            <For each={["", ...collections()]}>
               {(collection) => (
                 <button
                   type="button"
                   class={cx(button({ tone: "bare" }), PILL_BASE, picked() === collection ? PILL_ON : PILL_OFF)}
                   onClick={() => setPicked(collection)}
                 >
-                  {collection}
+                  {collection === "" ? "All" : collection}
                 </button>
               )}
             </For>
@@ -1027,11 +1030,7 @@ function Glyph(props: { entry: IconEntry; box: string }) {
       when={glyph()}
       keyed
       fallback={
-        <span
-          class={cx(GLYPH_BOX, ui({ display: "block" }))}
-          style={{ "--glyph-box": props.box }}
-          aria-hidden="true"
-        />
+        <span class={GLYPH_SVG} style={{ "--glyph-box": props.box }} aria-hidden="true" />
       }
     >
       {(ready) => (

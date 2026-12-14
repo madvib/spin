@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, For, Show, untrack, type JSX } from "solid-js";
 import { designLanguages, type DesignLanguageName, typeSuggestions } from "@spinjs/theme";
 import { A, useNavigate } from "@solidjs/router";
 import {
@@ -10,6 +10,7 @@ import {
 } from "../lib/store.ts";
 import { refetchProjectThemes } from "../components/Settings.tsx";
 import { spinClient } from "../lib/client.ts";
+import type { SpinClient } from "@spinjs/dev/api/client";
 import { listProjectThemes, problemText } from "../lib/themes.ts";
 import { loadIconCollections } from "../lib/icons.ts";
 import { listPrimitives } from "../lib/primitives.ts";
@@ -23,15 +24,40 @@ import { ConcernPage, Section } from "../components/Concern.tsx";
 import { ch, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+import type { IconStyle } from "spin/icons";
 
-const TITLES = ["Brand", "Design language", "Color", "Type and icons", "Primitives"];
+const STEPS = [
+  { key: "brand", title: "Brand" },
+  { key: "language", title: "Design language" },
+  { key: "color", title: "Color" },
+  { key: "type", title: "Type and icons" },
+  { key: "primitives", title: "Primitives" },
+] as const;
+type StepKey = (typeof STEPS)[number]["key"];
+const TITLES = STEPS.map((step) => step.title);
+const STEP: Record<StepKey, number> = { brand: 0, language: 0, color: 0, type: 0, primitives: 0 };
+STEPS.forEach((step, index) => {
+  STEP[step.key] = index;
+});
 
 const NAME_PATTERN = /^[a-z0-9-]+$/;
 const DEFAULT_PRIMARY = "#c8102e";
 const FONT_SEARCH_LIMIT = 6;
-const STEP = { brand: 0, language: 1, color: 2, type: 3, primitives: 4 } as const;
+
+type FaceSet = { display?: string; body?: string; mono?: string };
+type FaceRole = keyof FaceSet;
+const FACE_ROLES: readonly FaceRole[] = ["display", "body", "mono"];
+const STROKE_CHOICES: readonly IconStyle[] = ["outline", "filled"];
 
 const ERROR_CLASS = ui({ color: tokens.color.semantic.error });
+const FILE_INPUT_CLASS = ui({
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  clipPath: inset(pct(50)),
+});
 const FIELD_LABEL_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
 const FIELD_ROW_CLASS = ui({
   display: "flex",
@@ -117,7 +143,7 @@ export default function InitPage() {
       setSelectedPrimitives(new Set(names));
     }
   });
-  const [faces, setFaces] = createSignal<{ display?: string; body?: string; mono?: string }>({});
+  const [faces, setFaces] = createSignal<FaceSet>({});
   const [suggestion, setSuggestion] = createSignal<string | undefined>(undefined);
   const [icons, setIcons] = createSignal<string | undefined>(undefined);
   const [stroke, setStroke] = createSignal<string | undefined>(undefined);
@@ -185,99 +211,82 @@ export default function InitPage() {
     }
   }
 
-  async function create(): Promise<void> {
+  async function brandRun(
+    label: string,
+    call: (client: SpinClient, root: string) => Promise<{ readonly error?: string | null }>,
+  ): Promise<boolean> {
     const root = project()?.root;
-    if (root === undefined || nameError() !== undefined) return;
+    if (root === undefined) return false;
     const client = await spinClient();
+    return run(label, async () => ({ error: (await call(client, root)).error ?? null }));
+  }
+
+  async function create(): Promise<void> {
+    if (nameError() !== undefined) return;
     const trim = name().trim();
-    const ok = await run("Create brand", () =>
-      client.project.brand
-        .create({
-          root,
-          name: trim,
-          ...(description().trim() === "" ? {} : { description: description().trim() }),
-          ...(dsMode() === "package"
-            ? { specifierPrefix: effectivePkgName() }
-            : {}),
-        })
-        .then((result) => ({ error: result.error })),
+    const ok = await brandRun("Create brand", (client, root) =>
+      client.project.brand.create({
+        root,
+        name: trim,
+        ...(description().trim() === "" ? {} : { description: description().trim() }),
+        ...(dsMode() === "package" ? { specifierPrefix: effectivePkgName() } : {}),
+      }),
     );
     if (!ok) return;
     setStep(STEP.language);
   }
 
   async function chooseLanguage(): Promise<void> {
-    const root = project()?.root;
-    if (root === undefined) return;
-    const client = await spinClient();
-    const ok = await run("Set design language", () =>
-      client.project.brand
-        .setDesignLanguage({
-          root,
-          brand: name().trim(),
-          language: language(),
-        })
-        .then((result) => ({ error: result.error })),
+    const ok = await brandRun("Set design language", (client, root) =>
+      client.project.brand.setDesignLanguage({
+        root,
+        brand: name().trim(),
+        language: language(),
+      }),
     );
     if (ok) setStep(STEP.color);
   }
 
   async function seedPalette(): Promise<void> {
-    const root = project()?.root;
-    if (root === undefined) return;
-    const client = await spinClient();
-    const ok = await run("Set palette", () =>
-      client.project.brand
-        .setPalette({
-          root,
-          brand: name().trim(),
-          primary: primary(),
-          ...(neutral().trim() === "" ? {} : { neutral: neutral().trim() }),
-        })
-        .then((result) => ({ error: result.error })),
+    const ok = await brandRun("Set palette", (client, root) =>
+      client.project.brand.setPalette({
+        root,
+        brand: name().trim(),
+        primary: primary(),
+        ...(neutral().trim() === "" ? {} : { neutral: neutral().trim() }),
+      }),
     );
     if (ok) setStep(STEP.type);
   }
 
   async function resetPalette(): Promise<void> {
-    const root = project()?.root;
-    if (root === undefined) return;
-    const client = await spinClient();
-    await run("Reset palette", () =>
-      client.project.brand
-        .setPalette({
-          root,
-          brand: name().trim(),
-          primary: primary(),
-        })
-        .then((result) => ({ error: result.error })),
+    await brandRun("Reset palette", (client, root) =>
+      client.project.brand.setPalette({
+        root,
+        brand: name().trim(),
+        primary: primary(),
+      }),
     );
   }
 
   async function finish(): Promise<void> {
-    const root = project()?.root;
-    if (root === undefined) return;
-    const client = await spinClient();
-    const seeded = await run("Seed primitives", () =>
-      client.project
-        .seedPrimitives({ root, names: [...selectedPrimitives()] })
-        .then((result) => ({ error: result.error })),
+    const seeded = await brandRun("Seed primitives", (client, root) =>
+      client.project.seedPrimitives({ root, names: [...selectedPrimitives()] }),
     );
     if (!seeded) return;
     const held = faces();
-    const ok = await run("Set type", () =>
-      client.project.brand
-        .setType({
-          root,
-          brand: name().trim(),
-          ...(suggestion() === undefined ? {} : { suggestion: suggestion() }),
-          ...(held.display === undefined ? {} : { display: held.display }),
-          ...(held.body === undefined ? {} : { body: held.body }),
-          ...(held.mono === undefined ? {} : { mono: held.mono }),
-          ...(icons() === undefined ? {} : { icons: icons() }),
-          ...(stroke() === undefined ? {} : { stroke: stroke() }),
-        })
-        .then((result) => ({ error: result.error })),
+    const brand = name().trim();
+    const ok = await brandRun("Set type", (client, root) =>
+      client.project.brand.setType({
+        root,
+        brand,
+        ...(suggestion() === undefined ? {} : { suggestion: suggestion() }),
+        ...(held.display === undefined ? {} : { display: held.display }),
+        ...(held.body === undefined ? {} : { body: held.body }),
+        ...(held.mono === undefined ? {} : { mono: held.mono }),
+        ...(icons() === undefined ? {} : { icons: icons() }),
+        ...(stroke() === undefined ? {} : { stroke: stroke() }),
+      }),
     );
     if (!ok) return;
     refetchProject();
@@ -365,13 +374,7 @@ export default function InitPage() {
             </For>
           </ol>
 
-          <Show when={problem()}>
-            {(message) => (
-              <p class={ERROR_CLASS} role="alert">
-                {message()}
-              </p>
-            )}
-          </Show>
+          <ErrorText message={problem() ?? undefined} />
 
           <Show when={step() === STEP.brand}>
             <BrandScreen
@@ -460,6 +463,61 @@ export default function InitPage() {
   );
 }
 
+function ErrorText(props: { message: string | undefined }) {
+  return (
+    <Show when={props.message}>
+      {(message) => (
+        <p class={ERROR_CLASS} role="alert">
+          {message()}
+        </p>
+      )}
+    </Show>
+  );
+}
+
+function LabeledInput(props: {
+  label: string;
+  labelClass: string;
+  ariaLabel: string;
+  placeholder?: string;
+  value: string;
+  onInput: (value: string) => void;
+  onBlur?: () => void;
+}) {
+  return (
+    <label class={props.labelClass}>
+      {props.label}
+      <input
+        type="text"
+        class={TEXT_INPUT_CLASS}
+        aria-label={props.ariaLabel}
+        placeholder={props.placeholder}
+        value={props.value}
+        onInput={(event) => props.onInput(event.currentTarget.value)}
+        onBlur={props.onBlur}
+      />
+    </label>
+  );
+}
+
+function ChoiceCard(props: {
+  cardClass: string;
+  pressed: boolean;
+  onPick: () => void;
+  children: JSX.Element;
+}) {
+  return (
+    <button
+      type="button"
+      class={cx(props.cardClass, props.pressed ? SELECTED_CLASS : undefined)}
+      aria-pressed={props.pressed}
+      onClick={props.onPick}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 function BrandScreen(props: {
   name: string;
   description: string;
@@ -481,69 +539,49 @@ function BrandScreen(props: {
   return (
     <Section title="The brand" fact="identity, not tokens">
       <div class={COLUMN_STACK_CLASS}>
-        <label class={FIELD_LABEL_CLASS}>
-          Name
-          <input
-            type="text"
-            class={TEXT_INPUT_CLASS}
-            aria-label="Brand name"
-            placeholder="acme"
-            value={props.name}
-            onInput={(event) => props.onName(event.currentTarget.value)}
-            onBlur={() => props.onBlurName()}
-          />
-        </label>
+        <LabeledInput
+          label="Name"
+          labelClass={FIELD_LABEL_CLASS}
+          ariaLabel="Brand name"
+          placeholder="acme"
+          value={props.name}
+          onInput={props.onName}
+          onBlur={props.onBlurName}
+        />
         <div class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
           {props.name.trim() === "" ? "spin/<name>/" : `spin/${props.name.trim()}/`}
         </div>
-        <Show when={props.nameError}>
-          {(error) => (
-            <p class={ERROR_CLASS} role="alert">
-              {error()}
-            </p>
-          )}
-        </Show>
+        <ErrorText message={props.nameError} />
         <div class={FIELD_LABEL_CLASS}>
           <span>Where the design system lives</span>
           <div class={TWO_COL_GRID_CLASS}>
-            <button
-              type="button"
-              class={cx(BRAND_CARD_CLASS, props.dsMode === "app" ? SELECTED_CLASS : undefined)}
-              aria-pressed={props.dsMode === "app"}
-              onClick={() => props.onDsMode("app")}
+            <ChoiceCard
+              cardClass={BRAND_CARD_CLASS}
+              pressed={props.dsMode === "app"}
+              onPick={() => props.onDsMode("app")}
             >
               <span class={ui({ display: "block", textStyle: "label" })}>This app only</span>
               <span class={MUTED_CAPTION_CLASS}>The design system lives in spin/ in this project.</span>
-            </button>
-            <button
-              type="button"
-              class={cx(BRAND_CARD_CLASS, props.dsMode === "package" ? SELECTED_CLASS : undefined)}
-              aria-pressed={props.dsMode === "package"}
-              onClick={() => props.onDsMode("package")}
+            </ChoiceCard>
+            <ChoiceCard
+              cardClass={BRAND_CARD_CLASS}
+              pressed={props.dsMode === "package"}
+              onPick={() => props.onDsMode("package")}
             >
               <span class={ui({ display: "block", textStyle: "label" })}>Share as a package</span>
               <span class={MUTED_CAPTION_CLASS}>Other apps import it by name.</span>
-            </button>
+            </ChoiceCard>
           </div>
           <Show when={props.dsMode === "package"}>
-            <label class={FIELD_LABEL_CLASS}>
-              Package name
-              <input
-                type="text"
-                class={TEXT_INPUT_CLASS}
-                aria-label="Design system package name"
-                placeholder="@acme/ds"
-                value={props.pkgName}
-                onInput={(event) => props.onPkgName(event.currentTarget.value)}
-              />
-            </label>
-            <Show when={props.pkgError}>
-              {(error) => (
-                <p class={ERROR_CLASS} role="alert">
-                  {error()}
-                </p>
-              )}
-            </Show>
+            <LabeledInput
+              label="Package name"
+              labelClass={FIELD_LABEL_CLASS}
+              ariaLabel="Design system package name"
+              placeholder="@acme/ds"
+              value={props.pkgName}
+              onInput={props.onPkgName}
+            />
+            <ErrorText message={props.pkgError} />
           </Show>
         </div>
         <label class={FIELD_LABEL_CLASS}>
@@ -576,14 +614,7 @@ function BrandScreen(props: {
             <input
               type="file"
               accept=".svg,image/svg+xml"
-              class={ui({
-                position: "absolute",
-                width: 1,
-                height: 1,
-                overflow: "hidden",
-                whiteSpace: "nowrap",
-                clipPath: inset(pct(50)),
-              })}
+              class={FILE_INPUT_CLASS}
               onChange={async (event) => {
                 const file = event.currentTarget.files?.[0];
                 if (file === undefined) return;
@@ -658,14 +689,10 @@ function LanguageScreen(props: {
       <div class={TWO_COL_GRID_CLASS}>
         <For each={props.languages}>
           {(entry) => (
-            <button
-              type="button"
-              class={cx(
-                CHOICE_CARD_CLASS,
-                props.language === entry.name ? SELECTED_CLASS : undefined,
-              )}
-              aria-pressed={props.language === entry.name}
-              onClick={() => props.onPick(entry.name)}
+            <ChoiceCard
+              cardClass={CHOICE_CARD_CLASS}
+              pressed={props.language === entry.name}
+              onPick={() => props.onPick(entry.name)}
             >
               <ThemePreview text={entry.text} name={entry.name} static />
               <span
@@ -674,7 +701,7 @@ function LanguageScreen(props: {
                 {entry.name}
               </span>
               <span class={MUTED_CAPTION_CLASS}>{entry.caption}</span>
-            </button>
+            </ChoiceCard>
           )}
         </For>
       </div>
@@ -699,18 +726,13 @@ function ColorScreen(props: {
       <div class={ui({ display: "grid", gap: tokens.spacing[6], gridTemplateColumns: { md: 2 } })}>
         <div class={COLUMN_STACK_CLASS}>
           <div class={FOOTER_ROW_CLASS}>
-            <label
-              class={FIELD_ROW_CLASS}
-            >
-              Primary
-              <input
-                type="text"
-                class={TEXT_INPUT_CLASS}
-                aria-label="Primary color"
-                value={props.primary}
-                onInput={(event) => props.onPrimary(event.currentTarget.value)}
-              />
-            </label>
+            <LabeledInput
+              label="Primary"
+              labelClass={FIELD_ROW_CLASS}
+              ariaLabel="Primary color"
+              value={props.primary}
+              onInput={props.onPrimary}
+            />
             <ColorField
               value={props.primary}
               onCommit={(value) => {
@@ -720,19 +742,14 @@ function ColorScreen(props: {
               bare
             />
           </div>
-          <label
-            class={FIELD_ROW_CLASS}
-          >
-            Neutral seed
-            <input
-              type="text"
-              class={TEXT_INPUT_CLASS}
-              aria-label="Neutral seed"
-              placeholder="Paper and charcoal follow the primary"
-              value={props.neutral}
-              onInput={(event) => props.onNeutral(event.currentTarget.value)}
-            />
-          </label>
+          <LabeledInput
+            label="Neutral seed"
+            labelClass={FIELD_ROW_CLASS}
+            ariaLabel="Neutral seed"
+            placeholder="Paper and charcoal follow the primary"
+            value={props.neutral}
+            onInput={props.onNeutral}
+          />
           <button
             type="button"
             class={cx(
@@ -774,13 +791,13 @@ function TypeScreen(props: {
     mono: string;
     ratio: number;
   }[];
-  faces: { display?: string; body?: string; mono?: string };
+  faces: FaceSet;
   suggestion: string | undefined;
   icons: string | undefined;
   stroke: string | undefined;
   collections: readonly IconCollection[];
   busy: boolean;
-  onFaces: (faces: { display?: string; body?: string; mono?: string }) => void;
+  onFaces: (faces: FaceSet) => void;
   onSuggestion: (suggestion: string | undefined) => void;
   onIcons: (icons: string | undefined) => void;
   onStroke: (stroke: string | undefined) => void;
@@ -808,19 +825,25 @@ function TypeScreen(props: {
       live = false;
     };
   });
+  const commitFace = (role: FaceRole, stack: string): void => {
+    props.onSuggestion(undefined);
+    props.onFaces(
+      role === "display"
+        ? { ...props.faces, display: stack }
+        : role === "body"
+          ? { ...props.faces, body: stack }
+          : { ...props.faces, mono: stack },
+    );
+  };
   return (
     <Section title="Type and icons" fact="faces, then the stroke beside them">
       <div class={TWO_COL_GRID_CLASS}>
         <For each={props.suggestions}>
           {(entry) => (
-            <button
-              type="button"
-              class={cx(
-                CHOICE_CARD_CLASS,
-                props.suggestion === entry.language ? SELECTED_CLASS : undefined,
-              )}
-              aria-pressed={props.suggestion === entry.language}
-              onClick={() => {
+            <ChoiceCard
+              cardClass={CHOICE_CARD_CLASS}
+              pressed={props.suggestion === entry.language}
+              onPick={() => {
                 props.onSuggestion(entry.language);
                 props.onFaces({});
               }}
@@ -860,24 +883,19 @@ function TypeScreen(props: {
               >
                 const brand = true;
               </span>
-            </button>
+            </ChoiceCard>
           )}
         </For>
       </div>
       <div class={COLUMN_STACK_CLASS}>
-        <label
-          class={FIELD_ROW_CLASS}
-        >
-          Or search for a face
-          <input
-            type="text"
-            class={TEXT_INPUT_CLASS}
-            aria-label="Search faces"
-            placeholder="Inter, Fraunces"
-            value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
-          />
-        </label>
+        <LabeledInput
+          label="Or search for a face"
+          labelClass={FIELD_ROW_CLASS}
+          ariaLabel="Search faces"
+          placeholder="Inter, Fraunces"
+          value={query()}
+          onInput={setQuery}
+        />
         <Show when={custom().length > 0}>
           <ul class={FIELD_LABEL_CLASS}>
             <For each={custom()}>
@@ -888,13 +906,7 @@ function TypeScreen(props: {
                     <button
                       type="button"
                       class={button({ tone: "secondary", size: "sm" })}
-                      onClick={() => {
-                        props.onSuggestion(undefined);
-                        props.onFaces({
-                          ...props.faces,
-                          body: faceStack,
-                        });
-                      }}
+                      onClick={() => commitFace("body", faceStack)}
                     >
                       {font.family}
                     </button>
@@ -912,30 +924,15 @@ function TypeScreen(props: {
         </Show>
         <div class={FIELD_LABEL_CLASS}>
           <span class={MUTED_HEADING_CLASS}>Custom faces</span>
-          <FaceField
-            label="Display"
-            value={props.faces.display ?? ""}
-            onCommit={(stack) => {
-              props.onSuggestion(undefined);
-              props.onFaces({ ...props.faces, display: stack });
-            }}
-          />
-          <FaceField
-            label="Body"
-            value={props.faces.body ?? ""}
-            onCommit={(stack) => {
-              props.onSuggestion(undefined);
-              props.onFaces({ ...props.faces, body: stack });
-            }}
-          />
-          <FaceField
-            label="Mono"
-            value={props.faces.mono ?? ""}
-            onCommit={(stack) => {
-              props.onSuggestion(undefined);
-              props.onFaces({ ...props.faces, mono: stack });
-            }}
-          />
+          <For each={FACE_ROLES}>
+            {(role) => (
+              <FaceField
+                label={role[0].toUpperCase() + role.slice(1)}
+                value={props.faces[role] ?? ""}
+                onCommit={(stack) => commitFace(role, stack)}
+              />
+            )}
+          </For>
         </div>
         <div class={FIELD_LABEL_CLASS}>
           <span class={MUTED_HEADING_CLASS}>Icons</span>
@@ -957,7 +954,7 @@ function TypeScreen(props: {
             </For>
           </div>
           <div class={FOOTER_ROW_CLASS} role="group" aria-label="Icon stroke">
-            <For each={["outline", "filled"] as const}>
+            <For each={STROKE_CHOICES}>
               {(choice) => (
                 <button
                   type="button"
