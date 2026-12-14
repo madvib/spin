@@ -91,8 +91,7 @@ const colorOf = (scope: ScopeLike): Color =>
 const areaFormatOf = (format: ColorFormat): AreaFormat =>
   format.startsWith("hsl") ? "hsla" : "hsba";
 
-/** The color in the area format, or as-is when it cannot convert (or
- * `native`, for alpha, which reads off the color itself). */
+/** Area-format color; falls back to `color` when conversion throws (`native`: unchanged). */
 const convertedOf = (
   color: Color,
   area: AreaFormat,
@@ -106,8 +105,7 @@ const convertedOf = (
   }
 };
 
-/** No saturation (or no lightness/brightness): the hue is undefined, so
- * callers fall back to the context's remembered hue. */
+/** Hue is undefined at zero saturation or extreme lightness/brightness. */
 const isAchromatic = (color: Color, area: AreaFormat): boolean =>
   color.getChannelValue("saturation") === 0 ||
   (area === "hsba"
@@ -115,7 +113,19 @@ const isAchromatic = (color: Color, area: AreaFormat): boolean =>
     : color.getChannelValue("lightness") === 0 ||
       color.getChannelValue("lightness") === 100);
 
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
+const clamp01 = (n: number): number =>
+  Number.isNaN(n) ? 0 : Math.min(1, Math.max(0, n));
+
+const isInactive = (scope: ScopeLike): boolean =>
+  scope.context.disabled === true || scope.context.readOnly === true;
+
+const safeChannelValue = (color: Color, channel: ColorChannel): number => {
+  try {
+    return color.getChannelValue(channel);
+  } catch {
+    return 0;
+  }
+};
 
 const percentOf = (n: number): string => `${n * 100}%`;
 
@@ -197,7 +207,6 @@ const hexSlotOf = (arg: unknown): { channel: ColorChannel | "hex" } => {
   return { channel: channel === "hex" || isChannel(channel) ? channel : "hex" };
 };
 
-/** Pointer percent within a measured rect, 0..1 on each axis. */
 const pointPercent = (
   rect: Pick<DOMRect, "left" | "top" | "width" | "height"> | null,
   clientX: number,
@@ -219,7 +228,7 @@ const trackPercent = (
   clientY: number,
   dir: "ltr" | "rtl",
 ): number => {
-  if (rect === null) return 0;
+  if (rect === null || rect.width === 0 || rect.height === 0) return 0;
   if (orientation === "vertical") {
     return clamp01((clientY - rect.top) / rect.height);
   }
@@ -232,9 +241,7 @@ const arrowStep = (event: KeyboardEvent): number => (event.shiftKey ? 10 : 1);
 
 const onAreaKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (event.defaultPrevented) return;
-  if (scope.context.disabled === true || scope.context.readOnly === true) {
-    return;
-  }
+  if (isInactive(scope)) return;
   if (isComposing(event)) return;
   const step = arrowStep(event);
   switch (event.key) {
@@ -281,9 +288,7 @@ const onChannelKeydown = (
   channel: ColorChannel,
 ): void => {
   if (event.defaultPrevented) return;
-  if (scope.context.disabled === true || scope.context.readOnly === true) {
-    return;
-  }
+  if (isInactive(scope)) return;
   if (isComposing(event)) return;
   const step = arrowStep(event);
   switch (event.key) {
@@ -419,19 +424,11 @@ export const def = {
           ...ariaLabelledBy(scope, { part: "label" }),
           "data-state": open ? "open" : "closed",
           onClick: (): void => {
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             scope.send({ type: "TRIGGER.CLICK" });
           },
           onBlur: (): void => {
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             scope.send({ type: "TRIGGER.BLUR" });
           },
         };
@@ -559,23 +556,11 @@ export const def = {
           xp = source.getChannelValuePercent(x);
           yp = 1 - source.getChannelValuePercent(y);
         } catch {
-          // Unparseable: keep 0.
+          // Defaults above stand.
         }
         if (scope.context.dir === "rtl") xp = 1 - xp;
-        const xv = (() => {
-          try {
-            return source.getChannelValue(x);
-          } catch {
-            return 0;
-          }
-        })();
-        const yv = (() => {
-          try {
-            return source.getChannelValue(y);
-          } catch {
-            return 0;
-          }
-        })();
+        const xv = safeChannelValue(source, x);
+        const yv = safeChannelValue(source, y);
         return {
           role: "slider",
           tabindex: scope.context.disabled === true ? undefined : "0",
@@ -728,7 +713,7 @@ export const def = {
           max = range.maxValue;
           offset = max === min ? 0 : (now - min) / (max - min);
         } catch {
-          // Unparseable: keep the defaults.
+          // Defaults above stand.
         }
         if (orientation === "horizontal" && scope.context.dir === "rtl") {
           offset = 1 - offset;
@@ -750,7 +735,7 @@ export const def = {
           "data-orientation": orientation,
           style: {
             left: percentOf(offset),
-            top: "50%",
+            top: percentOf(0.5),
             transform: CENTERED,
             background: color.toString("css"),
           },
@@ -802,20 +787,12 @@ export const def = {
           "aria-label": slots.channel,
           value: current,
           onFocus: (event: FocusEvent): void => {
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             scope.send({ type: "CHANNEL_INPUT.FOCUS", channel: slots.channel });
             selectText(event.currentTarget);
           },
           onBlur: (event: FocusEvent): void => {
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             const raw = textOf(event.currentTarget);
             scope.send({
               type: "CHANNEL_INPUT.BLUR",
@@ -825,11 +802,7 @@ export const def = {
           },
           onKeydown: (event: KeyboardEvent): void => {
             if (event.defaultPrevented || isComposing(event)) return;
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             if (event.key !== "Enter") return;
             const raw = textOf(event.currentTarget);
             event.preventDefault();
@@ -869,11 +842,7 @@ export const def = {
           "aria-label": "Pick a color from the screen",
           hidden: supported ? undefined : "",
           onClick: (): void => {
-            if (
-              scope.context.disabled === true ||
-              scope.context.readOnly === true
-            )
-              return;
+            if (isInactive(scope)) return;
             scope.send({ type: "EYEDROPPER.CLICK" });
           },
         };
@@ -889,6 +858,7 @@ export const def = {
         class: field({}),
         value: scope.context.format,
         onChange: (event: Event): void => {
+          if (isInactive(scope)) return;
           const next = textOf(event.currentTarget);
           if (!isFormat(next)) return;
           scope.send({ type: "FORMAT.SET", format: next });

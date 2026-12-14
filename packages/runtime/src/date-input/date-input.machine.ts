@@ -8,6 +8,7 @@ import {
   ariaReadOnly,
   type ComponentDef,
   defineComponent,
+  isComposing,
   isRecord,
   type ViewFor,
   sliderThumb,
@@ -22,6 +23,7 @@ import {
   type DateValue,
   daysInMonth,
   FIELD_LIMITS,
+  fieldWidth,
   segmentFields,
   valueAsString,
 } from "./date-input.state.ts";
@@ -59,40 +61,25 @@ const segmentText = (
   hourCycle: 12 | 24,
 ): string => {
   if (value === null) return placeholderFor(field);
-  switch (field) {
-    case "year":
-      return `${value}`.padStart(4, "0");
-    case "dayPeriod":
-      return value === 1 ? "PM" : "AM";
-    case "hour":
-      return hourCycle === 12
-        ? `${value}`
-        : value < 10
-        ? `0${value}`
-        : `${value}`;
-    default:
-      return value < 10 ? `0${value}` : `${value}`;
-  }
+  if (field === "dayPeriod") return value === 1 ? "PM" : "AM";
+  if (field === "hour" && hourCycle === 12) return `${value}`;
+  return `${value}`.padStart(fieldWidth(field), "0");
 };
 
-const placeholderFor = (field: DateInputField): string => {
-  switch (field) {
-    case "year":
-      return "yyyy";
-    case "month":
-      return "mm";
-    case "day":
-      return "dd";
-    case "hour":
-      return "hh";
-    case "minute":
-      return "mm";
-    case "second":
-      return "ss";
-    case "dayPeriod":
-      return "AM/PM";
-  }
+const PLACEHOLDER_LETTER: Readonly<Record<DateInputField, string>> = {
+  year: "y",
+  month: "m",
+  day: "d",
+  hour: "h",
+  minute: "m",
+  second: "s",
+  dayPeriod: "AM/PM",
 };
+
+const placeholderFor = (field: DateInputField): string =>
+  field === "dayPeriod"
+    ? PLACEHOLDER_LETTER[field]
+    : PLACEHOLDER_LETTER[field].repeat(fieldWidth(field));
 
 type ScopeLike = ViewFor<DateInputContext, DateInputEvents, DateInputState>;
 
@@ -120,9 +107,7 @@ const partToField = (
   }
 };
 
-/** The formatter is the locale's segment order: format a known date and
- * read the parts back. January 22 gives every part a distinct shape, so
- * each part maps to exactly one field. */
+/** Locale segment order from a probe date whose parts are all distinct. */
 const orderFields = (
   locale: string,
   granularity: DateGranularity,
@@ -181,15 +166,17 @@ const handlersFor = (scope: ScopeLike, index: number): SegmentHandlers => {
   const made: SegmentHandlers = {
     onFocus: (): void => scope.send({ type: "SEGMENT.FOCUS", index }),
     onBlur: (event: FocusEvent): void => {
-      // Focus moving to another segment of this date is not a blur: the
-      // machine would drop to idle and back on every arrow step.
+      // Focus moving to another segment of this date is not a blur.
       const target = event.relatedTarget;
-      if (target instanceof Element && scope.root().contains(target)) return;
+      if (
+        typeof Element !== "undefined" && target instanceof Element &&
+        scope.root().contains(target)
+      ) return;
       scope.send({ type: "SEGMENT.BLUR" });
     },
     onKeyDown: (event: KeyboardEvent): void => {
       if (event.defaultPrevented) return;
-      if (event.isComposing === true || event.keyCode === 229) return;
+      if (isComposing(event)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       const key = event.key;
       if (key.length === 1) {
@@ -268,10 +255,7 @@ const fallbackId: IdFn = () => "";
 const segmentIndexOf = (arg: unknown): number =>
   typeof arg === "number" && Number.isInteger(arg) && arg >= 0 ? arg : -1;
 
-/** Stable holders the for-rows close over: the text effect a row compiles
- * reads `row.text` off the render-time object, so a fresh object per read
- * would freeze every segment at its first text. Rewritten in place; the
- * array is fresh each read so the `for` still syncs and bumps the rows. */
+/** Stable holders for the for-rows: rewritten in place, fresh array per read. */
 const holdersByBridge = new WeakMap<
   IdFn,
   Map<number, { text: string; placeholder: boolean }>
@@ -334,10 +318,7 @@ export const def = {
         const active = scope.state === "focused" && ctx.activeSegment === index;
         return {
           active,
-          // Placeholder ink must never compete with the active pair: both
-          // are plain color declarations, so the stylesheet position —
-          // not the semantics — would decide which ink lands on the
-          // active fill. The active segment is not a placeholder.
+          // The active segment is not a placeholder, whatever the stylesheet order.
           placeholder: value === null && !active,
           filled: value !== null,
           separator: false,
@@ -474,7 +455,7 @@ export const def = {
   },
   methods: {
     getSegments: {
-      call: (context: DateInputContext, _state, _args, props, id) => {
+      call: (context: DateInputContext, _state, _args, _props, id) => {
         const ctx = context;
         const granularity = ctx.granularity;
         const hourCycle = ctx.hourCycle;
