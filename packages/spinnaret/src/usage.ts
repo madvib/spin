@@ -160,26 +160,22 @@ const HELPER_NAMES: ReadonlySet<string> = new Set([
 export interface HelperEnv {
   readonly shadowed: ReadonlySet<string>;
   readonly aliases: ReadonlyMap<string, ImportAlias>;
-  readonly prefix?: string;
+  readonly prefix?: readonly string[];
 }
 
 /** Helper sources the compiler reads: our packages and virtuals, or a path beside the importer. */
-function isAcceptedHelperSource(source: string, prefix = "spin"): boolean {
+function isAcceptedHelperSource(source: string, prefixes: readonly string[] = []): boolean {
   return (
     source.startsWith("@spinjs/") ||
-    source === prefix ||
-    source.startsWith(`${prefix}/`) ||
-    source === "spin" ||
-    source.startsWith("spin/") ||
+    prefixes.some((prefix) => source === prefix || source.startsWith(`${prefix}/`)) ||
     source.startsWith(".")
   );
 }
 
 /** The primitives specifiers whose imported names must be known primitives. */
-function isPrimitivesSource(source: string, prefix = "spin"): boolean {
+function isPrimitivesSource(source: string, prefixes: readonly string[] = []): boolean {
   return (
-    source === `${prefix}/primitives` ||
-    source === "spin/primitives" ||
+    prefixes.some((prefix) => source === `${prefix}/primitives`) ||
     source === "@spinjs/runtime/primitives" ||
     source === "@spinjs/primitives"
   );
@@ -645,8 +641,8 @@ export interface ImportAlias {
 
 /** How a callee resolves to a primitive: per-file bindings, local shadows, imports. */
 export interface CallResolution {
-  /** The design-system specifier prefix (`spin` by default). */
-  readonly prefix?: string;
+  /** The design-system specifier prefixes (per-brand `<brand>-ui` by default). */
+  readonly prefix?: readonly string[];
   readonly files: readonly string[];
   readonly bindings: ReadonlyMap<string, ReadonlyMap<string, string>>;
   readonly file: string;

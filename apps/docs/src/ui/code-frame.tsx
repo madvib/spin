@@ -1,11 +1,11 @@
 /** Syntax-highlighted code block with header bar and copy control. */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CODE_INK, rewriteExampleImports, tokenizeCode } from "@spinjs/kit";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 const COPIED_MS = 1400;
 

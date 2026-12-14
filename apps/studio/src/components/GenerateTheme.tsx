@@ -6,8 +6,8 @@ import { createFacet, problemText } from "../lib/themes.ts";
 import { ThemePreview } from "./ThemePreview.tsx";
 import { seedTokens } from "../lib/overview.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const TITLES = ["Source", "Palette", "Name"];
 

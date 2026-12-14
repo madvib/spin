@@ -1,7 +1,7 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { outset, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { imageCropper } from "@spinjs/runtime/image-cropper";
 
 const machine = imageCropper({});

@@ -798,11 +798,12 @@ test("a theme edit re-resolves against the live theme, not the cache", () => {
   );
 });
 
-test("icon() calls from the spin/icons virtual emit mask rules", () => {
+test("icon() calls from the brand-ui/icons virtual emit mask rules", () => {
   const files = {
-    "src/app.ts": `import { icon } from "spin/icons";\nexport const a = icon("close");\n`,
+    "src/app.ts": `import { icon } from "minimal-ui/icons";\nexport const a = icon("close");\n`,
   };
   const out = compileProject(files, { minimal: minimalLanguage as never }, "migration", {
+    specifierPrefix: ["minimal-ui"],
     icons: {
       names: new Set(["close"]),
       defaultStyle: "outline",

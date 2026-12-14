@@ -7,10 +7,10 @@ import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { COMPONENT_GROUPS } from "../shell/catalog.ts";
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { cx, em, flex, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, field } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button, field } from "minimal-ui/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 

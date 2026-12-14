@@ -1,7 +1,7 @@
 <script lang="ts">
 import { button, checkbox, field } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "@spinjs/runtime/tabs";
 
 const s = tabs({

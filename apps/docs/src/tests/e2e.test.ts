@@ -145,7 +145,7 @@ describe("docs routes", () => {
       ).toContain("Upgrading from 0.2 alpha");
       const text = await page.locator("main").innerText();
       expect(text).toContain("src/lib/components");
-      expect(text).toContain("spin/components");
+      expect(text).toContain("minimal-ui/components");
       expect(text).toContain(".spin");
       expect(text).toContain("getTriggerProps()");
       expect(text).toContain("Trigger()");

@@ -20,8 +20,8 @@ import { createLockstep } from "../lib/lockstep.ts";
 import { paintPreview } from "../lib/preview.ts";
 
 import { cx, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const CHART = 128;
 const MARGIN = 12;

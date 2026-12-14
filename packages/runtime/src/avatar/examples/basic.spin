@@ -1,6 +1,6 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "@spinjs/runtime/avatar";
 
   const machine = avatar({ label: "Paula Aster", fallback: "PA", src: "https://i.pravatar.cc/80?img=1" });

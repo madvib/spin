@@ -1,6 +1,6 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "@spinjs/runtime/avatar";
 
   const machine = avatar({ label: "Quinn Reyes", fallback: "QR" });

@@ -5,7 +5,7 @@ import { activeMode, activeTree, noteRefusal, themeText } from "../../lib/store.
 import { groupTokens, type TokenRow } from "../../lib/tokens.ts";
 import { facesOf } from "../../lib/fonts.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 export const FLEX_CENTER = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
 export const FLEX_CENTER_WRAP = ui({

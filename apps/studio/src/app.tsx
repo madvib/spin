@@ -33,7 +33,7 @@ import { REDIRECTS, type RoutePath, ROUTES } from "./lib/routes.ts";
 import { activeMode, activeName, lastNotice, lastRefusal } from "./lib/store.ts";
 import { installShortcuts } from "./lib/shortcuts.ts";
 import { ui, vh } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 const STUDIO_THEME = "studio";
 

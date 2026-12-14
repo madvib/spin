@@ -8,7 +8,7 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const CHECK_ITEMS: readonly PropEntry[] = [
   {

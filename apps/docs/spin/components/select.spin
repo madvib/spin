@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button, panel } from "spin/primitives";
+import { button, panel } from "minimal-ui/primitives";
 import { select } from "@spinjs/runtime";
 
 // A copy of the select example, owned by this app: the package-manager

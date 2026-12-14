@@ -56,13 +56,13 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
   );
   await writeFile(
     entry,
-    'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });',
+    'import "minimal-ui/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });',
   );
   const server = await createServer({
     root,
     configFile: false,
     logLevel: "silent",
-    plugins: [spin.vite({ studio: false })],
+    plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
     server: { host: "127.0.0.1", port: 0 },
   });
   try {
@@ -75,7 +75,7 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     assert.match(await readCss(), /width:\s*8.5625rem/);
     await writeFile(
       entry,
-      'import "spin/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });',
+      'import "minimal-ui/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(10.8125) });',
     );
     let css = "";
     for (let attempt = 0; attempt < 25; attempt++) {
@@ -113,9 +113,10 @@ async function sheetFor(root: string, html: string, options: SpinPluginOptions):
     join(root, "index.html"),
     '<!doctype html><script type="module" src="/src/main.ts"></script>',
   );
+  const brand = Object.keys(options.themes ?? {})[0] ?? "minimal";
   await writeFile(
     join(root, "src/main.ts"),
-    `import "spin/styles.css";\ndocument.body.innerHTML = ${JSON.stringify(html)};`,
+    `import "${brand}-ui/styles.css";\ndocument.body.innerHTML = ${JSON.stringify(html)};`,
   );
   const stage = spinStylesheetStage({ strictClasses: false, ...options }) as unknown as {
     vite: { configResolved: (config: { root: string; command: string }) => void };
@@ -123,7 +124,7 @@ async function sheetFor(root: string, html: string, options: SpinPluginOptions):
     load: (id: string) => Promise<string | null> | string | null;
   };
   stage.vite.configResolved({ root, command: "build" });
-  const id = await stage.resolveId("spin/styles.css");
+  const id = await stage.resolveId(`${brand}-ui/styles.css`);
   assert.equal(id, "/__spin.css");
   const css = await stage.load(id!);
   assert.equal(typeof css, "string");
@@ -164,7 +165,8 @@ async function twoTrackStage(root: string, command: string, options: SpinPluginO
     load: (id: string) => Promise<string | null> | string | null;
   };
   stage.vite.configResolved({ root, command });
-  const id = await stage.resolveId("spin/styles.css");
+  const brand = Object.keys(options.themes ?? {})[0] ?? "minimal";
+  const id = await stage.resolveId(`${brand}-ui/styles.css`);
   assert.equal(id, "/__spin.css");
   return stage;
 }
@@ -238,14 +240,14 @@ test("brand tokens resolve added paths, persist editor types, and regenerate", a
     };
     stage.vite.configResolved({ root, command: "serve" });
     await stage.buildStart();
-    const id = await stage.resolveId("spin/tokens");
+    const id = await stage.resolveId("acme-ui/tokens");
     assert.equal(id, "\0/__spin_tokens.ts");
     const js = await stage.load(id!);
     assert.equal(typeof js, "string");
     assert.ok((js as string).includes("signature"), "module carries the added path");
     const { readFile } = await import("node:fs/promises");
     const dts = await readFile(join(root, "spin", "tokens.d.ts"), "utf8");
-    assert.ok(dts.includes('declare module "spin/tokens"'), "editors get a module");
+    assert.ok(dts.includes('declare module "acme-ui/tokens"'), "editors get a module");
     assert.ok(dts.includes("signature"), "types carry the added path");
     await writeFile(
       join(root, "spin", "acme", "tokens.json"),
@@ -537,8 +539,6 @@ test("a declared specifierPrefix resolves the generated modules and types", asyn
     await stage.buildStart();
     const prefixed = await stage.resolveId("@acme/ds/tokens");
     assert.equal(prefixed, "\0/__spin_tokens.ts", "the prefixed spelling resolves");
-    const legacy = await stage.resolveId("spin/tokens");
-    assert.equal(legacy, "\0/__spin_tokens.ts", "the spin/ spelling stays an alias");
     assert.equal(await stage.resolveId("@acme/ds/icons"), "\0/__spin_icons.ts");
     assert.equal(await stage.resolveId("@acme/ds/primitives"), "\0/__spin_primitives.ts");
     assert.ok(String(await stage.resolveId("@acme/ds/styles.css")).includes("__spin.css"));
@@ -547,7 +547,6 @@ test("a declared specifierPrefix resolves the generated modules and types", asyn
     const { readFile } = await import("node:fs/promises");
     const dts = await readFile(join(root, "spin", "tokens.d.ts"), "utf8");
     assert.ok(dts.includes('declare module "@acme/ds/tokens"'), "editors get the prefixed module");
-    assert.ok(dts.includes('declare module "spin/tokens"'), "editors keep the legacy module");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

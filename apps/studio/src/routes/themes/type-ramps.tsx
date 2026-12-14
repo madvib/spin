@@ -9,8 +9,8 @@ import ValueInput from "../../components/demos/ValueInput.tsx";
 import { ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
 import { FLEX_CENTER, FLEX_CENTER_WRAP, noteError, RAMPS, stepName } from "./type-shared.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const RAMP_SPECIMEN = ui({
   minWidth: 0,

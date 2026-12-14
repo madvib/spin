@@ -2,14 +2,14 @@
  * Long-form content: document typography, the <prose> element, and list behavior.
  */
 import { A } from "@solidjs/router";
-import { prose } from "spin/primitives";
+import { prose } from "minimal-ui/primitives";
 import type { JSX } from "solid-js";
 import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const DISPLAY_SAMPLE = "Rolling back a release";
 const HEADING_SAMPLE = "What to check before you start";

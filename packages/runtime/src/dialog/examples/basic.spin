@@ -1,5 +1,5 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, dialog as dialogPrimitive } from "@spinjs/runtime/primitives";
 import { dialog } from "@spinjs/runtime/dialog";
 

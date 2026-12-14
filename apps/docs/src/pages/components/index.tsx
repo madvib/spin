@@ -1,11 +1,11 @@
 /** Components gallery: catalog groups with the kind filter narrowing the same list. */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
 import { CATALOG } from "../../shell/catalog.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 
 /** Literal icon() calls the compiler can prove; unmapped names fall back to `box` at use. */

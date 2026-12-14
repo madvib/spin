@@ -29,7 +29,7 @@ Register every project component before your framework renders or hydrates:
 
 ```ts
 // src/main.tsx
-import "spin/components";
+import "<brand>-ui/components";
 ```
 
 Then render the custom element directly. Props go down; `CustomEvent`s come back. The select takes an `items` collection and a `value`, and reports every pick — click, arrow key, or clear — through `value-change`, whose `detail` is `{ value, items }`:

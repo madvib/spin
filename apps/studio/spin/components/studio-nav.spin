@@ -1,8 +1,8 @@
 <script lang="ts">
 import { ch, ui } from "@spinjs/spinnaret/runtime";
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "spin/primitives";
+import { button } from "studio-ui/primitives";
 import { menu } from "@spinjs/runtime/menu";
 
 export const s = menu({});

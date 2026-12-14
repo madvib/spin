@@ -1,10 +1,10 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { For, Show, type JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
 import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 import { ROUTES } from "../lib/routes.ts";
 
 const TOKENS_PATH = ROUTES.find((route) => route.path === "/tokens")!.path;

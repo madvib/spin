@@ -170,7 +170,7 @@ The tag derives from the project prefix and the file path: `spin/components/sele
 
 ```ts
 // src/main.tsx
-import "spin/components";
+import "<brand>-ui/components";
 ```
 
 The next dev start or build also refreshes `src/spin-components.d.ts` with types for the detected frameworks. Props travel down — object props as properties — and component events arrive back as `CustomEvent`s whose payload lives in `detail`. In React:

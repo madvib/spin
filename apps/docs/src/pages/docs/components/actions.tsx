@@ -8,7 +8,7 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import actionsMd from "../../../content/actions.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const LIFECYCLE = `mount → action(node, param)
 param changes → update(nextParam)

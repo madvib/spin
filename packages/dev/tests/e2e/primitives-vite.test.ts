@@ -67,7 +67,7 @@ test("translate utilities compose their axes and negate exactly once through Vit
     await writeFile(
       join(root, "src", "main.ts"),
       [
-        'import "spin/styles.css";',
+        'import "brand-ui/styles.css";',
         'import { mul, pct, translate, translateX, ui } from "@spinjs/spinnaret/runtime";',
         'import { tokens } from "@spinjs/theme/tokens";',
         "const paint = (id: string, cls: string): void => {",
@@ -205,10 +205,10 @@ test("results cards reflow in a narrow pane and keep wide data reachable", async
         <button id="enlarge" type="button">Enlarge text</button>
       </main><script type="module" src="/src/main.ts"></script></body></html>`);
     await writeFile(join(root, "src", "main.ts"), `
-      import "spin/styles.css";
-      import { button, card, field, scrollArea, stat, table } from "spin/primitives";
+      import "brand-ui/styles.css";
+      import { button, card, field, scrollArea, stat, table } from "brand-ui/primitives";
       import { Row, cx, flex, pct, rem, ui } from "@spinjs/runtime";
-      import { tokens } from "spin/tokens";
+      import { tokens } from "brand-ui/tokens";
       const paint = (selector: string, styles: string) => {
         for (const node of document.querySelectorAll(selector)) node.className = styles;
       };
@@ -334,7 +334,7 @@ test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", 
     assert.equal(project.error, null);
     const components = join(root, "spin/components");
     await mkdir(components, { recursive: true });
-    const shipped = new URL("../../../components/src/", import.meta.url);
+    const shipped = new URL("../../../runtime/src/", import.meta.url);
     await Promise.all([
       copyFile(new URL("select/examples/basic.spin", shipped), join(components, "basic.spin")),
       copyFile(new URL("select/examples/multiple.spin", shipped), join(components, "multiple.spin")),
@@ -348,10 +348,10 @@ test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", 
 <main><demo-basic></demo-basic><demo-multiple></demo-multiple><demo-dial></demo-dial><demo-steps></demo-steps></main>
 <script type="module" src="/src/main.ts"></script></html>`);
     await writeFile(join(root, "src/main.ts"), `
-      import "spin/styles.css";
-      import "spin/components";
+      import "brand-ui/styles.css";
+      import "brand-ui/components";
       import { pct, ui } from "@spinjs/runtime";
-      import { tokens } from "spin/tokens";
+      import { tokens } from "brand-ui/tokens";
       document.documentElement.className = ui({ fontSize: pct(200) });
       document.querySelector("main")!.className = ui({
         display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: tokens.spacing[2],
@@ -489,8 +489,8 @@ test("a page importing two primitives ships less JS than one importing all of th
 
     const used = ["button", "card"] as const;
     const small = await buildJs([
-      'import "spin/styles.css";',
-      `import { ${used.join(", ")} } from "spin/primitives";`,
+      'import "brand-ui/styles.css";',
+      `import { ${used.join(", ")} } from "brand-ui/primitives";`,
       'document.getElementById("host")!.className = `${card({})} ${button({ tone: "primary" })}`;',
       "",
     ].join("\n"));
@@ -499,8 +499,8 @@ test("a page importing two primitives ships less JS than one importing all of th
     const unused = PRIMITIVES.find((row) => !(used as readonly string[]).includes(row.name))!;
     const calls = PRIMITIVES.map((row) => `void ${row.exportName}({});`).join("\n");
     const all = await buildJs([
-      'import "spin/styles.css";',
-      `import { ${PRIMITIVES.map((row) => row.exportName).join(", ")} } from "spin/primitives";`,
+      'import "brand-ui/styles.css";',
+      `import { ${PRIMITIVES.map((row) => row.exportName).join(", ")} } from "brand-ui/primitives";`,
       calls,
       'document.getElementById("host")!.textContent = "all";',
       "",

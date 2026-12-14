@@ -7,7 +7,7 @@ import { project, registry } from "../lib/store.ts";
 import { paletteChips } from "../lib/overview.ts";
 import studioTheme from "../../theme.json" with { type: "json" };
 import { ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 const FIELD_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
 const LABEL_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });

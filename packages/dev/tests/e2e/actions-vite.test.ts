@@ -47,7 +47,7 @@ test("custom and built-in use: actions wire through the real Vite pipeline", asy
     );
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";\nimport "spin/components";\n`,
+      `import "brand-ui/styles.css";\nimport "brand-ui/components";\n`,
     );
     await writeFile(
       join(root, "index.html"),

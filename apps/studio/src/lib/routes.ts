@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 // Data only (no JSX/Solid): read by the app, tests, and scripts.
 type ChromePlace = "mark" | "concern" | "foot";
 

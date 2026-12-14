@@ -11,7 +11,7 @@ import {
   loadFindings,
 } from "../lib/findings.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 const NOTICE_CLASS = ui({
   borderRadius: tokens.radius.md,

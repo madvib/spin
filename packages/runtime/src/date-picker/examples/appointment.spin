@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/runtime/primitives";
 import { cx, rem, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
   import { datePicker } from "@spinjs/runtime/date-picker";
 
   const s = datePicker({});

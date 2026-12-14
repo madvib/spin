@@ -5,8 +5,8 @@ import type { Chip, SwatchGroup } from "../lib/overview.ts";
 import { facesOf, injectFontFaces } from "../lib/fonts.ts";
 import { PANGRAM } from "../lib/specimen-copy.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 export const ensureDraftFontStyles = injectFontFaces;
 export { facesOf };

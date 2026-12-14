@@ -7,8 +7,8 @@ import { theme } from "@spinjs/kit";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { mix, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge } from "minimal-ui/primitives";
 
 const TRANSFERS_SNIPPET = `<div class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <div class={ui({ display: "flex", flexDirection: { base: "column", md: "row" }, gap: tokens.spacing[2], alignItems: { md: "center" }, justifyContent: { md: "between" } })}>

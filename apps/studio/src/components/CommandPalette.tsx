@@ -3,7 +3,7 @@
  * machine owns open/highlight/select; the studio owns what rows mean.
  */
 
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import {
@@ -21,8 +21,8 @@ import { editorRouteFor } from "../lib/tokens.ts";
 import { designLanguages, indexTree } from "@spinjs/theme";
 import { componentHref } from "../lib/primitives.ts";
 import { cx, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, panel } from "studio-ui/primitives";
 
 interface PaletteRow {
   readonly value: string;

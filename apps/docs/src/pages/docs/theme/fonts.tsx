@@ -8,7 +8,7 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const TEXT_UTILITY_EXAMPLE = `<header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
   <span class={ui({ textStyle: "overline", color: tokens.color.primary })}>Release 2.4</span>

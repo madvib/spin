@@ -1,6 +1,6 @@
 /** The components over RPC — never by importing the library. */
 
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
 import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
 import { hostPath, spinClient } from "./client.ts";

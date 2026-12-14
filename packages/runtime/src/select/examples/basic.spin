@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
-import { button, field, hide, label, panel } from "spin/primitives";
+import { icon } from "@spinjs/spinnaret/runtime";
+import { button, field, hide, label, panel } from "@spinjs/runtime/primitives";
 import { cx, min, pct, ui, vh } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { select } from "@spinjs/runtime/select";
 
 const view = props({ label: "Fruit" });

@@ -19,8 +19,8 @@ import {
   SYSTEM_STACKS,
 } from "./type-shared.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const MAX_FONT_MATCHES = 8;
 const FACE_SPECIMEN = ui({

@@ -1,6 +1,6 @@
 import { createSignal, onCleanup } from "solid-js";
 import { ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 function toRem(px: number): string {
   if (px <= 0) return "0";

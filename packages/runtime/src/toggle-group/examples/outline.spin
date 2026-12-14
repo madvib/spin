@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { toggleGroup } from "@spinjs/runtime/toggle-group";
 
 const s = toggleGroup({

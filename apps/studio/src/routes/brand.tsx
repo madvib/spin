@@ -39,8 +39,8 @@ import { ensureDraftFontStyles, facesOf } from "../components/ThemePreview.tsx";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { GenerateTheme } from "../components/GenerateTheme.tsx";
 import { ch, cx, rem, sub, ui, v, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, panel } from "studio-ui/primitives";
 
 const FRAME_STACK = ui({
   display: "flex",

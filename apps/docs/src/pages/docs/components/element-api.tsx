@@ -9,8 +9,8 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import elementApiMd from "../../../content/element-api.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 const ITEMS = [
   { value: "bun", label: "bun" },

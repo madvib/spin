@@ -39,7 +39,7 @@ test("a template binding can use the name of a JavaScript global", async () => {
     await writeFile(join(root, "spin/components/shadow.spin"), `${component.trimEnd()}\n`);
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";\nimport "spin/components";\n`,
+      `import "brand-ui/styles.css";\nimport "brand-ui/components";\n`,
     );
     await writeFile(
       join(root, "index.html"),

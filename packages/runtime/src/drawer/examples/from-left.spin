@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, dialog as dialogPrimitive } from "@spinjs/runtime/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { drawer } from "@spinjs/runtime/drawer";
 
 const ctl = drawer();

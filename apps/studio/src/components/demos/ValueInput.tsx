@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import {
   createEffect,
   createMemo,
@@ -32,8 +32,8 @@ import ShadowEditor from "./ShadowEditor.tsx";
 import BezierEditor from "./BezierEditor.tsx";
 import CompositeEditor from "./CompositeEditor.tsx";
 import { cx, rem, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, field, range as rangePrimitive } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, field, range as rangePrimitive } from "studio-ui/primitives";
 
 const ROW = ui({
   display: "flex",

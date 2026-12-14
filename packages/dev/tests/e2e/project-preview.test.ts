@@ -110,24 +110,24 @@ test("the host preview stage mounts the project's tag, override, and subset", as
       ].join("\n"),
     );
     const selectSource = await readFile(
-      join(repo, "packages/components/src/select/examples/basic.spin"),
+      join(repo, "packages/runtime/src/select/examples/basic.spin"),
       "utf8",
     );
     await write("spin/components/select/basic.spin", selectSource);
     await write("upstream/components/notice.spin", `<script>
-import { alert } from "spin/primitives";
+import { alert } from "brand-ui/primitives";
 const appearance = alert({ tone: "danger" });
 </script>
 <p class={appearance}>Review the release</p>`);
     await write(
       "src/main.ts",
       [
-        'import { alert } from "spin/primitives";',
+        'import { alert } from "brand-ui/primitives";',
         // The spent call the host sheet carries; the stage specimen spends
         // the same selection through the project's definitions.
         'export const specimenClass = alert({ tone: "danger" });',
-        'import "spin/styles.css";',
-        'import "spin/components";',
+        'import "brand-ui/styles.css";',
+        'import "brand-ui/components";',
         "",
       ].join("\n"),
     );

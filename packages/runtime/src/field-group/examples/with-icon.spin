@@ -1,5 +1,5 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, field, fieldGroup as fieldGroupPrimitive } from "@spinjs/runtime/primitives";
 import { fieldGroup } from "@spinjs/runtime/field-group";
 

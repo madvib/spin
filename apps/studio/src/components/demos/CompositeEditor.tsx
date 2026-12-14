@@ -17,8 +17,8 @@ import BorderEditor from "./BorderEditor.tsx";
 import TransitionEditor from "./TransitionEditor.tsx";
 import GradientEditor from "./GradientEditor.tsx";
 import { cx, rem, ui, v, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
 const FIELD = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });

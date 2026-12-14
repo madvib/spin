@@ -47,7 +47,7 @@ The script imports the `tabs` behavior and creates one instance named `s` with t
 The next dev start or build compiles the file and refreshes `src/spin-components.d.ts`, which types the new tag. Add the registration import to `src/main.tsx`, before React renders:
 
 ```ts
-import "spin/components";
+import "<brand>-ui/components";
 ```
 
 Then render the tag from the existing React project. Replace `src/App.tsx` with:

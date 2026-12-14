@@ -1,10 +1,10 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, field } from "@spinjs/runtime/primitives";
 import { tags } from "@spinjs/runtime/tags-input";
 import { combobox } from "@spinjs/runtime/combobox";
 import { outset, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({});
 const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","label":"Solid"},{"value":"svelte","label":"Svelte"},{"value":"vue","label":"Vue"}]});

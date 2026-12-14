@@ -6,8 +6,8 @@
 
 import { For, Show } from "solid-js";
 import { neg, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { alert, badge, button, card, checkbox, field, progress, scrollArea, stat, switchInput, table } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { alert, badge, button, card, checkbox, field, progress, scrollArea, stat, switchInput, table } from "minimal-ui/primitives";
 import { renderingsFor, themeIsServed, THEMES } from "./themes.ts";
 
 // One markup, rendered in every column. The table sits in a scroller: a

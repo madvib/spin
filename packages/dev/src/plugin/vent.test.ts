@@ -22,16 +22,16 @@ test("vent sheet emits typed calls and theme variables", async () => {
   assert.match(css, /--color-primary:/, "the theme's variables ride along");
 });
 
-test("vent serves spin/tokens and spin/primitives virtuals", async () => {
+test("vent serves minimal-ui/tokens and minimal-ui/primitives virtuals", async () => {
   const vent = spinVent({ files: {}, themes });
-  const tokensId = await vent.resolveId("spin/tokens");
-  assert.ok(tokensId !== null && tokensId !== undefined, "spin/tokens resolves");
+  const tokensId = await vent.resolveId("minimal-ui/tokens");
+  assert.ok(tokensId !== null && tokensId !== undefined, "minimal-ui/tokens resolves");
   const tokensJs = String(await vent.load(tokensId as string));
   assert.match(tokensJs, /export const tokens/, "tokens module emits");
   assert.match(tokensJs, /color/, "token groups ride along");
   assert.match(tokensJs, /primary/, "token paths ride along");
-  const primId = await vent.resolveId("spin/primitives");
-  assert.ok(primId !== null && primId !== undefined, "spin/primitives resolves");
+  const primId = await vent.resolveId("minimal-ui/primitives");
+  assert.ok(primId !== null && primId !== undefined, "minimal-ui/primitives resolves");
   const primJs = String(await vent.load(primId as string));
   assert.match(primJs, /from "@spinjs\/runtime\/primitives"/, "primitives re-export the shipped set");
   assert.match(primJs, /\bbutton\b/, "button is shipped");
@@ -47,8 +47,6 @@ test("vent resolves the design-system specifier prefix", async () => {
   assert.ok(primId !== null && primId !== undefined, "@acme/ds/primitives resolves");
   const cssId = await vent.resolveId("@acme/ds/styles.css");
   assert.ok(cssId !== null && cssId !== undefined, "@acme/ds/styles.css resolves");
-  const legacyId = await vent.resolveId("spin/tokens");
-  assert.ok(legacyId === tokensId, "the spin/ spelling stays an alias");
 });
 
 test("vent recipes diagnostics throw", async () => {

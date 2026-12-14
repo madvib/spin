@@ -2,7 +2,7 @@ import { createEffect, createSignal, on, Show } from "solid-js";
 
 /** Easing editor: the four cubic-bezier numbers as fields. */
 import { rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 export default function BezierEditor(props: {
   value: string;
   onCommit: (value: string) => boolean;

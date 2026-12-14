@@ -24,6 +24,7 @@ import {
   COMPONENTS_DIR,
   PROJECT_DIR,
   cachedIntegration,
+  designSystemPrefixes,
   collectComponentDtsEntries,
   loadSpinIntegration,
   prefixForFile,
@@ -54,8 +55,8 @@ export interface SpinComponentsOptions {
   readonly physicalComponents?: boolean;
   /**
    * Import prefix of the generated DS modules. The `<prefix>/components`
-   * spelling resolves to the same registration module as `spin/components`;
-   * absent, the integration's declaration, else `"spin"`.
+   * spelling resolves to the project components registration module;
+   * absent, the integration's per-brand `<brand>-ui` namespaces.
    */
   readonly specifierPrefix?: string;
 }
@@ -240,8 +241,11 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         return `\0${SPIN_COMPONENTS_ID}`;
       }
       if (options.specifierPrefix === undefined && id.endsWith("/components")) {
-        const prefix = (await integrationOf())?.specifierPrefix;
-        if (prefix !== undefined && prefix !== PROJECT_DIR && id === `${prefix}/components`) {
+        const integration = await integrationOf();
+        if (
+          integration !== undefined &&
+          designSystemPrefixes(integration).some((prefix) => id === `${prefix}/components`)
+        ) {
           return `\0${SPIN_COMPONENTS_ID}`;
         }
       }

@@ -9,7 +9,7 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { AUTHORING_SNIPPETS } from "./authoring.snippets.ts";
 import componentsMd from "../../../content/components.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 export default function AuthoringComponents(): JSX.Element {
   return (

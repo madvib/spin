@@ -7,8 +7,8 @@ import type { JSX } from "solid-js";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 const STATE_TRANSITION_SNIPPET = `<button
   type="button"

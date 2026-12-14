@@ -25,8 +25,8 @@ export interface RecipesSheetInput {
   readonly cache: ProjectCache;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
   readonly icons?: IconResolver;
-  /** The design-system specifier prefix primitive imports resolve against. */
-  readonly specifierPrefix?: string;
+  /** The design-system specifier prefix(es) primitive imports resolve against. */
+  readonly specifierPrefix?: string | readonly string[];
 }
 
 export interface RecipesSheetOut {

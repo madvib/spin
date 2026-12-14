@@ -20,7 +20,7 @@ test("Spin selection components preserve updated application data and submit wit
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
     const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
-    const source = await readFile(join(repo, "packages/components/src/select/examples/basic.spin"), "utf8");
+    const source = await readFile(join(repo, "packages/runtime/src/select/examples/basic.spin"), "utf8");
     await mkdir(join(root, "spin/components/select"), { recursive: true });
     await writeFile(
       join(root, "spin/components/select/basic.spin"),
@@ -28,7 +28,7 @@ test("Spin selection components preserve updated application data and submit wit
         .replace('from "../select.machine.ts"', 'from "@spinjs/runtime"')
         .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
     );
-    const comboSource = await readFile(join(repo, "packages/components/src/combobox/examples/basic.spin"), "utf8");
+    const comboSource = await readFile(join(repo, "packages/runtime/src/combobox/examples/basic.spin"), "utf8");
     await mkdir(join(root, "spin/components/combobox"), { recursive: true });
     await writeFile(
       join(root, "spin/components/combobox/basic.spin"),
@@ -36,8 +36,8 @@ test("Spin selection components preserve updated application data and submit wit
         .replace('from "../combobox.machine.ts"', 'from "@spinjs/runtime"')
         .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
     );
-    await writeFile(join(root, "src/main.ts"), `import "spin/styles.css";
-import "spin/components";
+    await writeFile(join(root, "src/main.ts"), `import "brand-ui/styles.css";
+import "brand-ui/components";
 const form = document.querySelector("form")!;
 const result = document.querySelector("output")!;
 const select = document.querySelector("form-check-select-basic") as HTMLElement & { items: unknown[] };

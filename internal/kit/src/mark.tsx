@@ -4,7 +4,7 @@ import type { JSX } from "solid-js";
 import { createEffect, For, onCleanup, onMount } from "solid-js";
 import { Web } from "./web.tsx";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 
 const RAD = Math.PI / 180;
 

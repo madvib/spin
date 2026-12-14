@@ -22,9 +22,9 @@ import { FamilyField } from "../components/FamilyField.tsx";
 import ColorField from "../components/ColorField.tsx";
 import { ConcernPage, Section } from "../components/Concern.tsx";
 import { ch, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
-import type { IconStyle } from "spin/icons";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
+import type { IconStyle } from "studio-ui/icons";
 
 const STEPS = [
   { key: "brand", title: "Brand" },

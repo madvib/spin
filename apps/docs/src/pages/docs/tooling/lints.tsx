@@ -7,7 +7,7 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import lintsMd from "../../../content/lints.md?raw";
 import { PAIRS } from "./lints.specimens.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 function Pair(props: { rule: string; bad: string; good: string; note: string }): JSX.Element {
   return (

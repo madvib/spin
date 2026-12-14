@@ -9,8 +9,8 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, field } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button, field } from "minimal-ui/primitives";
 
 const PRIMITIVE_COUNT = Object.keys(primitiveContracts).length;
 

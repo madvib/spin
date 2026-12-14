@@ -1,5 +1,5 @@
 /** Playground: Spin across five runtimes in a fullscreen Jibe embed. */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -9,8 +9,8 @@ import {
 } from "../playground/jibe-playground.tsx";
 import type { Subject } from "../../examples/shared.ts";
 import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 interface Preset {
   readonly title: string;

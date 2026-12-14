@@ -19,9 +19,12 @@ primitives, and components spend it. Markup never repaints the design system.
   do not begin by inventing DTCG JSON.
 - Use `@spinjs/dev/design-system` for the built-in system or
   `createDesignSystem(manifest)` for a custom package.
-- `spin/styles.css` is the import manifest. It selects reset, theme, primitives,
-  utilities, and local primitive sheets; authored rules belong in
-  `spin/primitives/*.css`.
+- Your brand's stylesheet entry (`<brand>-ui/styles.css`) is the import manifest.
+  It selects reset, theme, primitives, utilities, and local primitive sheets;
+  authored rules belong in `spin/primitives/*.css`. The generated design-system
+  modules live under each brand's namespace — `<brand>-ui/tokens`,
+  `<brand>-ui/primitives`, `<brand>-ui/icons`, `<brand>-ui/components` — so
+  with brand `acme` they read `acme-ui/tokens` and friends.
 - Read `<brand>-brand/SKILL.md` for this project's resolved values — colors,
   fonts, spacing, breakpoints — under `## Spent Values`. If it is missing or
   stale, refresh it with `spin skill install --brand-skill`. Never read
@@ -46,14 +49,14 @@ export default designSystem({
 
 ## Primitives first
 
-Primitives are typed calls, not tags or class strings. Import them from the
-project surface (`spin/primitives`), tokens from `spin/tokens`, and recipes
-helpers from `@spinjs/runtime`. Selections are literal — the
+Primitives are typed calls, not tags or class strings. Import them from your
+brand's namespace (`<brand>-ui/primitives`), tokens from `<brand>-ui/tokens`,
+and recipes helpers from `@spinjs/runtime`. Selections are literal — the
 compiler proves every variant it emits; a dynamic selection is a build error.
 
 ```ts
-import { button, card } from "spin/primitives";
-import { tokens } from "spin/tokens";
+import { button, card } from "<brand>-ui/primitives";
+import { tokens } from "<brand>-ui/tokens";
 import { cx, ui } from "@spinjs/runtime";
 
 const el = (tag, cls, text) => {
@@ -189,7 +192,7 @@ and what holds until the first write. A fallback is a token, a number,
 properties:
 
 ```ts
-import { tokens } from "spin/tokens";
+import { tokens } from "<brand>-ui/tokens";
 import {
   definePrimitive,
   pct,
@@ -318,7 +321,7 @@ replace an existing component; review and edit that file instead. Register
 before framework render or hydration:
 
 ```ts
-import "spin/components";
+import "<brand>-ui/components";
 ```
 
 Props and `CustomEvent`s live on the element. A part call such as `s.Trigger()`
@@ -347,11 +350,11 @@ visual styles. Release every listener, timer, and observer.
 
 Copy a shipped primitive with `spin primitive copy`, or define your own with
 `definePrimitive` in `spin/primitives/<name>.primitive.ts` and import it from
-`spin/primitives`:
+your brand's namespace (`<brand>-ui/primitives`):
 
 ```ts
 import { definePrimitive } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "<brand>-ui/tokens";
 
 export const callout = definePrimitive("callout", {
   base: { padding: tokens.spacing[4] },

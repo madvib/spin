@@ -1,8 +1,8 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { cx, pct, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button } from "studio-ui/primitives";
 import ValueInput from "../components/demos/ValueInput.tsx";
 import ScaleBar from "../components/demos/ScaleBar.tsx";
 import LinkToggle from "../components/demos/LinkToggle.tsx";

@@ -32,7 +32,7 @@ test("element commands drive only their instance, and declared props route after
     });
     assert.equal(initialized.error, null, initialized.error ?? "");
     const source = await readFile(
-      join(repo, "packages/components/src/select/examples/basic.spin"),
+      join(repo, "packages/runtime/src/select/examples/basic.spin"),
       "utf8",
     );
     await mkdir(join(root, "spin/components/select"), { recursive: true });

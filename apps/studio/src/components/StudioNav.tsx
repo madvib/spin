@@ -2,7 +2,7 @@
  * Studio navigation: the title is the menu trigger. Hover opens on
  * pointer devices only (never touch); click and keyboard always work.
  */
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
@@ -15,8 +15,8 @@ import { hostPath } from "../lib/client.ts";
 import { studioBase } from "../lib/mount.ts";
 import { activeBrand, library, activeThemeWritable } from "../lib/store.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 const HOVER_OPEN_MS = 150;
 const HOVER_CLOSE_MS = 100;
 

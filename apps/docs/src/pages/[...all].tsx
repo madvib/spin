@@ -4,7 +4,7 @@
 import { A } from "@solidjs/router";
 import type { JSX } from "solid-js";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 export default function NotFound(): JSX.Element {
   return (

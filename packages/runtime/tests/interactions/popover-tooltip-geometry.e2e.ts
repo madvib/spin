@@ -60,11 +60,11 @@ test("popover and tooltip panels sit off their triggers at content width", async
     };
     await mkdir(join(root, "spin/components"), { recursive: true });
     await fromExample(
-      "packages/components/src/popover/examples/user.spin",
+      "packages/runtime/src/popover/examples/user.spin",
       "spin/components/popover-user.spin",
     );
     await fromExample(
-      "packages/components/src/tooltip/examples/positioning.spin",
+      "packages/runtime/src/tooltip/examples/positioning.spin",
       "spin/components/tooltip-positioning.spin",
     );
     await writeFile(

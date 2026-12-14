@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 
 import { ColorField } from "../components/ColorField.tsx";
@@ -40,8 +40,8 @@ import { Section } from "../components/Concern.tsx";
 import { tokenValue } from "../lib/overview.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { cx, em, mix, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, swatch, table } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button, swatch, table } from "studio-ui/primitives";
 
 const JUMP_LINK = ui({
   display: "flex",

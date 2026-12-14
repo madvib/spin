@@ -9,7 +9,7 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { PlaygroundEmbed } from "@docs/ui/playground-embed.tsx";
 import startMd from "../../../content/start.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const NEXT: readonly {
   readonly title: string;

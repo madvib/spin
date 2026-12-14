@@ -1,7 +1,7 @@
 <script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { tooltip } from "@spinjs/runtime/tooltip";
 
 const ctl = tooltip();

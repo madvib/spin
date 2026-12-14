@@ -1,12 +1,12 @@
 /** Gradient editor: direction + stops fields plus a specimen painted with the fill. */
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { For, Show } from "solid-js";
 import type { Composite, CompositeLadders, GradientStop } from "../../lib/tokens.ts";
 import { ColourField, TextField } from "./CompositeEditor.tsx";
 
 import { cx, em, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 type Gradient = Extract<Composite, { type: "gradient" }>;
 
 const ROW = ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" });

@@ -72,7 +72,7 @@ export const mark = createAction<{ active: boolean }>((node, value) => { node.se
       );
       await writeFile(
         join(root, "src/main.ts"),
-        'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+        'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
       );
       const html = '<main>Application <demo-notice></demo-notice></main>';
       await writeFile(join(root, "src/index.html"), html);
@@ -135,7 +135,7 @@ export const mark = createAction<{ active: boolean }>((node, value) => { node.se
       }
       await writeFile(
         join(root, "src/main.ts"),
-        'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
+        'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
       );
       const invalid = await run();
       assert.equal(invalid.exit, 1, invalid.output);

@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation, useSearchParams } from "@solidjs/router";
@@ -16,8 +16,8 @@ import { studioBase } from "../lib/mount.ts";
 import { ROUTES } from "../lib/routes.ts";
 import StudioSelect from "../components/StudioSelect.tsx";
 import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { field } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { field } from "studio-ui/primitives";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements().map((element) => [element.name, element.icon] as const),

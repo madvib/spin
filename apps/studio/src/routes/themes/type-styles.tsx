@@ -23,8 +23,8 @@ import {
   noteError,
 } from "./type-shared.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, table } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, table } from "studio-ui/primitives";
 
 const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
 const SPECIMEN_TEXT = cx(

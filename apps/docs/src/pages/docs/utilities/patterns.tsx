@@ -7,8 +7,8 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button } from "minimal-ui/primitives";
 import { Row, Stack } from "@spinjs/runtime";
 
 const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>

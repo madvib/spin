@@ -28,7 +28,7 @@ export default designSystem({
 The bundler turns that selection into the stylesheet the app imports:
 
 ```ts
-import "spin/styles.css";
+import "<brand>-ui/styles.css";
 ```
 
 Markup uses the result:

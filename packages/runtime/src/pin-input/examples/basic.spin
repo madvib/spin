@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import {field, label} from "@spinjs/runtime/primitives";
 import { cx, ui } from "@spinjs/runtime";
 import { pinInput } from "@spinjs/runtime/pin-input";

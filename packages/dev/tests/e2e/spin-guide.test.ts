@@ -38,7 +38,7 @@ test("the tutorial component compiles and switches tabs on click", async () => {
     await writeFile(join(root, "spin/components/desk.spin"), await tutorialComponent());
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";\nimport "spin/components";\n`,
+      `import "brand-ui/styles.css";\nimport "brand-ui/components";\n`,
     );
     await writeFile(
       join(root, "index.html"),

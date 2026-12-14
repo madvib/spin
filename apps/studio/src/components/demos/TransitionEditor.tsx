@@ -4,8 +4,8 @@ import type { Composite, CompositeLadders } from "../../lib/tokens.ts";
 import { StepField, TextField } from "./CompositeEditor.tsx";
 
 import { cx, rem, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 const ROW = ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" });
 type Transition = Extract<Composite, { type: "transition" }>;

@@ -1,6 +1,6 @@
 /** Top bar: pickers, centred document state, and the verbs that change the document. */
 
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createSignal, For, on, Show, untrack } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -35,8 +35,8 @@ import StudioNav from "./StudioNav.tsx";
 import StudioOverflow from "./StudioOverflow.tsx";
 import CommandPalette from "./CommandPalette.tsx";
 import { cx, em, mix, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, panel } from "studio-ui/primitives";
 const hintChip = ui({
   visibility: "hidden",
   position: "absolute",

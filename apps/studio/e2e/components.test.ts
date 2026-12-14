@@ -555,7 +555,7 @@ test("copy css to project, then a local primitive styles the app", async () => {
     const root = await projectRoot(page);
     assert(root !== "", "the daemon names no project for the studio to edit");
     const primitiveFile = join(root, "spin/primitives/button.css");
-    const stylesFile = join(root, "spin/styles.css");
+    const stylesFile = join(root, "studio-ui/styles.css");
     const registryFile = join(root, "spin/primitives.json");
     const before = await snapshot([primitiveFile, stylesFile, registryFile]);
     let app: Page | undefined;

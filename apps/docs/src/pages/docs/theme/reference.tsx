@@ -15,8 +15,8 @@ import {
   TYPES,
 } from "../../../markdown/theme-docs.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge } from "minimal-ui/primitives";
 
 const CARD_CLASS = ui({
   display: "flex",

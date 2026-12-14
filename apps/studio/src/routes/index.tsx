@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import {
   createMemo,
   createResource,
@@ -46,8 +46,8 @@ import type { Chip, ElementSample, Face } from "../lib/overview.ts";
 import { DISPLAY, PANGRAM } from "../lib/specimen-copy.ts";
 import { CHILD_PATHS, ROUTES } from "../lib/routes.ts";
 import { cx, em, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, field, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button, field, panel } from "studio-ui/primitives";
 
 /** Static calls only: a runtime string in the value position would not compile. */
 function faceClass(paint: string): string {

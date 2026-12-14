@@ -15,15 +15,15 @@
  * Palette, Density — so the docs can demonstrate the full composition while
  * project apps keep the single theme control.
  */
-import { icon } from "spin/icons";
-import { button } from "spin/primitives";
+import { icon } from "@spinjs/spinnaret/runtime";
+import { button } from "@spinjs/runtime/primitives";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { attachPopover, type PopoverApi } from "@spinjs/runtime/popover";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
 import { cx, em, min, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import {
   aliasTarget,
   isDesignLanguage,

@@ -7,13 +7,13 @@
  * they live here once: a page that marks its sections differently from the
  * next page is a page that reads as a different product.
  */
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode, type CodeToken } from "./specimen.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { button } from "spin/primitives";
-import { tokens } from "spin/tokens";
+import { button } from "@spinjs/runtime/primitives";
+import { tokens } from "@spinjs/theme/tokens";
 const hintChip = ui({
   visibility: "hidden",
   position: "absolute",

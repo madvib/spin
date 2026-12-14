@@ -1,6 +1,6 @@
 export const PRIMITIVES_SNIPPETS = {
-  appImport: `import "spin/styles.css";`,
-  typed: `import { button } from "spin/primitives";
+  appImport: `import "minimal-ui/styles.css";`,
+  typed: `import { button } from "minimal-ui/primitives";
 
 export const save = button({ tone: "primary", size: "sm" });
 // → "button button--tone-primary button--size-sm"
@@ -29,7 +29,7 @@ export const save = button({ tone: "primary", size: "sm" });
   </form>`,
   validity: `<label><span>Version</span><input type="text" aria-invalid="true" value="v4.12.0-rc1"></label>`,
   customTyped: `// spin/primitives/callout.primitive.ts
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 import { definePrimitive } from "@spinjs/runtime";
 
 export const callout = definePrimitive("callout", {

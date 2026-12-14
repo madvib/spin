@@ -1,6 +1,6 @@
 /** Checks shield and dialog for the document being edited. */
 
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { themeText } from "../lib/store.ts";
@@ -11,8 +11,8 @@ import { editorRouteFor } from "../lib/tokens.ts";
 import { hostPath } from "../lib/client.ts";
 
 import { cx, neg, ui, vw } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button, panel } from "studio-ui/primitives";
 type Severity = "error" | "warning";
 
 /** The badge primitive's tone, by severity. */

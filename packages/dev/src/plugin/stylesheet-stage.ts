@@ -11,6 +11,7 @@ import {
   COMPONENTS_DIR,
   cachedIntegration,
   clearIntegrationCache,
+  designSystemPrefixes,
   PROJECT_DIR,
   expandBraces,
   globToRegExp,
@@ -178,17 +179,30 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   let watchedDsRoot: string | undefined;
 
   /**
-   * The import prefix of this project's generated DS modules: explicit
-   * plugin option, then the integration's declaration, else the co-located
-   * `spin` spelling. The `spin/*` spellings stay aliases either way.
+   * The import prefixes of this project's generated DS modules: an explicit
+   * declaration (plugin option, then spin.ts config, then the integration's)
+   * wins as the single prefix; otherwise every brand generates its
+   * `<brand>-ui` namespace. There is no `spin/*` alias.
    */
-  const dsSpecifierPrefix = (): string =>
+  const configIntegration = (): SpinIntegration | undefined =>
+    options.config !== null && options.config !== undefined && typeof options.config === "object"
+      ? options.config
+      : undefined;
+  const explicitPrefix = (): string | undefined =>
     options.specifierPrefix ??
-    (options.config !== null && options.config !== undefined && typeof options.config === "object"
-      ? options.config.specifierPrefix
-      : undefined) ??
-    cachedIntegration(root)?.integration.specifierPrefix ??
-    PROJECT_DIR;
+    configIntegration()?.specifierPrefix ??
+    cachedIntegration(root)?.integration.specifierPrefix;
+  const dsPrefixes = (): readonly string[] => {
+    const explicit = explicitPrefix();
+    if (explicit !== undefined) return [explicit];
+    const integration =
+      configIntegration() ??
+      (options.themes !== undefined ? { themes: options.themes } : undefined) ??
+      cachedIntegration(root)?.integration;
+    return integration !== undefined ? designSystemPrefixes(integration) : [];
+  };
+  /** The selected brand's prefix (first derived), for messages and the preview entry. */
+  const primaryPrefix = (): string => dsPrefixes()[0] ?? PROJECT_DIR;
 
   // `ds`: declared DS root/dirs, `spin/`, `lib/primitives/` (+ components dirs when asked). Outside the root: never guarded.
   const zoneOf = (importerPath: string, includeComponents: boolean): "host" | "ds" | "outside" => {
@@ -387,11 +401,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           : join(dsRootAbs, PROJECT_DIR);
     const generated = generateTokens(tree);
     const head = generated.split("export const tokens")[0] ?? generated;
-    const prefix = dsSpecifierPrefix();
-    const tokenModules =
-      prefix === PROJECT_DIR
-        ? [`${PROJECT_DIR}/tokens`]
-        : [`${prefix}/tokens`, `${PROJECT_DIR}/tokens`];
+    const prefixes = dsPrefixes();
+    const tokenModules = prefixes.map((prefix) => `${prefix}/tokens`);
     const dts = tokenModules
       .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
       .join("");
@@ -412,7 +423,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       starter,
       mappings,
       sizes,
-      specifierPrefix: prefix,
+      specifierPrefixes: prefixes,
     });
     cachedBrandIcons = icons;
     await writeBrandFile(themesDirAbs, "icons.d.ts", icons.dts);
@@ -429,8 +440,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
    */
   /** DS package root + physical-entry dir in package mode; undefined otherwise. */
   function packageModeDirs(): { dsRootAbs: string; entryDir: string } | undefined {
-    const prefix = dsSpecifierPrefix();
-    if (prefix === PROJECT_DIR) return undefined;
+    const prefix = explicitPrefix();
+    if (prefix === undefined) return undefined;
     const dsRootRaw = cachedIntegration(root)?.integration.dsRoot;
     if (dsRootRaw === undefined) return undefined;
     const dsRootAbs = isAbsolute(dsRootRaw) ? dsRootRaw : resolve(root, dsRootRaw);
@@ -702,7 +713,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       files: recipesFiles,
       themes,
       emitReset: true,
-      specifierPrefix: dsSpecifierPrefix(),
+      specifierPrefix: dsPrefixes(),
       cache: recipesCache,
       ...(cachedBrandIcons === null || cachedBrandIcons === undefined
         ? {}
@@ -854,7 +865,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           id.startsWith("@spinjs/primitives/");
         if (isPrimitivesId && zoneOf(importerPath, false) === "host") {
           throw new Error(
-            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${dsSpecifierPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
+            `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${primaryPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
         }
         const isFsmId = id === "@spinjs/runtime/fsm" || id.startsWith("@spinjs/runtime/fsm?");
@@ -867,22 +878,17 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           const hit = authorshipImportIn(importerPath);
           if (hit !== undefined) {
             throw new Error(
-              `[spin] ${importerPath} imports ${hit} from "@spinjs/runtime". Primitive authorship is design-system work: define primitives in your design system (spin/primitives/ co-located, lib/primitives/ in-app, or your DS package) and import the finished primitives from "${dsSpecifierPrefix()}/primitives".`,
+              `[spin] ${importerPath} imports ${hit} from "@spinjs/runtime". Primitive authorship is design-system work: define primitives in your design system (spin/primitives/ co-located, lib/primitives/ in-app, or your DS package) and import the finished primitives from "${primaryPrefix()}/primitives".`,
             );
           }
         }
       }
-      const prefix = dsSpecifierPrefix();
-      if (id === `${prefix}/tokens` || id === `${PROJECT_DIR}/tokens`) return VIRTUAL_TOKENS;
-      if (id === `${prefix}/icons` || id === `${PROJECT_DIR}/icons`) return VIRTUAL_ICONS;
-      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`)
-        return VIRTUAL_PRIMITIVES;
+      const prefixes = dsPrefixes();
+      if (prefixes.some((prefix) => id === `${prefix}/tokens`)) return VIRTUAL_TOKENS;
+      if (prefixes.some((prefix) => id === `${prefix}/icons`)) return VIRTUAL_ICONS;
+      if (prefixes.some((prefix) => id === `${prefix}/primitives`)) return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
-      if (
-        id === "spin.css" ||
-        id === `${PROJECT_DIR}/styles.css` ||
-        id === `${prefix}/styles.css`
-      ) {
+      if (prefixes.some((prefix) => id === `${prefix}/styles.css`)) {
         return VIRTUAL_ID;
       }
       // A stale client may still ask for the bare URL: claim both shapes.
@@ -912,7 +918,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         return primitivesVirtualModule();
       }
       if (id === VIRTUAL_PREVIEW || cleanId === "/__spin_preview_entry.ts") {
-        return previewEntrySource(options.componentsStage === true, dsSpecifierPrefix());
+        return previewEntrySource(options.componentsStage === true, primaryPrefix());
       }
       if (id === VIRTUAL_ICONS || cleanId === "/__spin_icons.ts") {
         if (cachedBrandIcons === undefined) await refreshBrandTokens();
@@ -955,7 +961,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           optimizeDeps: {
             exclude: [
               COMPONENTS_DIR,
-              ...(dsSpecifierPrefix() === PROJECT_DIR ? [] : [`${dsSpecifierPrefix()}/components`]),
+              ...dsPrefixes().map((prefix) => `${prefix}/components`),
               "@spinjs/runtime/examples",
             ],
             entries: ["index.html", "src/**/*.{ts,tsx}"],

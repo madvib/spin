@@ -93,7 +93,7 @@ export interface SpinPluginOptions {
   readonly prefix?: string;
   /**
    * Import prefix of the generated design-system modules. Explicit wins
-   * over the integration's `specifierPrefix`; absent, `"spin"`.
+   * over the integration's `specifierPrefix`; absent, per-brand `<brand>-ui`.
    */
   readonly specifierPrefix?: string;
 }

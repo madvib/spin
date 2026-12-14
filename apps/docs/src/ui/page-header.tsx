@@ -1,5 +1,5 @@
 /** Standard header for `/docs/*` pages, with Markdown-for-Agents controls. */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { A, useLocation } from "@solidjs/router";
 import { createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -7,8 +7,8 @@ import { docsPageContext } from "../shell/nav.ts";
 import { mode, Section as SharedSection, theme } from "@spinjs/kit";
 import { designLanguages, isDesignLanguage, type ThemeDocument } from "@spinjs/theme";
 import { cx, definePrimitive, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 export type { ThemeDocument } from "@spinjs/theme";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-import { label, stat } from "spin/primitives";
+import { label, stat } from "@spinjs/runtime/primitives";
 import { add, pct, translate, translateX, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { angleSlider } from "@spinjs/runtime/angle-slider";
 
 const s = angleSlider({ value: "121" });

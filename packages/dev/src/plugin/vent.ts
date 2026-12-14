@@ -70,9 +70,8 @@ export interface SpinVentOptions {
   /** Fail the build on classes the theme cannot produce. */
   readonly strictClasses?: boolean;
   /**
-   * Import prefix of the generated design-system modules. Absent, the
-   * co-located `spin/*` spellings; the `spin/*` spellings stay aliases
-   * when a package prefix is declared.
+   * Import prefix of the generated design-system modules. Absent, every
+   * theme generates its `<brand>-ui` namespace.
    */
   readonly specifierPrefix?: string;
   /**
@@ -110,6 +109,10 @@ export interface SpinVentPlugin {
 export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   if (options.parseSync !== undefined) setParseSync(options.parseSync);
   const recipesCache = createProjectCache();
+  const prefixes: readonly string[] =
+    options.specifierPrefix !== undefined
+      ? [options.specifierPrefix]
+      : Object.keys(options.themes).map((brand) => `${brand}-ui`);
   /** The sheet for this snapshot: the node stage's generate, map-backed. */
   async function generate(): Promise<string> {
     if (options.parseSync !== undefined) setParseSync(options.parseSync);
@@ -137,7 +140,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       files: { ...options.files },
       themes,
       emitReset: true,
-      specifierPrefix: options.specifierPrefix,
+      specifierPrefix: prefixes,
       cache: recipesCache,
       icons: iconResolver(),
     });
@@ -153,7 +156,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     const docs = Object.values(options.themes);
     if (docs.length === 0) {
       throw new Error(
-        `spinVent: themes is empty — ${options.specifierPrefix ?? PROJECT_DIR}/tokens needs at least one theme document`,
+        `spinVent: themes is empty — ${prefixes[0] ?? PROJECT_DIR}/tokens needs at least one theme document`,
       );
     }
     const parsed = parseTokens(mergedTheme(docs));
@@ -344,18 +347,13 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   return {
     name: "spin-vent",
     resolveId(id: string, importer?: string) {
-      const prefix = options.specifierPrefix ?? PROJECT_DIR;
-      if (
-        id === "spin.css" ||
-        id === `${PROJECT_DIR}/styles.css` ||
-        id === `${prefix}/styles.css`
-      ) {
+      if (prefixes.some((prefix) => id === `${prefix}/styles.css`)) {
         return VIRTUAL_ID;
       }
-      if (id === `${prefix}/tokens` || id === `${PROJECT_DIR}/tokens`) return VIRTUAL_TOKENS;
-      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`) return VIRTUAL_PRIMITIVES;
-      if (id === `${prefix}/icons` || id === `${PROJECT_DIR}/icons`) return VIRTUAL_ICONS;
-      if (id === `${prefix}/components` || id === `${PROJECT_DIR}/components`) return VIRTUAL_COMPONENTS;
+      if (prefixes.some((prefix) => id === `${prefix}/tokens`)) return VIRTUAL_TOKENS;
+      if (prefixes.some((prefix) => id === `${prefix}/primitives`)) return VIRTUAL_PRIMITIVES;
+      if (prefixes.some((prefix) => id === `${prefix}/icons`)) return VIRTUAL_ICONS;
+      if (prefixes.some((prefix) => id === `${prefix}/components`)) return VIRTUAL_COMPONENTS;
       const spinKey = spinKeyFor(id, importer);
       if (spinKey !== null) return `/${spinKey}`;
       if (dsPrimitiveSource(id) !== null) return `/${cleanPath(id)}`;

@@ -9,8 +9,8 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { SplitExample } from "@docs/ui/split-example.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button } from "minimal-ui/primitives";
 
 function ModeCard(props: {
   readonly value: () => string;

@@ -8,7 +8,7 @@ import { previewCssSafely, previewKey } from "../lib/preview.ts";
 import { activeMode, activeName, activeTree, themeText } from "../lib/store.ts";
 import { analyzeTheme } from "../lib/theme.ts";
 import { groupTokens } from "../lib/tokens.ts";
-import { alert } from "spin/primitives";
+import { alert } from "studio-ui/primitives";
 
 const ISOLATED_GROUPS: string[][] = [
   ["spacing"],

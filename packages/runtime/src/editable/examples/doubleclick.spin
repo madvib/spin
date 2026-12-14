@@ -1,8 +1,8 @@
 <script lang="ts">
 import { label } from "@spinjs/runtime/primitives";
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
   import { editable } from "@spinjs/runtime/editable";
 
   const s = editable({ value: "Design review notes", placeholder: "Type a note…", activationMode: "dblclick" });

@@ -2,8 +2,8 @@
 import { ErrorBoundary } from "solid-js";
 import type { JSX } from "solid-js";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, panel } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, panel } from "studio-ui/primitives";
 
 const actionButtonClass = button({});
 

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
-import { loadBrandMap, PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
+import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
 import { closest } from "@spinjs/spinnaret";
 
 /** A shipped library mapping: style suffixes per set. */
@@ -173,7 +173,7 @@ export async function resolveBrandIcons(options: {
   starter: BrandIconMap;
   mappings: Readonly<Record<string, LibraryMapping>>;
   sizes: readonly string[];
-  specifierPrefix?: string;
+  specifierPrefixes?: readonly string[];
 }): Promise<BrandIcons> {
   const maps = new Map<string, BrandIconMap>();
   for (const brand of options.brands) {
@@ -208,7 +208,7 @@ export async function resolveBrandIcons(options: {
     .map((style) => `"${style}"`)
     .join(" | ");
   const js = iconModuleJs(resolver.defaultStyle);
-  const prefix = options.specifierPrefix ?? PROJECT_DIR;
+  const prefixes = options.specifierPrefixes ?? [];
   const moduleBody = [
     `  /** Semantic icon names the brand serves. */`,
     `  export type IconName = ${union || "never"};`,
@@ -217,10 +217,7 @@ export async function resolveBrandIcons(options: {
     `  /** One icon, one atomic class. */`,
     `  export function icon(name: IconName, opts?: { style?: IconStyle; size?: string }): string;`,
   ];
-  const modules =
-    prefix === PROJECT_DIR
-      ? [`${PROJECT_DIR}/icons`]
-      : [`${prefix}/icons`, `${PROJECT_DIR}/icons`];
+  const modules = prefixes.map((prefix) => `${prefix}/icons`);
   const dts = modules.flatMap((id) => [`declare module "${id}" {`, ...moduleBody, `}`, ``]).join("\n");
   return { resolver, js, dts };
 }

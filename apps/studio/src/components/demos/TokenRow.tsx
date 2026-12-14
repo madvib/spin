@@ -12,7 +12,7 @@ import {
 import { layersOf, leafOrigin, originFile, originLabel } from "../../lib/origin.ts";
 import ValueInput from "./ValueInput.tsx";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 const BADGE = ui({
   borderRadius: tokens.radius.sm,

@@ -8,8 +8,8 @@ import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { animate, cx, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
-import { button } from "spin/primitives";
-import { tokens } from "spin/tokens";
+import { button } from "minimal-ui/primitives";
+import { tokens } from "minimal-ui/tokens";
 import {
   indexTree,
   parseTokens,

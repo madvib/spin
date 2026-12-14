@@ -59,6 +59,7 @@ export type { BrandIconMap } from "./brand-icons.ts";
 export {
   cachedIntegration,
   clearIntegrationCache,
+  designSystemPrefixes,
   findIntegrationFile,
   isSpecifierPrefix,
   loadSpinIntegration,

@@ -41,9 +41,9 @@ export interface SpinIntegration {
   readonly prefix?: string;
   /**
    * Import prefix of the generated design-system modules (`tokens`,
-   * `icons`, `primitives`, `styles.css`, `components`). Defaults to
-   * `"spin"` for co-located design systems; a DS shipped as a package
-   * declares its package name here (e.g. `"@acme/ds"`).
+   * `icons`, `primitives`, `styles.css`, `components`), overriding the
+   * per-brand `<brand>-ui` default (see `designSystemPrefixes`). A DS
+   * shipped as a package declares its package name here (e.g. `"@acme/ds"`).
    */
   readonly specifierPrefix?: string;
   readonly dsRoot?: string;
@@ -56,6 +56,23 @@ export interface SpinIntegration {
   readonly utilities?: readonly string[] | "*";
   readonly strictness?: "strict" | "balanced" | "lenient";
   readonly include?: readonly string[];
+}
+
+/**
+ * Import prefixes of the generated design-system modules. An explicit
+ * `specifierPrefix` wins as the single prefix; otherwise every brand
+ * generates a `<brand>-ui` namespace (the selected brand first), because
+ * the brand owns the tokens — an app consuming several brands simply
+ * reaches the other namespaces.
+ */
+export function designSystemPrefixes(integration: SpinIntegration): readonly string[] {
+  if (integration.specifierPrefix !== undefined) return [integration.specifierPrefix];
+  const brands = Object.keys(integration.themes);
+  const ordered =
+    integration.brand !== undefined && brands.includes(integration.brand)
+      ? [integration.brand, ...brands.filter((name) => name !== integration.brand)]
+      : brands;
+  return ordered.map((brand) => `${brand}-ui`).filter(isSpecifierPrefix);
 }
 
 export interface LoadedSpinIntegration {

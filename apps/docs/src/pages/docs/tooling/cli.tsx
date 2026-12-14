@@ -7,7 +7,7 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { GETTING_STARTED_SNIPPETS } from "../getting-started/getting-started.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const COMMANDS: readonly PropEntry[] = [
   {

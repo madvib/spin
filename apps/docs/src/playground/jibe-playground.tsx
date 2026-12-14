@@ -21,8 +21,8 @@ import sharedSource from "../../examples/shared.ts?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
 
 interface FrameworkWiring {
@@ -160,7 +160,7 @@ export function workspaceFiles(
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
   const subjectKey = JSON.stringify(subject);
-  const prelude = `import "spin/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const prelude = `import "minimal-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
     "package.json": `${JSON.stringify(
       {

@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "spin/primitives";
+import { button } from "studio-ui/primitives";
 import { combobox } from "@spinjs/runtime/combobox";
 
 export const s = combobox({

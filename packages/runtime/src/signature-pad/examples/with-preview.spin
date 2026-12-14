@@ -1,7 +1,7 @@
 <script lang="ts">
 import { button, label } from "@spinjs/runtime/primitives";
 import { ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { signaturePad } from "@spinjs/runtime/signature-pad";
 
 const s = signaturePad({});

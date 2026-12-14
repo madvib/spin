@@ -3,8 +3,8 @@ import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { button } from "spin/primitives";
-import { tokens } from "spin/tokens";
+import { button } from "minimal-ui/primitives";
+import { tokens } from "minimal-ui/tokens";
 
 const CARD_CLASS = ui({
   width: "full",

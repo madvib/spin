@@ -31,6 +31,7 @@ type PluginStage = {
   readonly name?: string;
   readonly config: () => Promise<{ server: { fs: { allow: string[] } } }>;
   readonly configResolved: (config: { root: string; command?: string }) => void;
+  readonly buildStart: () => Promise<void> | void;
   readonly resolveId: (
     this: { resolve?: (spec: string) => Promise<{ id: string }> },
     id: string,
@@ -93,7 +94,7 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     );
     await writeFile(
       join(root, "src/main.ts"),
-      `import { icon } from "spin/icons";\nexport const glyph = icon("check");\n`,
+      `import { icon } from "editorial-ui/icons";\nexport const glyph = icon("check");\n`,
     );
 
     const stages = mod.spin.vite({
@@ -110,8 +111,9 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
 
     styleStage.configResolved({ root, command: "build" });
     componentsStage.configResolved({ root });
+    await styleStage.buildStart();
 
-    const virtualCssId = await styleStage.resolveId.call({}, "spin/styles.css");
+    const virtualCssId = await styleStage.resolveId.call({}, "editorial-ui/styles.css");
     const css = String(await styleStage.load(virtualCssId!));
     assert.equal(css.includes("--color-primary:"), true);
     assert.equal(css.includes("viewBox%3D%220%200%2024%2024%22"), true, "icon glyphs ride along, URL-encoded");

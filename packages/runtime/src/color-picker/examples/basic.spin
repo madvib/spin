@@ -1,9 +1,9 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import {button, field, label} from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { colorPicker } from "@spinjs/runtime/color-picker";
 
 const s = colorPicker({

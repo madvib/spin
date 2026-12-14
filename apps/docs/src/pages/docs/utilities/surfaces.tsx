@@ -8,8 +8,8 @@ import { mode, theme } from "@spinjs/kit";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button } from "minimal-ui/primitives";
 
 const SURFACE_CARDS: readonly {
   readonly name: string;

@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import ValueInput from "../components/demos/ValueInput.tsx";
@@ -14,8 +14,8 @@ import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
 import { FLEX_COLUMN, stepName } from "./themes/type-shared.ts";
 import { cx, mix, pct, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button } from "studio-ui/primitives";
 
 const JUMP_LINK = ui({
   display: "flex",

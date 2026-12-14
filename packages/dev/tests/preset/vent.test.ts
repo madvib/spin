@@ -25,7 +25,7 @@ function theme(): ThemeDocument {
 
 const THEMES = { test: theme() };
 
-const ENTRY = `import "spin/styles.css";\nconsole.log("app");\n`;
+const ENTRY = `import "test-ui/styles.css";\nconsole.log("app");\n`;
 
 function files(extra: Record<string, string> = {}): Record<string, string> {
   return {
@@ -43,12 +43,11 @@ const CONTENT = {
 
 test("the stylesheet ids resolve to the virtual sheet", () => {
   const plugin = spinVent({ files: files(), themes: THEMES, content: CONTENT });
-  assert.equal(plugin.resolveId("spin/styles.css", undefined), "/__spin.css");
-  assert.equal(plugin.resolveId("spin.css", undefined), "/__spin.css");
+  assert.equal(plugin.resolveId("test-ui/styles.css", undefined), "/__spin.css");
   assert.equal(plugin.resolveId("uno.css", undefined), null);
   assert.equal(plugin.resolveId("../spin/styles.css", "/src/main.js"), "/__spin.css");
   assert.equal(plugin.resolveId("other.css", "/src/main.js"), null);
-  assert.equal(plugin.resolveId("spin/styles.css", "\0virtual-entry"), "/__spin.css");
+  assert.equal(plugin.resolveId("test-ui/styles.css", "\0virtual-entry"), "/__spin.css");
 });
 
 test("the icons module injects the brand default style", async () => {
@@ -75,14 +74,14 @@ test("the components virtual imports every snapshot .spin file", async () => {
     themes: THEMES,
     content: CONTENT,
   });
-  assert.equal(plugin.resolveId("spin/components", undefined), "/__spin_components.ts");
+  assert.equal(plugin.resolveId("test-ui/components", undefined), "/__spin_components.ts");
   assert.equal(await plugin.load("/__spin_components.ts"), `import "/spin/components/widget.spin";\n`);
 });
 
 test("a rolldown build registers snapshot .spin components", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-vent-"));
   try {
-    await writeFile(join(dir, "main.js"), `import "spin/components";\nconsole.log("app");\n`);
+    await writeFile(join(dir, "main.js"), `import "test-ui/components";\nconsole.log("app");\n`);
     const bundle = await rolldown({
       input: join(dir, "main.js"),
       plugins: [
@@ -164,12 +163,12 @@ test("icons resolve through the vent plugin and emit mask CSS", async () => {
   const plugin = spinVent({
     files: files({
       "src/app.ts":
-        'import { icon } from "spin/icons";\nexport const a = icon("check", { size: "sm" });\n',
+        'import { icon } from "test-ui/icons";\nexport const a = icon("check", { size: "sm" });\n',
     }),
     themes: THEMES,
     content: CONTENT,
   });
-  assert.equal(plugin.resolveId("spin/icons", undefined), "/__spin_icons.ts");
+  assert.equal(plugin.resolveId("test-ui/icons", undefined), "/__spin_icons.ts");
   const mod = (await plugin.load("/__spin_icons.ts")) as string;
   assert.ok(mod.includes("baseIcon"), "icons module forwards to the runtime icon");
   const css = (await plugin.load("/__spin.css")) as string;

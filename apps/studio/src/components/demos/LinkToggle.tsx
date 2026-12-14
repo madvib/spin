@@ -1,11 +1,11 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { Show } from "solid-js";
 import { linkedFor, setLinked } from "../../lib/lockstep.ts";
 
 /** Linked (default): one row's track moves every sibling by the same ratio. */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 const hintChip = ui({
   visibility: "hidden",
   position: "absolute",

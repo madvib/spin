@@ -1,7 +1,7 @@
 <script lang="ts">
 import { outset, ui } from "@spinjs/runtime";
 import { label } from "@spinjs/runtime/primitives";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { dateInput } from "@spinjs/runtime/date-input";
 
 const s = dateInput({});

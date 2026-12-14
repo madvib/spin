@@ -33,7 +33,7 @@ test("the reference walks every primitive the catalog declares", () => {
       primitive.name;
     deepStrictEqual(
       rendered.includes(
-        `\`${callName}()\` from \`spin/primitives\``,
+        `\`${callName}()\` from \`<brand>-ui/primitives\``,
       ),
       true,
       `the reference does not name the ${primitive.name} call`,

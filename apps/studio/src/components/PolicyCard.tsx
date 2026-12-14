@@ -2,8 +2,8 @@ import { For, Show } from "solid-js";
 import { activeName, projectRole, projectTopology } from "../lib/store.ts";
 import { Frame } from "./Concern.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge } from "studio-ui/primitives";
 
 const MUTED_CAPTION = ui({ textStyle: "caption", color: tokens.color.text_muted });
 const CODE_TEXT = ui({ textStyle: "code" });

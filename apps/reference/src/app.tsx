@@ -1,8 +1,8 @@
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { cx, neg, rem, ui, vh } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { createThemeState, Logo, Specimen, ThemePicker, type CatalogEntry, type ThemeState, Web } from "@spinjs/kit";
 import { MontagePage } from "./montage.tsx";

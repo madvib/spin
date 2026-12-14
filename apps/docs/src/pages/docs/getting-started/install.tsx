@@ -9,8 +9,8 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 interface BundlerTab {
   readonly id: string;
@@ -284,7 +284,7 @@ export default function Install(): JSX.Element {
                 "Holds your token overrides. Change design decisions here or use Studio; both write the same source of truth.",
             },
             {
-              name: "spin/styles.css",
+              name: "minimal-ui/styles.css",
               badge: "edit when adopting",
               description:
                 "Controls which reset, theme, primitive, and utility layers ship. Remove or expand primitive imports during migration.",

@@ -21,6 +21,7 @@ import { EXAMPLE_ONLOAD } from "../examples/index.ts";
 import { componentsContract } from "./components-contract.ts";
 import {
   PROJECT_DIR,
+  designSystemPrefixes,
   copyProjectPrimitive,
   listProjectPrimitives,
   loadSpinIntegration,
@@ -861,7 +862,7 @@ const specimen = os.components.specimen.handler(async ({ input }) => {
     const synth = synthSpecimen(
       input,
       defFiles,
-      loaded.integration.specifierPrefix ?? PROJECT_DIR,
+      designSystemPrefixes(loaded.integration)[0] ?? PROJECT_DIR,
     );
     if (synth.trim() === "") {
       return {

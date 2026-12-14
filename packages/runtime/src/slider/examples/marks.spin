@@ -1,6 +1,6 @@
 <script lang="ts">
 import { neg, outset, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { slider } from "@spinjs/runtime/slider";
 
 const s = slider({ value: [50], markers: [0, 25, 50, 75, 100] });

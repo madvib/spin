@@ -87,19 +87,21 @@ describe("icon strings generate no CSS", () => {
     );
     const stages = spin.vite() as unknown as Array<{
       configResolved?: (config: { root: string; command: string }) => void;
+      buildStart?: () => Promise<void> | void;
       resolveId?: (id: string) => string | null | Promise<string | null>;
       load?: (id: string) => string | null | Promise<string | null>;
     }>;
     let stage = undefined as undefined | (typeof stages)[number];
     for (const candidate of stages) {
-      if ((await candidate.resolveId?.("spin/styles.css")) != null) {
+      await candidate.configResolved?.({ root, command: "build" });
+      await candidate.buildStart?.();
+      if ((await candidate.resolveId?.("local-ui/styles.css")) != null) {
         stage = candidate;
         break;
       }
     }
     if (stage === undefined) throw new Error("spin.vite() returned no stylesheet stage");
-    stage.configResolved?.({ root, command: "build" });
-    const id = await stage.resolveId?.("spin/styles.css");
+    const id = await stage.resolveId?.("local-ui/styles.css");
     if (id === null || id === undefined) throw new Error("stylesheet stage claims no id");
     // Glyphs come from icon() calls now: the string has no generating
     // call, so the gate reports it instead of emitting it.

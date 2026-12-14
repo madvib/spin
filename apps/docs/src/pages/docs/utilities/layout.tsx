@@ -1,15 +1,15 @@
 /**
  * Layout: spacing, responsive behavior, positioning, anchors, and control escape.
  */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { A } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, card } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button, card } from "minimal-ui/primitives";
 
 interface IconStep {
   readonly sizeLabel: string;

@@ -113,6 +113,10 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
       component(newTarballs, manifest.version, "components"),
       component(newTarballs, manifest.version, "dev"),
     ]);
+    await writeFile(
+      join(root, "src/main.js"),
+      'import "default-ui/styles.css";\nimport "default-ui/components";\n',
+    );
     await run(root, [spin, "component", "copy", "select", "basic"]);
     // Migration completes by removing the 0.2 component: lib/components is
     // governed scan scope now, and its preset classes do not exist typed.

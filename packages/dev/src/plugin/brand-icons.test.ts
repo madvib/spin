@@ -33,6 +33,7 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
       starter: STARTER,
       mappings: { tabler: MAPPING },
       sizes: ["sm", "md"],
+      specifierPrefixes: ["acme-ui"],
     });
     deepStrictEqual([...out.resolver.names].sort(), ["close", "menu"]);
     const glyph = out.resolver.glyphFor("close", "outline");
@@ -40,7 +41,7 @@ test("brand icons resolve names through mappings to installed glyphs", async () 
     deepStrictEqual(out.resolver.stylesFor("close"), ["outline", "filled"]);
     deepStrictEqual(out.resolver.stylesFor("menu"), ["outline", "filled"]);
     assert.ok(out.dts.includes('"close" | "menu"'), "union names the set");
-    assert.ok(out.dts.includes("spin/icons"), "editors get a module");
+    assert.ok(out.dts.includes("acme-ui/icons"), "editors get a module");
     assert.ok(out.js.includes("baseIcon"), "runtime delegates");
     assert.ok(
       out.js.includes(`style: ${JSON.stringify(out.resolver.defaultStyle)}`),

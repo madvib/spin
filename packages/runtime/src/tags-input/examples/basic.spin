@@ -1,9 +1,9 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, field, hide } from "@spinjs/runtime/primitives";
 import { tags } from "@spinjs/runtime/tags-input";
 import { cx, outset, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({
  defaultValue: '["TypeScript","React","CSS"]',

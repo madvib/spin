@@ -12,8 +12,8 @@ import {
 import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts";
 
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge } from "studio-ui/primitives";
 const hintChip = ui({
   visibility: "hidden",
   position: "absolute",

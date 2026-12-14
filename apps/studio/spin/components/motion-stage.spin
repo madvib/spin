@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-import { button } from "spin/primitives";
+import { button } from "studio-ui/primitives";
 import { motionStage } from "../machines/motion-stage/motion-stage.machine.ts";
 const s = motionStage({});
 </script>

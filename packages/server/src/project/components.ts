@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "node:path";
 import { COMPONENTS_DIR, PROJECT_DIR, defaultPrefix } from "./facts.ts";
-import { cachedIntegration, loadSpinIntegration } from "./integration.ts";
+import { cachedIntegration, designSystemPrefixes, loadSpinIntegration } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { projectPrimitiveExports } from "./primitives.ts";
 
@@ -233,11 +233,9 @@ export async function writeComponentDeclarations(
   const dir = dirname(out);
   const primitiveExports = await projectPrimitiveExports(projectRoot);
   const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
-  const declaredPrefix = loaded.integration.specifierPrefix;
-  const prefix =
-    typeof declaredPrefix === "string" && declaredPrefix !== "" ? declaredPrefix : PROJECT_DIR;
+  const prefixes = designSystemPrefixes(loaded.integration);
   const moduleIds = (leaf: string): readonly string[] =>
-    prefix === PROJECT_DIR ? [`${PROJECT_DIR}/${leaf}`] : [`${prefix}/${leaf}`, `${PROJECT_DIR}/${leaf}`];
+    prefixes.map((prefix) => `${prefix}/${leaf}`);
   const primitiveBody = primitiveExports.map(({ binding, exported, file }) => {
     if (file === undefined) {
       return `  export const ${binding}: (args?: Record<string, unknown>) => string & Record<string, string>;`;

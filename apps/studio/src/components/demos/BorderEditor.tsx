@@ -4,7 +4,7 @@ import type { Composite, CompositeLadders } from "../../lib/tokens.ts";
 import { ChoiceField, ColourField, StepField } from "./CompositeEditor.tsx";
 
 import { ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 type Border = Extract<Composite, { type: "border" }>;
 
 const STYLES = STROKE_STYLES;

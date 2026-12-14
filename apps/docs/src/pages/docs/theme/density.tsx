@@ -7,8 +7,8 @@ import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { Specimen } from "@docs/ui/specimen.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, card } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button, card } from "minimal-ui/primitives";
 
 const DENSITY_MARKUP = `<div class={ui({ display: "grid", gap: tokens.spacing[4], gridTemplateColumns: { base: 1, sm: 2 } })}>
   <article class={card().root}>

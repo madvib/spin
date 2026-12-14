@@ -1,5 +1,5 @@
 // Filesystem router: `_layout.tsx` wraps its directory subtree.
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { A, Navigate, Router, useLocation, useNavigate } from "@solidjs/router";
 import type { RouteDefinition, RouteSectionProps } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -23,8 +23,8 @@ import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/runtime/mode-picker/examples/basic.spin";
 import "@spinjs/runtime/theme-picker/examples/basic.spin";
 import { cx, dvh, em, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, field } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button, field } from "minimal-ui/primitives";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";

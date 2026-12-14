@@ -1,9 +1,9 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { humanName } from "../lib/colors.ts";
 import { cx, em, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, swatch } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button, swatch } from "studio-ui/primitives";
 
 const PALETTE_NAMES: Record<string, true> = {
   primary: true,

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/primitives";
 import { tokens } from "@spinjs/theme/tokens";

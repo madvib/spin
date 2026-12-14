@@ -13,7 +13,7 @@ const DEFAULT_SEED = "#1c62c2";
 import { aliasTarget, contrastRatio, themeModes, toHex, valuesInMode } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 import { analyzeTheme, declaredModes } from "./theme.ts";
 import { groupTokens, toPx } from "./tokens.ts";
 import type { TokenRow } from "./tokens.ts";

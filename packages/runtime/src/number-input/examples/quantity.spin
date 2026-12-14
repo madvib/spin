@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import {button, field, label} from "@spinjs/runtime/primitives";
 import { cx, outset, rem, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { numberInput } from "@spinjs/runtime/number-input";
 
 const s = numberInput({ defaultValue: "1", step: "1", min: "0" });

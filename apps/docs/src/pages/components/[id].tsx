@@ -1,5 +1,5 @@
 /** One catalog entry's detail page; the id is the docs route param. */
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
@@ -12,8 +12,8 @@ import { Chip, Section } from "@docs/ui/page-header.tsx";
 import { ExampleRow } from "../../playground/example-row.tsx";
 
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button, table } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button, table } from "minimal-ui/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;

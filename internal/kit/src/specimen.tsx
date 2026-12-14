@@ -2,7 +2,7 @@
  * One example, as a reader meets it: the specimen, the markup that produced
  * it, and the copy control for the markup.
  */
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
@@ -14,7 +14,7 @@ import {
   tokenizeHtml,
 } from "./code.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 
 export {
   rewriteExampleImports,

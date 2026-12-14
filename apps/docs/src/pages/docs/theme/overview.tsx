@@ -9,8 +9,8 @@ import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 const MODEL_ITEMS: readonly PropEntry[] = [
   {

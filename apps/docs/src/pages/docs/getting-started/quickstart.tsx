@@ -7,7 +7,7 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./getting-started.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 export default function Quickstart(): JSX.Element {
   return (

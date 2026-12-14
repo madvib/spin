@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "spin/icons";
+import { icon } from "@spinjs/spinnaret/runtime";
 import { button, field } from "@spinjs/runtime/primitives";
 import { flex, scale, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { asyncList } from "@spinjs/runtime/async-list";
 
 const s = asyncList({

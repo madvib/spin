@@ -10,7 +10,7 @@ import { Marker } from "../../components/Concern.tsx";
 import { WorkbenchShell } from "../../components/WorkbenchShell.tsx";
 import { componentKind, ComponentNav } from "../components.tsx";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 
 const ICONS: Readonly<Record<string, string>> = Object.fromEntries([
   ...primitiveElements().map((element) => [element.name, element.icon] as const),

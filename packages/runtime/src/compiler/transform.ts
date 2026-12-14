@@ -12,7 +12,7 @@ export { emit, type EmitOutput } from "./emit.ts";
 export { resolveIncludes, resolveIncludesSync, type ReadFile } from "./includes.ts";
 
 /** The virtual module that registers every project component. */
-export const SPIN_COMPONENTS_ID = "spin/components";
+export const SPIN_COMPONENTS_ID = "\0spin/components";
 
 /** One action module beside a component: the import line and the registry entry. */
 export interface ActionImports {

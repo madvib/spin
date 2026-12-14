@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "minimal-ui/icons";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
@@ -27,8 +27,8 @@ import {
   theme,
 } from "@spinjs/kit";
 import { blur, cx, dvh, mix, rem, sub, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button } from "minimal-ui/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;

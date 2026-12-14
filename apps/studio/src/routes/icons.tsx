@@ -40,9 +40,9 @@ import { activeMode, activeTree } from "../lib/store.ts";
 import { groupTokens } from "../lib/tokens.ts";
 
 import { autoFill, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 import { iconBox } from "../components/icon-box.primitive.ts";
-import { button } from "spin/primitives";
+import { button } from "studio-ui/primitives";
 
 interface Step {
   readonly step: string;

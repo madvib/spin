@@ -1,6 +1,6 @@
 <script lang="ts">
 import { neg, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
   import { avatar } from "@spinjs/runtime/avatar";
 
   const face1 = avatar({ label: "Sam Morgan", fallback: "SM", src: "https://i.pravatar.cc/80?img=1" });

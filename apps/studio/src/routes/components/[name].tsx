@@ -1,4 +1,4 @@
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import {
   createEffect,
   createMemo,
@@ -41,8 +41,8 @@ import { Badge } from "../../components/Concern.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, table } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { badge, button, table } from "studio-ui/primitives";
 
 const NARROW_COMPONENTS: Readonly<Record<string, true>> = {
   "component-mode-picker": true,

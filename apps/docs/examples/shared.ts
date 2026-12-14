@@ -13,8 +13,8 @@
  * gallery.
  */
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { badge, button, table } from "spin/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button, table } from "minimal-ui/primitives";
 
 export type Subject = "fieldset" | "tokens" | "dialog";
 

@@ -1,8 +1,8 @@
 import { createEffect, createSignal, on, Show } from "solid-js";
 import { formatHex, parseColor } from "@spinjs/theme";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 // Invariant: colour is normalized to hex + alpha, never raw mixed formats.
 const FALLBACK_HEX = "#000000";

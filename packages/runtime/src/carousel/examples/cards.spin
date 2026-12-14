@@ -1,7 +1,7 @@
 <script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
 import { cx, div, outset, pct, rem, scale, sub, ui } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "@spinjs/theme/tokens";
 import { carousel } from "@spinjs/runtime/carousel";
 
 const s = carousel({

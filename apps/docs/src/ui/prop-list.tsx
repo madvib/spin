@@ -2,7 +2,7 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const LIST_CLASS = ui({
   display: "flex",

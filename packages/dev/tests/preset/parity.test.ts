@@ -18,6 +18,7 @@ const referenceRoot = `${repo}apps/reference/`;
  */
 type ViteOptions = {
   configResolved?: (config: { root: string; command: string }) => void;
+  buildStart?: () => Promise<void> | void;
   resolveId?: (id: string) => string | null | Promise<string | null>;
   load?: (id: string) => string | null | Promise<string | null>;
 };
@@ -31,9 +32,10 @@ type ViteOptions = {
  */
 async function stylesheetStage(
   stages: readonly ViteOptions[],
+  probeId = "minimal-ui/styles.css",
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
+    if ((await stage.resolveId?.(probeId)) != null) return stage;
   }
   return stages[0]!;
 }
@@ -62,8 +64,7 @@ async function referencePlugin(): Promise<ViteOptions> {
 
 test("the id the app imports resolves to the plugin's own module", async () => {
   const plugin = await referencePlugin();
-  deepStrictEqual(await plugin.resolveId!("spin/styles.css"), "/__spin.css");
-  deepStrictEqual(await plugin.resolveId!("spin.css"), "/__spin.css");
+  deepStrictEqual(await plugin.resolveId!("minimal-ui/styles.css"), "/__spin.css");
   deepStrictEqual(await plugin.resolveId!("uno.css"), null);
 });
 
@@ -92,9 +93,12 @@ test("a project without themes in config reads brand directories from disk", asy
     'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
   );
   const stages = spin.vite() as unknown as ViteOptions[];
-  const plugin = await stylesheetStage(stages);
-  plugin.configResolved?.({ root, command: "serve" });
-  const css = (await plugin.load!((await plugin.resolveId!("spin/styles.css"))!)) as string;
+  for (const stage of stages) {
+    stage.configResolved?.({ root, command: "serve" });
+    await stage.buildStart?.();
+  }
+  const plugin = await stylesheetStage(stages, "brand-ui/styles.css");
+  const css = (await plugin.load!((await plugin.resolveId!("brand-ui/styles.css"))!)) as string;
   assert(
     css.includes("--color-primary: #b91c1c"),
     "the disk theme's primary lands in the sheet",

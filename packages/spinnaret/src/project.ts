@@ -424,8 +424,8 @@ export interface ProjectOptions {
   readonly emitReset?: boolean;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
   readonly icons?: IconResolver;
-  /** The design-system specifier prefix imports resolve against. Defaults to `spin`. */
-  readonly specifierPrefix?: string;
+  /** The design-system specifier prefix(es) imports resolve against. Absent: none accepted. */
+  readonly specifierPrefix?: string | readonly string[];
 }
 
 /** cyrb53 content hash (hex). */
@@ -595,12 +595,18 @@ export function compileProject(
   const scanNames = [...names, ...bindingAliases.keys()];
   const definitionFor = (fn: string): string => bindingAliases.get(fn) ?? fn;
   // Resolved scans also depend on the module graph, primitive names, and token accessors.
+  const specifierPrefixes: readonly string[] =
+    options.specifierPrefix === undefined
+      ? []
+      : typeof options.specifierPrefix === "string"
+        ? [options.specifierPrefix]
+        : options.specifierPrefix;
   const scanContext = cache === undefined
     ? ""
     : contentHash(JSON.stringify([
         fileKeys,
         scanNames,
-        options.specifierPrefix ?? "spin",
+        specifierPrefixes,
         [...bindings].map(([file, entries]) => [file, [...entries]]),
         accessors.map((map) => [...map]),
       ]));
@@ -640,7 +646,7 @@ export function compileProject(
           iconDynamics: [],
         }
       : scanFile(parsed, scope, scanNames, {
-          prefix: options.specifierPrefix,
+          prefix: specifierPrefixes,
           files: fileKeys,
           bindings,
           global: globalBindings,

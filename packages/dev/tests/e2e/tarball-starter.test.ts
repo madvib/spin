@@ -25,8 +25,8 @@ async function run(cwd: string, command: string[], expectedExit = 0): Promise<st
 function starter(paddingExpr: string): string {
   return `import React from "react";
 import { createRoot } from "react-dom/client";
-import "spin/styles.css";
-import "spin/components";
+import "default-ui/styles.css";
+import "default-ui/components";
 import { ui } from "@spinjs/runtime";
 import { button } from "../spin/primitives/index.js";
 
@@ -158,7 +158,7 @@ test("the installed toolchain builds a preset-only project", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await run(root, [
       "npm",
@@ -250,7 +250,7 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport "default-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await writeFile(
       join(root, "src/index.html"),
@@ -310,7 +310,7 @@ test("installed oxlint and the build agree on state markers and an unknown class
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "lint-check", private: true, type: "module" }));
     await mkdir(join(root, "src"));
     await writeFile(join(root, "index.html"), '<div id="app"></div><script type="module" src="/src/main.js"></script>');
-    await writeFile(join(root, "src/main.js"), 'import "spin/styles.css"; import "./App.jsx";');
+    await writeFile(join(root, "src/main.js"), 'import "default-ui/styles.css"; import "./App.jsx";');
     await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer zzz-lint-missing">Hello</div>;');
     await run(root, ["npm", "install", "--no-audit", "--no-fund", "vite@8", "oxlint@1.85.0", join(tarballs, `spinjs-dev-${manifest.version}.tgz`)]);
     await run(root, [join(root, "node_modules", ".bin", "spin"), "init", "--yes", "--bundler", "vite", "--linter", "oxlint"]);

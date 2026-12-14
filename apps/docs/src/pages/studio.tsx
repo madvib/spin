@@ -9,7 +9,7 @@ import { Code } from "@docs/ui/code-frame.tsx";
 import { Section } from "@docs/ui/page-header.tsx";
 import { GETTING_STARTED_SNIPPETS } from "./docs/getting-started/getting-started.snippets.ts";
 import { dvh, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 export default function Studio(): JSX.Element {
   let frame: HTMLIFrameElement | undefined;

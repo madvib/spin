@@ -125,15 +125,15 @@ test("a script-bound bridge renders its seed items", async () => {
 
 test("project tags carry the prefix and the path under the components dir", () => {
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/color-picker.spin", "spin/components", "studio"),
+    tagForProjectFile("/root/spin/components/color-picker.spin", "minimal-ui/components", "studio"),
     "studio-color-picker",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/forms/login.spin", "spin/components", "studio"),
+    tagForProjectFile("/root/spin/components/forms/login.spin", "minimal-ui/components", "studio"),
     "studio-forms-login",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/spin-modal.spin", "spin/components", "studio"),
+    tagForProjectFile("/root/spin/components/spin-modal.spin", "minimal-ui/components", "studio"),
     "spin-modal",
   );
 });
@@ -223,7 +223,7 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   deepStrictEqual(
     tagForComponentSource(
       "/repo/packages/components/src/carousel/examples/basic.spin",
-      "spin/components",
+      "minimal-ui/components",
       "app",
     ),
     "carousel-basic",
@@ -231,7 +231,7 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   deepStrictEqual(
     tagForComponentSource(
       "/repo/packages/components/src/spin-tree-view/examples/async.spin",
-      "spin/components",
+      "minimal-ui/components",
       "app",
     ),
     "tree-view-async",
@@ -239,7 +239,7 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   deepStrictEqual(
     tagForComponentSource(
       "/proj/spin/components/billing/color-picker.spin",
-      "spin/components",
+      "minimal-ui/components",
       "acme",
     ),
     "acme-billing-color-picker",
@@ -247,7 +247,7 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   deepStrictEqual(
     tagForComponentSource(
       "/repo/packages/components/src/color-picker/color-picker.spin",
-      "spin/components",
+      "minimal-ui/components",
       "app",
     ),
     "spin-color-picker",

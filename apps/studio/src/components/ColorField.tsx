@@ -2,7 +2,7 @@ import { createEffect, Show } from "solid-js";
 import { colorPicker } from "@spinjs/runtime/color-picker";
 import { toHex } from "@spinjs/theme";
 import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 export function ColorField(props: {
   value: string;
   onCommit: (value: string) => boolean;

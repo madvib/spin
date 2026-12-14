@@ -28,7 +28,7 @@ test("Bun builds a theme-backed utility that styles the application", async () =
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     const html =
       '<link rel="stylesheet" href="/main.css"><script type="module" src="/main.js"></script><main>Bun application <demo-notice></demo-notice></main>';
@@ -84,7 +84,7 @@ if (!result.success) { for (const log of result.logs) console.error(log); proces
     }
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
+      'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
     );
     const invalid = Bun.spawn([process.execPath, "build.ts"], {
       cwd: root,

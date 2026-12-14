@@ -8,8 +8,8 @@ import { For, Show } from "solid-js";
 import { Marker } from "./Concern.tsx";
 import type { Finding, RuleGroup } from "../lib/findings.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
-import { button } from "spin/primitives";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
 
 /** The findings, grouped by the rule that said them. */
 export function FindingGroups(props: {

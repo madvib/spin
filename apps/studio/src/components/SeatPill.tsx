@@ -2,10 +2,10 @@
  * The seat pill: mode toggle, theme select, and seat badge in one bordered
  * row. The badge's hover card carries counts, file state, and scope.
  */
-import { icon } from "spin/icons";
+import { icon } from "studio-ui/icons";
 import { createEffect, Show } from "solid-js";
 import { cx, em, inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "studio-ui/tokens";
 import {
   activeBrand,
   activeModes,
