@@ -12,7 +12,8 @@ import { activeMode, activeTree, projectTopology, activeThemeWritable } from "..
 import { editToken } from "../lib/editing.ts";
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { TokenGroupNav } from "./themes.tsx";
-import { cx, pct, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
+import { FLEX_COLUMN, stepName } from "./themes/type-shared.ts";
+import { cx, mix, pct, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 
@@ -46,6 +47,23 @@ const TOKEN_LIST = ui({
   paddingInlineStart: mul(tokens.spacing[4], 1.5),
 });
 const DETAILS = ui({ padding: tokens.spacing[4] });
+const DETAIL_PAD_TOP = ui({ paddingTop: tokens.spacing[4] });
+const STACK_LG = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] });
+const SPECIMEN_SWATCH = ui({
+  height: tokens.spacing[6],
+  width: tokens.spacing[24],
+  borderRadius: tokens.radius.sm,
+});
+const READONLY_NOTICE = ui({
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+  padding: tokens.spacing[2],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
 const SUMMARY = ui({ cursor: "pointer", textStyle: "label" });
 const SUMMARY_NOTE = ui({
   marginInlineStart: tokens.spacing[2],
@@ -83,18 +101,22 @@ const RADIUS_CLASS: Readonly<Record<string, string>> = {
   badge: ui({ borderRadius: tokens.radius.badge }),
 };
 
-/** `radius.md` → `md`, the suffix the matching utility spends. */
 function suffixOf(path: string): string {
   return path.split(".").slice(1).join("-");
 }
 
-/** The step's own name: the last segment of its path. */
-function stepOf(path: string): string {
-  return path.split(".").pop() ?? path;
+function radiusClass(path: string): string {
+  return RADIUS_CLASS[stepName(path)] ?? RADIUS_CLASS.md!;
 }
 
-function radiusClass(path: string): string {
-  return RADIUS_CLASS[stepOf(path)] ?? RADIUS_CLASS.md!;
+/** Step name over its shown value, under every family figure. */
+function FigureCaption(props: { label: string; value: string }) {
+  return (
+    <figcaption class={FIGCAPTION}>
+      <span class={ui({ textStyle: "code" })}>{props.label}</span>
+      <span class={CAPTION_VALUE}>{props.value}</span>
+    </figcaption>
+  );
 }
 
 export default function StylePage() {
@@ -117,7 +139,6 @@ export default function StylePage() {
   );
   const gradients = createMemo(() => group([["gradient"]]));
   const focuses = createMemo(() => group([["focus"]]));
-  /** The theme's own value for a colour, in the mode being shown. */
   const colour = (path: string): string | undefined => tokenValue(activeTree(), activeMode(), path);
   const acting = createMemo(() => actingColour(activeTree(), activeMode()));
   const edit = (row: TokenRow, value: string) => editToken(row.path.split("."), value);
@@ -131,7 +152,7 @@ export default function StylePage() {
       </li>
     );
     return (
-      <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <ul class={FLEX_COLUMN}>
         {row("Radius", `${radii.rows().length} corners`)}
         {row("Elevation", `${shadows().length} steps`)}
         {row(
@@ -147,7 +168,7 @@ export default function StylePage() {
   };
 
   const jumps = (): JSX.Element => (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div class={FLEX_COLUMN}>
       <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
         Jump to a family
       </span>
@@ -163,19 +184,7 @@ export default function StylePage() {
 
   const readOnly = (): JSX.Element => (
     <Show when={!activeThemeWritable()}>
-      <div
-        class={ui({
-          borderRadius: tokens.radius.md,
-          borderWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          backgroundColor: tokens.color.surface_sunken,
-          padding: tokens.spacing[2],
-          textStyle: "caption",
-          color: tokens.color.text_muted,
-        })}
-        data-testid="upstream-readonly-notice"
-      >
+      <div class={READONLY_NOTICE} data-testid="upstream-readonly-notice">
         Upstream tokens from {upstream()} are read-only here.
       </div>
     </Show>
@@ -187,9 +196,9 @@ export default function StylePage() {
       label: "Overview",
       icon: icon("shapes"),
       content: () => (
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+        <div class={STACK_LG}>
           {readOnly()}
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div class={FLEX_COLUMN}>
             <h2 class={ui({ textStyle: "title" })}>Active shape</h2>
             <p class={ui({ color: tokens.color.text_muted })}>
               Radius and elevation lead the stage. The rest unfold below when you need them.
@@ -205,9 +214,9 @@ export default function StylePage() {
       label: "Inspector",
       icon: icon("sliders-horizontal"),
       content: () => (
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+        <div class={STACK_LG}>
           {readOnly()}
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+          <div class={FLEX_COLUMN}>
             <h2 class={ui({ textStyle: "title" })}>Shape inspector</h2>
             <p class={ui({ color: tokens.color.text_muted })}>
               Each family on the stage shows every step at once. Edit a value in its row; the
@@ -311,7 +320,7 @@ export default function StylePage() {
                   radiusClass(row.path),
                   ui({
                     backgroundColor: tokens.color.surface_sunken,
-                    width: stepOf(row.path) === "full" ? rem(3) : rem(1.75),
+                    width: stepName(row.path) === "full" ? rem(3) : rem(1.75),
                     height: rem(1.25),
                     borderWidth: mul(tokens.border.width, 2),
                     borderStyle: "solid",
@@ -378,13 +387,13 @@ export default function StylePage() {
                           path={row.path}
                           specimen={
                             <div
-                              class={ui({
-                                height: tokens.spacing[6],
-                                width: tokens.spacing[24],
-                                borderRadius: tokens.radius.sm,
-                                backgroundColor: tokens.color.surface_sunken,
-                                border: v("--composite-border", tokens.border.width),
-                              })}
+                              class={cx(
+                                SPECIMEN_SWATCH,
+                                ui({
+                                  backgroundColor: tokens.color.surface_sunken,
+                                  border: v("--composite-border", tokens.border.width),
+                                }),
+                              )}
                               style={{ "--composite-border": `var(${row.variable})` }}
                             />
                           }
@@ -438,7 +447,7 @@ export default function StylePage() {
               {focuses().length} steps · ring thickness and offset
             </span>
           </summary>
-          <div class={ui({ paddingTop: tokens.spacing[4] })}>
+          <div class={DETAIL_PAD_TOP}>
             <Family
               title="Focus"
               fact={`${focuses().length} steps`}
@@ -458,7 +467,7 @@ export default function StylePage() {
               {opacities().length} steps
             </span>
           </summary>
-          <div class={ui({ paddingTop: tokens.spacing[4] })}>
+          <div class={DETAIL_PAD_TOP}>
             <Family
               title="Opacity"
               fact={`${opacities().length} steps`}
@@ -478,7 +487,7 @@ export default function StylePage() {
               {layers().length} layers · order, not a ratio
             </span>
           </summary>
-          <div class={ui({ paddingTop: tokens.spacing[4] })}>
+          <div class={DETAIL_PAD_TOP}>
             <Family
               title="Stack order"
               fact={`${layers().length} layers`}
@@ -500,7 +509,7 @@ export default function StylePage() {
             </span>
           </summary>
           <Show when={gradients().length > 0}>
-            <div class={ui({ paddingTop: tokens.spacing[4] })}>
+            <div class={DETAIL_PAD_TOP}>
               <Section title="Gradient" fact={`${gradients().length} fills`}>
                 <Frame class={ui({ padding: tokens.spacing[3] })}>
                   <ul class={TOKEN_LIST}>
@@ -510,15 +519,15 @@ export default function StylePage() {
                           path={row.path}
                           specimen={
                             <div
-                              class={ui({
-                                height: tokens.spacing[6],
-                                width: tokens.spacing[24],
-                                borderRadius: tokens.radius.sm,
-                                borderWidth: tokens.border.width,
-                                borderStyle: "solid",
-                                borderColor: tokens.color.border,
-                                backgroundColor: v("--gradient-background", "transparent"),
-                              })}
+                              class={cx(
+                                SPECIMEN_SWATCH,
+                                ui({
+                                  borderWidth: tokens.border.width,
+                                  borderStyle: "solid",
+                                  borderColor: tokens.color.border,
+                                  backgroundColor: v("--gradient-background", "transparent"),
+                                }),
+                              )}
                               style={{ "--gradient-background": `var(${row.variable})` }}
                             />
                           }
@@ -557,7 +566,6 @@ function Family(props: {
   onEdit: (row: TokenRow, value: string) => boolean;
   /** Maps a row to the utility name an author writes, when it is not the prefix. */
   utilityOf?: (row: TokenRow) => string;
-  /** Optional inline specimen rendered inside each token row. */
   specimenOf?: (row: TokenRow) => JSX.Element;
   /**
    * Present only for a family whose values are a scale: rows move in
@@ -585,7 +593,7 @@ function Family(props: {
           </p>
         }
       >
-        <Frame class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
+        <Frame class={STACK_LG}>
           <div
             data-studio-specimen=""
             class={ui({
@@ -648,7 +656,7 @@ function RadiusFigure(props: {
     >
       <For each={props.rows}>
         {(row) => {
-          const isFull = () => stepOf(row.path) === "full";
+          const isFull = () => stepName(row.path) === "full";
           return (
             <figure
               class={ui({
@@ -678,23 +686,16 @@ function RadiusFigure(props: {
                       borderWidth: mul(tokens.border.width, 2),
                       borderStyle: "solid",
                       borderColor: v("--radius-border", tokens.color.primary),
-                      backgroundColor: v("--radius-background", tokens.color.surface),
+                      backgroundColor: mix(v("--radius-fill", tokens.color.surface), "transparent", 16),
                     }),
                   )}
                   style={{
                     "--radius-border": props.fill,
-                    "--radius-background": props.fill
-                      ? `color-mix(in oklab, ${props.fill} 16%, transparent)`
-                      : undefined,
+                    "--radius-fill": props.fill,
                   }}
                 />
               </div>
-              <figcaption class={FIGCAPTION}>
-                <span class={ui({ textStyle: "code" })}>{stepOf(row.path)}</span>
-                <span class={CAPTION_VALUE}>
-                  {props.shownOf(row)}
-                </span>
-              </figcaption>
+              <FigureCaption label={stepName(row.path)} value={props.shownOf(row)} />
             </figure>
           );
         }}
@@ -741,8 +742,8 @@ function LiftFigure(props: { rows: readonly TokenRow[] }) {
               })}
               style={{ "--lift-shadow": `var(${row.variable})` }}
             >
-              <span class={ui({ textStyle: "code" })}>{stepOf(row.path)}</span>
-              <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+              <span class={ui({ textStyle: "code" })}>{stepName(row.path)}</span>
+              <span class={COUNT_VALUE}>
                 shadow-{suffixOf(row.path)}
               </span>
             </div>
@@ -836,7 +837,7 @@ function StackFigure(props: { rows: readonly TokenRow[] }) {
                     isWinner() ? ui({ color: tokens.color.on_primary }) : null,
                   )}
                 >
-                  {stepOf(row.path)}
+                  {stepName(row.path)}
                 </span>
                 <span
                   class={ui({
@@ -904,12 +905,7 @@ function OpacityFigure(props: { rows: readonly TokenRow[]; fill: string | undefi
                   }}
                 />
               </div>
-              <figcaption class={FIGCAPTION}>
-                <span class={ui({ textStyle: "code" })}>{stepOf(row.path)}</span>
-                <span class={CAPTION_VALUE}>
-                  {pct()}
-                </span>
-              </figcaption>
+              <FigureCaption label={stepName(row.path)} value={pct()} />
             </figure>
           );
         }}
@@ -950,12 +946,7 @@ function BorderFigure(props: { rows: readonly TokenRow[]; fill: string | undefin
                 "--border-row-color": props.fill,
               }}
             />
-            <figcaption class={FIGCAPTION}>
-              <span class={ui({ textStyle: "code" })}>{stepOf(row.path)}</span>
-              <span class={CAPTION_VALUE}>
-                {row.value}
-              </span>
-            </figcaption>
+            <FigureCaption label={stepName(row.path)} value={row.value} />
           </figure>
         )}
       </For>
@@ -1016,12 +1007,7 @@ function FocusFigure(props: { rows: readonly TokenRow[]; ring: string | undefine
                 focus
               </button>
             </div>
-            <figcaption class={FIGCAPTION}>
-              <span class={ui({ textStyle: "code" })}>{stepOf(row.path)}</span>
-              <span class={CAPTION_VALUE}>
-                {row.value}
-              </span>
-            </figcaption>
+            <FigureCaption label={stepName(row.path)} value={row.value} />
           </figure>
         )}
       </For>
