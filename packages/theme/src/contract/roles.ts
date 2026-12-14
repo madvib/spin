@@ -1,16 +1,6 @@
 /**
- * What a theme must declare, declared once.
- *
-  * Each entry below carries everything a role is: the path that names it, the
-  * type it must have, the value a language writes for it, the documentation an
- * editor shows, and the contrast floors it owes — one, or more where a role is
- * read against more than one surface. Everything else derives:
- * `requiredPaths()` for validation and `themeSchema()` for the JSON Schema.
- *
- * The declarations live in `../base/roles.json`, not in this file: DTCG JSON
- * is the single source of truth, and this module walks it. A role added to
- * the JSON is required by the schema and validated by the contract in the
- * same change, with no TypeScript table to remember beside it.
+ * What a theme must declare, declared once, from `../base/roles.json`
+ * (the single source of truth this module walks).
  */
 
 import { TOKEN_TYPES } from "../pipeline/types.ts";
@@ -20,6 +10,7 @@ import { asRecord } from "../json.ts";
 import { ELEMENT_ROLES } from "./elements.ts";
 import { ownedStyleFields, ownedStyleNames } from "./typography.ts";
 import { minimalLanguage } from "../languages/index.ts";
+import { MODES } from "../modes.ts";
 import rolesDoc from "../base/roles.json" with { type: "json" };
 
 /** A contrast requirement between two roles, in WCAG terms. */
@@ -40,42 +31,44 @@ export interface StateLegibilityFloor {
   readonly min: number;
 }
 
+const TEXT_FLOOR_MIN = 4.5;
+const INDICATOR_FLOOR_MIN = 3;
+const PRIMARY_PAIR = { fg: "color.on-primary", bg: "color.primary" } as const;
+const DISABLED_PAIR = { fg: "color.on-disabled", bg: "color.disabled" } as const;
+
+/** One interactive-state floor; hand-declared token paths state what is owed. */
+function stateFloor(
+  primitive: string,
+  variant: string,
+  state: StateLegibilityFloor["state"],
+  pair: { readonly fg: string; readonly bg: string },
+  min: number = TEXT_FLOOR_MIN,
+): StateLegibilityFloor {
+  return { primitive, variant, state, fg: pair.fg, bg: pair.bg, min };
+}
+
 /**
- * The contrast floors for interactive states, beside `legibilityFloors`.
- *
- * Hand-declared token paths are correct here: this is the contract stating
- * what it owes, not a guess about what a generator produces. The battery
- * folds these into the legibility gate, so no new `GATES` member is needed.
+ * Interactive-state contrast floors. Ghost hover paints no fill and radio
+ * checked is border-only, so neither owes a floor; disabled posture is
+ * variant-independent, so one entry per primitive covers every variant.
  */
 export function stateLegibilityFloors(): StateLegibilityFloor[] {
   return [
-    // Hover/active repaint shadow + transform only, so the pair equals rest.
-    { primitive: "button", variant: "primary", state: "hover", fg: "color.on-primary", bg: "color.primary", min: 4.5 },
-    { primitive: "button", variant: "primary", state: "active", fg: "color.on-primary", bg: "color.primary", min: 4.5 },
-    { primitive: "button", variant: "primary", state: "focus-visible", fg: "color.on-primary", bg: "color.primary", min: 4.5 },
-    { primitive: "button", variant: "secondary", state: "hover", fg: "color.on-secondary", bg: "color.secondary", min: 4.5 },
-    { primitive: "button", variant: "secondary", state: "active", fg: "color.on-secondary", bg: "color.secondary", min: 4.5 },
-    { primitive: "button", variant: "outline", state: "hover", fg: "color.on-accent", bg: "color.accent", min: 4.5 },
-    // Contrast hover repaints shadow only: this one entry pins the rest pair too.
-    { primitive: "button", variant: "contrast", state: "hover", fg: "color.surface", bg: "color.text", min: 4.5 },
-    // Danger rest fill never changes across states: one entry pins it.
-    { primitive: "button", variant: "danger", state: "hover", fg: "color.on-semantic-error", bg: "color.semantic.error", min: 4.5 },
-    // Ghost hover paints no fill, so there is nothing to measure.
-    // Disabled posture is variant-independent: one entry covers every variant.
-    { primitive: "button", variant: "*", state: "disabled", fg: "color.on-disabled", bg: "color.disabled", min: 4.5 },
-    // Page bg is contextual, so the surface is the floor for both link inks.
-    // A theme without link-hover keeps the rest ink on hover (see linkRule),
-    // so the first entry covers those themes; the second is conditional.
-    // Focus is an outline + border recolor, not a fill/ink change: one
-    // non-text indicator floor covers every control.
-    { primitive: "input", variant: "*", state: "focus-visible", fg: "color.focus-ring", bg: "color.surface", min: 3 },
-    // The field rule is shared, so one entry covers input/select/textarea.
-    { primitive: "input", variant: "*", state: "disabled", fg: "color.on-disabled", bg: "color.disabled", min: 4.5 },
-    { primitive: "checkbox", variant: "*", state: "checked", fg: "color.on-primary", bg: "color.primary", min: 4.5 },
-    { primitive: "checkbox", variant: "*", state: "disabled", fg: "color.on-disabled", bg: "color.disabled", min: 4.5 },
-    { primitive: "switch", variant: "*", state: "checked", fg: "color.on-primary", bg: "color.primary", min: 4.5 },
-    { primitive: "switch", variant: "*", state: "disabled", fg: "color.on-disabled", bg: "color.disabled", min: 4.5 },
-    // Radio checked is a border-only change and the dot is currentColor.
+    stateFloor("button", "primary", "hover", PRIMARY_PAIR),
+    stateFloor("button", "primary", "active", PRIMARY_PAIR),
+    stateFloor("button", "primary", "focus-visible", PRIMARY_PAIR),
+    stateFloor("button", "secondary", "hover", { fg: "color.on-secondary", bg: "color.secondary" }),
+    stateFloor("button", "secondary", "active", { fg: "color.on-secondary", bg: "color.secondary" }),
+    stateFloor("button", "outline", "hover", { fg: "color.on-accent", bg: "color.accent" }),
+    stateFloor("button", "contrast", "hover", { fg: "color.surface", bg: "color.text" }),
+    stateFloor("button", "danger", "hover", { fg: "color.on-semantic-error", bg: "color.semantic.error" }),
+    stateFloor("button", "*", "disabled", DISABLED_PAIR),
+    stateFloor("input", "*", "focus-visible", { fg: "color.focus-ring", bg: "color.surface" }, INDICATOR_FLOOR_MIN),
+    stateFloor("input", "*", "disabled", DISABLED_PAIR),
+    stateFloor("checkbox", "*", "checked", PRIMARY_PAIR),
+    stateFloor("checkbox", "*", "disabled", DISABLED_PAIR),
+    stateFloor("switch", "*", "checked", PRIMARY_PAIR),
+    stateFloor("switch", "*", "disabled", DISABLED_PAIR),
   ];
 }
 
@@ -87,29 +80,12 @@ export interface RoleDeclaration {
   /** What a language writes. Valid, legible, and a finished look. */
   readonly value: string;
   readonly doc: string;
-  /**
-   * Every contrast floor this role owes.
-   *
-   * More than one, because a role is read against more than one surface: body
-   * ink is read on the page AND on the raised sheet above it, and the floor
-   * that holds it there is the same promise asked twice. A role with no floors
-   * owes none.
-   */
+  /** Every contrast floor this role owes (one per surface it is read on). */
   readonly floors?: readonly LegibilityFloor[];
-  /**
-   * The role's headline floor: the first of the floors it owes.
-   *
-   * Derived from `floors`, so the two cannot disagree, and kept because it is
-   * the one a reader asks for — "what does this role owe?".
-   */
+  /** Headline floor: derived as `floors[0]`. */
   readonly floor?: LegibilityFloor;
 }
-/**
- * The top-level groups a mode may restate: ink, elevation, transparency,
- * and the shared focus ring. Everything else — spacing, type, radius,
- * motion, breakpoints — is the theme's one decision, and a mode that
- * restates it is a second layout nobody measured.
- */
+/** Top-level groups a mode may restate; all else is the theme's one decision. */
 export const PALETTE_ROOTS: Record<string, true> = {
   color: true,
   shadow: true,
@@ -117,29 +93,16 @@ export const PALETTE_ROOTS: Record<string, true> = {
   focus: true,
 };
 
-/**
- * The per-element tokens a mode may restate: the inks and elevations an
- * element wears, each with a global fallback. A geometry sibling (`radius`,
- * `padding`, `depth`, `pill`) is the theme's one decision. Derived from the
- * element roles a mode may restate — every `color` or `shadow` element token
- * — so the list and the elements cannot disagree.
- */
+/** Per-element `color`/`shadow` tokens a mode may restate. */
 export const PALETTE_ELEMENT_PATHS: Record<string, true> = Object.fromEntries(
   ELEMENT_ROLES.filter((role) => role.type === "color" || role.type === "shadow").map(
     (role) => [role.path, true],
   ),
 );
 
-/**
- * Whether a mode may restate the token at a dotted path.
- *
- * A palette token is an ink or an elevation: every path under a palette
- * root, or one of the named per-element ink/elevation paths. The question
- * belongs here rather than in each consumer, so the schema, the facet
- * validators and the invariance gate cannot disagree about what a mode
- * owns.
- */
+/** Whether a mode may restate `path`: under a palette root, or a named per-element ink/elevation. */
 export function isPaletteTokenPath(path: string): boolean {
+  if (typeof path !== "string") return false;
   const root = path.split(".")[0] as string;
   return Object.hasOwn(PALETTE_ROOTS, root) ||
     Object.hasOwn(PALETTE_ELEMENT_PATHS, path);
@@ -218,22 +181,10 @@ function readDeclaredRoles(): ReadonlyArray<Omit<RoleDeclaration, "floor">> {
   return out;
 }
 
-/**
- * Roles a theme must declare regardless of which components it enables: the
- * palette, the contrast floors that make a palette usable, and the focus ring
- * every interactive element shares. Derived from `../base/roles.json` — the
- * single source of truth — so no TypeScript table can drift from it.
- */
+/** Roles derived from `../base/roles.json` (the single source of truth). */
 const DECLARED_ROLES: readonly Omit<RoleDeclaration, "floor">[] = readDeclaredRoles();
 
-/**
- * The roles a theme must declare, each with its headline floor derived from
- * the floors it owes.
- *
- * The floor is derived rather than written twice, so the list and the headline
- * cannot drift apart: a role that owes two floors has a headline, and a role
- * that owes none has none.
- */
+/** Declared roles, each with its headline floor derived from `floors[0]`. */
 export const BASE_ROLES: readonly RoleDeclaration[] = DECLARED_ROLES.map(
   (role) => ({
     ...role,
@@ -258,22 +209,43 @@ export interface BaselineScale {
   readonly doc: string;
 }
 
+/** Root groups excluded from the baseline scales (plus `opacity`). */
+const BASELINE_EXCLUDED_ROOTS: Record<string, true> = { element: true, opacity: true };
+
+/** Dotted prefixes excluded from the baseline scales. */
+const BASELINE_EXCLUDED_PREFIXES = [
+  "font.style.",
+  "border.style.",
+  "font.size.",
+  "font.weight.",
+  "font.tracking.",
+  "font.leading.",
+] as const;
+
+/** Exact paths excluded from the baseline scales. */
+const BASELINE_EXCLUDED_PATHS: Record<string, true> = {
+  "font.family.heading": true,
+  "font.family.body": true,
+};
+
+let cachedBaselineScales: readonly BaselineScale[] | undefined;
+
 /**
-  * Minimal's scale steps, with type and value: the shared ruler the languages
-  * agree on. Same exclusions as the required paths — a step excluded there
- * is excluded here, so the two cannot disagree about what a theme owes.
+ * Minimal's scale steps: the shared ruler the languages agree on. Excluded
+ * here are exactly the steps `requiredPaths()` derives from this list.
  */
 export function baselineScales(): readonly BaselineScale[] {
+  if (cachedBaselineScales !== undefined) return cachedBaselineScales;
   const parsed = parseTokens(minimalLanguage);
   if (!parsed.ok) {
     throw new Error(
       `contract: baseline theme does not parse: ${parsed.error}`,
     );
   }
-  const optionalRoots = new Set([
-    "element",
-    ...ELEMENT_ROLES.map((role) => role.group),
-  ]);
+  const optionalRoots: Record<string, true> = {
+    ...BASELINE_EXCLUDED_ROOTS,
+    ...Object.fromEntries(ELEMENT_ROLES.map((role) => [role.group, true])),
+  };
   const out: BaselineScale[] = [];
   const walk = (nodes: readonly unknown[]): void => {
     for (const node of nodes) {
@@ -289,16 +261,9 @@ export function baselineScales(): readonly BaselineScale[] {
       const dotted = n.path.join(".");
       if (
         n.path.length > 0 &&
-        (optionalRoots.has(n.path[0] as string) ||
-          dotted.startsWith("font.style.") ||
-          dotted.startsWith("border.style.") ||
-          n.path[0] === "opacity" ||
-          dotted.startsWith("font.size.") ||
-          dotted.startsWith("font.weight.") ||
-          dotted.startsWith("font.tracking.") ||
-          dotted.startsWith("font.leading.") ||
-          dotted === "font.family.heading" ||
-          dotted === "font.family.body" ||
+        (Object.hasOwn(optionalRoots, n.path[0] as string) ||
+          Object.hasOwn(BASELINE_EXCLUDED_PATHS, dotted) ||
+          BASELINE_EXCLUDED_PREFIXES.some((prefix) => dotted.startsWith(prefix)) ||
           n.path[n.path.length - 2] === "type")
       ) continue;
       if (n.kind === "token") {
@@ -314,34 +279,18 @@ export function baselineScales(): readonly BaselineScale[] {
     }
   };
   walk(parsed.tree as readonly unknown[]);
+  cachedBaselineScales = out;
   return out;
 }
 
-/**
- * The contrast floors, attached to the roles that owe them.
- *
- * A role owes every floor it declares: the ink on a fill, the body ink on
- * the page AND on the raised sheet above it. The list is flat because the
- * gate asks one question of one pair at a time — "does this foreground hold
- * on this background?" — and a role that owes two answers is two answers.
- */
+/** Every floor any role owes, flattened. */
 export function legibilityFloors(): LegibilityFloor[] {
   return BASE_ROLES.flatMap((role) => [...(role.floors ?? [])]);
 }
 
 /**
- * The foregrounds a theme declares, keyed by the word that names them.
- *
- * The theme already says which ink goes on which fill — a `floor` names both
- * sides — so this reads the answer out rather than restating it. A consumer
- * asking "what do I write on top of `bg-semantic-error`?" asks the theme, and
- * gets `on-semantic-error` for every theme that has one rather than a
- * convention the consumer invented.
- *
- * Only `on-*` steps count: a floor's `fg` is any role that must stay legible
- * against a surface, and `color.text` on `color.surface` is not a fill a
- * consumer paints behind something. The prefix is the domain's own spelling
- * for "this is the ink for that fill".
+ * `on-*` foreground steps named by legibility floors: the ink a theme puts
+ * on each fill. Other floor foregrounds (e.g. `color.text`) are not fills.
  */
 export function inkTokens(): readonly string[] {
   const steps = legibilityFloors()
@@ -388,7 +337,7 @@ function leafSchema(doc: string, allowModes: boolean): JsonSchema {
         ? {
           $modes: {
             type: "object",
-            properties: { light: {}, dark: {} },
+            properties: Object.fromEntries(MODES.map((mode) => [mode, {}])),
             additionalProperties: false,
           },
         }
@@ -397,22 +346,12 @@ function leafSchema(doc: string, allowModes: boolean): JsonSchema {
   };
 }
 
-/**
- * The theme document schema.
- *
- * Built directly as JSON Schema 2020-12 from the role declarations, so
- * `bun run schema` writes `schema.json` straight from the builder with no
- * external schema library. Declared roles land in `required` automatically;
- * everything else a theme may add is permitted by `additionalProperties`.
- */
+/** Theme document schema (JSON Schema 2020-12), built from the declarations. */
 export function themeSchema(): Record<string, unknown> {
   const properties: Record<string, JsonSchema> = {};
   const requiredGroups: string[] = [];
-  // The groups, each carrying the paths it holds and which of them a theme
-  // must declare. The three lists are gathered together because a group can
-  // hold more than one kind of token: `font` carries the base face AND the
-  // per-element typography, and a group written twice would leave the second
-  // writing over the first.
+  // Gather all path lists per group first: a group can hold several kinds
+  // of token, and a group written twice would leave the second over the first.
   const groups = new Map<string, { paths: string[]; required: Set<string> }>();
   const gather = (group: string, path: string, required: boolean): void => {
     const entry = groups.get(group) ??
@@ -424,21 +363,11 @@ export function themeSchema(): Record<string, unknown> {
   for (const role of BASE_ROLES) {
     gather(role.path.split(".")[0] as string, role.path, true);
   }
-  // Minimal's scales are required for the same reason the roles are: a step
-  // minimal states is spendable by any utility, so a theme that omits one
-  // breaks whatever spends it. Same exclusions as the required paths — the
-  // builder reads them, so the two cannot disagree.
   for (const scale of baselineScales()) {
     gather(scale.path.split(".")[0] as string, scale.path, true);
   }
-  // The per-element groups are known to the contract, so the schema says what
-  // they hold — but they are OPTIONAL: a theme that declares none of them is
-  // complete, and the rules fall back to the shared scales. What the schema
-  // must not do is require a group nothing demands, or make a theme that
-  // omits one invalid for the sake of a decision it never made.
+  // Per-element groups are optional in the schema (fall back to scales).
   for (const role of ELEMENT_ROLES) gather(role.group, role.path, false);
-  // The owned set is required: every owned name's tuple is something a
-  // theme owes, so the schema requires it the way the required paths do.
   for (const name of ownedStyleNames()) {
     for (const field of ownedStyleFields()) {
       gather("font", `font.style.${name}.${field}`, true);
@@ -446,30 +375,19 @@ export function themeSchema(): Record<string, unknown> {
   }
   for (const [group, entry] of groups) {
     const schema = groupSchema(entry.paths, entry.required);
-    // A group a theme does not have to declare is OPTIONAL in the schema:
-    // the per-element groups are decisions a theme MAY make, and a document
-    // that omits them is complete.
     const must = entry.paths.some((path) => entry.required.has(path));
     if (must) requiredGroups.push(group);
     properties[group] = schema;
   }
-  // `modes` is document metadata, not a token: it sits at the root beside
-  // the groups and no emitter reads it. `additionalProperties` would already
-  // admit it, but the schema says what a document may carry so the field is
-  // listed — and constrained to the two modes the pipeline understands.
   properties["modes"] = {
     type: "array",
     description:
       "The modes this theme serves. A mode the theme serves but does not override falls back to the base values.",
     items: {
       type: "string",
-      enum: ["light", "dark"],
+      enum: [...MODES],
     },
   };
-  // `$extends` is document metadata like `modes`: the document this sparse
-  // document layers over — a language, or the `base` foundation the languages
-  // themselves layer over. Listed and constrained to the shipped names so
-  // an unknown name fails the schema, not the build.
   properties["$extends"] = {
     type: "string",
     description:
@@ -493,13 +411,7 @@ interface ShapeLeaf {
   readonly schema: JsonSchema;
 }
 
-/**
- * A group before conversion: either a nested group or a finished leaf.
- *
- * A nested group carries whether a theme MUST declare it: a group that holds
- * a required role is required, and a group that holds only optional ones is
- * not. The same rule decides the leaves, so the two cannot disagree.
- */
+/** A group before conversion: nested group (with its required flag) or leaf. */
 interface ShapeGroup {
   readonly kind: "group";
   /** Whether the group must be declared. */
@@ -509,14 +421,28 @@ interface ShapeGroup {
 
 type GroupShape = { [segment: string]: ShapeLeaf | ShapeGroup };
 
+const docMaps = new WeakMap<object, Map<string, { readonly doc: string }>>();
+
+/** Path-keyed doc lookup for a declaration list, built once per list. */
+function docByPath<T extends { readonly path: string; readonly doc: string }>(
+  entries: readonly T[],
+): ReadonlyMap<string, T> {
+  let map = docMaps.get(entries) as Map<string, T> | undefined;
+  if (map === undefined) {
+    map = new Map(entries.map((entry) => [entry.path, entry]));
+    docMaps.set(entries, map);
+  }
+  return map;
+}
+
 /** The nested schema for one token group, built from its role paths. */
 function groupSchema(
   paths: string[],
   required: ReadonlySet<string>,
 ): JsonSchema {
-  const byRole = new Map(BASE_ROLES.map((role) => [role.path, role]));
-  const byElement = new Map(ELEMENT_ROLES.map((role) => [role.path, role]));
-  const byScale = new Map(baselineScales().map((scale) => [scale.path, scale]));
+  const byRole = docByPath(BASE_ROLES);
+  const byElement = docByPath(ELEMENT_ROLES);
+  const byScale = docByPath(baselineScales());
   // Which groups hold a required role: a group a theme must declare is the
   // one with something required under it.
   const holds = new Map<string, boolean>();
@@ -557,21 +483,11 @@ function groupSchema(
       schema: leafSchema(doc, isPaletteTokenPath(path)),
     };
   }
-  // A style tuple states its five fields as one composite token or as five
-  // child tokens; the schema accepts either. The parser expands the composite
-  // to the same five leaves, so the branch below mirrors the group rather
-  // than deciding anything twice.
   acceptStyleTuples(shape);
   return toSchema(shape);
 }
 
-/**
- * Admit the composite form beside the five-child group for every owned style
- * under `font.style.<name>`. The `shape` here is one top-level group's
- * children, so `style.<name>` holds the five field leaves the gather loop
- * just placed. Each is re-hung as a leaf whose schema is either the group
- * the loop built or the composite tuple — one required style, two spellings.
- */
+/** Admit the composite tuple form beside the five-child group per owned style. */
 function acceptStyleTuples(shape: GroupShape): void {
   const style = shape["style"];
   if (style === undefined || style.kind !== "group") return;
@@ -591,12 +507,7 @@ function acceptStyleTuples(shape: GroupShape): void {
   }
 }
 
-/**
- * The documentation for an owned style leaf, from the owned set itself.
- *
- * The owned set names the styles a theme owes; the schema says what each leaf
- * holds, so the two read from the same list rather than a second roster.
- */
+/** Documentation for an owned style leaf, from the owned set itself. */
 function ownedDoc(path: string): string | undefined {
   const segments = path.split(".");
   if (segments.length !== 4 || segments[0] !== "font" || segments[1] !== "style") {
@@ -608,15 +519,11 @@ function ownedDoc(path: string): string | undefined {
   return `The ${field} the ${name} style reads at.`;
 }
 
-/**
- * The composite typography tuple one owned style may state instead of the
- * five-child group: one `$type: "typography"` carrying the five fields in a
- * single `$value`. The parser expands it to the same five leaves, so the
- * schema accepts both — and requires the same fields either way.
- */
+/** Composite typography tuple schema; the parser expands it to the same leaves. */
 function styleTupleSchema(style: string): JsonSchema {
+  const styleFields = ownedStyleFields();
   const fields: Record<string, JsonSchema> = {};
-  for (const field of ["family", "size", "weight", "tracking", "leading"]) {
+  for (const field of styleFields) {
     fields[field] = {};
   }
   return {
@@ -629,7 +536,7 @@ function styleTupleSchema(style: string): JsonSchema {
       $value: {
         type: "object",
         additionalProperties: false,
-        required: ["family", "size", "weight", "tracking", "leading"],
+        required: [...styleFields],
         properties: fields,
       },
       $description: { type: "string" },
