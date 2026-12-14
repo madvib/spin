@@ -1,9 +1,4 @@
-/**
- * The spin MCP server: a thin client over the daemon's RPC.
- *
- * Authoring tools cover components, utilities, icons, findings, issues, and
- * in-memory Studio drafts. `brand_draft` checks live Studio presence when called.
- */
+/** Spin MCP server: a thin client over the daemon's RPC. */
 
 import { createRequire } from "node:module";
 import { z } from "zod";
@@ -19,41 +14,57 @@ interface ToolResult {
   [x: string]: unknown;
 }
 
+/** Server name and JSON MIME type advertised in registrations. */
+const SERVER_NAME = "spin";
+const JSON_MIME = "application/json";
+
+/** Icon search bounds: schema maxima and the default page size. */
+const ICON_MAX = 200;
+const ICON_DEFAULT_LIMIT = 40;
+
+/** A theme document being edited, with the fields brand drafts touch. */
+type BrandDocument = ThemeDocument & { $extends?: string; modes?: string[] };
+
+/** Pretty JSON text for tool and resource bodies. */
+function pretty(value: unknown): string {
+  return JSON.stringify(value, null, 2);
+}
+
+/** The refusal for a theme the project does not hold. */
+function noTheme(name: string): string {
+  return `no theme named "${name}" in this project`;
+}
+
+/** A component name with its `component-`/`spin-` prefix stripped. */
+function bareComponentName(name: string): string {
+  return name.replace(/^(?:component-|spin-)/, "");
+}
+
+/** Resource contents holding JSON text. */
+function jsonContents(uri: URL, value: unknown): { contents: Array<{ uri: string; text: string }> } {
+  return { contents: [{ uri: uri.href, text: pretty(value) }] };
+}
+
 /** A tool's successful answer: the value, as JSON. */
 function json(value: unknown): ToolResult {
-  return {
-    content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
-  };
+  return { content: [{ type: "text", text: pretty(value) }] };
 }
 
 /** A tool refusal: a sentence, plus whatever a caller branches on. */
 function failed(error: string, data: Record<string, unknown> = {}): ToolResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify({ error, ...data }, null, 2),
-      },
-    ],
-    isError: true,
-  };
+  return { content: [{ type: "text", text: pretty({ error, ...data }) }], isError: true };
 }
 
 /** Build the MCP server bound to one daemon. */
 export function buildSpinMcpServer(client: SpinClient): McpServer {
-  // The published version rides the package manifest, never a literal: the
-  // server answers with the version of the `@spinjs/dev` that built it.
-  // `createRequire` resolves through the workspace member in this checkout
-  // and through the published package root once bundled into `dist/`.
+  // Version rides the package manifest, never a literal.
   const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
     version?: unknown;
   };
   const version = typeof manifest.version === "string" ? manifest.version : "0.0.0";
-  const server = new McpServer({ name: "spin", version });
+  const server = new McpServer({ name: SERVER_NAME, version });
 
   const theme = z.string().describe("Theme name, e.g. 'default'.");
-
-  // Components and the utility surface.
 
   server.registerTool(
     "component",
@@ -116,13 +127,13 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
         if (name === undefined) {
           return failed("examples needs a component name");
         }
-        const bare = name.replace(/^(?:component-|spin-)/, "");
+        const bare = bareComponentName(name);
         const ex = await client.components.examples({ name: bare });
         return json({ name: bare, examples: ex.examples });
       }
       if (action === "copy") {
         if (name === undefined) return failed("copy needs a component name");
-        const bare = name.replace(/^(?:component-|spin-)/, "");
+        const bare = bareComponentName(name);
         const target = root !== undefined ? { root } : {};
         if (kind === "css") {
           const copied = await client.components.copyPrimitive({ name: bare, ...target });
@@ -155,15 +166,13 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     async ({ theme }) => {
       const read = await client.project.themes.read({ name: theme });
       if (read.text === null) {
-        return failed(`no theme named "${theme}" in this project`);
+        return failed(noTheme(theme));
       }
       const organized = await client.preset.organization({ text: read.text });
       if (organized.error !== null) return failed(organized.error);
       return json({ sections: organized.sections, tokens: organized.tokens });
     },
   );
-
-  // Icons: the installed catalogues.
 
   server.registerTool(
     "icon",
@@ -186,9 +195,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
           .number()
           .int()
           .positive()
-          .max(200)
+          .max(ICON_MAX)
           .optional()
-          .describe("search: rows to return (default 40)."),
+          .describe(`search: rows to return (default ${ICON_DEFAULT_LIMIT}).`),
       },
     },
     async ({ action, query, collection, name, limit }) => {
@@ -199,7 +208,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
           .filter((row) => needle === "" || row.name.toLowerCase().includes(needle));
         return json({
           matching: rows.length,
-          icons: rows.slice(0, limit ?? 40),
+          icons: rows.slice(0, limit ?? ICON_DEFAULT_LIMIT),
         });
       }
       if (collection === undefined || name === undefined) {
@@ -256,13 +265,15 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
           baseText = read.text;
         }
         if (baseText === null) {
-          return failed(`no theme named "${brand}" in this project`);
+          return failed(noTheme(brand));
         }
 
-        let workingDoc = JSON.parse(baseText) as ThemeDocument & {
-          $extends?: string;
-          modes?: string[];
-        };
+        let workingDoc: BrandDocument;
+        try {
+          workingDoc = JSON.parse(baseText) as BrandDocument;
+        } catch (error) {
+          return failed(`theme "${brand}" is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+        }
 
         if (palette !== undefined) {
           const language =
@@ -272,12 +283,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
             ...(palette.neutral === undefined ? {} : { neutral: palette.neutral }),
           });
           if (seeded.layer === undefined) {
-            return failed(seeded.issues.join("; "));
+            return failed(seeded.issues.join("; ") || "palette seeding failed");
           }
-          workingDoc = mergeThemeDocuments(workingDoc, seeded.layer) as ThemeDocument & {
-            $extends?: string;
-            modes?: string[];
-          };
+          workingDoc = mergeThemeDocuments(workingDoc, seeded.layer) as BrandDocument;
         }
 
         if (type !== undefined) {
@@ -294,10 +302,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
           if (Object.keys(family).length > 0) {
             workingDoc = mergeThemeDocuments(workingDoc, {
               font: { family },
-            } as ThemeDocument) as ThemeDocument & {
-              $extends?: string;
-              modes?: string[];
-            };
+            } as ThemeDocument) as BrandDocument;
           }
         }
 
@@ -307,11 +312,17 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       const analysis = await client.theme.analyze({ text: nextText });
       if (analysis.error !== null) return failed(analysis.error);
 
+      let staged: ThemeDocument;
+      try {
+        staged = JSON.parse(nextText) as ThemeDocument;
+      } catch (error) {
+        return failed(`staged draft for "${brand}" is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      }
       const currentOverlay = await client.overlay.get({});
       await client.overlay.set({
         themes: {
           ...currentOverlay.themes,
-          [brand]: JSON.parse(nextText) as ThemeDocument,
+          [brand]: staged,
         },
       });
       const after = await client.overlay.status({});
@@ -332,14 +343,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       title: "The project",
       description:
         "The project this daemon serves: root, spin/ and build config presence, theme files.",
-      mimeType: "application/json",
+      mimeType: JSON_MIME,
     },
-    async (uri) => {
-      const report = await client.project.current({});
-      return {
-        contents: [{ uri: uri.href, text: JSON.stringify(report, null, 2) }],
-      };
-    },
+    async (uri) => jsonContents(uri, await client.project.current({})),
   );
 
   server.registerResource(
@@ -351,7 +357,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
           resources: themes.map((entry) => ({
             uri: `spin://themes/${entry.name}`,
             name: entry.name,
-            mimeType: "application/json",
+            mimeType: JSON_MIME,
           })),
         };
       },
@@ -359,13 +365,13 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "A theme document",
       description: "One theme, as DTCG JSON text.",
-      mimeType: "application/json",
+      mimeType: JSON_MIME,
     },
     async (uri, { name }) => {
       const themeName = String(name);
       const read = await client.project.themes.read({ name: themeName });
       if (read.text === null) {
-        throw new Error(`no theme named "${themeName}" in this project`);
+        throw new Error(noTheme(themeName));
       }
       return { contents: [{ uri: uri.href, text: read.text }] };
     },
@@ -431,14 +437,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "Annotated UI issues inbox",
       description: "Open and resolved UI annotations stored in .spin/issues.json.",
-      mimeType: "application/json",
+      mimeType: JSON_MIME,
     },
-    async (uri) => {
-      const res = await client.issues.list({});
-      return {
-        contents: [{ uri: uri.href, text: JSON.stringify(res, null, 2) }],
-      };
-    },
+    async (uri) => jsonContents(uri, await client.issues.list({})),
   );
 
   server.registerTool(
@@ -481,14 +482,9 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "Project findings",
       description: "What the lints say about the project's own source.",
-      mimeType: "application/json",
+      mimeType: JSON_MIME,
     },
-    async (uri) => {
-      const report = await client.findings.list({});
-      return {
-        contents: [{ uri: uri.href, text: JSON.stringify(report, null, 2) }],
-      };
-    },
+    async (uri) => jsonContents(uri, await client.findings.list({})),
   );
 
   return server;
