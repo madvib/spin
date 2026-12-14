@@ -1,12 +1,4 @@
-/**
- * Per-design-language type suggestions: the curated pairings of Step 4.
- *
- * Each design language ships its voices — the display and body faces and the
- * mono it reads code in — read out of the shipped theme files, never written
- * down beside them. A suggestion names the faces and the scale ratio over
- * the base ladder, plus the system-ui escape for the author who wants none
- * of it. The procedure applies one; this only suggests.
- */
+/** Per-language type pairings, read from the shipped theme files. */
 
 import type { ThemeDocument } from "../pipeline/types.ts";
 import { asRecord } from "../json.ts";
@@ -37,16 +29,19 @@ function faceOf(document: ThemeDocument, path: string): string | undefined {
   return typeof leaf === "string" ? leaf : undefined;
 }
 
-function displayOf(language: string, document: ThemeDocument): string {
-  return faceOf(document, "font.family.heading") ?? faceOf(document, "font.family.sans") ?? "system-ui, sans-serif";
+const SYSTEM_SANS = "system-ui, sans-serif";
+const SYSTEM_MONO = "ui-monospace, monospace";
+
+function displayOf(document: ThemeDocument): string {
+  return faceOf(document, "font.family.heading") ?? faceOf(document, "font.family.sans") ?? SYSTEM_SANS;
 }
 
 function bodyOf(document: ThemeDocument): string {
-  return faceOf(document, "font.family.sans") ?? "system-ui, sans-serif";
+  return faceOf(document, "font.family.sans") ?? SYSTEM_SANS;
 }
 
 function monoOf(document: ThemeDocument): string {
-  return faceOf(document, "font.family.mono") ?? "ui-monospace, monospace";
+  return faceOf(document, "font.family.mono") ?? SYSTEM_MONO;
 }
 
 /** The scale ratio the language's own ladder implies, against the base 1.5 step. */
@@ -54,18 +49,11 @@ function ratioOf(language: string): number {
   return language === "editorial" ? 1.333 : 1.25;
 }
 
-/**
- * The curated pairings, one per design language.
- *
- * Read out of the shipped themes — the display voice of each file, its body
- * face, its mono — so a theme file that gains a voice teaches the chooser
- * with it. The system-ui escape rides beside them: the author who wants no
- * voice names it.
- */
+/** The curated pairings, one per design language. */
 export function typeSuggestions(): readonly TypeSuggestion[] {
   return Object.entries(designLanguages).map(([language, document]) => ({
     language,
-    display: displayOf(language, document),
+    display: displayOf(document),
     body: bodyOf(document),
     mono: monoOf(document),
     ratio: ratioOf(language),

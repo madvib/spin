@@ -1,14 +1,8 @@
-/**
- * Font loading — the one thing a theme declares that is not a token.
- *
- * `font.family.sans` names a family; naming is not loading. The source has to
- * live in the same document as the name, or the two drift and a theme renders
- * in a family it never asked for. It is an extension rather than a token
- * because a `src` is a URL or a bundled file, not a design value.
- */
+/** Font loading: `@font-face` sources for the families a theme names. */
 
 import * as v from "valibot";
 import type { ValidationIssue } from "../pipeline/types.ts";
+import { asRecord } from "../json.ts";
 
 const Font = v.object({
   family: v.pipe(v.string(), v.nonEmpty("a font needs a family name")),
@@ -31,26 +25,23 @@ export interface FontResult {
 
 /** The declared fonts, plus what was wrong with the ones that were not. */
 export function readFonts(doc: Record<string, unknown>): FontResult {
-  const fonts = doc["$extensions"] as
-    | Record<string, Record<string, unknown> | undefined>
-    | undefined;
-  const declared = fonts?.["spin"]?.["fonts"];
-  if (!Array.isArray(declared)) return { fonts: [], issues: [] };
+  const declared = asRecord(asRecord(doc)?.["$extensions"])?.["spin"];
+  const fontList = asRecord(declared)?.["fonts"];
+  if (!Array.isArray(fontList)) return { fonts: [], issues: [] };
 
   const result: FontResult = { fonts: [], issues: [] };
-  for (const [index, entry] of declared.entries()) {
+  for (const [index, entry] of fontList.entries()) {
     const parsed = v.safeParse(Font, entry);
     if (parsed.success) {
       result.fonts.push(parsed.output);
       continue;
     }
-    // A malformed declaration is reported rather than dropped: a font the
-    // studio silently ignores is a font the author never learns is missing.
+    // Malformed declarations are reported, not dropped.
     for (const issue of parsed.issues) {
       const key = issue.path?.map((segment) =>
         typeof segment === "object" && segment !== null
-          ? segment.key
-          : segment
+          ? String(segment.key)
+          : String(segment)
       ).join(".") ?? "";
       result.issues.push({
         path: `$extensions.spin.fonts[${index}]${key ? `.${key}` : ""}`,
@@ -70,7 +61,7 @@ export function fontFaces(result: FontResult): string {
     seen.add(font.family);
     blocks.push([
       "@font-face {",
-      `  font-family: "${font.family}";`,
+      `  font-family: "${font.family.replace(/["\\\n\r]/g, (ch) => `\\${ch}`)}";`,
       `  src: ${font.src};`,
       ...(font.weight !== undefined ? [`  font-weight: ${font.weight};`] : []),
       ...(font.style !== undefined ? [`  font-style: ${font.style};`] : []),

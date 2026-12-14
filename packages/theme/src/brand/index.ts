@@ -1,10 +1,4 @@
-/**
- * @spinjs/theme/brand — the brand procedures' pure half.
- *
- * Judgment and generation live here; reads and writes live in
- * `@spinjs/project`. A procedure asks what a seeded palette is, what a
- * pairing suggests, or what diverged — never touching the disk to do it.
- */
+/** @spinjs/theme/brand — pure brand procedures; reads/writes live in `@spinjs/project`. */
 
 export { sparseLayer } from "./sparse.ts";
 export { seedPalette } from "./palette.ts";
