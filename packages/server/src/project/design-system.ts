@@ -2,11 +2,11 @@
  * Design systems: named token documents composed into a SpinIntegration.
  */
 
-import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { isDesignLanguage, mergeThemeDocuments } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
-import { MANIFEST_GEN_FILENAME } from "./facts.ts";
+import { MANIFEST_GEN_FILENAME, PRIMITIVES_DIR, STYLES_FILENAME } from "./facts.ts";
 import { isSpecifierPrefix, type SpinIntegration } from "./integration.ts";
 
 export type DesignSystemStrictness = "strict" | "balanced" | "lenient";
@@ -108,6 +108,41 @@ interface MutableState {
 
 const parents = new WeakMap<DesignSystem, DesignSystem | undefined>();
 
+function assertSpecifierPrefix(value: string): void {
+  if (!isSpecifierPrefix(value)) {
+    throw new Error(
+      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(value)}`,
+    );
+  }
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function readTextOrUndefined(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+let writeCounter = 0;
+
+/** Write only on change, via a same-directory temp so a crash cannot leave a truncated file. */
+async function writeTextIfChanged(target: string, text: string): Promise<void> {
+  if ((await readTextOrUndefined(target)) === text) return;
+  const temp = `${target}.tmp-${process.pid}-${++writeCounter}`;
+  try {
+    await writeFile(temp, text, "utf8");
+    await rename(temp, target);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+}
+
 function uniqueDirs(...groups: (readonly string[] | string | undefined)[]): readonly string[] {
   const out: string[] = [];
   for (const group of groups) {
@@ -150,9 +185,9 @@ function rootedLayer(layer: StateLayer, root: string): StateLayer {
 }
 
 function mergeLayer(state: MutableState, layer: StateLayer): void {
-  if (layer.brands !== undefined) Object.assign(state.brands, layer.brands);
-  if (layer.palettes !== undefined) Object.assign(state.palettes, layer.palettes);
-  if (layer.spacings !== undefined) Object.assign(state.spacings, layer.spacings);
+  for (const key of ["brands", "palettes", "spacings"] as const) {
+    if (layer[key] !== undefined) Object.assign(state[key], layer[key]);
+  }
   if (layer.icons !== undefined) Object.assign(state.icons, layer.icons);
   state.componentsDirs = uniqueDirs(
     state.componentsDirs,
@@ -166,11 +201,7 @@ function mergeLayer(state: MutableState, layer: StateLayer): void {
   );
   if (layer.prefix !== undefined) state.prefix = layer.prefix;
   if (layer.specifierPrefix !== undefined) {
-    if (!isSpecifierPrefix(layer.specifierPrefix)) {
-      throw new Error(
-        `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(layer.specifierPrefix)}`,
-      );
-    }
+    assertSpecifierPrefix(layer.specifierPrefix);
     state.specifierPrefix = layer.specifierPrefix;
   }
   if (layer.stylesFile !== undefined) state.stylesFile = layer.stylesFile;
@@ -183,10 +214,17 @@ function isBuiltinLanguage(name: string): boolean {
   return name === "base" || isDesignLanguage(name);
 }
 
+function assertBrandDocument(name: string, document: unknown): asserts document is ThemeDocument {
+  if (!isPlainRecord(document)) {
+    throw new Error(`[spin] design system: brand "${name}" must be a token document object`);
+  }
+}
+
 function customParents(name: string, brands: Record<string, ThemeDocument>): readonly string[] {
   const found: string[] = [];
   const visited = new Set<string>([name]);
-  let document = brands[name];
+  let document: unknown = brands[name];
+  assertBrandDocument(name, document);
   while (document !== undefined) {
     const parent = document["$extends"];
     if (typeof parent !== "string" || isBuiltinLanguage(parent)) break;
@@ -199,6 +237,7 @@ function customParents(name: string, brands: Record<string, ThemeDocument>): rea
     visited.add(parent);
     found.push(parent);
     document = brands[parent];
+    assertBrandDocument(parent, document);
   }
   return found;
 }
@@ -207,7 +246,9 @@ function resolveBrand(
   document: ThemeDocument,
   brands: Record<string, ThemeDocument>,
   visited: ReadonlySet<string> = new Set(),
+  name = "brand",
 ): ThemeDocument {
+  assertBrandDocument(name, document);
   const parent = document["$extends"];
   if (typeof parent !== "string" || isBuiltinLanguage(parent)) return document;
   if (visited.has(parent)) {
@@ -221,7 +262,7 @@ function resolveBrand(
   }
   const next = new Set(visited);
   next.add(parent);
-  return mergeThemeDocuments(resolveBrand(base, brands, next), document);
+  return mergeThemeDocuments(resolveBrand(base, brands, next, parent), document);
 }
 
 export function createDesignSystem<
@@ -232,6 +273,12 @@ export function createDesignSystem<
   manifest: DesignSystemManifest<Brands, Palettes, Spacings>,
   options: DesignSystemOptions = {},
 ): DesignSystem<Brands, Palettes, Spacings> {
+  if (!isPlainRecord(manifest)) {
+    throw new Error("[spin] design system: manifest must be an object");
+  }
+  if (typeof manifest.root !== "string") {
+    throw new Error(`[spin] design system: manifest "root" must be a string`);
+  }
   const root = manifest.root === "" ? "" : resolve(manifest.root);
   const ancestors: DesignSystem[] = [];
   const visited = new Set<DesignSystem>();
@@ -286,18 +333,13 @@ export function createDesignSystem<
     }
     const themes: Record<string, ThemeDocument> = {};
     for (const name of selected) {
-      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+      themes[name] = resolveBrand(state.brands[name]!, state.brands, undefined, name);
     }
     for (const name of parentNames) {
-      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+      themes[name] = resolveBrand(state.brands[name]!, state.brands, undefined, name);
     }
 
-    const brand =
-      requested === undefined || requested === "*"
-        ? available.length === 1
-          ? available[0]
-          : undefined
-        : requested;
+    const brand = selected.length === 1 ? selected[0] : undefined;
     const integration = {
       themes,
       ...(root !== "" ? { dsRoot: root } : {}),
@@ -341,19 +383,29 @@ interface GeneratedImport {
   readonly specifier: string;
 }
 
-async function isFile(path: string): Promise<boolean> {
+async function statOrUndefined(path: string) {
   try {
-    return (await stat(path)).isFile();
+    return await stat(path);
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-async function isDirectory(path: string): Promise<boolean> {
+function isFile(path: string): Promise<boolean> {
+  return statOrUndefined(path).then((entry) => entry?.isFile() ?? false);
+}
+
+function isDirectory(path: string): Promise<boolean> {
+  return statOrUndefined(path).then((entry) => entry?.isDirectory() ?? false);
+}
+
+async function readJsonOrUndefined(path: string): Promise<unknown> {
+  const text = await readTextOrUndefined(path);
+  if (text === undefined) return undefined;
   try {
-    return (await stat(path)).isDirectory();
+    return JSON.parse(text) as unknown;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -369,17 +421,8 @@ async function filesIn(dir: string): Promise<readonly string[]> {
 }
 
 function iconCollection(value: unknown): string | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  if (!("icons" in value)) return undefined;
-  const icons: unknown = value.icons;
-  if (typeof icons !== "object" || icons === null || Array.isArray(icons)) {
-    return undefined;
-  }
-  if (!("collection" in icons)) return undefined;
-  const collection: unknown = icons.collection;
-  return typeof collection === "string" ? collection : undefined;
+  if (!isPlainRecord(value) || !isPlainRecord(value.icons)) return undefined;
+  return typeof value.icons.collection === "string" ? value.icons.collection : undefined;
 }
 
 function variableName(parts: readonly string[]): string {
@@ -391,21 +434,12 @@ export async function generateDesignSystemManifest(
   spinDir: string,
   specifierPrefix?: string,
 ): Promise<string> {
-  if (specifierPrefix !== undefined && !isSpecifierPrefix(specifierPrefix)) {
-    throw new Error(
-      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(specifierPrefix)}`,
-    );
-  }
-  // Regeneration without an explicit prefix keeps the one already declared:
-  // brand edits rewrite this file and must not silently drop package mode.
+  if (specifierPrefix !== undefined) assertSpecifierPrefix(specifierPrefix);
+  // Regeneration without a prefix keeps the declared one; brand edits rewrite this file.
   if (specifierPrefix === undefined) {
-    try {
-      const previous = await readFile(join(spinDir, MANIFEST_GEN_FILENAME), "utf8");
-      const held = /specifierPrefix:\s*"([^"]+)"/.exec(previous)?.[1];
-      if (held !== undefined && isSpecifierPrefix(held)) specifierPrefix = held;
-    } catch {
-      // No previous manifest: stay co-located.
-    }
+    const previous = await readTextOrUndefined(join(spinDir, MANIFEST_GEN_FILENAME));
+    const held = previous === undefined ? undefined : /specifierPrefix:\s*"([^"]+)"/.exec(previous)?.[1];
+    if (held !== undefined && isSpecifierPrefix(held)) specifierPrefix = held;
   }
   const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
@@ -435,8 +469,8 @@ export async function generateDesignSystemManifest(
     brands.push(`    ${JSON.stringify(brand)}: ${tokens},`);
 
     if (collection === undefined && (await isFile(join(dir, "brand.json")))) {
-      const parsed: unknown = JSON.parse(await readFile(join(dir, "brand.json"), "utf8"));
-      collection = iconCollection(parsed);
+      // A malformed brand.json yields no collection, not a failed generation.
+      collection = iconCollection(await readJsonOrUndefined(join(dir, "brand.json")));
     }
 
     for (const file of await filesIn(join(dir, "themes"))) {
@@ -452,9 +486,9 @@ export async function generateDesignSystemManifest(
     }
   }
 
-  const hasStyles = await isFile(join(spinDir, "styles.css"));
+  const hasStyles = await isFile(join(spinDir, STYLES_FILENAME));
   const hasComponents = await isDirectory(join(spinDir, "components"));
-  const hasPrimitives = await isDirectory(join(spinDir, "primitives"));
+  const hasPrimitives = await isDirectory(join(spinDir, PRIMITIVES_DIR));
 
   const lines = ["// Generated by Spin. Do not edit."];
   for (const item of imports) {
@@ -474,58 +508,39 @@ export async function generateDesignSystemManifest(
   if (specifierPrefix !== undefined) {
     lines.push(`  specifierPrefix: ${JSON.stringify(specifierPrefix)},`);
   }
-  if (hasStyles) lines.push(`  stylesFile: "./styles.css",`);
+  if (hasStyles) lines.push(`  stylesFile: ${JSON.stringify(`./${STYLES_FILENAME}`)},`);
   if (hasComponents) lines.push(`  componentsDirs: ["./components"] as const,`);
-  if (hasPrimitives) lines.push(`  primitivesDirs: ["./primitives"] as const,`);
+  if (hasPrimitives) lines.push(`  primitivesDirs: [${JSON.stringify(`./${PRIMITIVES_DIR}`)}] as const,`);
   lines.push("} as const;");
   return `${lines.join("\n")}\n`;
 }
 
 /**
- * Package mode: the DS directory is itself a package. Writes
- * `spin/package.json` naming the declared specifier prefix, with exports
- * for the files that exist on disk. The generated modules (`tokens`,
- * `icons`, `components`) stay plugin-served specifiers — they have no
- * file to point at, and every supported bundler's plugin answers them
- * before package resolution. Regeneration without a name keeps the one
- * already declared, like the manifest prefix.
+ * Package mode: write `spin/package.json` naming the specifier prefix, with
+ * exports only for files that exist; regeneration keeps the declared name.
  */
 export async function writeDesignSystemPackage(
   spinDir: string,
   specifierPrefix?: string,
 ): Promise<string | undefined> {
-  if (specifierPrefix !== undefined && !isSpecifierPrefix(specifierPrefix)) {
-    throw new Error(
-      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(specifierPrefix)}`,
-    );
-  }
+  if (specifierPrefix !== undefined) assertSpecifierPrefix(specifierPrefix);
   const target = join(spinDir, "package.json");
   if (specifierPrefix === undefined) {
-    try {
-      const held = JSON.parse(await readFile(target, "utf8")) as { name?: unknown };
-      if (typeof held.name === "string" && isSpecifierPrefix(held.name)) {
-        specifierPrefix = held.name;
-      }
-    } catch {
-      // No package manifest yet: co-located mode writes nothing.
+    const held = await readJsonOrUndefined(target);
+    if (isPlainRecord(held) && typeof held.name === "string" && isSpecifierPrefix(held.name)) {
+      specifierPrefix = held.name;
     }
   }
   if (specifierPrefix === undefined) return undefined;
   const exportsMap: Record<string, string> = { ".": "./index.ts" };
-  if (await isFile(join(spinDir, "primitives", "index.ts"))) {
-    exportsMap["./primitives"] = "./primitives/index.ts";
+  if (await isFile(join(spinDir, PRIMITIVES_DIR, "index.ts"))) {
+    exportsMap[`./${PRIMITIVES_DIR}`] = `./${PRIMITIVES_DIR}/index.ts`;
   }
-  if (await isFile(join(spinDir, "styles.css"))) {
-    exportsMap["./styles.css"] = "./styles.css";
+  if (await isFile(join(spinDir, STYLES_FILENAME))) {
+    exportsMap[`./${STYLES_FILENAME}`] = `./${STYLES_FILENAME}`;
   }
   const text = `${JSON.stringify({ name: specifierPrefix, type: "module", exports: exportsMap }, null, 2)}\n`;
-  let previous: string | undefined;
-  try {
-    previous = await readFile(target, "utf8");
-  } catch {
-    previous = undefined;
-  }
-  if (previous !== text) await writeFile(target, text, "utf8");
+  await writeTextIfChanged(target, text);
   return target;
 }
 
@@ -535,12 +550,6 @@ export async function writeDesignSystemManifest(
 ): Promise<string> {
   const text = await generateDesignSystemManifest(spinDir, specifierPrefix);
   const target = join(spinDir, MANIFEST_GEN_FILENAME);
-  let previous: string | undefined;
-  try {
-    previous = await readFile(target, "utf8");
-  } catch {
-    previous = undefined;
-  }
-  if (previous !== text) await writeFile(target, text, "utf8");
+  await writeTextIfChanged(target, text);
   return target;
 }

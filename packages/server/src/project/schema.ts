@@ -1,13 +1,13 @@
-/**
- * The project's shapes, stated once: the valibot schema IS the domain.
- *
- * The contract composes these; it never re-declares them. A shape that
- * changes changes here, and every procedure — daemon, CLI, MCP, Studio —
- * follows. The TS types derive from the schemas (`v.InferOutput`), so
- * there is one definition, not a type beside a mirror.
- */
+/** The project's shapes, stated once: the valibot schema IS the domain; TS types derive via `v.InferOutput`. */
 
 import * as v from "valibot";
+
+/** The project root a named operation acts in. */
+const rootField = v.string();
+/** Themes directory; call sites default it to the project dir. */
+const themesDirField = v.optional(v.string());
+/** Package-mode import prefix; absent keeps co-located specifiers. */
+const specifierPrefixField = v.optional(v.string());
 
 /** A theme on disk, named by its file stem. */
 export const ThemeNameSchema = v.pipe(
@@ -79,8 +79,7 @@ export type ProjectTopology = v.InferOutput<typeof ProjectTopologySchema>;
 
 /** What a project root looks like. */
 export const ProjectReportSchema = v.object({
-  /** The root that was examined. */
-  root: v.string(),
+  root: rootField,
   /** Whether `spin/` or `spin.ts` is present — the mark of a spin project. */
   spin: v.boolean(),
   /** Whether a bundler config is present, where the plugin gets wired. */
@@ -100,10 +99,10 @@ export const BrandNameSchema = ThemeNameSchema;
 
 /** What a rename names: the brand, and the name it takes. */
 export const BrandRenameSchema = v.object({
-  root: v.string(),
+  root: rootField,
   brand: BrandNameSchema,
   to: BrandNameSchema,
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandRename = v.InferOutput<typeof BrandRenameSchema>;
@@ -154,43 +153,34 @@ export type BrandReport = v.InferOutput<typeof BrandReportSchema>;
 
 /** What `create` writes: the brand's home on disk. */
 export const BrandCreateOptionsSchema = v.object({
-  /** The project root the brand is created in. */
-  root: v.string(),
+  root: rootField,
   /** The brand's name: the `spin/<brand>/` directory it lives in. */
   name: BrandNameSchema,
   /** Plain text on the brand definition file. Brand metadata, nothing more. */
   description: v.optional(v.string()),
-  /**
-   * Package-mode design system: the DS package name the generated modules
-   * are imported under (e.g. `"@acme/ds"`). Absent keeps `spin/*`.
-   */
-  specifierPrefix: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  specifierPrefix: specifierPrefixField,
+  themesDir: themesDirField,
 });
 
 export type BrandCreateOptions = v.InferOutput<typeof BrandCreateOptionsSchema>;
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
 export const BrandPaletteSeedSchema = v.object({
-  /** The project root the brand lives in. */
-  root: v.string(),
+  root: rootField,
   /** The brand to seed. */
   brand: BrandNameSchema,
   /** The brand's mark: primary actions, links, focus rings. */
   primary: v.string(),
   /** The neutral ramp's own seed: paper and charcoal when the primary is loud. */
   neutral: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandPaletteSeed = v.InferOutput<typeof BrandPaletteSeedSchema>;
 
 /** What `setType` states: faces, and the icon stroke beside them. */
 export const BrandTypeChoiceSchema = v.object({
-  /** The project root the brand lives in. */
-  root: v.string(),
+  root: rootField,
   /** The brand to set type on. */
   brand: BrandNameSchema,
   /** The display face. */
@@ -205,8 +195,7 @@ export const BrandTypeChoiceSchema = v.object({
   icons: v.optional(v.string()),
   /** The icon stroke: outline or filled. Type-adjacent, so asked together. */
   stroke: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandTypeChoice = v.InferOutput<typeof BrandTypeChoiceSchema>;
@@ -228,13 +217,12 @@ export const BundlerKindSchema = v.picklist([
 ]);
 
 export type BundlerKind = v.InferOutput<typeof BundlerKindSchema>;
+
 /** What `init` writes. */
 export const InitProjectOptionsSchema = v.object({
-  /** The project root to create in. */
-  root: v.string(),
+  root: rootField,
   /** The theme name to seed. */
   name: ThemeNameSchema,
-  /** The design language to seed the theme from. */
   language: v.pipe(
     v.string(),
     v.description("The design language to seed the theme from."),
@@ -243,18 +231,12 @@ export const InitProjectOptionsSchema = v.object({
   bundler: v.optional(BundlerKindSchema),
   /** Shipped primitives to seed as re-exports. Absent seeds all; empty seeds none. */
   primitives: v.optional(v.array(v.string())),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
   /** The components directory. Defaults to `"spin/components"`. */
   componentsDir: v.optional(v.string()),
   /** The custom-element prefix. Defaults to the sanitized package name. */
   prefix: v.optional(v.string()),
-  /**
-   * Import prefix of the generated design-system modules. Absent keeps the
-   * co-located `spin/*` specifiers; a package-mode DS declares its package
-   * name (e.g. `"@acme/ds"`).
-   */
-  specifierPrefix: v.optional(v.string()),
+  specifierPrefix: specifierPrefixField,
   /** Vendor the theme into the project rather than extending it. */
   vendor: v.optional(v.boolean()),
   /** The linter to scaffold a config for. Defaults to detected, else `"none"`. */
