@@ -1,5 +1,15 @@
 import { icon } from "spin/icons";
-import { createEffect, createMemo, createSignal, For, Match, on, Show, Switch } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  on,
+  onCleanup,
+  Show,
+  Switch,
+} from "solid-js";
 import { combobox } from "@spinjs/runtime/combobox";
 import { colorPicker } from "@spinjs/runtime/color-picker";
 
@@ -21,9 +31,17 @@ import { tokenValue } from "../../lib/overview.ts";
 import ShadowEditor from "./ShadowEditor.tsx";
 import BezierEditor from "./BezierEditor.tsx";
 import CompositeEditor from "./CompositeEditor.tsx";
-import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, field, range as rangePrimitive } from "spin/primitives";
+
+const ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+const SHRINK_ROW = cx(ROW, ui({ minWidth: 0, maxWidth: "full" }));
 
 function isBezierValue(value: string): boolean {
   return /^cubic-bezier\s*\(/.test(value.trim());
@@ -128,8 +146,7 @@ function formatStepped(value: string, n: number, step: number, min = 0): string 
   const own = measure(value);
   if (own === undefined || !Number.isFinite(n)) return value;
   const q = step > 0 ? step : 1;
-  // Min-relative, like the native track: the grid is min + k·step, so a
-  // value the track already holds formats back to itself.
+  // Grid is min + k·step, so a value the track holds formats back to itself.
   const snapped = cleanNum(min + Math.round((n - min) / q) * q);
   return `${snapped}${own.unit}`;
 }
@@ -145,16 +162,7 @@ function asHex(value: string): string | undefined {
 /** What the editor's control is, chosen by the value the theme holds. */
 type Control = "color" | "range" | "boolean" | "text";
 
-/**
- * The control follows what the value IS.
- *
- * A colour picks; a boolean is one box with two answers; a number — a
- * length, a duration, a plain number — is a track, because a spinner makes
- * an author click forty times to watch a corner round, and dragging is how
- * you look at a value while you change it. Everything a slider cannot
- * honestly step (a shadow is a list of lengths and colours; a curve is four
- * points) is text, where the value can say all of itself.
- */
+/** Control follows the value's shape: colour/boolean/number get structured controls, rest is text. */
 function controlFor(type: string, value: string): Control {
   if (type === "boolean") return "boolean";
   if (type === "color") return "color";
@@ -162,18 +170,7 @@ function controlFor(type: string, value: string): Control {
   return "text";
 }
 
-/**
- * One token's value, and the only way it changes.
- *
- * Each branch constrains what it can produce. The text branch is the
- * fallback for values with no structured control, and it is permissive
- * because there is no shorter honest check.
- *
- * Beside the control there is a RESET: the token back to the value the
- * theme declares. It is there for every control, because every control
- * here edits a token, and a gesture that went the wrong way should not
- * need the document to be retyped.
- */
+/** One token's value, and the only way it changes; each branch constrains what it can produce. */
 export default function ValueInput(props: {
   value: string;
   type: string;
@@ -182,49 +179,23 @@ export default function ValueInput(props: {
   id?: string;
   /** The token's path, named to the control when no label claims it. */
   label?: string;
-  /**
-   * Every value in the token's own group. The slider's ceiling is read
-   * from it — twice the top of the ramp — so all of a scale's steps share
-   * one track and line up as the scale they belong to.
-   */
+  /** Values in the token's group; the slider ceiling is read from them so steps share one track. */
   group?: readonly string[];
-  /** The token's custom property, painted on the preview surface while dragging. */
+  /** Custom property painted on the preview while dragging (unused when `onPreview` is set). */
   variable?: string;
-  /** Reports a value the control PROPOSES while dragged, in place of
-   * painting the token's own property: a linked group paints the whole
-   * family, and two painters on one variable cannot both take it off.
-   */
+  /** Reports a proposed value while dragged, in place of painting `variable`: a linked group paints the whole family. */
   onPreview?: (value: string) => void;
-  /** Reports a drag abandoned before it committed. */
+  /** Reports a drag abandoned before it committed; the painter must take its paint off here. */
   onCancel?: () => void;
-  /** Live proposed value when a linked sibling in the group is being dragged. */
+  /** Live proposed value when a linked sibling is being dragged. */
   proposed?: string;
 }) {
-  // The theme's own ladders, narrowed once at the store boundary so the
-  // steps offered are the ones in force.
   const ladders = createMemo(() => activeLadders());
-  /**
-   * The control's id: the caller's, or one derived from the token's path.
-   *
-   * The id is what `keepFocus` puts back after a commit rebuilds the row.
-   * A control that has none is a control the author has to find again, so
-   * the path — which every row carries and which is exactly what identifies
-   * the token across a render — is the fallback.
-   */
+  // Fallback id from the token path, which survives a commit rebuild (`keepFocus` restores it).
   const controlId = () =>
     props.id ?? (props.label === undefined ? undefined : `token-${props.label}`);
   return (
-    <div
-      data-studio-chrome=""
-      class={ui({
-        display: "flex",
-        alignItems: "center",
-        gap: tokens.spacing[2],
-        flexWrap: "wrap",
-        minWidth: 0,
-        maxWidth: "full",
-      })}
-    >
+    <div data-studio-chrome="" class={SHRINK_ROW}>
       <Switch fallback={<TextControl {...props} id={controlId()} />}>
         <Match when={isCompositeType(props.type)}>
           <CompositeEditor
@@ -270,18 +241,7 @@ export default function ValueInput(props: {
   );
 }
 
-/**
- * The reset: the token back to the value the theme declares.
- *
- * The value the theme declares is the PROJECT's document — the file the
- * project holds, or the language it has not forked — and never the studio's
- * own theme: the studio wears its own theme, and a reset that put a token
- * back to the studio's value would move the project towards the tool.
- *
- * Inert when the value already IS the theme's value: a reset that would
- * change nothing is a button that says nothing, and a button that can be
- * pressed to do nothing is a button that lies.
- */
+/** Reset to the project's declared value (never the studio's own theme); inert when already there. */
 function ResetButton(props: {
   id?: string;
   label?: string;
@@ -289,9 +249,7 @@ function ResetButton(props: {
   onCommit: (value: string) => boolean;
 }) {
   const path = () => tokenPath(props.id, props.label);
-  /** The project's own document for the theme being edited. */
   const projectText = () => registry()?.find((theme) => theme.name === activeName())?.text;
-  /** What the theme declares for this token, in the mode being edited. */
   const declared = () => {
     const token = path();
     if (token === undefined) return undefined;
@@ -299,13 +257,11 @@ function ResetButton(props: {
     if (text === undefined) return undefined;
     return declaredValue(text, token, activeMode());
   };
-  /** What the working document currently holds for this token. */
   const currentDeclared = () => {
     const token = path();
     if (token === undefined) return undefined;
     return declaredValue(themeText(), token, activeMode());
   };
-  /** True when the token was created in this session and did not exist on disk. */
   const createdInSession = () => declared() === undefined && currentDeclared() !== undefined;
   const inert = () => {
     if (createdInSession()) return false;
@@ -358,10 +314,7 @@ function ColorSwatch(props: { value: string; onCommit: (value: string) => boolea
 function ColorControl(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const hex = () => asHex(props.value);
   const [draft, setDraft] = createSignal(props.value);
-  // The document is the source of truth: undo, redo, a reset, a reload or a
-  // picker elsewhere moves the value, and a field holding the old spelling is
-  // a field lying about the document. `on` so the effect answers the value
-  // rather than the draft the author is typing.
+  // `on` so the effect answers the value, not the draft being typed.
   createEffect(
     on(
       () => props.value,
@@ -370,9 +323,7 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
   );
   return (
     <Show
-      // The hex itself, not a boolean: `<Show>` hands its children the `when`
-      // value, and a `!== undefined` test would hand them `true` — which
-      // `String()`-ed into a colour input and rendered black.
+      // Hex itself, not a boolean: `<Show>` children receive the `when` value.
       when={hex()}
       fallback={
         <input
@@ -383,10 +334,7 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
           onChange={(event) => {
             const next = event.currentTarget.value;
             setDraft(next);
-            // A text color is legitimate — oklch has no hex form — but it
-            // still has to parse. Anything else is not committed, and the
-            // field goes back to the document's value: a field that keeps a
-            // word the document refused is a field saying something false.
+            // Unparseable text is not committed; the field returns to the document's value.
             if (asHex(next) === undefined) {
               setDraft(props.value);
               return;
@@ -406,7 +354,7 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
   );
 }
 
-/** A boolean: one box, two answers, and the word beside it. */
+/** A boolean: one box, two answers. */
 function CheckControl(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -415,14 +363,7 @@ function CheckControl(props: {
 }) {
   const checked = () => props.value === "true";
   return (
-    <div
-      class={ui({
-        display: "flex",
-        alignItems: "center",
-        gap: tokens.spacing[2],
-        flexWrap: "wrap",
-      })}
-    >
+    <div class={ROW}>
       <input
         id={props.id}
         type="checkbox"
@@ -430,8 +371,7 @@ function CheckControl(props: {
         checked={checked()}
         class={ui({ height: tokens.spacing[6], width: tokens.spacing[6], flexShrink: 0 })}
         onChange={(event) => {
-          // A refused commit reports it, and the box goes back to what the
-          // document says — the same honesty the colour and track keep.
+          // A refused commit restores the document's value.
           if (props.onCommit(event.currentTarget.checked ? "true" : "false") === false) {
             event.currentTarget.checked = checked();
           }
@@ -442,31 +382,22 @@ function CheckControl(props: {
   );
 }
 
-/**
- * A number the theme authored, as a track.
- *
- * The bounds are the group's — twice the top of the ramp — so every step
- * of a scale shares one ceiling and the sliders read as the ramp they
- * belong to; a value the outlier rule dropped (a `9999px` pill among
- * corners) takes headroom of its own. While the pointer is down the token's
- * own custom property is painted on the preview surface, so the specimen
- * moves under the finger; on release one commit lands, one snapshot of
- * undo, and the paint comes off.
- *
- * **The track's value follows the drag.** The control shows the value the
- * gesture proposes, not the value the document held when the gesture
- * started: a slider that springs back to the document's value under the
- * pointer is a slider the author cannot aim with. The document's value is
- * what the control falls back to once the gesture is over.
- *
- * **The readout does not move.** Its width is fixed, because the row it
- * sits in is packed to one side: a readout that grows as the value grows
- * pushes the track sideways, and a track that moves under the pointer
- * turns the drag into a jitter — the value the author is aiming at is the
- * value under a pointer that has moved, so the two disagree and the value
- * walks backwards while the finger walks forwards.
- */
 const TEXT_TRANSFORM_OPTIONS = ["none", "uppercase", "lowercase", "capitalize"] as const;
+const TT_OPTION = ui({
+  minHeight: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: "transparent",
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textTransform: "none",
+});
+const TT_OPTION_ACTIVE = ui({
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+});
+const TT_OPTION_IDLE = ui({ color: tokens.color.text_muted });
 
 function TextTransformControl(props: {
   value: string;
@@ -498,38 +429,11 @@ function TextTransformControl(props: {
             <button
               type="button"
               aria-pressed={active()}
-              class={
-                active()
-                  ? cx(
-                      button({ tone: "bare" }),
-                      ui({
-                        minHeight: 0,
-                        borderRadius: tokens.radius.sm,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: "transparent",
-                        backgroundColor: tokens.color.primary,
-                        color: tokens.color.on_primary,
-                        paddingInline: tokens.spacing[2],
-                        paddingBlock: tokens.spacing[1],
-                        textTransform: "none",
-                      }),
-                    )
-                  : cx(
-                      button({ tone: "bare" }),
-                      ui({
-                        minHeight: 0,
-                        borderRadius: tokens.radius.sm,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: "transparent",
-                        color: tokens.color.text_muted,
-                        paddingInline: tokens.spacing[2],
-                        paddingBlock: tokens.spacing[1],
-                        textTransform: "none",
-                      }),
-                    )
-              }
+              class={cx(
+                button({ tone: "bare" }),
+                TT_OPTION,
+                active() ? TT_OPTION_ACTIVE : TT_OPTION_IDLE,
+              )}
               onClick={() => {
                 if (!active()) props.onCommit(option);
               }}
@@ -543,6 +447,11 @@ function TextTransformControl(props: {
   );
 }
 
+/**
+ * Track bounded by its group; drag paints a preview, release commits once.
+ * Shown value is draft > sibling proposal > document; readout width is fixed
+ * so the track never shifts under the pointer.
+ */
 function RangeControl(props: {
   value: string;
   type?: string;
@@ -558,7 +467,6 @@ function RangeControl(props: {
   const current = () => measure(props.value);
   const range = () =>
     controlRange(props.value, props.group ?? [props.value], props.label, props.type);
-  // value once the gesture is over.
   const [draft, setDraft] = createSignal<string | undefined>(undefined);
   let textInput: HTMLInputElement | undefined;
   let clear: (() => void) | undefined;
@@ -566,19 +474,33 @@ function RangeControl(props: {
     clear?.();
     clear = undefined;
   };
-
-  // The value the control shows: the gesture's own draft while it is in
-  // flight — read before any proposal, because the proposal for the
-  // dragged row echoes back through lockstep and would rewrite the thumb
-  // mid-gesture — then a linked sibling's proposal, then the document's.
+  // Unmount mid-drag must take the preview paint off, not leak it (ScaleBar precedent).
+  onCleanup(() => {
+    if (draft() !== undefined) props.onCancel?.();
+    release();
+  });
+  const abandonDrag = () => {
+    if (draft() === undefined) return;
+    release();
+    props.onCancel?.();
+    setDraft(undefined);
+  };
+  // Draft first: a sibling proposal echoing this drag through lockstep must not rewrite the thumb.
   const shown = () => draft() ?? props.proposed ?? props.value;
   const shownNumber = () => measure(shown())?.n;
-  // How far along the value is, as the share of the travel the fill paints.
   const progress = () => rangeProgress(shownNumber() ?? range().min, range().min, range().max);
   const isStepperOnly = () =>
     /^(font|icon|breakpoint|border|focus|opacity|z-index)\./.test(props.label ?? "") ||
     props.label === "radius.none" ||
     props.label === "radius.full";
+
+  const commitText = (input: HTMLInputElement) => {
+    const raw = input.value.trim();
+    const unit = current()?.unit ?? "";
+    const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== "" ? `${raw}${unit}` : raw;
+    if (next === props.value) return;
+    if (!props.onCommit(next)) input.value = props.value;
+  };
 
   const stepBy = (dir: -1 | 1) => {
     const m = measure(shown());
@@ -595,16 +517,7 @@ function RangeControl(props: {
       when={current()}
       fallback={<TextControl value={props.value} onCommit={props.onCommit} id={props.id} />}
     >
-      <div
-        class={ui({
-          display: "flex",
-          alignItems: "center",
-          gap: tokens.spacing[2],
-          flexWrap: "wrap",
-          minWidth: 0,
-          maxWidth: "full",
-        })}
-      >
+      <div class={SHRINK_ROW}>
         <Show when={!isStepperOnly()}>
           <input
             id={props.id}
@@ -648,11 +561,8 @@ function RangeControl(props: {
                 event.currentTarget.value = String(current()?.n ?? "");
               }
             }}
-            onPointerCancel={() => {
-              release();
-              props.onCancel?.();
-              setDraft(undefined);
-            }}
+            onPointerCancel={abandonDrag}
+            onBlur={abandonDrag}
           />
         </Show>
         <div
@@ -695,23 +605,9 @@ function RangeControl(props: {
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              const raw = event.currentTarget.value.trim();
-              const unit = current()?.unit ?? "";
-              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== "" ? `${raw}${unit}` : raw;
-              if (next === props.value) return;
-              if (!props.onCommit(next) && textInput !== undefined) {
-                textInput.value = props.value;
-              }
+              commitText(event.currentTarget);
             }}
-            onChange={(event) => {
-              const raw = event.currentTarget.value.trim();
-              const unit = current()?.unit ?? "";
-              const next = /^-?\d+(?:\.\d+)?$/.test(raw) && unit !== "" ? `${raw}${unit}` : raw;
-              if (next === props.value) return;
-              if (!props.onCommit(next) && textInput !== undefined) {
-                textInput.value = props.value;
-              }
-            }}
+            onChange={(event) => commitText(event.currentTarget)}
           />
           <button
             id={props.id === undefined ? undefined : `${props.id}-inc`}
@@ -737,11 +633,7 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
   const multiline = () =>
     props.value.includes("(") || props.value.includes(",") || props.value.length > 24;
   const [draft, setDraft] = createSignal(props.value);
-  // The document is the source of truth. A field that kept the word it had
-  // when it mounted is a field that disagrees with the document the moment
-  // the author presses undo, redo or reset — and the word it shows is the
-  // one they will next act on. `on` so typing is not undone by the effect's
-  // own read.
+  // `on` so typing is not undone by the effect's own read.
   createEffect(
     on(
       () => props.value,
@@ -749,7 +641,7 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
     ),
   );
   const paths = () => Object.keys(indexTree(activeTree()).leaves);
-  const isShadow = (v: string) => v.includes("px") && v.split(" ").length >= 3;
+  const isShadow = (value: string) => value.includes("px") && value.split(" ").length >= 3;
   return (
     <Show
       when={multiline()}
@@ -788,8 +680,9 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
               width: tokens.spacing[16],
               borderRadius: tokens.radius.md,
               backgroundColor: tokens.color.surface_raised,
+              boxShadow: v("--shadow-preview", tokens.shadow.sm),
             })}
-            style={{ "box-shadow": draft() }}
+            style={{ "--shadow-preview": draft() }}
           />
         </Show>
       </div>
@@ -797,15 +690,7 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
   );
 }
 
-/**
- * A single-line token value: a searchable reference that still takes
- * literals.
- *
- * The combobox owns the filtered list of `{token.path}` references; a pick
- * commits the reference. A literal the list does not offer — a hex, a
- * length — commits on Enter or blur through the input the machine owns,
- * the same honesty the bare field kept.
- */
+/** Reference combobox; literals the list does not offer commit on Enter/blur. */
 function ReferenceField(props: {
   value: string;
   paths: readonly string[];
@@ -847,23 +732,25 @@ function ReferenceField(props: {
     if (input === null) return;
     props.onCommit(input.value);
   };
-  // The document is the truth while typing is the author's: an undo, redo
-  // or reset lands in the field without swallowing the word being typed,
-  // because only the committed value moves this.
   createEffect(() => {
     element()?.setInputValue(props.value);
   });
-  // The machine owns the input: Enter on a literal and blur commit what
-  // the field holds, which is how the bare field behaved.
   createEffect(() => {
     const host = element() ?? null;
     const input = host?.querySelector("input") ?? null;
     if (input === null || input.dataset["literal"] === "wired") return;
     input.dataset["literal"] = "wired";
-    input.addEventListener("keydown", (event) => {
-      if ((event as KeyboardEvent).key === "Enter") commitLiteral(input);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Enter") commitLiteral(input);
+    };
+    const onFocusOut = () => commitLiteral(input);
+    input.addEventListener("keydown", onKey);
+    input.addEventListener("focusout", onFocusOut);
+    onCleanup(() => {
+      input.removeEventListener("keydown", onKey);
+      input.removeEventListener("focusout", onFocusOut);
+      delete input.dataset["literal"];
     });
-    input.addEventListener("focusout", () => commitLiteral(input));
   });
   return (
     <studio-token-combobox
