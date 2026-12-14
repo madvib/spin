@@ -68,8 +68,7 @@ type ScopeLike = ViewFor<
 
 type IdFn = (part: string, slot?: unknown) => string;
 
-/** The positioner's rect capped to its on-screen part: the largest box
- * the panel may fill without leaving the viewport. Null before the
+/** The positioner's rect capped to its on-screen part; null before the
  * positioner exists or measures empty. */
 const boundaryOf = (
   scope: ScopeLike,
@@ -96,8 +95,7 @@ const sendBoundary = (scope: ScopeLike): void => {
   }
 };
 
-/** One drag handler set per edge per bridge; the scope reads live through
- * proxies, so a cached closure never goes stale. */
+/** One drag handler set per edge per bridge; the scope reads live through proxies. */
 interface DragHandlers {
   readonly onStart: (
     press: {
@@ -169,10 +167,7 @@ export const def = {
     floatingPanelMachine(props as FloatingPanelArgs, authored),
   start: (raw, authored) => (startOpen(raw, authored) ? "open" : "closed"),
   reconcile: ({ context, state, parsed, authored, send }) => {
-    // The stage and the open fact are STATE channels: their moves are
-    // separate events and the contract carries one event per field, so
-    // they are reconciled here; the size, which is one event, is the
-    // machine's contract.
+    // Stage and open are state channels (one event per field) — reconciled here.
     if (authored("stage")) {
       const stage: unknown = parsed["stage"];
       const outer =
@@ -218,6 +213,7 @@ export const def = {
           }),
           "data-state": open ? "open" : "closed",
           hidden: open,
+          type: "button",
           onClick: (): void => scope.send({ type: open ? "CLOSE" : "OPEN" }),
         };
       },
@@ -239,15 +235,12 @@ export const def = {
           "aria-label": scope.context.label,
           "data-state": open ? "open" : "closed",
           "data-stage": ctx.stage,
-          "data-dragging": scope.attr(scope.state === "dragging"),
+          "data-dragging": dataAttr(scope.state === "dragging"),
           "data-disabled": dataAttr(scope.context.disabled),
           "use:dismissable": {
             onEscape: (): void => scope.send({ type: "ESCAPE" }),
           },
-          // The stage box is the boundary: container and viewport
-          // resizes re-report it, and the machine re-fits size and
-          // position (a maximized panel re-fills) instead of keeping
-          // the size it happened to have.
+          // The stage box is the boundary; resizes re-report it so the machine re-fits.
           "use:resize-observer": {
             onResize: (): void => sendBoundary(scope),
           },
@@ -266,27 +259,11 @@ export const def = {
         const ctx = scope.context;
         return {
           id: scope.id("content"),
-          // The closed-state utilities (invisible, scale, opacity) live on
-          // this element's class list, so the state they key on must live
-          // here too — the positioner carries its own copy for its own list.
           "data-state": scope.state === "closed" ? "closed" : "open",
           "data-stage": ctx.stage,
-          // The panel's own box: where it sits in the stage and how big
-          // it is. The recipe names no var — the bag carries the geometry.
-          //
-          // The size is the RESTORED size: a stage that draws its own
-          // box (the minimized header, the maximized fill) is the
-          // recipe's, and the machine's restored size must not fight it
-          // with an inline height. So the geometry is the position
-          // always, and the size only where the machine owns the box.
-          // Geometry by stage: restored is the machine's box at the
-          // machine's position; minimized keeps the machine's width and
-          // position (the recipe owns the header height); maximized
-          // sets no geometry at all — the recipe's fill (width/height
-          // full) sizes it to the containing stage, so it always fits
-          // the stage and the viewport instead of an inline pixel size.
-          // maxWidth/maxHeight 100% backstop every stage until the
-          // first boundary report lands.
+          // Geometry by stage: position always; size only where the machine
+          // owns the box (minimized height and the maximized fill are the
+          // recipe's). 100% caps backstop until the first boundary report.
           style: {
             ...(ctx.stage === "maximized"
               ? { maxWidth: "100%", maxHeight: "100%" }
@@ -317,7 +294,7 @@ export const def = {
         return {
           id: scope.id("dragTrigger"),
           "aria-label": "Move",
-          "data-dragging": scope.attr(scope.state === "dragging"),
+          "data-dragging": dataAttr(scope.state === "dragging"),
           "data-disabled": dataAttr(ctx.stage !== "restored" || disabled),
           tabIndex: ctx.stage === "restored" && !disabled ? 0 : undefined,
           "use:drag": {
@@ -354,8 +331,7 @@ export const def = {
           hidden: self,
           type: "button",
           onClick: (): void => {
-            // Maximize against the rect as it is now — after any drag
-            // or scroll — not the rect measured at mount.
+            // Maximize against the rect as it is now, not at mount.
             if (want === "maximized") sendBoundary(scope);
             scope.send({
               type: want === "minimized"
@@ -373,12 +349,11 @@ export const def = {
       attrs: (scope) => ({
         id: scope.id("closeTrigger"),
         "aria-label": "Close",
+        type: "button",
         onClick: (): void => scope.send({ type: "CLOSE" }),
       }),
     },
-    // A part, not a slot: the recipe hands the edge as a bare string,
-    // which a slot memo (keyed by object identity) cannot hold. The
-    // handlers stay stable through the per-bridge drag cache.
+    // A part, not a slot: the recipe hands the edge as a bare string.
     resizeTrigger: {
       variants: (scope) => ({
         disabled: scope.context.stage !== "restored" ||
@@ -405,9 +380,7 @@ export const def = {
   slots: {},
   settled: ({ before, after, focus, root }) => {
     if (before.state === "closed" || after.state !== "closed") return;
-    const active = typeof document === "undefined"
-      ? null
-      : document.activeElement;
+    const active = root().ownerDocument?.activeElement;
     if (active instanceof Element && root().contains(active)) focus("trigger");
   },
   commands: {

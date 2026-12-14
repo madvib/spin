@@ -26,8 +26,7 @@ import type { TimerEvents } from "./timer.events.ts";
 
 /** The clock is a `use:autoplay` action reporting `onTick`; no interval lives here. */
 
-/** One row of the display: the unit, its caption, and whether a separator
- * follows it. */
+/** One display row: unit, caption, and whether a separator follows it. */
 export interface TimerUnit {
   readonly type: TimePart;
   readonly label: string;
@@ -39,10 +38,7 @@ export interface TimerItem {
   readonly type: TimePart;
 }
 
-/** A separator part, addressed by the unit it follows so a hidden unit
- * leaves no dangling separator behind it. `last` hides the trailing
- * separator — `show=` on a second row root misplaces (framework bug), so
- * the bag owns it. */
+/** A separator part, addressed by the unit it follows; `last` hides the trailing one. */
 export interface TimerSeparator {
   readonly after: TimePart;
   readonly last?: boolean | undefined;
@@ -65,9 +61,7 @@ type SlotLike<R> = SlotViewFor<R, TimerContext, TimerEvents, TimerState>;
 
 const timeOf = (context: TimerContext): Time => msToTime(context.currentMs);
 
-/** A countdown runs from full to empty, a stopwatch from empty to full. A
- * targetless stopwatch stays at zero progress (Zag's default target is
- * zero). */
+/** Countdown runs full→empty, stopwatch empty→full; targetless stopwatch is 0. */
 const progressOf = (context: TimerContext): number => {
   const { currentMs, startMs, targetMs, countdown } = context;
   const target = targetMs ?? 0;
@@ -79,8 +73,7 @@ const progressOf = (context: TimerContext): number => {
   return Math.min(Math.max(fraction, 0), 1);
 };
 
-/** The clock's epoch per bridge: the tick's delta is the span since the
- * last send, and `settled` runs after every transmit. */
+/** Per-bridge clock epoch; each tick's delta is the span since the last send. */
 const epochByRoot = new WeakMap<Element, number>();
 
 const separatorAfter = (slot: unknown): TimePart => {
@@ -99,8 +92,7 @@ const isAction = (value: unknown): value is TimerActionTrigger["action"] =>
   typeof value === "string" &&
   (VALID_ACTIONS as Record<string, unknown>)[value] === true;
 
-/** An action trigger's action: the five valid verbs. Anything else is a
- * host bug, refused loudly — never a silent default. */
+/** The five valid verbs; anything else is a host bug, refused loudly. */
 const actionOf = (slot: unknown): TimerActionTrigger["action"] => {
   const action: unknown = isRecord(slot) ? slot["action"] : undefined;
   if (isAction(action)) return action;
@@ -111,8 +103,7 @@ const actionOf = (slot: unknown): TimerActionTrigger["action"] => {
   );
 };
 
-/** Canonical rows: the `for` iterates these identities, and a countdown
- * crossing a day boundary swaps which array (never which row) is live. */
+/** Canonical rows. */
 const DAY_UNIT: TimerUnit = { type: "days", label: "days", last: false };
 const HOUR_UNIT: TimerUnit = { type: "hours", label: "hrs", last: false };
 const MINUTE_UNIT: TimerUnit = { type: "minutes", label: "min", last: false };
@@ -129,14 +120,11 @@ const UNITS_WITHOUT_DAYS: readonly TimerUnit[] = [
   SECOND_UNIT,
 ];
 
-/** The days row shows when the current time has one, or the run's
- * start/target reaches a day — both fixed for the run, so no mid-run row
- * flip. */
+/** Days row when now, start, or target reaches a day. */
 function showDays(context: TimerContext): boolean {
-  const ctx = context;
-  if (timeOf(context).days > 0) return true;
-  const day = 86_400_000;
-  return ctx.startMs >= day || (ctx.targetMs ?? 0) >= day;
+  return timeOf(context).days > 0 ||
+    msToTime(context.startMs).days > 0 ||
+    msToTime(context.targetMs ?? 0).days > 0;
 }
 
 const ACTIONS: readonly TimerActionTrigger[] = [
@@ -147,14 +135,9 @@ const ACTIONS: readonly TimerActionTrigger[] = [
   { action: "restart" },
 ];
 
-/** Zag's `validActions`. */
-const VALID_ACTIONS: Readonly<Record<string, true>> = {
-  start: true,
-  pause: true,
-  resume: true,
-  reset: true,
-  restart: true,
-};
+const VALID_ACTIONS: Readonly<Record<string, true>> = Object.fromEntries(
+  ACTIONS.map((a) => [a.action, true]),
+) as Readonly<Record<string, true>>;
 
 export const def = {
   name: "timer",
@@ -167,9 +150,6 @@ export const def = {
   machine: (props, authored) => timerMachine(props as TimerArgs, authored),
   start: (raw) => (raw["autoStart"] === true ? "running" : "idle"),
 
-  // The clock's epoch is the service's birth: an `autoStart` run's first
-  // tick is measured from here, since no START send precedes it.
-  // `settled` re-captures it after every transmit.
   mounted: ({ root }) => {
     epochByRoot.set(root(), Date.now());
   },
@@ -206,14 +186,8 @@ export const def = {
         };
       },
     },
-    // The bar's fill: the progress is the machine's geometry, so it rides
-    // the bag's style object — the markup names no property. The bag
-    // rebuilds when the fields it read move, so the state it carries
-    // cannot go stale.
     progress: {
-      // The fill's state is coarse: a run in progress, one held, or a fresh
-      // clock. The width itself stays machine-owned in `attrs`; recipes key
-      // colors or emphasis on these variants.
+      // Width is machine-owned in `attrs`; variants key fill state only.
       variants: (scope: ScopeLike) => ({
         running: scope.state === "running",
         paused: scope.state === "paused",
@@ -236,9 +210,6 @@ export const def = {
     item: {
       indexes: (context) =>
         showDays(context) ? UNITS_WITH_DAYS : UNITS_WITHOUT_DAYS,
-      // The days row has no digits until the run reaches it: the same
-      // condition the bag's `hidden` attribute uses, exposed as a style
-      // hook so a recipe can fold it into a part's own class.
       variants: (scope: SlotLike<Pick<TimerUnit, "type">>) => {
         const hidden = scope.slot.type === "days" &&
           timeOf(scope.context).days === 0;
@@ -251,11 +222,7 @@ export const def = {
           id: scope.id("item", unit),
           "data-state": scope.state,
           "data-type": unit,
-          // The raw unit is data, not a style: a recipe that wants it
-          // reads the attribute.
           "data-value": value,
-          // A leading zero is a unit the run has not reached: the recipe
-          // hides the days row rather than showing an empty one.
           ...(unit === "days" && value === 0 ? { hidden: true } : {}),
         };
       },
@@ -289,9 +256,6 @@ export const def = {
     separator: {
       indexes: (context: TimerContext) =>
         showDays(context) ? UNITS_WITH_DAYS : UNITS_WITHOUT_DAYS,
-      // The trailing separator and one following a still-hidden days row
-      // carry no text; `last` is named separately so a recipe can style the
-      // final mark without restating the row's `last` flag.
       variants: (scope: SlotLike<TimerSeparator>) => {
         const unit = separatorAfter(scope.slot);
         const last = isLast(scope.slot);
@@ -314,8 +278,6 @@ export const def = {
     actionTrigger: {
       id: "action-trigger",
       indexes: () => ACTIONS,
-      // The five verbs are distinct visuals even though they share one
-      // slot: each trigger keys its own appearance on the action it sends.
       variants: (scope: SlotLike<TimerActionTrigger>) => {
         const action = actionOf(scope.slot);
         return {
@@ -328,17 +290,8 @@ export const def = {
       },
       attrs: (scope: SlotLike<TimerActionTrigger>) => {
         const action = actionOf(scope.slot);
-        if (VALID_ACTIONS[action] !== true) {
-          throw new Error(
-            `[timer] Invalid action: ${action}. Must be one of: ${
-              Object.keys(VALID_ACTIONS).join(", ")
-            }`,
-          );
-        }
         const running = scope.state === "running";
         const paused = scope.state === "paused";
-        // Reset hides only when there is nothing to reset (a fresh clock)
-        // — never an empty control mid-run.
         const ctx = scope.context;
         const atStart = ctx.countdown
           ? ctx.currentMs >= ctx.startMs
@@ -405,8 +358,6 @@ export const def = {
         const value = watched[0];
         return { value: typeof value === "number" ? value : 0 };
       },
-      // A tick only counts while running — a stray one on a paused or
-      // finished clock is not counted.
       select: (event, _before, after: TimerContext, states) => {
         if (event.type !== "TICK" || states?.was !== "running") return null;
         const time = msToTime(after.currentMs);
@@ -421,8 +372,6 @@ export const def = {
       prop: "onComplete",
       watch: () => [],
       detail: () => ({}),
-      // Only a completing tick leaves `running` for `idle`; a pause goes to
-      // `paused` and a reset does not end the run.
       select: (event, _before, _after, states) => {
         if (
           event.type !== "TICK" || states?.was !== "running" ||
