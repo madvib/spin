@@ -686,7 +686,7 @@ export const def = {
           },
           // The non-composite shape has no input: the trigger owns the arrows.
           onKeydown: (event: KeyboardEvent): void => {
-            if (event.defaultPrevented) return;
+            if (event.defaultPrevented || isComposing(event)) return;
             if (scope.context.composite !== false) return;
             if (
               scope.context.disabled === true || scope.context.readOnly === true
@@ -918,11 +918,12 @@ export const def = {
       },
     },
     clearValue: {
-      event: (args) =>
-        args[0] === undefined ? ({ type: "VALUE.CLEAR" }) : (() => {
-          const v = args[0];
-          return { type: "ITEM.CLEAR", value: typeof v === "string" ? v : "" };
-        })(),
+      event: (args) => {
+        const v = args[0];
+        return v === undefined
+          ? { type: "VALUE.CLEAR" }
+          : { type: "ITEM.CLEAR", value: typeof v === "string" ? v : "" };
+      },
     },
     focus: { view: ({ focus }) => focus("input") },
     setOpen: {

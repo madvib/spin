@@ -10,6 +10,7 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  focuser,
   isComposing,
   listSurface,
   optionRow,
@@ -96,11 +97,25 @@ const rowsOf = (parsed: Record<string, unknown>): readonly SelectRow[] => {
   return rows;
 }
 
-const orderOf = (parsed: Record<string, unknown>): string[] =>
-  rowsOf(parsed).map((row) => row.value);
-
-const labelsOf = (parsed: Record<string, unknown>): Record<string, string> =>
-  Object.fromEntries(rowsOf(parsed).map((row) => [row.value, row.label]));
+const rowsEqual = (a: SelectRow, b: SelectRow): boolean => {
+  if (
+    a.value !== b.value ||
+    a.label !== b.label ||
+    (a.disabled ?? false) !== (b.disabled ?? false)
+  )
+    return false;
+  let seen = 0;
+  for (const key in a) {
+    if (!Object.hasOwn(a, key)) continue;
+    seen += 1;
+    if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+  }
+  let total = 0;
+  for (const key in b) {
+    if (Object.hasOwn(b, key)) total += 1;
+  }
+  return seen === total;
+};
 
 /** The only thing `dir` changes is the arrow mapping. */
 const resolveKey = (event: KeyboardEvent, dir: string): string => {
@@ -294,25 +309,6 @@ export const def = {
   }) => {
     const ctx = context;
     const nextItems = rowsOf(parsed);
-    const rowsEqual = (a: SelectRow, b: SelectRow): boolean => {
-      if (
-        a.value !== b.value ||
-        a.label !== b.label ||
-        (a.disabled ?? false) !== (b.disabled ?? false)
-      )
-        return false;
-      let seen = 0;
-      for (const key in a) {
-        if (!Object.hasOwn(a, key)) continue;
-        seen += 1;
-        if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
-      }
-      let total = 0;
-      for (const key in b) {
-        if (Object.hasOwn(b, key)) total += 1;
-      }
-      return seen === total;
-    };
     const itemsChanged =
       nextItems.length !== ctx.items.length ||
       nextItems.some((row, index) => {
@@ -323,11 +319,13 @@ export const def = {
     if (itemsChanged) {
       (ctx as { items: readonly SelectRow[] }).items = nextItems;
     }
-    const order = orderOf(parsed);
+    const order = nextItems.map((row) => row.value);
     const orderChanged = !sameKeys(ctx.order, order);
     if (orderChanged) {
       ctx.order = order;
-      ctx.labels = labelsOf(parsed);
+      ctx.labels = Object.fromEntries(
+        nextItems.map((row) => [row.value, row.label]),
+      );
       send({ type: "SELECTED_ITEMS.SYNC" });
     }
     return moved || orderChanged;
@@ -436,7 +434,7 @@ export const def = {
           onClick: (event: MouseEvent): void => {
             event.stopPropagation();
             scope.send({ type: "CLEAR.CLICK" });
-            scope.root().ownerDocument.getElementById(scope.id("trigger"))?.focus({ preventScroll: true });
+            focuser(scope.id)("trigger");
           },
         };
       },
