@@ -16,10 +16,13 @@ import {
 } from "../project/index.ts";
 import { rootFor } from "./project-procedures.ts";
 
+const RootInput = v.object({ root: v.optional(v.string()) });
+const IssueIdInput = v.object({ root: v.optional(v.string()), id: v.string() });
+
 export const issuesContract = oc.tag("issues").router({
   issues: {
     list: oc
-      .input(v.object({ root: v.optional(v.string()) }))
+      .input(RootInput)
       .output(v.object({ issues: v.array(IssueRecordSchema) })),
     create: oc
       .input(
@@ -30,13 +33,13 @@ export const issuesContract = oc.tag("issues").router({
       )
       .output(v.object({ issue: IssueRecordSchema })),
     resolve: oc
-      .input(v.object({ root: v.optional(v.string()), id: v.string() }))
+      .input(IssueIdInput)
       .output(v.object({ issue: v.nullable(IssueRecordSchema) })),
     reopen: oc
-      .input(v.object({ root: v.optional(v.string()), id: v.string() }))
+      .input(IssueIdInput)
       .output(v.object({ issue: v.nullable(IssueRecordSchema) })),
     remove: oc
-      .input(v.object({ root: v.optional(v.string()), id: v.string() }))
+      .input(IssueIdInput)
       .output(v.object({ removed: v.boolean() })),
   },
 });
@@ -45,30 +48,24 @@ const os = implement(issuesContract);
 
 export const issuesRouter = os.router({
   issues: {
-    list: os.issues.list.handler(async ({ input }) => {
-      const root = await rootFor(input);
-      return { issues: readIssues(root) };
-    }),
-    create: os.issues.create.handler(async ({ input }) => {
-      const root = await rootFor(input);
-      const issue = createIssue(root, {
+    list: os.issues.list.handler(({ input }) => ({
+      issues: readIssues(rootFor(input)),
+    })),
+    create: os.issues.create.handler(({ input }) => ({
+      issue: createIssue(rootFor(input), {
         title: input.title,
         route: input.route,
         annotations: input.annotations,
-      });
-      return { issue };
-    }),
-    resolve: os.issues.resolve.handler(async ({ input }) => {
-      const root = await rootFor(input);
-      return { issue: resolveIssue(root, input.id) };
-    }),
-    reopen: os.issues.reopen.handler(async ({ input }) => {
-      const root = await rootFor(input);
-      return { issue: reopenIssue(root, input.id) };
-    }),
-    remove: os.issues.remove.handler(async ({ input }) => {
-      const root = await rootFor(input);
-      return { removed: removeIssue(root, input.id) };
-    }),
+      }),
+    })),
+    resolve: os.issues.resolve.handler(({ input }) => ({
+      issue: resolveIssue(rootFor(input), input.id),
+    })),
+    reopen: os.issues.reopen.handler(({ input }) => ({
+      issue: reopenIssue(rootFor(input), input.id),
+    })),
+    remove: os.issues.remove.handler(({ input }) => ({
+      removed: removeIssue(rootFor(input), input.id),
+    })),
   },
 });

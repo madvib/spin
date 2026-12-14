@@ -1,19 +1,11 @@
-/**
- * The font catalogue, over RPC.
- *
- * The studio asks what fonts exist rather than remembering, and the answer
- * comes from the same host the project runs on — one origin, and a
- * catalogue the studio reads without the browser reaching a third party
- * itself.
- *
- * One endpoint, filtered by name, because 2,103 families in a dropdown is
- * not a picker. The catalogue is fetched once per host and remembered: it
- * changes on fontsource's schedule, not on the project's.
- */
+/** Font catalogue over RPC: filtered by name, fetched once per host. */
 
 import { oc } from "@orpc/contract";
 import * as v from "valibot";
 import { implement } from "@orpc/server";
+
+const FONT_CATALOG_URL = "https://api.fontsource.org/v1/fonts";
+const CATALOG_LIMIT = 40;
 
 /** The catalogue's own shape, as much of it as is used. */
 const CatalogFont = v.object({
@@ -55,13 +47,14 @@ interface FontEntry {
 async function catalog(): Promise<readonly FontEntry[]> {
   if (cached !== undefined) return cached;
   try {
-    const response = await fetch("https://api.fontsource.org/v1/fonts");
+    const response = await fetch(FONT_CATALOG_URL);
     if (!response.ok) return [];
-    cached = await response.json() as FontEntry[];
+    const parsed: unknown = await response.json();
+    if (!Array.isArray(parsed)) return [];
+    cached = parsed as FontEntry[];
     return cached;
   } catch {
-    // Unreachable or unhappy. An empty list is a state the studio can name;
-    // an exception out of a handler is not.
+    // Unreachable or unhappy: an empty list, never a throw out of the handler.
     return [];
   }
 }
@@ -79,10 +72,7 @@ export const fontsRouter = os.router({
           font.id.toLowerCase().includes(needle) ||
           font.family.toLowerCase().includes(needle)
         );
-      // A fresh mutable array: the contract's schema is mutable and the
-      // catalogue's own is not, and the handler's return type follows the
-      // contract.
-      return matching.slice(0, 40).map((font) => ({
+      return matching.slice(0, CATALOG_LIMIT).map((font) => ({
         id: font.id,
         family: font.family,
         subsets: [...font.subsets],
