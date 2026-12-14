@@ -122,14 +122,14 @@ test("convertFile rewrites attrs and bags and adds imports", () => {
   );
   deepStrictEqual(out.skipped, []);
   const text = "text" in out ? out.text : "";
-  assert.ok(text.includes(`import { ui } from "@spinjs/spinnaret/runtime";`), "ui import added");
+  assert.ok(text.includes(`import { ui } from "@spinjs/runtime";`), "ui import added");
   assert.ok(text.includes(`class={ui({ display: "flex", width: "full" })}`), "attr rewritten");
   assert.ok(
     text.includes(`base: ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })`),
     "bag base rewritten",
   );
   assert.ok(text.includes(`highlighted: ui({ color: tokens.color.primary })`), "bag state rewritten");
-  assert.ok(text.includes(`import { tokens } from "@spinjs/theme/tokens";`), "tokens import added");
+  assert.ok(text.includes(`import { tokens } from "spin/tokens";`), "tokens import added");
 });
 
 test("convertFile skips files with unmappable tokens", () => {
@@ -179,7 +179,7 @@ test("convertFile imports every helper a calc value emits", () => {
   const text = "text" in out ? out.text : "";
   assert.ok(text.includes(`class={ui({ maxWidth: sub(vw(100), rem(2)) })}`), "calc rewritten");
   assert.ok(
-    text.includes(`import { rem, sub, vw, ui } from "@spinjs/spinnaret/runtime";`),
+    text.includes(`import { rem, sub, vw, ui } from "@spinjs/runtime";`),
     "calc helpers imported",
   );
 });

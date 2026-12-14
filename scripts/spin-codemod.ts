@@ -327,7 +327,19 @@ const PLAIN: Record<string, Decl[]> = {
   "overscroll-none": [{ prop: "overscrollBehavior", value: `"none"`, imports: [] }],
   "scroll-smooth": [{ prop: "scrollBehavior", value: `"smooth"`, imports: [] }],
   "fill-none": [{ prop: "fill", value: `"none"`, imports: [] }],
+  "box-border": [{ prop: "boxSizing", value: `"border-box"`, imports: [] }],
+  "box-content": [{ prop: "boxSizing", value: `"content-box"`, imports: [] }],
+  "font-bold": [{ prop: "fontWeight", value: `tokens.font.weight.bold`, imports: ["tokens"] }],
+  "text-ellipsis": [
+    { prop: "textOverflow", value: `"ellipsis"`, imports: [] },
+    { prop: "overflow", value: `"hidden"`, imports: [] },
+    { prop: "whiteSpace", value: `"nowrap"`, imports: [] },
+  ],
+  "bg-current": [{ prop: "backgroundColor", value: `"currentColor"`, imports: [] }],
   "animate-spin": [{ prop: "animation", value: `animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear)`, imports: ["animate", "tokens"] }],
+  "animate-pulse": [{ prop: "animation", value: `animate("pulse", tokens.motion.duration.loop, tokens.motion.easing.standard)`, imports: ["animate", "tokens"] }],
+  "animate-fade-in": [{ prop: "animation", value: `animate("fade-in", tokens.motion.duration.base, tokens.motion.easing.standard)`, imports: ["animate", "tokens"] }],
+  "animate-slide-up": [{ prop: "animation", value: `animate("slide-up", tokens.motion.duration.base, tokens.motion.easing.standard)`, imports: ["animate", "tokens"] }],
   "scroll-auto": [{ prop: "scrollBehavior", value: `"auto"`, imports: [] }],
   "snap-none": [{ prop: "scrollSnapType", value: `"none"`, imports: [] }],
   "snap-x": [{ prop: "scrollSnapType", value: `"x"`, imports: [] }],
@@ -448,6 +460,10 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
       imports.add("tokens");
       return [{ prop, value: `tokens.breakpoint.${m[2]}`, imports: ["tokens"] }];
     }
+    if (m[2] === "screen" && (prop === "minHeight" || prop === "height" || prop === "maxHeight")) {
+      imports.add("dvh");
+      return [{ prop, value: `dvh(100)`, imports: ["dvh"] }];
+    }
     return singleProp(prop, m[2]!, imports);
   }
   m = token.match(/^(top|right|bottom|left)-(.+)$/);
@@ -512,7 +528,7 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
   if (m !== null) return [{ prop: "opacity", value: `${Number(m[1]) / 100}`, imports: [] }];
   m = token.match(/^z-(\d+)$/);
   if (m !== null) return [{ prop: "zIndex", value: m[1]!, imports: [] }];
-  m = token.match(/^z-(base|dropdown|modal|toast)$/);
+  m = token.match(/^z-(base|dropdown|modal|toast|content|panel|overlay|header)$/);
   if (m !== null) {
     imports.add("tokens");
     return [{ prop: "zIndex", value: `tokens.z_index.${m[1]}`, imports: ["tokens"] }];
@@ -542,6 +558,9 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
       }
     }
     return [{ prop: "gridTemplateColumns", value: `[${tracks.join(", ")}]`, imports: [...imports] }];
+  }
+  if (token === "col-span-full" || token === "row-span-full") {
+    return [{ prop: token === "col-span-full" ? "gridColumn" : "gridRow", value: `"1 / -1"`, imports: [] }];
   }
   m = token.match(/^(col|row)-(span|start)-(\d+)$/);
   if (m !== null) {
@@ -576,6 +595,13 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
   if (m !== null) {
     const side = { t: "borderTopWidth", r: "borderRightWidth", b: "borderBottomWidth", l: "borderLeftWidth", s: "borderInlineStartWidth", e: "borderInlineEndWidth" }[m[1]!]!;
     return borderTriple(side, m[2], imports);
+  }
+  m = token.match(/^border-y(?:-(\d+))?$/);
+  if (m !== null) {
+    const top = borderTriple("borderTopWidth", m[1], imports);
+    const bottom = borderTriple("borderBottomWidth", m[1], imports);
+    if (top === null || bottom === null) return null;
+    return [...top, ...bottom];
   }
   if (token === "border") return borderTriple("borderWidth", undefined, imports);
   m = token.match(/^border-(\d+)$/);
@@ -989,13 +1015,13 @@ export function convertFile(source: string): { text: string; skipped: string[] }
   if (imports.size > 0) {
     const need = (name: string): boolean => imports.has(name);
     const values: string[] = [];
-    for (const name of ["animate", "ch", "neg", "outset", "pct", "rem", "scale", "sub", "translate", "translateX", "translateY", "vh", "vw"]) {
+    for (const name of ["animate", "ch", "dvh", "neg", "outset", "pct", "rem", "scale", "sub", "translate", "translateX", "translateY", "vh", "vw"]) {
       if (need(name)) values.push(name);
     }
     if (need("ui")) values.push("ui");
     const lines: string[] = [];
-    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/spinnaret/runtime";`);
-    if (need("tokens")) lines.push(`import { tokens } from "@spinjs/theme/tokens";`);
+    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/runtime";`);
+    if (need("tokens")) lines.push(`import { tokens } from "spin/tokens";`);
     text = text.replace(/<script(\s[^>]*)?>\n?/, (m) => `${m.replace(/\n$/, "")}\n${lines.join("\n")}\n`);
   }
   return { text, skipped: [] };
