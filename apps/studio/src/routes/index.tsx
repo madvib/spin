@@ -131,6 +131,33 @@ const STACK_2 = ui({ display: "flex", flexDirection: "column", gap: tokens.spaci
 const ROW_2 = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
 const MUTED = ui({ color: tokens.color.text_muted });
 const CAPTION_MUTED = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const ROW_WRAP = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+const ROW_BETWEEN_CAPTION = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
+const SWATCH_CHIP = ui({
+  height: tokens.spacing[4],
+  width: tokens.spacing[10],
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
+const TRUNCATED = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
 
 export default function OverviewPage() {
   const summaries = createMemo(() => themeSummaries());
@@ -144,7 +171,10 @@ export default function OverviewPage() {
     const fromBrand = brand()?.designLanguage;
     if (fromBrand !== undefined) return fromBrand;
     try {
-      const parsed = JSON.parse(themeText()) as Record<string, unknown>;
+      const parsed: unknown = JSON.parse(themeText());
+      if (typeof parsed !== "object" || parsed === null || !("$extends" in parsed)) {
+        return undefined;
+      }
       return typeof parsed["$extends"] === "string" ? parsed["$extends"] : undefined;
     } catch {
       return undefined;
@@ -170,6 +200,10 @@ export default function OverviewPage() {
   );
   const iconSteps = createMemo(() => groupTokens(activeTree(), [["icon"]], activeMode()));
   const samples = createMemo(() => elementSamples(library() ?? []));
+  const treeStyles = createMemo(() => {
+    const tree = activeTree();
+    return tree === undefined ? 0 : styleGroups(tree).length;
+  });
 
   const primitiveCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "css").length);
   const machineCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "spin").length);
@@ -341,17 +375,7 @@ export default function OverviewPage() {
               <For each={palette().slice(0, 4)}>
                 {(chip) => (
                   <span
-                    class={cx(
-                      chipPaintClass(chip.paint),
-                      ui({
-                        height: tokens.spacing[4],
-                        width: tokens.spacing[10],
-                        borderRadius: tokens.radius.sm,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                      }),
-                    )}
+                    class={cx(chipPaintClass(chip.paint), SWATCH_CHIP)}
                     title={`${chip.label} ${chip.value}`}
                   />
                 )}
@@ -467,14 +491,7 @@ export default function OverviewPage() {
             })}
           >
             <div class={STACK_1}>
-              <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  flexWrap: "wrap",
-                })}
-              >
+              <div class={ROW_WRAP}>
                 <span class={OVERLINE}>
                   Brand
                 </span>
@@ -501,8 +518,8 @@ export default function OverviewPage() {
                   </A>
                 </h2>
                 <code class={ui({ textStyle: "code" })}>
-                  {brand() !== undefined
-                    ? `spin/${brand()!.name}/`
+                  {brand()?.name !== undefined
+                    ? `spin/${brand()?.name}/`
                     : (active()?.file ?? "design language")}
                 </code>
               </div>
@@ -667,7 +684,7 @@ export default function OverviewPage() {
             <ColorGroupCard chips={palette()} steps={ladder()} />
             <TypeCard
               faces={faces()}
-              styles={activeTree() === undefined ? 0 : styleGroups(activeTree()!).length}
+              styles={treeStyles()}
             />
             <SpaceCard steps={space()} fill={acting()} />
             <ShapeCard radius={radius()} shadow={shadow()} />
@@ -787,14 +804,7 @@ function BrandStage(props: {
                   {PANGRAM}
                 </div>
               </div>
-              <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  flexWrap: "wrap",
-                })}
-              >
+              <div class={ROW_WRAP}>
                 <button type="button" class={button({ tone: "primary" })}>
                   Primary action
                 </button>
@@ -819,14 +829,7 @@ function BrandStage(props: {
                   Fields read the brand's own ink and edge.
                 </span>
               </div>
-              <div
-                class={ui({
-                  display: "flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  flexWrap: "wrap",
-                })}
-              >
+              <div class={ROW_WRAP}>
                 <badge class={badge({ tone: "success" })}>Ready</badge>
                 <badge class={badge({ tone: "warning" })}>Review</badge>
                 <badge class={badge({ tone: "info" })}>In progress</badge>
@@ -861,17 +864,7 @@ function BrandStage(props: {
                       </span>
                       <span class={ui({ textStyle: "code" })}>{chip.value}</span>
                       <span
-                        class={cx(
-                          chipPaintClass(chip.paint),
-                          ui({
-                            height: tokens.spacing[4],
-                            width: tokens.spacing[10],
-                            borderRadius: tokens.radius.sm,
-                            borderWidth: tokens.border.width,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                          }),
-                        )}
+                        class={cx(chipPaintClass(chip.paint), SWATCH_CHIP)}
                         title={chip.value}
                       />
                     </div>
@@ -1099,15 +1092,7 @@ function TypeCard(props: { faces: readonly Face[]; styles: number }) {
               >
                 <code class={ui({ flexShrink: 0 })}>{face.slot}</code>
                 <span
-                  class={cx(
-                    faceClass(face.paint),
-                    ui({
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textAlign: "right",
-                    }),
-                  )}
+                  class={cx(faceClass(face.paint), TRUNCATED, ui({ textAlign: "right" }))}
                 >
                   {SPECIMEN[face.slot] ?? PANGRAM}
                 </span>
@@ -1172,13 +1157,7 @@ function ShapeCard(props: { radius: readonly TokenRow[]; shadow: readonly TokenR
                     style={{ "--shape-radius": `var(${row.variable})` }}
                     title={`${row.path}: ${row.value}`}
                   />
-                  <code
-                    class={ui({
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    })}
-                  >
+                  <code class={TRUNCATED}>
                     {row.path.split(".").pop()}
                   </code>
                 </div>
@@ -1316,13 +1295,10 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
                     class={ROW_2}
                   >
                     <code
-                      class={ui({
-                        width: tokens.spacing[12],
-                        flexShrink: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      })}
+                      class={cx(
+                        TRUNCATED,
+                        ui({ width: tokens.spacing[12], flexShrink: 0 }),
+                      )}
                     >
                       {row.path.split(".").pop()}
                     </code>
@@ -1491,16 +1467,7 @@ function ComponentsCard(props: {
             )}
           </For>
         </Show>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[4],
-            textStyle: "caption",
-            color: tokens.color.text_muted,
-          })}
-        >
+        <div class={ROW_BETWEEN_CAPTION}>
           <A
             href={`${COMPONENTS_PATH}?kind=css`}
             class={LINK_MUTED}
@@ -1551,16 +1518,7 @@ function DiagnosticsCard(props: { issueCount: number }) {
               : `${props.issueCount} ${props.issueCount === 1 ? "issue" : "issues"}`}
           </Badge>
         </div>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[4],
-            textStyle: "caption",
-            color: tokens.color.text_muted,
-          })}
-        >
+        <div class={ROW_BETWEEN_CAPTION}>
           <span>Static source rules (oxlint / ESLint)</span>
           <A
             href={DIAGNOSTICS_PATH}
