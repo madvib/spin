@@ -1,14 +1,10 @@
 /**
- * The working set of project themes.
- *
- * Three states, kept as one record so a theme is never in two of them at once:
- * `docs` is what the editor shows, `saved` is what was last written to disk,
- * and the gap between them is the dirty set the UI reports. This is editor
- * state, not the registry: the registry answers "what exists", the store
- * answers "what changed".
+ * Editor state per theme: `docs` (shown), `saved` (last written), `onDisk`
+ * (last read from disk). `docs !== saved` is dirty; `saved !== onDisk` is
+ * diverged — a file that moved under the studio.
  */
 
-import { createEffect, createResource, createSignal, untrack } from "solid-js";
+import { createEffect, createResource, createSignal, untrack, type Resource } from "solid-js";
 import { listPrimitives, type RpcComponent } from "./primitives.ts";
 import { summarySwatches, type SwatchGroup } from "./overview.ts";
 import {
@@ -39,7 +35,7 @@ import {
   saveTheme,
   type StudioTheme,
 } from "./themes.ts";
-import { spinClient, spinClientAt } from "./client.ts";
+import { spinClient } from "./client.ts";
 import { canEditTheme } from "./write-policy.ts";
 import {
   beginLocalOverlayWrite,
@@ -54,6 +50,11 @@ import {
 /** The tree before any document parses: no tokens, no modes, no crash. */
 const EMPTY_TREE: TokenTree = [];
 
+/** A resource's last resolved value, kept on screen while a refetch runs. */
+function live<T>(resource: Resource<T>): T | undefined {
+  return resource.state === "refreshing" ? resource.latest : resource();
+}
+
 /**
  * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
  * Module scope, because there is no server: the studio is a static bundle,
@@ -65,29 +66,21 @@ const [registryData, { refetch: refetchResource }] = createResource(listProjectT
  * keeps the resolved list on screen: `<Suspense>` must not tear the route
  * tree down for data it already has. */
 export function registry() {
-  return registryData.state === "refreshing" ? registryData.latest : registryData();
+  return live(registryData);
 }
 
 export function refetchThemes(): void {
   refetchResource();
 }
 
-/**
- * The registry, re-read when the studio comes back to the window.
- *
- * A theme created or deleted in another tab is a change the daemon knows
- * about and this tab does not: a list fetched once is a list only a reload
- * can mend, and an author who comes back to the studio finds a project
- * that moved underneath it. The focus event is the moment the author is
- * back, so it is the moment the list is worth re-reading — and the moment
- * the document becomes visible again is the same moment, for a browser
- * that says so instead.
- */
+/** Re-read the registry on window focus / visibility return: another tab may have changed it. */
 if (typeof window !== "undefined") {
   globalThis.addEventListener("focus", () => refetchThemes());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refetchThemes();
   });
+  /** How often the studio re-reads the overlay cell for agent drafts. */
+  const PING_MS = 3_000;
   const pingStudio = () => {
     void spinClient()
       .then((c) => c.overlay.studioPing({}))
@@ -102,8 +95,6 @@ if (typeof window !== "undefined") {
     );
   };
   pingStudio();
-  /** How often the studio re-reads the overlay cell for agent drafts. */
-  const PING_MS = 3_000;
   globalThis.setInterval(pingStudio, PING_MS);
 }
 
@@ -120,7 +111,7 @@ const [projectData, { refetch: refetchProjectResource }] = createResource(curren
 /** The project the daemon serves, or `undefined` before it answers. A
  * background refetch keeps the resolved project on screen. */
 export function project(): ProjectReport | undefined {
-  return projectData.state === "refreshing" ? projectData.latest : projectData();
+  return live(projectData);
 }
 
 /** The topology the daemon resolved, when it answered. */
@@ -153,24 +144,11 @@ export function refetchProject(): void {
   refetchProjectResource();
 }
 
-/**
- * Seat the active theme on something that exists.
- *
- * The registry is the answer to "what is there", and it arrives after first
- * paint — a signal seeded with a name nobody writes would otherwise have the
- * editor editing a theme the project does not have, with empty text and an
- * invalid-JSON banner. The remembered seat wins when served, else the first
- * local theme, else the first listed: the seat is the author's own, kept in
- * the browser rather than in the repo, and after the first seat it never
- * moves except by the author's own hand.
- */
+/** Seat the active theme on a served name once the registry answers. */
 
 let seated = false;
 createEffect(() => {
-  // A refetch in flight is a list that is about to change, and answering
-  // against the one still on screen would undo a seat its own write just
-  // made: a create appends to the registry, then seats the new name, and the
-  // stale list does not have it yet. Wait for the answer, then judge.
+  // Never judge against a list a refetch is about to replace.
   if (registryData.loading) return;
   const listed = registry();
   if (listed === undefined || listed.length === 0) return;
@@ -203,9 +181,9 @@ const [projectComponents, { refetch: refetchProjectComponentsResource }] = creat
 );
 
 export function library(scope: "library" | "project" = "project"): readonly RpcComponent[] | undefined {
-  const stock = libraryData.state === "refreshing" ? libraryData.latest : libraryData();
+  const stock = live(libraryData);
   if (scope === "library" || stock?.[0]?.disconnected === true) return stock;
-  return projectComponents.state === "refreshing" ? projectComponents.latest : projectComponents();
+  return live(projectComponents);
 }
 
 export function refetchLibrary(): void {
@@ -222,14 +200,7 @@ const [saved, setSaved] = createSignal<Record<string, string>>({});
 /** How many snapshots a theme keeps. A bounded stack means undo cannot eat a tab. */
 const UNDO_LIMIT = 100;
 
-/**
- * A preference the browser is asked to keep, when it will.
- *
- * The studio is a tool an author leaves and comes back to, and the theme
- * they were editing is not a fact about a page — it is where they were
- * working. Kept in the browser rather than in the document: a project is
- * edited by several people and none of them owns the other's seat.
- */
+/** A browser-kept preference; the session keeps it when storage refuses. */
 function stored(key: string): string | undefined {
   try {
     return localStorage.getItem(key) ?? undefined;
@@ -248,19 +219,16 @@ function remember(key: string, value: string): void {
   }
 }
 
-const [activeName, setActiveNameSignal] = createSignal(stored("spin-theme") ?? "");
+const THEME_KEY = "spin-theme";
+const MODE_KEY = "spin-mode";
 
-/**
- * Seat a theme, and remember the seat.
- *
- * A reload is not a new session: the author was editing a theme, and the
- * theme they were editing is the one they come back to. A name the project
- * no longer holds is clamped by the seat effect when the registry answers.
- */
+const [activeName, setActiveNameSignal] = createSignal(stored(THEME_KEY) ?? "");
+
+/** Seat a theme and remember it; the seat effect clamps a name no longer served. */
 export function setActiveName(name: string): void {
   clearPreviewPaint();
   setActiveNameSignal(name);
-  remember("spin-theme", name);
+  remember(THEME_KEY, name);
 }
 
 export { activeName };
@@ -275,7 +243,7 @@ const [brandData, { refetch: refetchBrandResource }] = createResource(
 
 /** The active theme's brand layers, or `undefined` before they answer. */
 export function activeBrand(): BrandFacts | undefined {
-  return brandData.state === "refreshing" ? brandData.latest : brandData();
+  return live(brandData);
 }
 
 /** Re-reads the active brand's layers from disk. */
@@ -283,20 +251,7 @@ export function refetchBrand(): void {
   void refetchBrandResource();
 }
 
-/**
- * The mode the author chose, kept across themes.
- *
- * A theme owns the modes it serves: a theme that serves one of them cannot
- * be shown in the other, so the studio clamps itself rather than render a
- * theme's values under a name the theme does not use. The clamp must not
- * cost the author the mode they were working in — the choice is kept here,
- * and the theme that serves it gives it back.
- *
- * The choice has three answers, not two: light, dark, and SYSTEM — the
- * studio following whatever the operating system asks for. The third answer
- * is the studio's own rather than the theme's: a theme declares the modes it
- * can be shown in, and the studio decides which of them it wears.
- */
+/** Author's mode choice, kept across themes; clamped per theme by `activeMode()`. */
 export type ModeChoice = "light" | "dark" | "system";
 
 /** The mode an author can choose: the theme's two lights, or the machine's. */
@@ -304,15 +259,9 @@ function modeChoiceFrom(value: string | undefined): ModeChoice {
   return value === "dark" || value === "system" ? value : "light";
 }
 
-const [chosenMode, setChosenMode] = createSignal<ModeChoice>(modeChoiceFrom(stored("spin-mode")));
+const [chosenMode, setChosenMode] = createSignal<ModeChoice>(modeChoiceFrom(stored(MODE_KEY)));
 
-/**
- * What the operating system asks for.
- *
- * The studio reads the preference and follows it while the choice is
- * `system`, and the reading is live: an author who switches their machine
- * to dark sees the studio follow, without touching the studio at all.
- */
+/** Live OS preference, followed while the choice is `system`. */
 const [osMode, setOsMode] = createSignal<Mode>(systemPrefersDark() ? "dark" : "light");
 
 /** Whether the system asks for a dark studio. */
@@ -326,19 +275,8 @@ if (typeof window !== "undefined" && typeof matchMedia === "function") {
 }
 
 /**
- * The mode the studio is showing.
- *
- * The theme's constraint and the author's choice, in that order: a theme
- * that serves the chosen mode wears it, and a theme that does not wears
- * its own first mode. The choice itself is not spent by the clamp — it is
- * the mode the studio comes back to when a theme that serves it is seated
- * again, so a theme that serves one mode cannot cost the author the other.
- *
- * A choice of `system` is the author's way of saying "whatever the machine
- * says", so it is resolved to the machine's answer BEFORE the theme's
- * constraint is applied: a theme that serves only light stays light even on
- * a machine that asks for dark, because the theme's answer is the one that
- * has to hold.
+ * Shown mode: resolve `system` to the OS answer, then clamp to a mode the
+ * theme serves. The choice itself is never spent by the clamp.
  */
 export function activeMode(): Mode {
   const modes = activeModes();
@@ -360,37 +298,17 @@ export function systemMode(): Mode {
 /** The mode the author chose, remembered across the themes they seat. */
 export function setActiveMode(mode: ModeChoice): void {
   setChosenMode(mode);
-  remember("spin-mode", mode);
+  remember(MODE_KEY, mode);
 }
 
-/**
- * The text the file holds, as the studio last heard.
- *
- * Three texts per theme: `docs` is what the editor shows, `saved` is what
- * the studio last wrote, and this is what the file holds. The studio's own
- * writes move `saved` and this together; anything else that moves this is
- * the world changing underneath — a file edited elsewhere, a branch
- * checked out — and the studio says so rather than claim to be saved.
- */
+/** `onDisk`: the file's text as last read; anything but the studio moving it is divergence. */
 const [onDisk, setOnDisk] = createSignal<Record<string, string>>({});
 
-/**
- * The file's text, as the registry last read it.
- *
- * The registry is the studio's picture of the disk, and it is re-read when
- * the world moves: a refetch that brings back different text is a file
- * that changed under the studio. The document the author is editing is
- * NOT touched — their work is theirs — but the file's text is what the
- * studio compares against, and the difference is what it reports.
- */
+/** Track the registry's disk text; never touch the editor document. */
 createEffect(() => {
   const listed = registry();
   if (listed === undefined) return;
-  // What the studio knows is read untracked: the effect answers to the
-  // registry, not to the studio's own reading of a file. A file the studio
-  // read for itself — before a save, to see what it would write over — is
-  // fresher than the registry's bulk read, and an effect that watched the
-  // studio's answer would push the older one back over the newer.
+  // Untracked: the effect answers to the registry, not to fresher own reads.
   const known = untrack(onDisk);
   const next: Record<string, string> = { ...known };
   let moved = false;
@@ -403,15 +321,18 @@ createEffect(() => {
   if (moved) setOnDisk(next);
 });
 
+/** Every text a theme keeps, set to one document at once. */
+function setAllTexts(name: string, text: string): void {
+  setDocs((prev) => ({ ...prev, [name]: text }));
+  setSaved((prev) => ({ ...prev, [name]: text }));
+  setOnDisk((prev) => ({ ...prev, [name]: text }));
+}
+
 /** Seed the editor from the registry entry when it first becomes visible. */
 export function seed(name: string): string | undefined {
   const fromDisk = registry()?.find((theme: StudioTheme) => theme.name === name)?.text;
   if (fromDisk === undefined) return docs()[name];
-  if (docs()[name] === undefined) {
-    setDocs((prev) => ({ ...prev, [name]: fromDisk }));
-    setSaved((prev) => ({ ...prev, [name]: fromDisk }));
-    setOnDisk((prev) => ({ ...prev, [name]: fromDisk }));
-  }
+  if (docs()[name] === undefined) setAllTexts(name, fromDisk);
   return docs()[name] ?? fromDisk;
 }
 
@@ -456,15 +377,7 @@ export function themeText(): string {
   return seed(activeName()) ?? "";
 }
 
-/**
- * The undo/redo stack, per theme.
- *
- * A theme is a text document, so history is a stack of texts: an edit pushes,
- * undo pops backwards and redo replays. The document is small enough that
- * keeping whole snapshots is cheaper than inventing an inverse-operation
- * scheme, and a snapshot stack is undo that cannot desynchronise — there is
- * no partial op to misapply.
- */
+/** Undo/redo per theme as whole-text snapshots. */
 interface History {
   /** Snapshots behind the current one, oldest first. */
   past: readonly string[];
@@ -476,39 +389,14 @@ interface History {
 
 const [history, setHistory] = createSignal<Record<string, History>>({});
 
-/**
- * The stack for a theme, seeded from the document it stands in front of.
- *
- * Seeding `present` from the DOCUMENT rather than from the text being applied
- * is the whole point: a stack seeded with the new text has nothing behind it,
- * so the first edit returns "nothing to undo" and undo never works at all.
- */
+/** Seeded from the current document, not the incoming text — else nothing is behind the first edit. */
 function historyFor(name: string): History {
   return history()[name] ?? { past: [], future: [], present: seed(name) ?? "" };
 }
 
 /**
- * Why the last edit was refused.
- *
- * An edit that would break the theme does not enter the document: the gate
- * runs the theme module's own judgement on the proposed text and refuses,
- * which is validation by construction rather than by discovery. A document
- * that does not build has no stylesheet to fall back to — the preset throws,
- * and in development the throw takes the studio's OWN stylesheet with it,
- * because both are generated in the same process — so letting the value in
- * would leave the author with a blank studio and no idea which edit did it.
- *
- * What the gate refuses is an edit that BREAKS the theme. A document that
- * already fails stays editable, because the studio is where an author
- * repairs one: a gate that refused every edit to a broken theme would make
- * the repair impossible, and the finding that names the fix would be an
- * offer the studio cannot honour.
- *
- * A refusal is kept per theme and per token: the chrome's banner says what
- * the studio refused last, and the token's own row says why THIS value was
- * refused — addressed by the token's path, so the message can be read where
- * the value is shown, beside the control that asked for it, and not only in
- * a banner.
+ * Refusals per theme, per token path. The gate refuses only edits that
+ * would break a building theme; an already-broken document stays editable.
  */
 const [refusals, setRefusals] = createSignal<
   Readonly<Record<string, Readonly<Record<string, string>>>>
@@ -517,15 +405,7 @@ const [refusals, setRefusals] = createSignal<
 /** The token whose value was refused last, in the theme being edited. */
 const [lastRefused, setLastRefused] = createSignal<string | undefined>();
 
-/**
- * Why the document being edited does not build, when it does not.
- *
- * The gate refuses an edit that would break the theme, but a document can
- * arrive broken from outside: a hand-edited file, a value that slipped
- * through, a merge that landed badly. The studio says so rather than
- * pretending the document is fine — and the last good stylesheet stays in
- * force, so the studio is alive while the author repairs it.
- */
+/** Why the current document does not build, when it arrived broken from outside. */
 const [buildFailure, setBuildFailure] = createSignal<string | undefined>();
 
 /**
@@ -626,12 +506,13 @@ export function lastNotice(): string | undefined {
 /** How long a notice stays on screen. */
 const NOTICE_MS = 4_000;
 
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Say what the studio did about the file. */
 export function note(message: string): void {
   setNotice(message);
-  globalThis.setTimeout(() => {
-    if (notice() === message) setNotice(undefined);
-  }, NOTICE_MS);
+  globalThis.clearTimeout(noticeTimer);
+  noticeTimer = globalThis.setTimeout(() => setNotice(undefined), NOTICE_MS);
 }
 
 /** Record that a theme's unsaved edits were dropped. */
@@ -640,6 +521,7 @@ export function noteDiscarded(theme: string): void {
 }
 /** Dismiss the notice before its time. */
 export function dismissNotice(): void {
+  globalThis.clearTimeout(noticeTimer);
   setNotice(undefined);
 }
 
@@ -656,23 +538,9 @@ export function dismissRefusal(): void {
 }
 
 /**
- * Replaces the editor text for the active theme. Not a write to disk.
- *
- * The `touched` paths are the tokens the edit is about: the gate refuses an
- * edit that leaves one of them broken, and the refusal is recorded against
- * it, so the message belongs to the value the author is holding.
- *
- * The gate is LOCAL, and deliberately: it runs on every commit, and an edit
- * that waits on a round trip is an edit that lags. The judge is the theme
- * module's — the same `validateTheme` the daemon's analysis procedure asks —
- * and it is the judge the stylesheet is generated from, so a refusal here is
- * a refusal the build would agree with. The AUTHORITY is still the daemon:
- * `preview.css` re-judges the whole document, so a theme that clears this
- * gate and then fails generation is one the author sees immediately with a
- * reason. Early refusal is a courtesy; the daemon is the guarantee.
- *
- * The arithmetic lives in `live-edit.ts`: it is pure, and it is the same
- * arithmetic a control needs while an author is dragging a value.
+ * Replace editor text (not disk). Local gate only: refuses edits that
+ * would break a building theme, recorded against the touched token path.
+ * The daemon re-judges on preview/save.
  */
 export function setThemeTextFor(
   name: string,
@@ -684,20 +552,13 @@ export function setThemeTextFor(
     refuse(refused.message, refused.path);
     return false;
   }
-  // The value landed, so a refusal about it is a stale sentence; and the
-  // studio has nothing to refuse about the gesture that just succeeded.
   clearRefusal(touched);
   setLastRefused(undefined);
 
-  // A commit rebuilds the row, and the control the author is holding is a
-  // new element afterwards. Put focus back on the control with the same id
-  // BEFORE the document moves — the capture has to see the old element.
+  // Capture focus before the commit rebuilds the author's control.
   keepFocus();
 
-  // History is recorded BEFORE the document moves. Reading the document
-  // afterwards would seed `present` with the new text, and a stack whose
-  // first entry is the current state has nothing behind it — undo would be
-  // enabled and do nothing.
+  // Record history before the document moves (see `historyFor`).
   const at = historyFor(name);
   const before = docs()[name] ?? seed(name) ?? "";
   if (at.present === next) return true;
@@ -718,26 +579,12 @@ export function setThemeText(next: string, touched: readonly string[] = []): boo
   return setThemeTextFor(activeName(), next, touched);
 }
 
-/**
- * The running app re-themes on every committed edit.
- *
- * Fire-and-forget: the editor already moved and the overlay is a preview
- * channel, not a write — a failed push leaves the text intact and the next
- * edit retries. Unparseable text never reaches the cell; the document the
- * app shows is always one the preset can generate from.
- */
+/** Push a committed edit to the running app's overlay. Fire-and-forget; the text is the source of truth. */
 const overlayWrites = new Map<string, Promise<void>>();
 
 async function pushOverlay(name: string, text: string): Promise<void> {
-  // The overlay is what the running app wears, and the app's stylesheet is
-  // generated from it — in development, in the SAME process the studio's own
-  // stylesheet is generated in. A document that does not build therefore
-  // does not only fail the app's sheet: it takes the studio's own sheet
-  // with it, the studio's page never renders, and the author is left with a
-  // white window and no error to read.
-  //
-  // So a document that does not build never goes into the overlay: the last
-  // good one stays in force, and the studio says what is wrong instead.
+  // Invariant: a document that does not build never enters the overlay —
+  // in dev it would take the studio's own stylesheet down with the app's.
   if (documentFailure(text) !== undefined) return;
   let document: unknown;
   try {
@@ -747,14 +594,8 @@ async function pushOverlay(name: string, text: string): Promise<void> {
   }
   const write = async (): Promise<void> => {
     try {
-      // The overlay belongs to the process showing it. Mounted, that is this
-      // origin; standalone, it is the app `?app=` names — a second server
-      // with its own cell, which this origin's overlay would never reach.
-      const base = new URLSearchParams(location.search).get("app");
-      const client =
-        base !== null
-          ? await spinClientAt(new URL("/__spin/rpc", base).toString())
-          : await spinClient();
+      // spinClient() already routes to the `?app=` host when one is named.
+      const client = await spinClient();
       notePushedOverlay(name, document);
       await client.overlay.set({ themes: { [name]: document } });
     } catch {
@@ -884,30 +725,19 @@ export async function reloadFromDisk(name: string): Promise<FileState> {
   const text = await loadProjectTheme(name);
   if (text === undefined) return fileStateOf(name);
   const moved = text !== saved()[name];
-  setDocs((prev) => ({ ...prev, [name]: text }));
-  setSaved((prev) => ({ ...prev, [name]: text }));
-  setOnDisk((prev) => ({ ...prev, [name]: text }));
+  setAllTexts(name, text);
   forgetHistory(name, text);
   forgetRefusals();
   void pushOverlay(name, text);
   return moved ? "changed" : "saved";
 }
 
-/**
- * Marks the active theme written. The caller persists; this updates state.
- *
- * The file now holds what the editor holds, so the two move together: a
- * studio that remembered the old text would claim the file changed under
- * it the moment it had written it itself.
- */
+/** Mark written: `saved`/`onDisk` move with `docs`, then re-read registry/brand. */
 export function markSaved(name: string): void {
   const current = docs()[name];
   if (current === undefined) return;
   setSaved((prev) => ({ ...prev, [name]: current }));
   setOnDisk((prev) => ({ ...prev, [name]: current }));
-  // The daemon has the change now: the registry is re-read so the studio's
-  // picture of the disk is the daemon's, and a theme created or deleted
-  // anywhere else arrives with it.
   refetchThemes();
   refetchBrand();
 }
@@ -922,20 +752,7 @@ export interface SaveOutcome {
   readonly problem: string | null;
 }
 
-/**
- * Writes a theme's document to disk — unless the file moved under the studio.
- *
- * A save is the one act that destroys: the studio's document is written over
- * whatever the file holds, and a change made outside the studio is gone the
- * moment the save lands. So the file is read again first, and a file that is
- * no longer what the studio wrote refuses the write and says why — the author
- * chooses between taking the file's word for it (reload) and keeping their
- * own edits, which means writing over the file on purpose.
- *
- * The read is what makes the refusal honest: the studio's picture of the
- * disk is only as fresh as its last look at it, and a save that trusted a
- * stale picture would destroy exactly the change it had not seen yet.
- */
+/** Write to disk, refusing when the file no longer holds what the studio last wrote. */
 const [saveCopyRequest, setSaveCopyRequest] = createSignal<string | null>(null);
 
 export function pendingSaveCopy(): string | null {
@@ -1017,9 +834,7 @@ export async function saveLanguageAsProjectTheme(
     return { written: false, problem: result.error };
   }
   revertToSaved(sourceName);
-  setDocs((prev) => ({ ...prev, [trimmed]: document }));
-  setSaved((prev) => ({ ...prev, [trimmed]: document }));
-  setOnDisk((prev) => ({ ...prev, [trimmed]: document }));
+  setAllTexts(trimmed, document);
   forgetHistory(trimmed, document);
   refetchThemes();
   refetchBrand();
@@ -1168,25 +983,7 @@ export function themeSummaries(): ThemeSummary[] {
   });
 }
 
-/**
- * The document being edited, judged as it stands.
- *
- * The studio's gate refuses an edit that would break the theme, so a
- * document that does not build is one that arrived broken: a hand-edited
- * file, a value that slipped through, a merge that landed badly. The studio
- * says so where the author reads it — the chrome's banner — and says what
- * to do about it, because the studio that cannot show you its own error is
- * a studio you cannot trust.
- *
- * The stylesheet is not at stake here: a document that does not build never
- * reaches the overlay, so the last good one stays in force and the studio
- * keeps rendering while the author repairs the document.
- *
- * It lives at the foot of the module because it reads what the rest of it
- * declares: an effect that runs while the module is still being evaluated
- * would find the theme, the document and the state it keeps still in their
- * birth.
- */
+/** Judge the current document; a broken one arrived from outside (the gate blocks new breaks). */
 createEffect(() => {
   const name = activeName();
   const text = seed(name);

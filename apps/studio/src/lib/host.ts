@@ -1,21 +1,22 @@
-/**
- * The host's verbs the studio still needs.
- *
- * The FAB opens a full-viewport studio, so there is no drawer mode left to
- * branch on: the responsive shell owns every layout. What remains is the
- * fact of embedding, and the one verb that only a host can perform.
- */
+import { hostApp } from "./client.ts";
 
-const params = new URLSearchParams(
-  typeof location === "undefined" ? "" : location.search,
-);
+/** Message the studio posts to its host frame to ask for a close. */
+const CLOSE_MESSAGE = "spin:close";
 
 /** Whether the studio is embedded in a host at all. */
 export function embedded(): boolean {
-  return params.get("app") !== null;
+  return hostApp !== null;
 }
 
 /** Ask the host to close the studio. */
 export function closeStudio(): void {
-  globalThis.parent.postMessage("spin:close", "*");
+  let targetOrigin = "*";
+  if (hostApp !== null) {
+    try {
+      targetOrigin = new URL(hostApp).origin;
+    } catch {
+      // A relative host path names no origin; keep the wildcard.
+    }
+  }
+  globalThis.parent.postMessage(CLOSE_MESSAGE, targetOrigin);
 }
