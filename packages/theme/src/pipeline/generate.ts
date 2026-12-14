@@ -1,17 +1,7 @@
 /**
- * Token tree -> CSS.
- *
- * The custom property IS the runtime API: nothing here ships JavaScript, and
- * nothing here inlines a resolved value. A `{color.primary}` alias is emitted
- * as `var(--color-primary)`, so a theme switch is a selector swap, not a
- * rebuild.
- *
- * Mode overrides live on the token itself via `$modes`: a token that carries
- * `$modes.dark` emits its override under `<selector>[data-mode="dark"]`, and a
- * token that carries `$modes.light` emits its override under
- * `<selector>[data-mode="light"]`. Light/dark are modes on a theme, not
- * separate themes: no `dark:` variant exists, and nothing sets
- * `data-theme="dark"`.
+ * Token tree -> CSS. Aliases emit as `var()` references (never inlined), so a
+ * theme switch is a selector swap, not a rebuild. `$modes` overrides emit
+ * under `<selector>[data-mode="<mode>"]`.
  */
 
 import { aliasTarget, cssVarName, indexTree, lookupNode, TOKEN_REFERENCE, type TokenIndex } from "./resolve.ts";
@@ -29,9 +19,17 @@ interface Block {
  */
 export { cssVarName } from "./resolve.ts";
 
-/** Render a leaf's value as CSS text, keeping aliases as `var()` references. */
-function cssValue(leaf: TokenLeaf, index: TokenIndex, prefix?: string): string {
-  return valueAsCss(leaf.value, index, prefix);
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const NUMERIC = /^[0-9]+$/;
+const SPIN_MODES_VAR = "--spin-modes";
+
+/** The `--spin-modes` value: declared modes, else `light` plus `dark` when a dark block exists. */
+function modesValue(declared: string | undefined, dark: Block | undefined): string {
+  return declared !== undefined && declared.length > 0
+    ? declared
+    : dark !== undefined && dark.declarations.length > 0
+      ? "light dark"
+      : "light";
 }
 
 /**
@@ -58,13 +56,8 @@ function valueAsCss(value: unknown, index: TokenIndex, prefix?: string): string 
     });
   }
   if (typeof value === "number") return String(value);
-  // A boolean is a switch the rules read, not a value CSS consumes: `true`
-  // projects as the flag `1` and `false` projects as `0` — not silence.
-  // Custom properties inherit, and the boot deck's token set stands at
-  // `:root`, so an omitted answer would inherit that deck's truth instead
-  // of carrying the no the theme gave. A declared `false` is the deck's
-  // own answer and overrides it; only an undeclared flag is absent, which
-  // is what lets a rule ask `is this decided?` and get a per-theme answer.
+  // Booleans project as flags (`1`/`0`), never omitted: a declared `false`
+  // must override an inherited truth, and only absence means undecided.
   if (typeof value === "boolean") return value ? "1" : "0";
   return JSON.stringify(value);
 }
@@ -99,20 +92,19 @@ function collectLeaves(
 ): void {
   if (node.kind === "token") {
     const name = cssVarName(node.path, prefix);
-    into.declarations.push([name, cssValue(node, index, prefix)]);
-    if (node.modes !== undefined) {
-      const lightValue = node.modes["light"];
-      if (lightValue !== undefined && light !== undefined) {
-        light.declarations.push([name, valueAsCss(lightValue, index, prefix)]);
-      }
-      const darkValue = node.modes["dark"];
-      if (darkValue !== undefined && dark !== undefined) {
-        dark.declarations.push([name, valueAsCss(darkValue, index, prefix)]);
+    into.declarations.push([name, valueAsCss(node.value, index, prefix)]);
+    for (const [mode, block] of [
+      ["light", light],
+      ["dark", dark],
+    ] as const) {
+      const modeValue = node.modes?.[mode];
+      if (modeValue !== undefined && block !== undefined) {
+        block.declarations.push([name, valueAsCss(modeValue, index, prefix)]);
       }
     }
     return;
   }
-  for (const child of node.children) {
+  for (const child of node.children ?? []) {
     collectLeaves(child, index, prefix, into, light, dark);
   }
 }
@@ -146,9 +138,7 @@ export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
   );
   const base = blocks[0];
   if (base !== undefined) {
-    const dark = blocks[2];
-    const modes = dark !== undefined && dark.declarations.length > 0 ? "light dark" : "light";
-    base.declarations.unshift(["--spin-modes", modes]);
+    base.declarations.unshift([SPIN_MODES_VAR, modesValue(undefined, blocks[2])]);
   }
   const tokenCss = blocks
     .filter((block) => block.declarations.length > 0)
@@ -158,36 +148,16 @@ export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
 }
 
 /**
- * Generate one stylesheet covering several named themes.
- *
- * Each theme is emitted under `[data-theme="<name>"]`. A theme that carries its
- * own `dark` group also gets a `[data-theme="<name>"][data-mode="dark"]`
- * override block, so a per-theme dark mode does not fight the global one —
- * plus the descendant form (`[data-mode="dark"] [data-theme="<name>"]`), so a
- * scope nested under a moded ancestor (a picker row, a montage column) follows
- * the ancestor's mode instead of falling back to base.
- *
- * Palette facets (`opts.palettes`) follow every theme block, and spacing
- * facets (`opts.spacings`) follow the palettes. The three axes touch disjoint
- * custom properties at equal specificity, so they compose: an element wearing
- * `data-theme` and `data-palette` resolves the palette's ink over the theme's
- * space, and a nested `data-spacing` subtree tightens gaps without touching
- * either. Order is the contract — facets must come last so they win ties.
+ * Generate one stylesheet covering several named themes. Order is the
+ * contract: root defaults, themes, palette facets, then spacing facets —
+ * equal-specificity axes compose only if facets come last so they win ties.
  */
 export function generateThemeCss(themes: Record<string, TokenTree>, opts: CssOptions = {}): string {
   const indent = opts.indent ?? "  ";
   const chunks: string[] = [];
 
-  // The root theme first, so a later scoped block overrides it: the same
-  // specificity rule that makes a theme swap a selector swap.
-  //
-  // And the root theme's blocks are DEFAULTS — `:where()`, so they carry no
-  // specificity of their own. A theme in force must beat them, or a project
-  // theme's base loses to the root theme's dark block (which is a selector
-  // and an attribute, and so is stronger than a bare attribute selector) and
-  // the project theme renders the language's palette instead of its own. With
-  // the root theme as a default, the rule holds for every theme: a mode a
-  // theme serves but does not override falls back to that theme's own base.
+  // Root theme first, under `:where()` (zero specificity): a theme in force
+  // must beat it, and an unoverridden mode falls back to the theme's base.
   if (opts.rootTheme !== undefined && themes[opts.rootTheme] !== undefined) {
     const names = Object.keys(themes).join(" ");
     chunks.push(`:where(:root) {\n${indent}--spin-themes: ${names};\n}`);
@@ -204,61 +174,12 @@ export function generateThemeCss(themes: Record<string, TokenTree>, opts: CssOpt
   }
 
   for (const name of Object.keys(themes)) {
-    const tree = themes[name] as TokenTree;
-    const selector = `[data-theme="${name}"]`;
-    const blocks = collectBlocks(
-      tree,
-      selector,
-      opts.prefix,
-      `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}`,
-      `${selector}[data-mode="light"], [data-mode="light"] ${selector}`,
-    );
-    const base = blocks[0];
-    const dark = blocks[2];
-    if (base !== undefined) {
-      const declared = opts.modes?.[name]?.join(" ");
-      const modes =
-        declared !== undefined && declared.length > 0
-          ? declared
-          : dark !== undefined && dark.declarations.length > 0
-            ? "light dark"
-            : "light";
-      base.declarations.unshift(["--spin-modes", modes]);
-    }
-    for (const block of blocks) {
-      if (block.declarations.length === 0) continue;
-      chunks.push(renderBlock(block, indent));
-    }
+    pushScopedBlocks(chunks, themes[name] as TokenTree, `[data-theme="${name}"]`, opts, indent, opts.modes?.[name]?.join(" "), true);
   }
 
-  // Palettes next: only the leaves the facet states, so a palette never
-  // carries a theme's spacing or type along with its ink.
+  // Palettes next: only the leaves the facet states.
   for (const name of Object.keys(opts.palettes ?? {})) {
-    const tree = (opts.palettes as Record<string, TokenTree>)[name] as TokenTree;
-    const selector = `[data-palette="${name}"]`;
-    const blocks = collectBlocks(
-      tree,
-      selector,
-      opts.prefix,
-      `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}`,
-      `${selector}[data-mode="light"], [data-mode="light"] ${selector}`,
-    );
-    const base = blocks[0];
-    const dark = blocks[2];
-    if (base !== undefined) {
-      const declared = opts.paletteModes?.[name]?.join(" ");
-      const modes =
-        declared !== undefined && declared.length > 0
-          ? declared
-          : dark !== undefined && dark.declarations.length > 0
-            ? "light dark"
-            : "light";
-      base.declarations.unshift(["--spin-modes", modes]);
-    }
-    for (const block of blocks) {
-      if (block.declarations.length === 0) continue;
-      chunks.push(renderBlock(block, indent));
-    }
+    pushScopedBlocks(chunks, (opts.palettes as Record<string, TokenTree>)[name] as TokenTree, `[data-palette="${name}"]`, opts, indent, opts.paletteModes?.[name]?.join(" "), true);
   }
 
   // Spacing last: only the leaves the facet states, and never mode blocks.
@@ -281,6 +202,33 @@ export function generateThemeCss(themes: Record<string, TokenTree>, opts: CssOpt
   return chunks.join("\n\n");
 }
 
+/** Stamp `--spin-modes` on the base block and push every non-empty block for one scoped tree. */
+function pushScopedBlocks(
+  chunks: string[],
+  tree: TokenTree,
+  selector: string,
+  opts: CssOptions,
+  indent: string,
+  declaredModes: string | undefined,
+  descendantModes: boolean,
+): void {
+  const blocks = collectBlocks(
+    tree,
+    selector,
+    opts.prefix,
+    descendantModes ? `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}` : `${selector}[data-mode="dark"]`,
+    descendantModes ? `${selector}[data-mode="light"], [data-mode="light"] ${selector}` : `${selector}[data-mode="light"]`,
+  );
+  const base = blocks[0];
+  if (base !== undefined) {
+    base.declarations.unshift([SPIN_MODES_VAR, modesValue(declaredModes, blocks[2])]);
+  }
+  for (const block of blocks) {
+    if (block.declarations.length === 0) continue;
+    chunks.push(renderBlock(block, indent));
+  }
+}
+
 /** Every token leaf in a tree in declaration order. */
 function baseLeaves(tree: TokenTree): TokenLeaf[] {
   const out: TokenLeaf[] = [];
@@ -295,7 +243,7 @@ function collectLeafNodes(node: TokenNode, out: TokenLeaf[]): void {
     out.push(node);
     return;
   }
-  for (const child of node.children) collectLeafNodes(child, out);
+  for (const child of node.children ?? []) collectLeafNodes(child, out);
 }
 
 /**
@@ -409,29 +357,15 @@ const BORDER_FIELDS: ReadonlyArray<readonly [field: string, property: string]> =
   ["color", "border-color"],
 ];
 
-/** Whether a group is the five-leaf typography tuple. */
-function isTypeTuple(node: TokenNode): node is TokenGroup {
-  if (node.kind !== "group" || node.children.length !== TYPE_FIELDS.length) {
-    return false;
-  }
-  return node.children.every(
-    (child, index) => child.kind === "token" && child.name === TYPE_FIELDS[index]?.[0],
-  );
-}
-
-/** Whether a group is the three-leaf border tuple. */
-function isBorderTuple(node: TokenNode): node is TokenGroup {
-  if (node.kind !== "group" || node.children.length !== BORDER_FIELDS.length) {
-    return false;
-  }
-  return node.children.every(
-    (child, index) => child.kind === "token" && child.name === BORDER_FIELDS[index]?.[0],
-  );
+/** Whether a group is a tuple whose token children are exactly `fields`, in order. */
+function isTuple(node: TokenNode, fields: typeof TYPE_FIELDS): node is TokenGroup {
+  if (node.kind !== "group" || node.children.length !== fields.length) return false;
+  return node.children.every((child, index) => child.kind === "token" && child.name === fields[index]?.[0]);
 }
 
 /** A property name, quoted when JS cannot carry it bare. */
 function propKey(name: string): string {
-  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
+  return IDENT.test(name) ? name : JSON.stringify(name);
 }
 
 /** The emitted lines of the nested `Theme` interface. */
@@ -458,14 +392,12 @@ function emitThemeNode(node: TokenNode, depth: number, out: string[]): void {
   }
   const name = node.name;
   const children = node.children;
-  // Groups and tuples are optional: a partial theme — a facet or a sparse
-  // layer — omits whole groups, and a rule reading one must take
-  // the absent branch rather than crash on `undefined.font`.
-  if (isTypeTuple(node)) {
+  // Groups/tuples are optional: a partial theme omits whole groups.
+  if (isTuple(node, TYPE_FIELDS)) {
     out.push(`${pad}${propKey(name)}?: ThemeType;`);
     return;
   }
-  if (isBorderTuple(node)) {
+  if (isTuple(node, BORDER_FIELDS)) {
     out.push(`${pad}${propKey(name)}?: ThemeBorder;`);
     return;
   }
@@ -493,12 +425,12 @@ export function generateTokens(tree: TokenTree): string {
     "/** Every token by its nested DTCG path. Closed: a typo'd segment is a type error. */",
     "export interface Tokens {",
   ];
-  emitTokensChildren(tree, 1, out);
+  emitTokensTree(tree, 1, out, false);
   out.push("}");
   out.push("");
   out.push("/** Every token by its nested DTCG path. */");
   out.push("export const tokens: Tokens = {");
-  emitTokensValues(tree, 1, out);
+  emitTokensTree(tree, 1, out, true);
   out.push("};");
   out.push("");
   return out.join("\n");
@@ -520,6 +452,10 @@ export function stripTokenTypes(js: string): string {
     }
     out += js.slice(i, at);
     const open = js.indexOf("{", at);
+    if (open === -1) {
+      out += js.slice(at);
+      break;
+    }
     let depth = 0;
     let j = open;
     for (; j < js.length; j += 1) {
@@ -536,9 +472,6 @@ export function stripTokenTypes(js: string): string {
   }
   return out.replace("export const tokens: Tokens", "export const tokens");
 }
-
-const IDENT = /^[A-Za-z_$][\w$]*$/;
-const NUMERIC = /^[0-9]+$/;
 
 /** How one segment spells inside its siblings: identifier, numeric key, or brackets. */
 type Accessor =
@@ -581,32 +514,21 @@ function accessorKey(name: string, accessor: Accessor): string {
   return JSON.stringify(name);
 }
 
-function emitTokensChildren(children: readonly TokenNode[], depth: number, out: string[]): void {
+function emitTokensTree(children: readonly TokenNode[], depth: number, out: string[], values: boolean): void {
   const access = assignAccessors(children.map((child) => child.name));
   const pad = "  ".repeat(depth);
   for (const child of children) {
     const key = accessorKey(child.name, access.get(child.name) as Accessor);
     if (child.kind === "token") {
-      out.push(`${pad}readonly ${key}: TokenRef;`);
+      out.push(
+        values
+          ? `${pad}${key}: { token: ${JSON.stringify(child.path.join("."))} },`
+          : `${pad}readonly ${key}: TokenRef;`,
+      );
     } else {
-      out.push(`${pad}readonly ${key}: {`);
-      emitTokensChildren(child.children, depth + 1, out);
-      out.push(`${pad}};`);
-    }
-  }
-}
-
-function emitTokensValues(children: readonly TokenNode[], depth: number, out: string[]): void {
-  const access = assignAccessors(children.map((child) => child.name));
-  const pad = "  ".repeat(depth);
-  for (const child of children) {
-    const key = accessorKey(child.name, access.get(child.name) as Accessor);
-    if (child.kind === "token") {
-      out.push(`${pad}${key}: { token: ${JSON.stringify(child.path.join("."))} },`);
-    } else {
-      out.push(`${pad}${key}: {`);
-      emitTokensValues(child.children, depth + 1, out);
-      out.push(`${pad}},`);
+      out.push(values ? `${pad}${key}: {` : `${pad}readonly ${key}: {`);
+      emitTokensTree(child.children ?? [], depth + 1, out, values);
+      out.push(values ? `${pad}},` : `${pad}};`);
     }
   }
 }
@@ -632,8 +554,8 @@ export function accessorMap(tree: TokenTree): Map<string, string> {
         out.set(literal, node.path.join("."));
         if (spelling !== literal) out.set(spelling, node.path.join("."));
       } else {
-        walk(node.children, literal);
-        if (spelling !== literal) walk(node.children, spelling);
+        walk(node.children ?? [], literal);
+        if (spelling !== literal) walk(node.children ?? [], spelling);
       }
     }
   };

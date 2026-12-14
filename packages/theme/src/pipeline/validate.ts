@@ -1,18 +1,10 @@
 /**
- * Token tree -> `ValidationReport`.
- *
- * Validation is the gate a design system puts in front of a token file, so it
- * answers questions a type checker cannot: is the system COMPLETE (does it
- * still define what it promised), and does every value mean something a
- * browser will accept.
- *
- * It reports rather than throws, and it reports every problem it finds rather
- * than the first: a token file is edited by a human, and one error per
- * round-trip turns a six-line fix into six round-trips.
+ * Token tree -> `ValidationReport`. Reports every problem found; never throws
+ * on a well-formed tree shape.
  */
 
 import { isColor } from "./color.ts";
-import { aliasTarget, detectCycles, indexTree, type TokenIndex } from "./resolve.ts";
+import { aliasTarget, cssVarName, detectCycles, indexTree, type TokenIndex } from "./resolve.ts";
 import {
   TOKEN_TYPES,
   type TokenLeaf,
@@ -34,6 +26,7 @@ const DIMENSION = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch|ex|pt|pc|cm|mm|in|q)$/;
 
 /** The only `text-transform` values a theme may declare. */
 const TEXT_TRANSFORM = new Set(["none", "capitalize", "uppercase", "lowercase", "full-width"]);
+const CALC_FUNCTIONS = new Set(["calc", "max", "min", "clamp", "var"]);
 
 /** A color we can parse, or a color function we deliberately do not parse. */
 function isAcceptableColor(value: unknown): boolean {
@@ -62,7 +55,7 @@ function isAcceptableCalc(value: unknown): boolean {
   if (!text.startsWith("calc(") || !text.endsWith(")")) return false;
   if (!/^[a-zA-Z0-9\s\-_.,*+/()%]+$/.test(text)) return false;
   for (const fn of text.matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\(/g)) {
-    if (!["calc", "max", "min", "clamp", "var"].includes(fn[1]!)) return false;
+    if (!CALC_FUNCTIONS.has(fn[1]!)) return false;
   }
   let depth = 0;
   for (const ch of text) {
@@ -75,22 +68,10 @@ function isAcceptableCalc(value: unknown): boolean {
   return depth === 0;
 }
 
-/**
- * What makes a value sound, per type.
- *
- * Split deliberately in two. `VALUE_RULES` holds the types with a rule;
- * `UNCHECKED` holds the types that accept any value. Together they must cover
- * `TOKEN_TYPES` exactly — a test asserts it. A bare `Partial<Record<…>>`
- * would let a new token type arrive with no rule and no complaint, which is
- * the failure this split exists to make impossible: adding a type is a
- * decision to check it or a decision not to, never an oversight.
- */
+/** Per-type value rules. `VALUE_RULES` + `UNCHECKED` must cover `TOKEN_TYPES` exactly (tested). */
 type ValueRule = (value: unknown) => string | undefined;
 
 const VALUE_RULES: Partial<Record<TokenType, ValueRule>> = {
-  // A boolean is a switch: the rule reads whether it is on. `false` emits
-  // nothing, so a theme turns a feature off by saying `false` OR by omitting
-  // the token — and the rule asks the same question either way.
   boolean: (value) =>
     typeof value === "boolean"
       ? undefined
@@ -115,14 +96,7 @@ const VALUE_RULES: Partial<Record<TokenType, ValueRule>> = {
         )}`,
 };
 
-/**
- * Types that accept any non-empty value.
- *
- * Each entry is a deliberate statement: the type carries no syntax a theme can
- * get wrong at the token level. `gradient` and `border` are checked when the CSS
- * consumes them, not here, because their valid shapes are wider than a token
- * validator should judge.
- */
+/** Types accepting any non-empty value (e.g. `gradient`/`border` are judged at consumption). */
 const UNCHECKED: ReadonlySet<TokenType> = new Set<TokenType>([
   "border",
   "cubicBezier",
@@ -148,7 +122,7 @@ function valueIssues(
   value: unknown,
   mode: string | undefined,
 ): ValidationIssue[] {
-  const path = leaf.path.join(".");
+  const path = (leaf.path ?? []).join(".");
   const at = (message: string): ValidationIssue => ({
     path,
     message: mode === undefined ? message : `${mode}: ${message}`,
@@ -179,7 +153,7 @@ function valueIssues(
 }
 
 function leafIssues(leaf: TokenLeaf, index: TokenIndex): ValidationIssue[] {
-  const path = leaf.path.join(".");
+  const path = (leaf.path ?? []).join(".");
   if (!Object.hasOwn(TYPE_SET, leaf.type)) {
     return [{ path, message: `unknown token type ${JSON.stringify(leaf.type)}` }];
   }
@@ -201,9 +175,10 @@ function isLeadingPath(path: string): boolean {
 function duplicateVarIssues(leaves: TokenLeaf[]): ValidationIssue[] {
   const byVar: Record<string, string[]> = {};
   for (const leaf of leaves) {
-    const name = leaf.path.join("-").toLowerCase();
+    const path = leaf.path ?? [];
+    const name = cssVarName(path).slice(2);
     const paths = (byVar[name] ??= []);
-    paths.push(leaf.path.join("."));
+    paths.push(path.join("."));
   }
 
   const issues: ValidationIssue[] = [];
@@ -218,16 +193,7 @@ function duplicateVarIssues(leaves: TokenLeaf[]): ValidationIssue[] {
   }
   return issues;
 }
-/**
- * An override for a mode the theme does not serve is dead weight.
- *
- * `modes` at the document root says what the theme SERVES, and a mode it
- * serves but does not override falls back to the base values — so a theme
- * that serves dark without a single dark override is a complete theme, not
- * a half-dark one. The other direction is a defect: a `$modes.dark` value on
- * a theme that serves only light is never shown, so the declaration is a
- * promise nothing keeps and a reader cannot tell it apart from a mistake.
- */
+/** A `$modes` value for a mode the theme does not serve is never shown. */
 function unservedModeIssues(
   index: TokenIndex,
   served: readonly ("light" | "dark")[],
@@ -258,10 +224,11 @@ function unservedModeIssues(
  */
 export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): ValidationReport {
   const issues: ValidationIssue[] = [];
-  const index = indexTree(tree);
+  const safeTree = Array.isArray(tree) ? tree : [];
+  const index = indexTree(safeTree);
   const leaves = Object.values(index.leaves);
 
-  if (tree.length === 0) {
+  if (safeTree.length === 0) {
     issues.push({ path: "", message: "token tree is empty" });
   }
 
@@ -274,11 +241,11 @@ export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): Val
     }
   }
 
-  for (const node of walk(tree)) {
+  for (const node of walk(safeTree)) {
     if (node.kind === "group") {
-      if (node.children.length === 0) {
+      if ((node.children ?? []).length === 0) {
         issues.push({
-          path: node.path.join("."),
+          path: (node.path ?? []).join("."),
           message: "group has no tokens",
         });
       }
@@ -287,7 +254,7 @@ export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): Val
     issues.push(...leafIssues(node, index));
   }
 
-  for (const cycle of detectCycles(tree)) {
+  for (const cycle of detectCycles(safeTree)) {
     issues.push({
       path: cycle[0] as string,
       message: `alias cycle: ${[...cycle, cycle[0] as string].join(" -> ")}`,
@@ -296,10 +263,6 @@ export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): Val
 
   issues.push(...duplicateVarIssues(leaves));
 
-  // The modes the document serves are the claim it makes; a value written
-  // for a mode it does not serve is never shown. The check reads the claim
-  // from the caller's `modes`, never from the presence of an override:
-  // existence cannot say what is served.
   if (opts.modes !== undefined) {
     issues.push(...unservedModeIssues(index, opts.modes));
   }
@@ -309,8 +272,8 @@ export function validateTokens(tree: TokenTree, opts: ValidateOptions = {}): Val
 
 /** Every node of a tree, groups included, in document order. */
 function* walk(nodes: TokenNode[]): Generator<TokenNode> {
-  for (const node of nodes) {
+  for (const node of nodes ?? []) {
     yield node;
-    if (node.kind === "group") yield* walk(node.children);
+    if (node.kind === "group") yield* walk(node.children ?? []);
   }
 }
