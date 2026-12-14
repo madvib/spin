@@ -552,6 +552,57 @@ test("a declared specifierPrefix resolves the generated modules and types", asyn
   }
 });
 
+test("ds and host zones cannot import base tokens; ds may import shipped primitives", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-zone-guard-"));
+  try {
+    await mkdir(join(root, "spin", "acme"), { recursive: true });
+    await mkdir(join(root, "spin", "primitives"), { recursive: true });
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "spin", "acme", "tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+    );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { acme: { $extends: "minimal" } }, brand: "acme" };\n`,
+    );
+    const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      buildStart: () => Promise<void> | void;
+      resolveId: (
+        id: string,
+        importer?: string,
+      ) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    await stage.buildStart();
+    const dsFile = join(root, "spin/primitives/callout.primitive.ts");
+    const hostFile = join(root, "src/main.ts");
+    await assert.rejects(
+      async () => await stage.resolveId("@spinjs/theme/tokens", dsFile),
+      /acme-ui\/tokens/,
+      "ds zone base tokens name the brand remedy",
+    );
+    await assert.rejects(
+      async () => await stage.resolveId("@spinjs/theme/tokens", hostFile),
+      /acme-ui\/tokens/,
+      "host zone base tokens name the brand remedy",
+    );
+    deepStrictEqual(
+      await stage.resolveId("@spinjs/runtime/primitives", dsFile),
+      null,
+      "ds zone may import shipped primitives (the republishing point)",
+    );
+    deepStrictEqual(
+      await stage.resolveId("@spinjs/theme/tokens", join(root, "node_modules/kit/src/mark.tsx")),
+      null,
+      "outside-zone importers are untouched",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("mergePackageExports adds missing subpaths and preserves existing ones", async () => {
   const { mergePackageExports } = await import("./stylesheet-stage.ts");
   const manifest = `${JSON.stringify({ name: "@scope/ds", exports: { ".": "./src/spin.ts", "./tokens": "./elsewhere.ts" } }, null, 2)}\n`;

@@ -882,6 +882,16 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
             );
           }
         }
+        // Base-theme tokens are the compiler's input, not project code:
+        // in ds/host zones the brand namespace is the only spelling, so
+        // the closed vocabulary actually closes. (Shipped primitives in
+        // the ds zone stay legal: the DS index republishes them.)
+        const zone = zoneOf(importerPath, true);
+        if (id === "@spinjs/theme/tokens" && (zone === "ds" || zone === "host")) {
+          throw new Error(
+            `[spin] ${importerPath} imports tokens from "@spinjs/theme/tokens" (the base theme). Tokens belong to your brand: import them from "${primaryPrefix()}/tokens" instead.`,
+          );
+        }
       }
       const prefixes = dsPrefixes();
       if (prefixes.some((prefix) => id === `${prefix}/tokens`)) return VIRTUAL_TOKENS;
