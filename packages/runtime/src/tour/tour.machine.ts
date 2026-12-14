@@ -23,19 +23,25 @@ export type {
   TourStepRecord,
 };
 
-/** Tour modes: inactive, resolving, scrolling, active. */
-
 type ScopeLike = ViewFor<TourContext, TourEvents, TourState>;
+type Send = (
+  event: { readonly type: string } & Record<string, unknown>
+) => void;
 
 const runningState = (state: string): boolean =>
   state === "resolving" || state === "scrolling" || state === "active";
 
-/** The lookup's budget: two seconds, then the target counts as missing. */
-const RESOLVE_BUDGET_MS = 2000;
-/** The settle wait after a scroll, before the spotlight activates. */
-const SCROLL_SETTLE_MS = 150;
+const progressOf = (ctx: TourContext): string =>
+  `${ctx.step + 1} of ${ctx.steps.length}`;
 
-/** The target's box, padded: the spotlight's own geometry. */
+const RESOLVE_BUDGET_MS = 2000;
+const RESOLVE_POLL_MS = 50;
+const SCROLL_SETTLE_MS = 150;
+const CARD_WIDTH_PX = 320;
+const CARD_WIDTH_FRACTION = 0.9;
+const CARD_HEIGHT_PX = 160;
+const POPUP_GAP = "0.5rem";
+const MASK_LAYERS = "linear-gradient(#000, #000), linear-gradient(#000, #000)";
 const measure = (
   el: HTMLElement,
   padding: number,
@@ -49,25 +55,35 @@ const measure = (
   };
 };
 
-/** Live geometry trackers, keyed by the bridge send — the def-built api may
- * rebuild, the memory must not. A tracker follows its target through
- * scroll, resize, and reflow until the next step resolves or the tour ends:
- * the ring and the popup read the spotlight from context, so keeping the
- * context fresh keeps both clear of a moving page. */
-const trackers = new WeakMap<
-  (event: { readonly type: string } & Record<string, unknown>) => void,
-  () => void
->();
+// Keyed by bridge send: the def-built api may rebuild, tracker memory must not.
+const trackers = new WeakMap<Send, () => void>();
+const timers = new WeakMap<Send, ReturnType<typeof setTimeout>>();
 
-const stopTracking = (
-  send: (event: { readonly type: string } & Record<string, unknown>) => void,
-): void => {
+const clearTimer = (send: Send): void => {
+  const timer = timers.get(send);
+  if (timer !== undefined) clearTimeout(timer);
+  timers.delete(send);
+};
+
+const later = (send: Send, fn: () => void, ms: number): void => {
+  clearTimer(send);
+  timers.set(
+    send,
+    setTimeout(() => {
+      timers.delete(send);
+      fn();
+    }, ms),
+  );
+};
+
+const stopTracking = (send: Send): void => {
+  clearTimer(send);
   trackers.get(send)?.();
   trackers.delete(send);
 };
 
 const trackTarget = (
-  send: (event: { readonly type: string } & Record<string, unknown>) => void,
+  send: Send,
   el: HTMLElement,
   spotlightPadding: number,
   initialGeo: TourContext["spotlight"],
@@ -95,8 +111,7 @@ const trackTarget = (
     ? new ResizeObserver(report)
     : undefined;
   observer?.observe(el);
-  // A reflow that pushes the target (a sibling growing above it) resizes
-  // the parent even when the target's own box never changes.
+  // Parent resize covers reflow pushing the target.
   if (el.parentElement !== null) observer?.observe(el.parentElement);
   trackers.set(send, () => {
     document.removeEventListener("scroll", report, true);
@@ -105,8 +120,19 @@ const trackTarget = (
   });
 };
 
+/** A malformed target selector counts as missing, never a throw. */
+const queryTarget = (target: string): HTMLElement | null => {
+  if (typeof document === "undefined") return null;
+  try {
+    const el = document.querySelector(target);
+    return el instanceof HTMLElement ? el : null;
+  } catch {
+    return null;
+  }
+};
+
 const resolveAndScroll = (
-  send: (event: { readonly type: string } & Record<string, unknown>) => void,
+  send: Send,
   target: string,
   spotlightPadding: number,
 ): void => {
@@ -114,38 +140,37 @@ const resolveAndScroll = (
   if (target === "") {
     const w = typeof window === "undefined" ? 0 : window.innerWidth;
     const h = typeof window === "undefined" ? 0 : window.innerHeight;
-    const cardW = Math.min(320, w * 0.9);
-    const cardH = 160;
+    const cardW = Math.min(CARD_WIDTH_PX, w * CARD_WIDTH_FRACTION);
     send({
       type: "SPOTLIGHT.SET",
       x: (w - cardW) / 2,
-      y: (h - cardH) / 2,
+      y: (h - CARD_HEIGHT_PX) / 2,
       w: cardW,
-      h: cardH,
+      h: CARD_HEIGHT_PX,
     });
     send({ type: "TARGET.RESOLVED" });
     send({ type: "SCROLL.END" });
     return;
   }
   const attempt = (): void => {
-    const el = typeof document === "undefined"
-      ? null
-      : document.querySelector(target);
-    if (el instanceof HTMLElement) {
+    const el = queryTarget(target);
+    if (el !== null) {
       const geo = measure(el, spotlightPadding);
       send({ type: "SPOTLIGHT.SET", x: geo.x, y: geo.y, w: geo.w, h: geo.h });
       send({ type: "TARGET.RESOLVED" });
       trackTarget(send, el, spotlightPadding, geo);
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => {
-        const settled = measure(el, spotlightPadding);
-        send({
-          type: "SPOTLIGHT.SET",
-          x: settled.x,
-          y: settled.y,
-          w: settled.w,
-          h: settled.h,
-        });
+      later(send, () => {
+        if (el.isConnected) {
+          const settled = measure(el, spotlightPadding);
+          send({
+            type: "SPOTLIGHT.SET",
+            x: settled.x,
+            y: settled.y,
+            w: settled.w,
+            h: settled.h,
+          });
+        }
         send({ type: "SCROLL.END" });
       }, SCROLL_SETTLE_MS);
       return;
@@ -154,7 +179,7 @@ const resolveAndScroll = (
       send({ type: "TARGET.NOT_FOUND" });
       return;
     }
-    setTimeout(attempt, 50);
+    later(send, attempt, RESOLVE_POLL_MS);
   };
   attempt();
 };
@@ -170,8 +195,7 @@ export const def = {
   },
   machine: (args: TourArgs, authored) => tourMachine(args, authored),
   start: "inactive",
-  settled: ({ event, after, props, send }) => {
-    void props;
+  settled: ({ event, after, send }) => {
     if (after.state === "inactive") stopTracking(send);
     if (
       event.type !== "START" &&
@@ -199,15 +223,11 @@ export const def = {
       attrs: (scope: ScopeLike) => {
         const geo = scope.context.spotlight;
         const step = scope.context.steps[scope.context.step] ?? null;
-        // A genuine cut-out: the scrim's own mask drops the target's box
-        // (the spotlight geometry, padding included) so the highlighted
-        // element keeps its natural brightness and geometry, while every
-        // pixel outside the box stays dimmed. The target itself is never
-        // lifted above the overlay. A targetless dialog step has no box
-        // to cut, so the scrim stays whole there.
+        // The mask cuts the spotlight box out of the scrim; targetless
+        // steps keep the scrim whole. The target is never lifted above it.
         const cutout = runningState(scope.state) && step !== null &&
           step.target !== "" && geo.w > 0 && geo.h > 0;
-        const layers = "linear-gradient(#000, #000), linear-gradient(#000, #000)";
+        const layers = MASK_LAYERS;
         return {
           ...ariaHidden(true),
           "data-state": runningState(scope.state) ? "open" : "closed",
@@ -263,7 +283,7 @@ export const def = {
             : "closed",
           style: {
             left: `${geo.x}px`,
-            top: `calc(${geo.y}px + ${geo.h}px + 0.5rem)`,
+            top: `calc(${geo.y}px + ${geo.h}px + ${POPUP_GAP})`,
           },
           "use:dismissable": {
             onOutside: (): void => scope.send({ type: "DISMISS" }),
@@ -292,12 +312,9 @@ export const def = {
     },
     progressText: {
       id: "progress",
-      attrs: (scope: ScopeLike) => {
-        const ctx = scope.context;
-        return {
-          text: `${ctx.step + 1} of ${ctx.steps.length}`,
-        };
-      },
+      attrs: (scope: ScopeLike) => ({
+        text: progressOf(scope.context),
+      }),
     },
     startTrigger: {
       id: "start",
@@ -364,7 +381,7 @@ export const def = {
         const holders = {
           title: step === null ? ctx.label : step.title,
           description: step === null ? "" : step.description,
-          progress: `${ctx.step + 1} of ${ctx.steps.length}`,
+          progress: progressOf(ctx),
         };
         return [{
           key: "step",

@@ -6,6 +6,8 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  isComposing,
+  isRecord,
   listSurface,
   optionRow,
   type ViewFor,
@@ -38,21 +40,56 @@ type Ctx = ThemePickerContext;
 type ScopeLike = ViewFor<ThemePickerContext, ThemePickerEvents, ThemePickerState>;
 type SlotLike = SlotViewFor<ThemePickerItem, ThemePickerContext, ThemePickerEvents, ThemePickerState>;
 
-function selectedItem(ctx: Ctx): ThemePickerItem {
-  const found = ctx.themes.find((item) => item.value === ctx.value);
-  if (found !== undefined) return found;
-  const first = ctx.themes[0];
-  if (first !== undefined) return first;
+/** Gap between trigger and panel, in pixels (the `anchor` action's unit). */
+const ANCHOR_OFFSET_PX = 8;
+const DEFAULT_STORAGE_KEY = "spin:theme";
+const DEFAULT_MODES: readonly string[] = ["light", "dark"];
+
+function fallbackItem(value: string): ThemePickerItem {
   return {
-    value: ctx.value,
-    label: ctx.value,
-    modes: ["light", "dark"],
+    value,
+    label: value,
+    modes: [...DEFAULT_MODES],
     disabled: false,
     index: 0,
   };
 }
 
+function selectedItem(ctx: Ctx): ThemePickerItem {
+  const found = ctx.themes.find((item) => item.value === ctx.value);
+  if (found !== undefined) return found;
+  const first = ctx.themes[0];
+  return first !== undefined ? first : fallbackItem(ctx.value);
+}
+
+function themeArgOf(item: ThemePickerItem) {
+  return {
+    value: item.value,
+    label: item.label,
+    modes: [...item.modes],
+    disabled: item.disabled,
+  };
+}
+
+/** A malformed host item reads as an empty, disabled row — never a crash. */
+function itemOf(raw: unknown): ThemePickerItem {
+  if (!isRecord(raw) || typeof raw["value"] !== "string") {
+    return { value: "", label: "", modes: [], disabled: true, index: -1 };
+  }
+  const modes = Array.isArray(raw["modes"])
+    ? raw["modes"].filter((mode): mode is string => typeof mode === "string")
+    : [];
+  return {
+    value: raw["value"],
+    label: typeof raw["label"] === "string" ? raw["label"] : raw["value"],
+    modes,
+    disabled: raw["disabled"] === true,
+    index: typeof raw["index"] === "number" ? raw["index"] : -1,
+  };
+}
+
 function onTriggerKeydown(scope: ScopeLike, event: KeyboardEvent): void {
+  if (event.defaultPrevented || isComposing(event)) return;
   switch (event.key) {
     case "ArrowDown":
     case "Enter":
@@ -71,6 +108,7 @@ function onTriggerKeydown(scope: ScopeLike, event: KeyboardEvent): void {
 }
 
 function onContentKeydown(scope: ScopeLike, event: KeyboardEvent): void {
+  if (event.defaultPrevented || isComposing(event)) return;
   switch (event.key) {
     case "ArrowDown":
       event.preventDefault();
@@ -122,12 +160,7 @@ export const def = {
       if (discovered.length === 0) return false;
       send({
         type: "THEMES.SET",
-        themes: discovered.map((item) => ({
-          value: item.value,
-          label: item.label,
-          modes: [...item.modes],
-          disabled: item.disabled,
-        })),
+        themes: discovered.map(themeArgOf),
       });
       return true;
     }
@@ -140,18 +173,10 @@ export const def = {
           current.label === item.label && current.disabled === item.disabled;
       });
     if (same) return false;
-    // A send, not a silent write: the transmit is the invalidation bus
-    // the bridge's effect answers to, so a host write that lands between
-    // runs is picked up on the next one — the same pump the listbox's
-    // SELECTED_ITEMS.SYNC gives its collection.
+    // A send, not a silent write: the transmit is the bridge's invalidation bus.
     send({
       type: "THEMES.SET",
-      themes: next.map((item) => ({
-        value: item.value,
-        label: item.label,
-        modes: [...item.modes],
-        disabled: item.disabled,
-      })),
+      themes: next.map(themeArgOf),
     });
     return true;
   },
@@ -192,10 +217,7 @@ export const def = {
       attrs: (scope: ScopeLike) => {
         const open = scope.state === "open";
         return {
-          // Positioning is the anchor action's job: it measures the trigger,
-          // flips on viewport veto, writes literals, and re-runs on
-          // resize/scroll. Same call as the menu positioner.
-          "use:anchor": { placement: "bottom", offset: 8 },
+          "use:anchor": { placement: "bottom", offset: ANCHOR_OFFSET_PX },
           hidden: !open ? true : undefined,
         };
       },
@@ -309,13 +331,7 @@ export const def = {
   methods: {
     getItemState: {
       call: (context: Ctx, _state, [item]: [item: ThemePickerItem]) => {
-        const row = item ?? {
-          value: "",
-          label: "",
-          modes: [],
-          disabled: true,
-          index: -1,
-        };
+        const row = itemOf(item);
         return {
           value: row.value,
           selected: context.value === row.value,
@@ -336,7 +352,7 @@ export const def = {
       detail: (watched: readonly unknown[], _event, _props, context?: Ctx) => ({
         value: watched[0] as string,
         item: context === undefined
-          ? { value: watched[0] as string, label: watched[0] as string, modes: ["light", "dark"] as readonly string[], disabled: false, index: 0 }
+          ? fallbackItem(watched[0] as string)
           : selectedItem(context),
       }),
     },
@@ -352,10 +368,10 @@ export const def = {
     const out: ({ type: string } & Record<string, unknown>)[] = [];
     const sync = props["syncDocument"] !== false;
     if (sync && typeof localStorage !== "undefined") {
-      const key = typeof props["storageKey"] === "string" &&
-          (props["storageKey"] as string).length > 0
-        ? (props["storageKey"] as string)
-        : "spin:theme";
+      const rawKey = props["storageKey"];
+      const key = typeof rawKey === "string" && rawKey.length > 0
+        ? rawKey
+        : DEFAULT_STORAGE_KEY;
       try {
         const stored = localStorage.getItem(key);
         if (typeof stored === "string" && stored.length > 0) {
@@ -369,21 +385,21 @@ export const def = {
   },
   settled: ({ after, before, event, focus, id, props, root, send }) => {
     const node = root();
+    const doc = node.ownerDocument ?? undefined;
     if (props["themes"] === undefined && after.context.themes.length === 0) {
       const discovered = discoverRuntimeThemes(node);
       if (discovered.length > 0) {
-        send({ type: "THEMES.SET", themes: discovered });
+        send({ type: "THEMES.SET", themes: discovered.map(themeArgOf) });
       }
     }
     if (before.state !== after.state) {
       if (after.state === "open") {
         focus("content");
       } else {
-        const doc = node.ownerDocument ?? undefined;
         const active = doc?.activeElement ?? null;
         if (
           event.type === "ITEM.SELECT" ||
-          (active instanceof Element &&
+          (typeof Element !== "undefined" && active instanceof Element &&
             active.id !== id("trigger") &&
             node.contains(active))
         ) {
@@ -395,7 +411,6 @@ export const def = {
       return;
     }
     try {
-      const doc = node.ownerDocument ?? undefined;
       const rootEl = doc?.documentElement;
       if (rootEl !== undefined) {
         const stored = localStorage.getItem(after.context.storageKey);
