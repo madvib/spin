@@ -1,10 +1,7 @@
 /**
- * The docs' live playground: a Jibe embed running Spin + SolidJS/React/Vue/Svelte/Vanilla.
- *
- * Mounted through `createJibeEmbed` from `@jibe/embed/sdk`. `vent.config.ts`
- * runs the framework plugin and `spin:stylesheet` inside the Jibe
- * workspace; COOP/COEP headers on the docs server enable
- * `SharedArrayBuffer` for Rolldown inside the Jibe iframe.
+ * The docs' live playground: a Jibe embed running Spin across five frameworks.
+ * COOP/COEP headers on the docs server enable `SharedArrayBuffer` for Rolldown
+ * inside the Jibe iframe.
  */
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -23,7 +20,7 @@ import type { Subject } from "../../examples/shared.ts";
 import sharedSource from "../../examples/shared.ts?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
-import { ch, cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
@@ -42,6 +39,12 @@ interface FrameworkWiring {
 
 /** The Spin release the playground installs and pins: bump deliberately per release, then re-check /playground. */
 const SPIN_VERSION = "0.4.0";
+
+/** Startup budget for one embed mount/update round. */
+const STARTUP_TIMEOUT_MS = 30_000;
+
+/** No exact z-index token exists for the failure overlay's slot above the embed. */
+const FAILURE_OVERLAY_Z_INDEX = 10;
 
 const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> = {
   vanilla: { ext: "ts", plugin: undefined, deps: {} },
@@ -209,9 +212,14 @@ export function workspaceFiles(
   }
 }
 
+function envString(key: string): string | undefined {
+  const value: unknown = import.meta.env[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 function hostSeedFiles(): Record<string, string> {
-  const scopedRegistry = import.meta.env["VITE_SPIN_SCOPED_REGISTRY"] as string | undefined;
-  if (scopedRegistry === undefined || scopedRegistry === "") return {};
+  const scopedRegistry = envString("VITE_SPIN_SCOPED_REGISTRY");
+  if (scopedRegistry === undefined) return {};
   return {
     "vent.json": `${JSON.stringify(
       { scopedRegistries: { "@spinjs": scopedRegistry } },
@@ -221,23 +229,22 @@ function hostSeedFiles(): Record<string, string> {
   };
 }
 
+function themeDocument(themeName: string, paletteName: string, spacingName: string) {
+  let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.minimal;
+  const paletteFacet = demoPalettes[paletteName];
+  if (paletteFacet !== undefined) doc = mergeThemeDocuments(doc, paletteFacet);
+  const spacingFacet = demoSpacings[spacingName];
+  if (spacingFacet !== undefined) doc = mergeThemeDocuments(doc, spacingFacet);
+  return doc;
+}
+
 export function resolveSpinJibeTheme(
   activeTheme: string,
   activeMode: string,
   activePalette = "",
   activeSpacing = "",
 ) {
-  let doc = isDesignLanguage(activeTheme)
-    ? designLanguages[activeTheme]
-    : designLanguages.minimal;
-  if (activePalette !== "") {
-    const facet = demoPalettes[activePalette];
-    if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
-  }
-  if (activeSpacing !== "") {
-    const facet = demoSpacings[activeSpacing];
-    if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
-  }
+  const doc = themeDocument(activeTheme, activePalette, activeSpacing);
   const fallback = resolveTheme(designLanguages.minimal, activeMode).values;
   const resolved = resolveTheme(doc, activeMode);
   const str = (key: string): string => {
@@ -258,8 +265,6 @@ export function resolveSpinJibeTheme(
   };
 }
 
-type LiveJibeEmbedHandle = JibeEmbedHandle;
-
 export interface SpinEmbedProps {
   readonly files: Readonly<Record<string, string>>;
   readonly activeFile?: string;
@@ -274,11 +279,10 @@ export interface SpinEmbedProps {
 }
 
 export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
-  const embedOrigin =
-    (import.meta.env["VITE_JIBE_EMBED_ORIGIN"] as string | undefined) ?? "https://embed.jibe.run";
+  const embedOrigin = envString("VITE_JIBE_EMBED_ORIGIN") ?? "https://embed.jibe.run";
   let container: HTMLDivElement | undefined;
-  let activeHandle: LiveJibeEmbedHandle | undefined;
-  const [liveHandle, setLiveHandle] = createSignal<LiveJibeEmbedHandle | undefined>(undefined);
+  let activeHandle: JibeEmbedHandle | undefined;
+  const [liveHandle, setLiveHandle] = createSignal<JibeEmbedHandle | undefined>(undefined);
   const themedFiles = (
     framework: PlaygroundFramework,
     subject: Subject,
@@ -288,12 +292,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     spacingName: string,
   ): Record<string, string> => {
     const wiring = FRAMEWORK_WIRING[framework];
-    let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.minimal;
-    const activePalette = demoPalettes[paletteName];
-    if (activePalette !== undefined) doc = mergeThemeDocuments(doc, activePalette);
-    const activeSpacing = demoSpacings[spacingName];
-    if (activeSpacing !== undefined) doc = mergeThemeDocuments(doc, activeSpacing);
-    const themeJson = JSON.stringify(doc, null, 2);
+    const themeJson = JSON.stringify(themeDocument(themeName, paletteName, spacingName), null, 2);
     const inner = "";
     const entryKey = `src/main.${wiring.ext}`;
     const generated = workspaceFiles(framework, subject, entryKey);
@@ -332,23 +331,25 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   const [attempt, setAttempt] = createSignal(0);
   const [failure, setFailure] = createSignal<string | null>(null);
 
-  /** Drop the dead session and mount again: the attempt re-runs the effect below. */
-  const retry = (): void => {
+  /** Drop the live session: clears the handle/signal/files and destroys it. */
+  const teardownHandle = (): void => {
     const previous = activeHandle;
     activeHandle = undefined;
     setLiveHandle(undefined);
     appliedFiles = {};
-    setFailure(null);
+    appliedSignature = "";
     previous?.destroy();
+  };
+
+  /** Drop the dead session and mount again: the attempt re-runs the effect below. */
+  const retry = (): void => {
+    teardownHandle();
+    setFailure(null);
     setAttempt((n) => n + 1);
   };
   onCleanup(() => {
     disposed = true;
-    const handle = activeHandle;
-    activeHandle = undefined;
-    setLiveHandle(undefined);
-    appliedFiles = {};
-    handle?.destroy();
+    teardownHandle();
   });
 
   const mount = async (
@@ -400,11 +401,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     if (signature !== appliedSignature) {
-      const previous = activeHandle;
-      activeHandle = undefined;
-      setLiveHandle(undefined);
-      appliedFiles = {};
-      previous.destroy();
+      teardownHandle();
       await mount(node, files, signature);
       return;
     }
@@ -446,7 +443,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       .then(() =>
         withStartupTimeout(
           run(node, files, signature),
-          30_000,
+          STARTUP_TIMEOUT_MS,
           "The playground took too long to start.",
         ),
       )
@@ -511,7 +508,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
             class={ui({
               position: "absolute",
               inset: 0,
-              zIndex: 10,
+              zIndex: FAILURE_OVERLAY_Z_INDEX,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",

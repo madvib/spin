@@ -1,8 +1,4 @@
-/**
- * Playground: Spin across 5 runtimes (vanilla, solid, react, vue, svelte)
- * in a fullscreen Jibe embed. Host picks framework + example; the embed
- * owns chrome, view, and preview mode internally.
- */
+/** Playground: Spin across five runtimes in a fullscreen Jibe embed. */
 import { icon } from "spin/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";

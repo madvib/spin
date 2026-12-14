@@ -20,6 +20,20 @@ export function createSpinPlugin(config) {
       const disposers = [];
       let iframe = null;
       let connected = false;
+      let studioPort = null;
+
+      const themePath = (name) => \`spin/\${name}/tokens.json\`;
+
+      const writeThemeFile = async (name, text) => {
+        const target = themePath(name);
+        const files = await host.vfs.list();
+        if (files.includes(target)) {
+          await host.vfs.write(target, text);
+        } else {
+          await host.vfs.add(target, text);
+        }
+        return target;
+      };
 
       const listThemePaths = async () => {
         const files = await host.vfs.list();
@@ -48,19 +62,13 @@ export function createSpinPlugin(config) {
             return readThemes();
           case "project/themes/read": {
             const name = String(input?.name ?? "");
-            const text = await host.vfs.read(\`spin/\${name}/tokens.json\`);
+            const text = await host.vfs.read(themePath(name));
             return { text: typeof text === "string" ? text : null };
           }
           case "project/themes/write": {
             const name = String(input?.name ?? "");
             const text = String(input?.text ?? "");
-            const target = \`spin/\${name}/tokens.json\`;
-            const files = await host.vfs.list();
-            if (files.includes(target)) {
-              await host.vfs.write(target, text);
-            } else {
-              await host.vfs.add(target, text);
-            }
+            await writeThemeFile(name, text);
             return { error: null };
           }
           case "project/current": {
@@ -77,7 +85,7 @@ export function createSpinPlugin(config) {
             return { css: "", error: null };
           case "project/brand/get": {
             const brand = String(input?.brand ?? "playground");
-            const tokensText = await host.vfs.read(\`spin/\${brand}/tokens.json\`);
+            const tokensText = await host.vfs.read(themePath(brand));
             const brandText = await host.vfs.read(\`spin/\${brand}/brand.json\`);
             let tokens = {};
             let brandDoc = {};
@@ -117,6 +125,7 @@ export function createSpinPlugin(config) {
         if (connected || !iframe || !iframe.contentWindow) return;
         connected = true;
         const channel = new MessageChannel();
+        studioPort = channel.port1;
         channel.port1.onmessage = (event) => {
           const call = event.data;
           let parsed = {};
@@ -138,6 +147,12 @@ export function createSpinPlugin(config) {
       };
       window.addEventListener("message", onWindowMessage);
       disposers.push(() => window.removeEventListener("message", onWindowMessage));
+      disposers.push(() => {
+        studioPort?.close();
+        studioPort = null;
+        iframe = null;
+        connected = false;
+      });
 
       disposers.push(
         host.windows.register({
@@ -149,11 +164,19 @@ export function createSpinPlugin(config) {
           defaultRect: { x: 48, y: 48, w: 720, h: 520 },
           render: () => {
             const wrap = document.createElement("div");
-            wrap.style.cssText = "width:100%;height:100%;display:flex;flex:1;min-height:0;";
+            wrap.style.width = "100%";
+            wrap.style.height = "100%";
+            wrap.style.display = "flex";
+            wrap.style.flex = "1";
+            wrap.style.minHeight = "0";
             const frame = document.createElement("iframe");
             frame.title = "Spin Studio";
             frame.src = \`\${studioOrigin}/__spin/studio/\`;
-            frame.style.cssText = "width:100%;height:100%;border:0;display:block;flex:1;";
+            frame.style.width = "100%";
+            frame.style.height = "100%";
+            frame.style.border = "0";
+            frame.style.display = "block";
+            frame.style.flex = "1";
             frame.addEventListener("load", () => {
               connected = false;
               connectStudio();
@@ -196,7 +219,7 @@ export function createSpinPlugin(config) {
             },
             async execute(args) {
               const name = String(args.name ?? "");
-              const text = await host.vfs.read(\`spin/\${name}/tokens.json\`);
+              const text = await host.vfs.read(themePath(name));
               if (typeof text !== "string") {
                 return { isError: true, content: [{ type: "text", text: \`Theme "\${name}" not found\` }] };
               }
@@ -214,13 +237,7 @@ export function createSpinPlugin(config) {
             async execute(args) {
               const name = String(args.name ?? "");
               const text = String(args.text ?? "");
-              const target = \`spin/\${name}/tokens.json\`;
-              const files = await host.vfs.list();
-              if (files.includes(target)) {
-                await host.vfs.write(target, text);
-              } else {
-                await host.vfs.add(target, text);
-              }
+              const target = await writeThemeFile(name, text);
               return { content: [{ type: "text", text: \`Updated \${target}\` }] };
             },
           },
