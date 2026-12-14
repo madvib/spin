@@ -17,7 +17,7 @@ import {
 } from "./theme.ts";
 import type { FileState } from "./theme.ts";
 import { indexTree } from "@spinjs/theme";
-import type { Mode, TokenTree } from "@spinjs/theme";
+import type { Mode, ThemeReport, TokenTree } from "@spinjs/theme";
 import { compositeLadders, type CompositeLadders } from "./tokens.ts";
 
 import { documentFailure, editRefusal } from "./live-edit.ts";
@@ -55,18 +55,17 @@ function live<T>(resource: Resource<T>): T | undefined {
   return resource.state === "refreshing" ? resource.latest : resource();
 }
 
-/**
- * Every theme the project serves, at load. Refresh is explicit: the user picks it up.
- * Module scope, because there is no server: the studio is a static bundle,
- * so the browser is the only place this ever runs.
- */
+/** Every theme the project serves; refresh is explicit. Module scope: the studio is a static bundle. */
 const [registryData, { refetch: refetchResource }] = createResource(listProjectThemes);
 
-/** The registry, or `undefined` before it answers. A background refetch
- * keeps the resolved list on screen: `<Suspense>` must not tear the route
- * tree down for data it already has. */
+/** The registry, or `undefined` before it answers; a refetch keeps the resolved list on screen. */
 export function registry() {
   return live(registryData);
+}
+
+/** The registry entry for `name`, when the project serves it. */
+function listedTheme(name: string): StudioTheme | undefined {
+  return registry()?.find((theme) => theme.name === name);
 }
 
 export function refetchThemes(): void {
@@ -88,9 +87,8 @@ if (typeof window !== "undefined") {
     void pullExternalOverlayDrafts(
       (name) => docs()[name],
       (name, formatted) => {
-        const before = docs()[name] ?? seed(name) ?? "";
-        noteAgentDraft(name, before, formatted);
-        setDocs((prev) => ({ ...prev, [name]: formatted }));
+        noteAgentDraft(name, docText(name), formatted);
+        setDoc(name, formatted);
       },
     );
   };
@@ -98,41 +96,28 @@ if (typeof window !== "undefined") {
   globalThis.setInterval(pingStudio, PING_MS);
 }
 
-/**
- * The project the daemon serves.
- *
- * A project is a place on disk with a `spin/` directory in it, and the
- * daemon is the only one who can look. The studio asks rather than
- * assumes: a folder that is not a project renders exactly like one until
- * something writes to it and fails.
- */
+/** The project the daemon serves, or `undefined` before it answers; a refetch keeps it on screen. */
 const [projectData, { refetch: refetchProjectResource }] = createResource(currentProject);
 
-/** The project the daemon serves, or `undefined` before it answers. A
- * background refetch keeps the resolved project on screen. */
 export function project(): ProjectReport | undefined {
   return live(projectData);
 }
 
-/** The topology the daemon resolved, when it answered. */
 export function projectTopology(): ProjectTopology | undefined {
   return project()?.topology;
 }
 
-/** Which side of the design-system boundary this project sits on. */
 export function projectRole(): "design-system" | "consumer" {
   return projectTopology()?.role ?? "design-system";
 }
 
-/** Whether this project may write its themes. Consuming apps inherit upstream. */
 export function projectWritable(): boolean {
   return projectTopology()?.writable ?? true;
 }
 
 /** Upstream themes stay read-only; a consumer's local fork is its own file. */
 export function activeThemeWritable(): boolean {
-  const theme = registry()?.find((entry) => entry.name === activeName());
-  return canEditTheme(projectWritable(), theme);
+  return canEditTheme(projectWritable(), listedTheme(activeName()));
 }
 
 /** Why the project could not be read, when it could not be read. */
@@ -145,7 +130,6 @@ export function refetchProject(): void {
 }
 
 /** Seat the active theme on a served name once the registry answers. */
-
 let seated = false;
 createEffect(() => {
   // Never judge against a list a refetch is about to replace.
@@ -154,25 +138,20 @@ createEffect(() => {
   if (listed === undefined || listed.length === 0) return;
   const served = new Set(listed.map((theme) => theme.name));
   const local = listed.filter((theme) => theme.file !== null);
-  const fallback = (local[0] ?? listed[0])!.name;
+  const fallback = local[0] ?? listed[0];
+  if (fallback === undefined) return;
   if (!seated) {
     seated = true;
-    if (local.length > 0 && !local.some((theme) => theme.name === activeName())) {
-      setActiveName(local[0]!.name);
+    const firstLocal = local[0];
+    if (firstLocal !== undefined && !local.some((theme) => theme.name === activeName())) {
+      setActiveName(firstLocal.name);
       return;
     }
-    if (!served.has(activeName())) setActiveName(fallback);
-    return;
   }
-  if (!served.has(activeName())) setActiveName(fallback);
+  if (!served.has(activeName())) setActiveName(fallback.name);
 });
 
-/**
- * The component registry, read once and shared.
- *
- * The side list and the component page both need it, and a resource per
- * caller would fetch the payload twice for one page load.
- */
+/** The component registry, read once and shared: one fetch per caller would duplicate the payload. */
 const [libraryData, { refetch: refetchLibraryResource }] = createResource(() =>
   listPrimitives(),
 );
@@ -196,6 +175,16 @@ const [docs, setDocs] = createSignal<Record<string, string>>({});
 
 /** The last-written text per theme. Equal to `docs` means clean. */
 const [saved, setSaved] = createSignal<Record<string, string>>({});
+
+/** Editor text for `name`, seeded from disk. Invariant: `seed` returns `docs[name]` when present. */
+function docText(name: string): string {
+  return seed(name) ?? "";
+}
+
+/** Replace one theme's editor text. */
+function setDoc(name: string, text: string): void {
+  setDocs((prev) => ({ ...prev, [name]: text }));
+}
 
 /** How many snapshots a theme keeps. A bounded stack means undo cannot eat a tab. */
 const UNDO_LIMIT = 100;
@@ -323,14 +312,14 @@ createEffect(() => {
 
 /** Every text a theme keeps, set to one document at once. */
 function setAllTexts(name: string, text: string): void {
-  setDocs((prev) => ({ ...prev, [name]: text }));
+  setDoc(name, text);
   setSaved((prev) => ({ ...prev, [name]: text }));
   setOnDisk((prev) => ({ ...prev, [name]: text }));
 }
 
 /** Seed the editor from the registry entry when it first becomes visible. */
 export function seed(name: string): string | undefined {
-  const fromDisk = registry()?.find((theme: StudioTheme) => theme.name === name)?.text;
+  const fromDisk = listedTheme(name)?.text;
   if (fromDisk === undefined) return docs()[name];
   if (docs()[name] === undefined) setAllTexts(name, fromDisk);
   return docs()[name] ?? fromDisk;
@@ -342,31 +331,13 @@ export function isDirty(name: string): boolean {
   return docs()[name] !== saved()[name];
 }
 
-/**
- * What the studio knows about a theme's file.
- *
- * The edited text, the last written text, and the text the file holds —
- * three texts, one answer. The answer is what the status line reads and
- * what the card wears.
- */
-export function fileStateOf(name: string): FileState {
+/** The theme's file state from its three texts (`docs`, `saved`, `onDisk`). */
+function fileStateOf(name: string): FileState {
   seed(name);
   return fileState(docs()[name], saved()[name], onDisk()[name]);
 }
 
-/**
- * Whether the file moved under the studio.
- *
- * The file holds something the studio did not write: another tool saved it,
- * a branch was checked out, a second tab wrote it. The editor's own document
- * is the author's and is left alone — but the file is no longer the thing the
- * studio last wrote, and writing over it would destroy a change the studio
- * never saw.
- *
- * This is the world's fact, not the author's: it can hold while the editor
- * holds unsaved edits, and when it does, the save that would overwrite the
- * file has to be refused.
- */
+/** Invariant: divergence compares `saved` to `onDisk` only; unsaved editor edits neither cause nor clear it. */
 export function divergedFromDisk(name: string): boolean {
   seed(name);
   return fileMoved(saved()[name], onDisk()[name]);
@@ -374,7 +345,7 @@ export function divergedFromDisk(name: string): boolean {
 
 /** What the editor shows for the active theme. */
 export function themeText(): string {
-  return seed(activeName()) ?? "";
+  return docText(activeName());
 }
 
 /** Undo/redo per theme as whole-text snapshots. */
@@ -391,7 +362,7 @@ const [history, setHistory] = createSignal<Record<string, History>>({});
 
 /** Seeded from the current document, not the incoming text — else nothing is behind the first edit. */
 function historyFor(name: string): History {
-  return history()[name] ?? { past: [], future: [], present: seed(name) ?? "" };
+  return history()[name] ?? { past: [], future: [], present: docText(name) };
 }
 
 /**
@@ -408,48 +379,24 @@ const [lastRefused, setLastRefused] = createSignal<string | undefined>();
 /** Why the current document does not build, when it arrived broken from outside. */
 const [buildFailure, setBuildFailure] = createSignal<string | undefined>();
 
-/**
- * What the studio last refused, and what it last found broken.
- *
- * The refusal is what the author did most recently; the failure is what the
- * document is. The refusal comes first: it is the answer to the gesture the
- * author has just made, and the failure is the standing condition behind
- * it.
- */
+/** Invariant: the last refusal outranks the standing build failure. */
 export function lastRefusal(): string | undefined {
   const path = lastRefused();
   const message = path === undefined ? undefined : refusals()[activeName()]?.[path];
   return message ?? buildFailure();
 }
 
-/**
- * Why this token's value was refused, when it was.
- *
- * Addressed by the token's path — `radius.none` — which is the path the
- * control that edits it carries, so the message can be read where the value
- * is shown.
- */
+/** Why this token's value was refused, addressed by the token's path. */
 export function refusalFor(path: string): string | undefined {
   return refusals()[activeName()]?.[path];
 }
 
-/**
- * Record why an edit did not land — the gate or the document says so.
- *
- * A refusal that is about no particular token is kept under the empty path:
- * it is the studio's own sentence about the last thing it did, and the
- * banner is what reads it.
- */
+/** Record a refusal about no particular token, under the empty path. */
 export function noteRefusal(message: string): void {
   refuse(message, "");
 }
 
-/**
- * Record a refusal, and where it belongs.
- *
- * The token's message is dropped when the value lands — a refusal about a
- * value that is now in the document is a stale sentence.
- */
+/** Record a refusal at `path`; it is dropped when a value lands at that path. */
 function refuse(message: string, path: string): void {
   const theme = activeName();
   setRefusals((prev) => ({
@@ -459,7 +406,6 @@ function refuse(message: string, path: string): void {
   setLastRefused(path);
 }
 
-/** The token's refusal is stale once the value it was about has landed. */
 function clearRefusal(paths: readonly string[]): void {
   if (paths.length === 0) return;
   const theme = activeName();
@@ -473,11 +419,7 @@ function clearRefusal(paths: readonly string[]): void {
   if (paths.includes(lastRefused() ?? "")) setLastRefused(undefined);
 }
 
-/**
- * A refusal is about a gesture, and a gesture that was undone is not
- * standing: the document went back to a state the gate would have taken,
- * so the sentence about the refused value is a stale one.
- */
+/** Undo/redo/revert drop every refusal for the theme: the gesture's state is gone. */
 function forgetRefusals(): void {
   const theme = activeName();
   setRefusals((prev) => {
@@ -489,13 +431,6 @@ function forgetRefusals(): void {
   setLastRefused(undefined);
 }
 
-/**
- * What the studio last did about a theme's file.
- *
- * The refusal says what went wrong; this says what was done about it — the
- * file reloaded, the unsaved edits dropped. It is the other half of the same
- * conversation, and it is said beside the state rather than in place of it.
- */
 const [notice, setNotice] = createSignal<string | undefined>();
 
 /** What the studio last did about a theme's file, when it did something. */
@@ -519,23 +454,6 @@ export function note(message: string): void {
 export function noteDiscarded(theme: string): void {
   note(`${theme} — the unsaved edits were dropped.`);
 }
-/** Dismiss the notice before its time. */
-export function dismissNotice(): void {
-  globalThis.clearTimeout(noticeTimer);
-  setNotice(undefined);
-}
-
-/** Dismiss the standing refusal. */
-export function dismissRefusal(): void {
-  const theme = activeName();
-  setRefusals((prev) => {
-    const forTheme = prev[theme];
-    if (forTheme === undefined || forTheme[""] === undefined) return prev;
-    const next = { ...forTheme };
-    delete next[""];
-    return { ...prev, [theme]: next };
-  });
-}
 
 /**
  * Replace editor text (not disk). Local gate only: refuses edits that
@@ -547,7 +465,7 @@ export function setThemeTextFor(
   next: string,
   touched: readonly string[] = [],
 ): boolean {
-  const refused = editRefusal(docs()[name] ?? seed(name) ?? "", next, touched);
+  const refused = editRefusal(docText(name), next, touched);
   if (refused !== undefined) {
     refuse(refused.message, refused.path);
     return false;
@@ -560,7 +478,7 @@ export function setThemeTextFor(
 
   // Record history before the document moves (see `historyFor`).
   const at = historyFor(name);
-  const before = docs()[name] ?? seed(name) ?? "";
+  const before = docText(name);
   if (at.present === next) return true;
   setHistory((prev) => ({
     ...prev,
@@ -570,7 +488,7 @@ export function setThemeTextFor(
       present: next,
     },
   }));
-  setDocs((prev) => ({ ...prev, [name]: next }));
+  setDoc(name, next);
   void pushOverlay(name, next);
   return true;
 }
@@ -624,51 +542,53 @@ export function canRedo(): boolean {
   return historyFor(activeName()).future.length > 0;
 }
 
-export function undo(): void {
+/** Move within `name`'s history: paint clears first, refusals drop, the overlay follows the text. */
+function stepHistory(
+  name: string,
+  build: (at: History) => { history: History; text: string } | undefined,
+): void {
   clearPreviewPaint();
-  const name = activeName();
-  const at = historyFor(name);
-  const previous = at.past[at.past.length - 1];
-  if (previous === undefined) return;
-  setHistory((prev) => ({
-    ...prev,
-    [name]: {
-      past: at.past.slice(0, -1),
-      future: [at.present, ...at.future],
-      present: previous,
-    },
-  }));
-  setDocs((prev) => ({ ...prev, [name]: previous }));
+  const stepped = build(historyFor(name));
+  if (stepped === undefined) return;
+  setHistory((prev) => ({ ...prev, [name]: stepped.history }));
+  setDoc(name, stepped.text);
   forgetRefusals();
-  void pushOverlay(name, previous);
+  void pushOverlay(name, stepped.text);
+}
+
+export function undo(): void {
+  stepHistory(activeName(), (at) => {
+    const previous = at.past[at.past.length - 1];
+    return previous === undefined
+      ? undefined
+      : {
+          history: {
+            past: at.past.slice(0, -1),
+            future: [at.present, ...at.future],
+            present: previous,
+          },
+          text: previous,
+        };
+  });
 }
 
 export function redo(): void {
-  clearPreviewPaint();
-  const name = activeName();
-  const at = historyFor(name);
-  const next = at.future[0];
-  if (next === undefined) return;
-  setHistory((prev) => ({
-    ...prev,
-    [name]: {
-      past: [...at.past, at.present],
-      future: at.future.slice(1),
-      present: next,
-    },
-  }));
-  setDocs((prev) => ({ ...prev, [name]: next }));
-  forgetRefusals();
-  void pushOverlay(name, next);
+  stepHistory(activeName(), (at) => {
+    const next = at.future[0];
+    return next === undefined
+      ? undefined
+      : {
+          history: {
+            past: [...at.past, at.present],
+            future: at.future.slice(1),
+            present: next,
+          },
+          text: next,
+        };
+  });
 }
 
-/**
- * The history a theme keeps after its document was replaced.
- *
- * A document that was replaced is not an edit: the edits that led to it
- * are gone with it, and a stack that still held them would undo into a
- * document nobody is looking at any more.
- */
+/** Invariant: a replaced document starts a fresh history; undo never crosses the replacement. */
 function forgetHistory(name: string, text: string): void {
   setHistory((prev) => ({
     ...prev,
@@ -676,53 +596,43 @@ function forgetHistory(name: string, text: string): void {
   }));
 }
 
-/**
- * Discards the editor text since the last write.
- *
- * The author's own undo: the edits that were never written are dropped and
- * the document goes back to what the file last held. The file is not
- * touched — this is about what the editor shows.
- */
+/** Discard unsaved editor edits back to the last write; the file is untouched. */
 export function revertToSaved(name: string): void {
   clearPreviewPaint();
   const snapshot = saved()[name];
   if (snapshot === undefined) return;
-  setDocs((prev) => ({ ...prev, [name]: snapshot }));
+  setDoc(name, snapshot);
   forgetHistory(name, snapshot);
   forgetRefusals();
   void pushOverlay(name, snapshot);
 }
 
-/**
- * Approves the agent's draft: the previewed text is written, the review ends.
- *
- * The draft was never pushed onto the manual undo stack, so nothing is
- * unwound — the save carries the previewed document to disk as-is.
- */
+/** Approve the agent's draft: write the previewed text, end the review. The draft never entered the undo stack. */
 export async function approveAgentDraft(name: string): Promise<SaveOutcome> {
   const outcome = await saveThemeToDisk(name);
   if (outcome.written) clearAgentDraft(name);
   return outcome;
 }
 
-/**
- * Rejects the agent's draft: the editor returns to what it held before.
- *
- * Restoring the pre-draft text (rather than the saved file) keeps unsaved
- * manual edits the draft arrived over; the preview follows the editor back.
- */
+/** Reject the agent's draft: restore the pre-draft text, keeping manual edits it arrived over. */
 export function rejectAgentDraft(name: string): void {
   const pending = pendingAgentDrafts()[name];
   if (pending === undefined) return;
   clearPreviewPaint();
-  setDocs((prev) => ({ ...prev, [name]: pending.beforeText }));
+  setDoc(name, pending.beforeText);
   void pushOverlay(name, pending.beforeText);
   clearAgentDraft(name);
 }
 
 export async function reloadFromDisk(name: string): Promise<FileState> {
   clearPreviewPaint();
-  const text = await loadProjectTheme(name);
+  let text: string | undefined;
+  try {
+    text = await loadProjectTheme(name);
+  } catch (err) {
+    noteRefusal(`the file could not be read: ${problemText(err)}`);
+    return fileStateOf(name);
+  }
   if (text === undefined) return fileStateOf(name);
   const moved = text !== saved()[name];
   setAllTexts(name, text);
@@ -733,7 +643,7 @@ export async function reloadFromDisk(name: string): Promise<FileState> {
 }
 
 /** Mark written: `saved`/`onDisk` move with `docs`, then re-read registry/brand. */
-export function markSaved(name: string): void {
+function markSaved(name: string): void {
   const current = docs()[name];
   if (current === undefined) return;
   setSaved((prev) => ({ ...prev, [name]: current }));
@@ -757,11 +667,6 @@ const [saveCopyRequest, setSaveCopyRequest] = createSignal<string | null>(null);
 
 export function pendingSaveCopy(): string | null {
   return saveCopyRequest();
-}
-
-/** Opens the save-as-project-theme dialog for a read-only theme. */
-export function openSaveCopy(name: string): void {
-  setSaveCopyRequest(name);
 }
 
 export function closeSaveCopy(): void {
@@ -800,10 +705,17 @@ export async function saveThemeToDisk(name: string): Promise<SaveOutcome> {
     return { written: false, problem };
   }
 
-  const result = await saveTheme(name, document);
-  if (result.error !== null) {
-    noteRefusal(result.error);
-    return { written: false, problem: result.error };
+  let writeError: string | null;
+  try {
+    writeError = (await saveTheme(name, document)).error;
+  } catch (err) {
+    const problem = `the file could not be written: ${problemText(err)}`;
+    noteRefusal(problem);
+    return { written: false, problem };
+  }
+  if (writeError !== null) {
+    noteRefusal(writeError);
+    return { written: false, problem: writeError };
   }
   markSaved(name);
   setLastRefused(undefined);
@@ -818,20 +730,30 @@ export async function saveLanguageAsProjectTheme(
   if (trimmed === "") {
     return { written: false, problem: "Enter a name for the project theme." };
   }
-  const listed = await listProjectThemes();
-  if (listed.some((t) => t.name === trimmed)) {
+  let alreadyExists: boolean;
+  try {
+    alreadyExists = (await listProjectThemes()).some((t) => t.name === trimmed);
+  } catch (err) {
+    return { written: false, problem: `the theme list could not be read: ${problemText(err)}` };
+  }
+  if (alreadyExists) {
     return {
       written: false,
       problem: `a theme named ${trimmed} already exists`,
     };
   }
-  const document = docs()[sourceName] ?? seed(sourceName);
+  const document = seed(sourceName);
   if (document === undefined) {
     return { written: false, problem: "the studio holds no document to write" };
   }
-  const result = await saveTheme(trimmed, document);
-  if (result.error !== null) {
-    return { written: false, problem: result.error };
+  let writeError: string | null;
+  try {
+    writeError = (await saveTheme(trimmed, document)).error;
+  } catch (err) {
+    return { written: false, problem: `the file could not be written: ${problemText(err)}` };
+  }
+  if (writeError !== null) {
+    return { written: false, problem: writeError };
   }
   revertToSaved(sourceName);
   setAllTexts(trimmed, document);
@@ -845,43 +767,55 @@ export async function saveLanguageAsProjectTheme(
 }
 
 export function hasProjectFile(name: string): boolean {
-  const listed = registry()?.find((theme) => theme.name === name);
+  const listed = listedTheme(name);
   return listed !== undefined && listed.file !== null;
 }
 
-/**
- * How many tokens the active theme's document authors, and how many the
- * parse emits from them.
- *
- * The authored count is the document's `$value` nodes; the composed count
- * is the indexed leaves after composites fan out. The bar shows both, so
- * the expansion is explained rather than hidden.
- */
+/** Indexed-leaf count per tree identity: `indexTree` re-walks the same tree on every read. */
+const composedCounts = new WeakMap<TokenTree, number>();
+function composedCount(tree: TokenTree): number {
+  const held = composedCounts.get(tree);
+  if (held !== undefined) return held;
+  const count = Object.values(indexTree(tree).leaves).length;
+  composedCounts.set(tree, count);
+  return count;
+}
+
+/** Authored and composed token counts; both passes are cached per active text/tree, since counts read on every render. */
+let authoredCache: { text: string; count: number } | undefined;
 export function activeTokenCount(): { authored: number; composed: number } {
   try {
-    return {
-      authored: authoredLeafCount(themeText()),
-      composed: Object.values(indexTree(activeTree()).leaves).length,
-    };
+    const text = themeText();
+    if (authoredCache?.text !== text) {
+      authoredCache = { text, count: authoredLeafCount(text) };
+    }
+    return { authored: authoredCache.count, composed: composedCount(activeTree()) };
   } catch {
     return { authored: 0, composed: 0 };
   }
 }
 
-/** The modes the active theme declares. */
+/** The modes the active theme declares; cached per text, copied so callers cannot mutate the entry. */
+let modesCache: { text: string; modes: Mode[] } | undefined;
 export function activeModes(): Mode[] {
-  return declaredModes(themeText());
+  const text = themeText();
+  if (modesCache?.text !== text) modesCache = { text, modes: declaredModes(text) };
+  return [...modesCache.modes];
 }
 
 /**
- * The active theme's tree, narrowed once at the store boundary.
- *
- * A mid-keystroke document may not parse; the last valid tree holds until
- * the author repairs it, so routes read a tree and never a maybe-tree.
+ * The active theme's tree. Invariant: analysis is cached per text
+ * (`validateTheme` is pure in the text), and an unparseable document
+ * keeps the last valid tree.
  */
 let lastValidTree: TokenTree | undefined;
+let analysisCache: { text: string; report: ThemeReport } | undefined;
 export function activeTree(): TokenTree {
-  const state = analyzeTheme(themeText());
+  const text = themeText();
+  if (analysisCache?.text !== text) {
+    analysisCache = { text, report: analyzeTheme(text) };
+  }
+  const state = analysisCache.report;
   if (state.tree !== undefined) lastValidTree = state.tree;
   return lastValidTree ?? EMPTY_TREE;
 }
@@ -891,26 +825,6 @@ export function activeLadders(): CompositeLadders {
   return compositeLadders(activeTree(), activeMode());
 }
 
-/** The preview component selection, read from the active theme's raw text. */
-export function activeComponents(): string[] | undefined {
-  try {
-    const doc = JSON.parse(themeText()) as Record<string, unknown>;
-    const spin = ((doc["$extensions"] ?? {}) as Record<string, unknown>)["spin"] as
-      | Record<string, unknown>
-      | undefined;
-    const components = spin?.["components"];
-    if (
-      Array.isArray(components) &&
-      components.every((component) => typeof component === "string")
-    ) {
-      return components as string[];
-    }
-  } catch {
-    return undefined;
-  }
-  return undefined;
-}
-
 export interface ThemeSummary {
   name: string;
   file: string | null;
@@ -918,38 +832,16 @@ export interface ThemeSummary {
   tokens: number;
   composed: number;
   dirty: boolean;
-  /**
-   * What the file holds, as far as the studio knows.
-   *
-   * `changed` means the file moved under the studio: the author has no
-   * unsaved edits, and the file is not what they last wrote. It is the
-   * state a card wears beside "unsaved", because the two can hold at once
-   * and the one that is not the author's own is the one that is easiest
-   * to miss.
-   */
+  /** File state from the three texts; `changed` (moved on disk) can hold beside `dirty`. */
   state: FileState;
   valid: boolean;
   issues: string[];
-  /**
-   * The palette as strips, one per mode the theme declares.
-   *
-   * The same curated rows the overview's palette card uses, because a strip
-   * of the colours a theme is *for* is a different question from "which
-   * tokens happen to be colours" — and answering the second one twice, here
-   * and on the card, is how the two answers start to disagree. Each group
-   * carries ITS theme's resolved values: a summary sits beside every other
-   * theme, and a utility would paint all of them with the active one.
-   */
+  /** One palette strip per declared mode, carrying this theme's own resolved values. */
   swatches: SwatchGroup[];
 }
 
-/**
- * The served themes in display order.
- *
- * Local themes first, then the rest, alphabetically within each: the order
- * is the registry's own, and nothing in the repo seats it.
- */
-export function themeOrder(): StudioTheme[] {
+/** Served themes in display order: local first, then alphabetical within each group. */
+function themeOrder(): StudioTheme[] {
   const listed = registry() ?? [];
   return [...listed].sort((a, b) => {
     const aLocal = a.file !== null ? 0 : 1;
@@ -964,13 +856,12 @@ export function themeSummaries(): ThemeSummary[] {
   return themeOrder().map((theme: StudioTheme) => {
     const text = seed(theme.name) ?? theme.text;
     const state = analyzeTheme(text);
-    const leaves = state.tree ? Object.values(indexTree(state.tree).leaves) : [];
     return {
       name: theme.name,
       file: theme.file,
       origin: theme.origin,
       tokens: authoredLeafCount(text),
-      composed: leaves.length,
+      composed: state.tree ? composedCount(state.tree) : 0,
       dirty: docs()[theme.name] !== saved()[theme.name],
       state: fileStateOf(theme.name),
       valid: state.error === undefined && state.issues.length === 0,
