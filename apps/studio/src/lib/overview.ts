@@ -10,7 +10,7 @@ const FALLBACK_WHITE = "#ffffff";
 /** Seed colour when the theme declares none. */
 const DEFAULT_SEED = "#1c62c2";
 
-import { aliasTarget, contrastRatio, themeModes, valuesInMode } from "@spinjs/theme";
+import { aliasTarget, contrastRatio, themeModes, toHex, valuesInMode } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
@@ -151,22 +151,49 @@ const INK_FOR: Readonly<Record<string, string>> = {
   "color.semantic.info": "color.on-semantic-info",
 };
 
-/** The specs this theme declares, each with the value it is worth now. */
+/** The tree `text` parses to; undefined when it does not parse. */
+function treeOf(text: string): TokenTree | undefined {
+  return analyzeTheme(text).tree;
+}
+
+/** Whether `value` is a colour the contrast math can read; anything else abstains. */
+function isColour(value: string): boolean {
+  return toHex(value) !== undefined;
+}
+
+/** The candidate ink contrasting most on `value`; ties keep the earlier candidate. */
+function bestInk(candidates: readonly string[], value: string): string {
+  let best = candidates[0] ?? FALLBACK_WHITE;
+  let bestRatio = contrastRatio(best, value);
+  for (const candidate of candidates.slice(1)) {
+    const ratio = contrastRatio(candidate, value);
+    if (Number.isFinite(ratio) && ratio > bestRatio) {
+      best = candidate;
+      bestRatio = ratio;
+    }
+  }
+  return best;
+}
+
+/** The specs this theme declares, each with the value it is worth now. A spec whose value is not a colour is skipped. */
 function resolve(text: string, mode: string, specs: readonly ChipSpec[]): Chip[] {
-  const tree = analyzeTheme(text).tree;
+  const tree = treeOf(text);
   if (tree === undefined) return [];
   const out: Chip[] = [];
   for (const spec of specs) {
     const value = tokenValue(tree, mode, spec.path);
-    if (value === undefined) continue;
+    if (value === undefined || !isColour(value)) continue;
     const inkPath = INK_FOR[spec.path];
     let ink = inkPath === undefined ? undefined : tokenValue(tree, mode, inkPath);
-    if (ink === undefined) {
-      const text = tokenValue(tree, mode, "color.text") ?? FALLBACK_TEXT;
-      const candidates = [text, FALLBACK_WHITE, FALLBACK_TEXT];
-      ink = candidates.reduce((best, candidate) =>
-        contrastRatio(candidate, value) > contrastRatio(best, value) ? candidate : best,
+    if (ink === undefined || !isColour(ink)) {
+      const candidates = [
+        tokenValue(tree, mode, "color.text"),
+        FALLBACK_WHITE,
+        FALLBACK_TEXT,
+      ].filter((candidate): candidate is string =>
+        candidate !== undefined && isColour(candidate)
       );
+      ink = bestInk(candidates, value);
     }
     out.push({ ...spec, value, ink });
   }
@@ -207,7 +234,7 @@ const STEPS_PER_CARD = 3;
 
 /** The spacing scale sampled to its ends and its middle; zero is dropped. */
 export function spaceSteps(text: string, mode: string): TokenRow[] {
-  const tree = analyzeTheme(text).tree;
+  const tree = treeOf(text);
   if (tree === undefined) return [];
   const scale = groupTokens(tree, [["spacing"]], mode).filter((row) => (toPx(row.value) ?? 0) > 0);
   if (scale.length <= STEPS_PER_CARD) return scale;
@@ -253,7 +280,7 @@ export function elementSamples(components: readonly ExampleSource[]): ElementSam
 
 /** The faces this theme declares, leading with the display face. */
 export function faceSpecimens(text: string, mode: string): Face[] {
-  const tree = analyzeTheme(text).tree;
+  const tree = treeOf(text);
   if (tree === undefined) return [];
   const out: Face[] = [];
   for (const slot of FACE_SLOTS) {
@@ -296,7 +323,7 @@ export function themeCardMenuItems(
 
 export function seedToken(text: string, path: string, fallback = ""): string {
   try {
-    const tree = analyzeTheme(text).tree;
+    const tree = treeOf(text);
     if (tree === undefined) return fallback;
     const mode = declaredModes(text)[0] ?? "light";
     return tokenValue(tree, mode, path) ?? fallback;
@@ -320,22 +347,17 @@ export function seedTokens(text: string): SeedTokens {
   let bodyFont = "";
   let headingFont = "";
   try {
-    const tree = analyzeTheme(text).tree;
-    if (tree) {
-      const p = tokenValue(tree, "light", "color.primary");
-      primary = p ?? DEFAULT_SEED;
-      const s = tokenValue(tree, "light", "color.secondary");
-      secondary = s ?? primary;
-      const a = tokenValue(tree, "light", "color.accent");
-      accent = a ?? primary;
-      const b = tokenValue(tree, "light", "font.family.body");
-      bodyFont = b ?? "";
-      const h = tokenValue(tree, "light", "font.family.heading");
-      headingFont = h ?? bodyFont;
-    } else {
-      secondary = primary;
-      accent = primary;
-      headingFont = bodyFont;
+    const tree = treeOf(text);
+    if (tree !== undefined) {
+      const colour = (path: string): string | undefined => {
+        const value = tokenValue(tree, "light", path);
+        return value !== undefined && isColour(value) ? value : undefined;
+      };
+      primary = colour("color.primary") ?? DEFAULT_SEED;
+      secondary = colour("color.secondary") ?? primary;
+      accent = colour("color.accent") ?? primary;
+      bodyFont = tokenValue(tree, "light", "font.family.body") ?? "";
+      headingFont = tokenValue(tree, "light", "font.family.heading") ?? bodyFont;
     }
   } catch {
     primary = DEFAULT_SEED;

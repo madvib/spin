@@ -73,6 +73,7 @@ test("toPx reads a length as the pixels it is", () => {
   // A value that is not a length has no width to draw, and saying so beats
   // drawing nothing without a reason.
   deepStrictEqual(toPx("cubic-bezier(0, 0, 0, 1)"), undefined);
+  deepStrictEqual(toPx("banana"), undefined);
 });
 
 /** A corner that varies by mode, and a colour nested under its ramp. */

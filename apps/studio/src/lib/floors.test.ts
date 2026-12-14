@@ -73,6 +73,11 @@ test("a document that does not parse has no findings", () => {
   deepStrictEqual(floorFindings("{not json").length, 0);
 });
 
+test("a floor whose colour is not a colour is not a finding", () => {
+  deepStrictEqual(floorFindings(fixture("banana")), []);
+  deepStrictEqual(measureFloors(fixture("#2f9e44", "banana"), "light"), []);
+});
+
 test("the remedy text names the value and the ratio it reaches", () => {
   const finding = floorFindings(fixture("#2f9e44"))[0]!;
   const text = remedyText(finding.remedy);

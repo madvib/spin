@@ -12,6 +12,7 @@ import {
   parseTokens,
   relativeLuminance,
   resolveAliases,
+  toHex,
   validateTheme,
 } from "@spinjs/theme";
 import { tokenValue } from "./overview.ts";
@@ -64,6 +65,13 @@ interface FloorPair {
   readonly ratio: number;
 }
 
+/** The ratio a pair of colours makes; undefined when either is not a colour, or the math is not finite. */
+function measuredRatio(a: string, b: string): number | undefined {
+  if (toHex(a) === undefined || toHex(b) === undefined) return undefined;
+  const ratio = contrastRatio(a, b);
+  return Number.isFinite(ratio) ? ratio : undefined;
+}
+
 /**
  * Every declared floor whose pair resolves in `mode` (the base when
  * undefined), with its measured ratio. Unreadable colours are skipped:
@@ -87,15 +95,12 @@ function floorPairs(
   };
   const pairs: FloorPair[] = [];
   for (const floor of legibilityFloors()) {
+    if (!Number.isFinite(floor.min)) continue;
     const fgValue = held(floor.fg);
     const bgValue = held(floor.bg);
     if (fgValue === undefined || bgValue === undefined) continue;
-    let ratio: number;
-    try {
-      ratio = contrastRatio(fgValue, bgValue);
-    } catch {
-      continue;
-    }
+    const ratio = measuredRatio(fgValue, bgValue);
+    if (ratio === undefined) continue;
     pairs.push({
       fg: floor.fg,
       bg: floor.bg,
@@ -193,8 +198,13 @@ function clearingValue(
   bg: string,
   min: number,
 ): Remedy | undefined {
+  if (!Number.isFinite(min) || min <= 0) return undefined;
+  if (toHex(fg) === undefined || toHex(bg) === undefined) return undefined;
   const fgLuminance = relativeLuminance(fg);
   const bgLuminance = relativeLuminance(bg);
+  if (!Number.isFinite(fgLuminance) || !Number.isFinite(bgLuminance)) {
+    return undefined;
+  }
 
   // The luminances that clear the floor, one on each side of the surface.
   const dark = (bgLuminance + 0.05) / min - 0.05;
@@ -224,13 +234,16 @@ function clearingValue(
   const end = move.toward === "black" ? BLACK : WHITE;
   const amount = amountAtLuminance(fg, end, move.target);
   let value = mixColors(fg, end, amount);
-  let ratio = contrastRatio(value, bg);
+  let ratio = measuredRatio(value, bg);
+  if (ratio === undefined) return undefined;
   // The mix lands on eight bits a colour, and a hair short of the floor is
   // still short of it: step further the same way, which can only raise the
   // ratio.
   for (let step = 1; ratio < min && step <= 24; step++) {
     value = mixColors(fg, end, Math.min(1, amount + step * 0.01));
-    ratio = contrastRatio(value, bg);
+    const next = measuredRatio(value, bg);
+    if (next === undefined) return undefined;
+    ratio = next;
   }
   if (ratio < min) return undefined;
 

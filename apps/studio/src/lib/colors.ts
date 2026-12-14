@@ -35,7 +35,7 @@ const DOCS = new Map(BASE_ROLES.map((role) => [role.path, role.doc]));
 const PICKS = ["primary", "secondary", "accent", "link"] as const;
 const BRAND_INKS = ["on-primary", "on-secondary", "on-accent"] as const;
 
-/** Fallback inks when a paint has no declared on-colour (cf. overview.ts). */
+/** Fallback inks when a paint has no declared on-colour. */
 const FALLBACK_WHITE = "#ffffff";
 const FALLBACK_TEXT = "#111111";
 
@@ -113,13 +113,14 @@ export function colorRoles(
   modes: readonly ("light" | "dark")[],
 ): Role[] {
   const roles: Role[] = [];
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    if (leaf.path[0] !== "color") continue;
+  for (const leaf of colorLeaves(tree)) {
     if (isRampStep(leaf.path)) continue;
     const path = leaf.path.join(".");
     const baseSlot: "light" | "dark" = baseSlotOf(leaf, modes);
     const light = modes.includes("light") ? slotValue(tree, leaf, "light") : null;
     const dark = modes.includes("dark") ? slotValue(tree, leaf, "dark") : null;
+    const base = baseSlot === "light" ? light ?? dark : dark ?? light;
+    if (base === null) continue;
     roles.push({
       path,
       name: leaf.path.slice(1).join("."),
@@ -128,7 +129,7 @@ export function colorRoles(
       light,
       dark,
       baseSlot,
-      base: baseSlot === "light" ? light ?? dark! : dark ?? light!,
+      base,
       restated: modes.some(
         (mode) => mode !== baseSlot && leaf.modes?.[mode] !== undefined,
       ),
@@ -148,7 +149,7 @@ function baseSlotOf(
 }
 
 /** The roles of one family, in the order the family reads. */
-export function rolesOf(
+function rolesOf(
   roles: readonly Role[],
   family: Family,
 ): readonly Role[] {
@@ -173,8 +174,7 @@ export function colorTargets(
   mode: string,
 ): Target[] {
   const out: Target[] = [];
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    if (leaf.path[0] !== "color") continue;
+  for (const leaf of colorLeaves(tree)) {
     const path = leaf.path.join(".");
     out.push({
       path,
@@ -197,16 +197,16 @@ export function humanName(path: string): string {
     .split(".")
     .filter((segment) => segment !== "semantic")
     .flatMap((segment) => segment.split("-"))
-    .map((word) => word === "" ? word : word[0]!.toUpperCase() + word.slice(1));
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
   // `on-semantic-*` leaves: drop the filing word too.
   if (words.length >= 3 && words[0] === "On" && words[1] === "Semantic") {
     words.splice(1, 1);
   }
   return words.join(" ");
 }
-/** Whichever fallback ink contrasts more on `paint`; undefined if no paint. */
+/** Whichever fallback ink contrasts more on `paint`; undefined if no paint or not a colour. */
 export function contrastInk(paint: string | null): string | undefined {
-  if (paint === null) return undefined;
+  if (paint === null || toHex(paint) === undefined) return undefined;
   return contrastRatio(FALLBACK_WHITE, paint) >=
       contrastRatio(FALLBACK_TEXT, paint)
     ? FALLBACK_WHITE
@@ -330,8 +330,7 @@ export function stepConsumers(
   const values = valuesInMode(tree, mode);
   const steps = new Map<string, string | null>();
   const roles: { path: string; value: string | null }[] = [];
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    if (leaf.path[0] !== "color") continue;
+  for (const leaf of colorLeaves(tree)) {
     const path = leaf.path.join(".");
     const value = resolve(values, path);
     if (isRampStep(leaf.path)) steps.set(path, value);
@@ -373,7 +372,7 @@ export function neutralRamp(
   tree: TokenTree,
 ): RampStep[] {
   const steps: RampStep[] = [];
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
+  for (const leaf of colorLeaves(tree)) {
     if (!isRampStep(leaf.path)) continue;
     const path = leaf.path.join(".");
     steps.push({
@@ -390,8 +389,15 @@ export function neutralRamp(
 
 /** True for a step of the neutral ramp: a number under `color.neutral`. */
 function isRampStep(path: readonly string[]): boolean {
-  return path.length === 3 && path[1] === "neutral" &&
+  return path.length === 3 && path[0] === "color" && path[1] === "neutral" &&
     /^\d+$/.test(path[2] ?? "");
+}
+
+/** Every colour leaf the tree indexes, in tree order. */
+function colorLeaves(tree: TokenTree): TokenLeaf[] {
+  return Object.values(indexTree(tree).leaves).filter((leaf) =>
+    leaf.path[0] === "color"
+  );
 }
 
 /** The family a role belongs to, by the shape of its name. */
@@ -423,6 +429,13 @@ function byFamily(a: Role, b: Role): number {
   return mine - theirs;
 }
 
+/** A scalar token value as text; anything else has no text worth reading. */
+function scalarText(value: unknown): string | null {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value)
+    : null;
+}
+
 /** One slot's value, resolved against that mode's values. */
 function slotValue(
   tree: TokenTree,
@@ -431,9 +444,7 @@ function slotValue(
 ): RoleValue {
   const path = leaf.path.join(".");
   const raw = leaf.modes?.[slot] ?? leaf.value;
-  const text = typeof raw === "string" || typeof raw === "number"
-    ? String(raw)
-    : "";
+  const text = scalarText(raw) ?? "";
   const reference = aliasTarget(text);
   const resolved = resolve(valuesInMode(tree, slot), path);
   return {
@@ -457,9 +468,7 @@ function resolve(
     seen.add(cursor);
     const raw = values.get(cursor);
     if (raw === undefined) return null;
-    const text = typeof raw === "string" || typeof raw === "number"
-      ? String(raw)
-      : null;
+    const text = scalarText(raw);
     if (text === null) return null;
     const target = aliasTarget(text);
     if (target === null) return text;

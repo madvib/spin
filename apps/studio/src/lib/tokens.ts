@@ -20,7 +20,7 @@ export interface TokenRow {
 }
 
 /** Types whose value is several parts, edited part by part — not one text field. */
-export const COMPOSITE_TYPES = [
+const COMPOSITE_TYPES = [
   "border",
   "transition",
   "gradient",
@@ -77,9 +77,8 @@ export const STROKE_STYLES = [
 ] as const;
 
 /**
- * Split on separator characters at paren depth 0, so a function part like
- * `cubic-bezier(0.4, 0, 0.2, 1)` is never cut at its inner spaces/commas.
- * Always returns at least one (possibly empty) segment.
+ * Split on separators at paren depth 0 — a part like `cubic-bezier(0.4, 0, 0.2, 1)`
+ * is never cut inside. Always returns at least one segment.
  */
 function splitTopLevel(
   value: string,
@@ -198,11 +197,12 @@ function parseGradient(value: string): Composite {
   };
 }
 
-/** A composite's parts, read out of the theme's value; unknown types read as nothing. */
+/** A composite's parts, read out of the theme's value; unknown types and non-string values read as nothing. */
 export function parseComposite(
   type: string,
   value: string,
 ): Composite | undefined {
+  if (typeof value !== "string") return undefined;
   switch (type) {
     case "border":
       return parseBorder(value);
@@ -239,6 +239,8 @@ export function formatComposite(composite: Composite): string {
         [composite.direction, ...stops].filter((part) => part !== "").join(", ")
       })`;
     }
+    default:
+      return "";
   }
 }
 
@@ -254,6 +256,11 @@ export interface LadderStep {
   readonly value: string;
 }
 
+/** Every leaf the tree indexes, in tree order. */
+function leavesOf(tree: TokenTree) {
+  return Object.values(indexTree(tree).leaves);
+}
+
 /** Steps one level under `group`, valued in `mode`. */
 function stepsUnder(
   tree: TokenTree,
@@ -263,7 +270,7 @@ function stepsUnder(
   const prefix = group.split(".");
   const effective = valuesInMode(tree, mode);
   const out: LadderStep[] = [];
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
+  for (const leaf of leavesOf(tree)) {
     if (leaf.path.length !== prefix.length + 1) continue;
     if (!prefix.every((segment, i) => leaf.path[i] === segment)) continue;
     const value = effective.get(leaf.path.join("."));
@@ -271,7 +278,7 @@ function stepsUnder(
     out.push({
       path: leaf.path.join("."),
       name: leaf.path[leaf.path.length - 1] ?? "",
-      value: typeof value === "string" ? value : String(value),
+      value: formatValue(value),
     });
   }
   return out;
@@ -310,16 +317,22 @@ function formatValue(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") {
     return String(value);
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "";
 }
 
-/** A length in px; undefined for a value that is not a px/rem/em length. */
+/** A length in px; undefined for a value that is not a finite px/rem/em length. */
 export function toPx(value: string): number | undefined {
+  if (typeof value !== "string") return undefined;
   if (value.trim() === "0") return 0;
   const m = measure(value);
-  if (m === undefined || m.kind !== "length") return undefined;
+  if (m === undefined || m.kind !== "length" || !Number.isFinite(m.n)) {
+    return undefined;
+  }
   if (m.unit === "px") return m.n;
-  if (m.unit === "rem" || m.unit === "em") return m.n * ROOT_PX;
+  if (m.unit === "rem" || m.unit === "em") {
+    const px = m.n * ROOT_PX;
+    return Number.isFinite(px) ? px : undefined;
+  }
   return undefined;
 }
 
@@ -359,9 +372,8 @@ export function groupTokens(
   mode: string = MODES[0] as string,
 ): TokenRow[] {
   if (prefixes.length === 0) return [];
-  const index = indexTree(tree);
   const effective = valuesInMode(tree, mode);
-  return Object.values(index.leaves)
+  return leavesOf(tree)
     .filter((leaf) =>
       prefixes.some((prefix) =>
         prefix.every((segment, i) => leaf.path[i] === segment)
@@ -376,17 +388,6 @@ export function groupTokens(
         type: (leaf.type as string | undefined) ?? "",
       };
     });
-}
-
-/** Every custom property the theme declares, keyed by the variable it emits. */
-export function tokenPathsByVar(
-  tree: TokenTree,
-): ReadonlyMap<string, string> {
-  const out = new Map<string, string>();
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    out.set(cssVarName(leaf.path), leaf.path.join("."));
-  }
-  return out;
 }
 
 /** The row for one exact leaf path in `mode`; a group path reads as nothing. */
@@ -449,7 +450,7 @@ export function declaredStyles(text: string): readonly string[] {
 export function styleGroups(tree: TokenTree): StyleGroup[] {
   const owned = new Set(ownedStyleNames());
   const names = new Set<string>();
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
+  for (const leaf of leavesOf(tree)) {
     if (leaf.path[0] === "font" && leaf.path[1] === "style") {
       const name = leaf.path[2];
       if (name !== undefined) names.add(name);
@@ -559,40 +560,42 @@ export function typeTarget(tree: TokenTree, path: string): string | undefined {
   return name;
 }
 
-/** Element names carrying a `.type` tuple (`family` leaf is the witness), in tree order. */
-export function elementTargets(tree: TokenTree): string[] {
+/** The unique key each leaf yields, in tree order; leaves yielding nothing are skipped. */
+function uniqueLeafKeys(
+  tree: TokenTree,
+  keyOf: (path: readonly string[]) => string | undefined,
+): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    const path = leaf.path;
-    if (
-      path.length !== 4 || path[0] !== "element" || path[2] !== "type" ||
-      path[3] !== "family"
-    ) continue;
-    const element = path[1] as string;
-    if (seen.has(element)) continue;
-    seen.add(element);
-    out.push(element);
+  for (const leaf of leavesOf(tree)) {
+    const key = keyOf(leaf.path);
+    if (key === undefined || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
   }
   return out;
 }
 
+/** Element names carrying a `.type` tuple (`family` leaf is the witness), in tree order. */
+export function elementTargets(tree: TokenTree): string[] {
+  return uniqueLeafKeys(tree, (path) => {
+    if (
+      path.length !== 4 || path[0] !== "element" || path[2] !== "type" ||
+      path[3] !== "family"
+    ) return undefined;
+    return path[1];
+  });
+}
+
 /** Dotted `.type` group paths outside `element`/`font.style`, in tree order. */
 export function referenceTargets(tree: TokenTree): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const leaf of Object.values(indexTree(tree).leaves)) {
-    const path = leaf.path;
-    const last = path[path.length - 1];
-    const second = path[path.length - 2];
-    if (last !== "family" || second !== "type") continue;
-    if (path[0] === "element" || path[0] === "font") continue;
-    const group = path.slice(0, -1).join(".");
-    if (seen.has(group)) continue;
-    seen.add(group);
-    out.push(group);
-  }
-  return out;
+  return uniqueLeafKeys(tree, (path) => {
+    if (path[path.length - 1] !== "family" || path[path.length - 2] !== "type") {
+      return undefined;
+    }
+    if (path[0] === "element" || path[0] === "font") return undefined;
+    return path.slice(0, -1).join(".");
+  });
 }
 
 /** One leaf edit, as the document spells it: a DTCG path and the value. */

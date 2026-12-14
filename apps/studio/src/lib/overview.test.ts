@@ -7,6 +7,7 @@ import {
   elementSamples,
   faceSpecimens,
   paletteChips,
+  seedTokens,
   spaceSteps,
   summarySwatches,
   surfaceSteps,
@@ -252,6 +253,46 @@ test("paletteChips pairs a role with its on-colour ink", () => {
     (c) => c.path === "color.primary",
   );
   deepStrictEqual(chip?.ink, "#aabbcc");
+});
+
+test("paletteChips skips a role whose value is not a colour", () => {
+  const doc = {
+    ...DOC,
+    color: {
+      ...DOC.color,
+      primary: { $value: "banana" },
+      accent: { $value: "#112233" },
+    },
+  };
+  const chips = paletteChips(JSON.stringify(doc), "light");
+  deepStrictEqual(chips.map((chip) => chip.path), ["color.accent"]);
+  deepStrictEqual(chips[0]?.value, "#112233");
+  deepStrictEqual(chips[0]?.ink, "#ffffff");
+});
+
+test("paletteChips falls back past a text value that is not a colour", () => {
+  const doc = {
+    ...DOC,
+    color: {
+      ...DOC.color,
+      text: { $value: "banana" },
+      accent: { $value: "#eeeeee" },
+    },
+  };
+  const chip = paletteChips(JSON.stringify(doc), "light").find((c) =>
+    c.path === "color.accent"
+  );
+  deepStrictEqual(chip?.ink, "#111111");
+});
+
+test("seedTokens keeps the default seed when the primary is not a colour", () => {
+  const doc = {
+    ...DOC,
+    color: { ...DOC.color, primary: { $value: "banana" } },
+  };
+  const seeds = seedTokens(JSON.stringify(doc));
+  deepStrictEqual(seeds.primary, "#1c62c2");
+  deepStrictEqual(seeds.secondary, "#1c62c2");
 });
 
 test("paletteChips falls back to the higher-contrast of text, white, and black", () => {

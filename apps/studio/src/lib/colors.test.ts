@@ -196,6 +196,15 @@ test("contrastInk answers undefined when there is no paint", () => {
   deepStrictEqual(contrastInk(null), undefined);
 });
 
+test("contrastInk answers undefined when the paint is not a colour", () => {
+  deepStrictEqual(contrastInk("banana"), undefined);
+  deepStrictEqual(contrastInk("var(--color-primary)"), undefined);
+});
+
+test("colorRoles answers nothing when the theme declares no modes", () => {
+  deepStrictEqual(colorRoles(tree(), []), []);
+});
+
 test("pairGround puts an on-role on its fill and every other role on itself", () => {
   deepStrictEqual(pairGround("color.on-primary", "color.primary"), "color.primary");
   deepStrictEqual(pairGround("color.primary", "color.primary"), "color.primary");
