@@ -160,7 +160,9 @@ export function workspaceFiles(
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
   const subjectKey = JSON.stringify(subject);
-  const prelude = `import "minimal-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  // The embed workspace's brand is `playground` (spin/playground/tokens.json),
+  // so its generated DS modules live under `playground-ui/`.
+  const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
     "package.json": `${JSON.stringify(
       {
@@ -173,14 +175,15 @@ export function workspaceFiles(
           // verified here.
           "@spinjs/runtime": SPIN_VERSION,
           "@spinjs/dev": SPIN_VERSION,
-          "@spinjs/spinnaret": SPIN_VERSION,
           ...wiring.deps,
         },
       },
       null,
       2,
     )}\n`,
-    "src/shared.ts": sharedSource,
+    // shared.ts is authored against the docs' own brand (`minimal`); the
+    // embed workspace serves the same module under `playground-ui`.
+    "src/shared.ts": sharedSource.replaceAll("minimal-ui/", "playground-ui/"),
   };
 
   switch (framework) {

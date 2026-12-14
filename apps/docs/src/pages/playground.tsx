@@ -21,6 +21,7 @@ const PRESETS: readonly Preset[] = [
   { title: "Invite Form", subject: "fieldset" },
   { title: "Theme Token Inspector", subject: "tokens" },
   { title: "Dialog & Form Actions", subject: "dialog" },
+  { title: "Stats & Release Health", subject: "stats" },
 ];
 
 const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: string }[] = [
