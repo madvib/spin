@@ -1,17 +1,8 @@
-/**
- * Project primitives: vendored typed definitions under the themes dir.
- *
- * A primitive is a `*.primitive.ts` file in `spin/primitives/` (or the
- * integration's primitives dirs). Vendoring copies a shipped definition's
- * source there; the compiler then picks it up as an ordinary project
- * definition and it overrides the shipped one by name. The copy is the
- * user's from that moment — there is no registry, no upstream tracking,
- * and no update path: re-copying is the explicit act, git is the diff.
- */
+/** Project primitives: vendored `*.primitive.ts` definitions under the themes dir. */
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { basename, join, relative } from "node:path";
-import { PRIMITIVES_DIR, PROJECT_DIR } from "./facts.ts";
+import { basename, join, relative, sep } from "node:path";
+import { PRIMITIVES_DIR, PROJECT_DIR, STYLES_FILENAME } from "./facts.ts";
 import { loadSpinIntegration } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
@@ -36,26 +27,32 @@ export interface ProjectPrimitiveStatus {
   readonly shadowedBy?: string;
 }
 
+const RUNTIME_PRIMITIVES_SPECIFIER = "@spinjs/runtime/primitives";
+const LIB_PRIMITIVES_DIR = join("lib", PRIMITIVES_DIR);
+const PRIMITIVE_INDEX_FILES = ["index.ts", "index.js"] as const;
+
 /** The primitive name a definition file actually declares, else its stem. */
 function definedPrimitiveName(source: string, stem: string): string {
-  const defined = /define(?:Slot)?Primitive\(\s*["']([^"']+)["']/.exec(source);
+  const defined =
+    typeof source === "string" ? /define(?:Slot)?Primitive\(\s*["']([^"']+)["']/.exec(source) : null;
   return defined?.[1] ?? stem;
 }
 
 /** The barrel export name a shipped primitive is adopted under. */
 export function shippedExportName(name: string, source: string): string {
-  const defined = /export const ([A-Za-z_$][\w$]*) = define(?:Slot)?Primitive\(/.exec(source);
+  const text = typeof source === "string" ? source : "";
+  const defined = /export const ([A-Za-z_$][\w$]*) = define(?:Slot)?Primitive\(/.exec(text);
   if (defined !== null) return defined[1]!;
-  const anyExport = /export (?:const|function) ([A-Za-z_$][\w$]*)/.exec(source);
+  const anyExport = /export (?:const|function) ([A-Za-z_$][\w$]*)/.exec(text);
   return anyExport?.[1] ?? name;
 }
 
 /** Shipped-barrel specifiers an adoption index may re-export from. */
-const SHIPPED_BARRELS = new Set([
-  "@spinjs/runtime/primitives",
-  "@spinjs/primitives",
-  "@spinjs/runtime",
-]);
+const SHIPPED_BARRELS: Record<string, true> = {
+  [RUNTIME_PRIMITIVES_SPECIFIER]: true,
+  "@spinjs/primitives": true,
+  "@spinjs/runtime": true,
+};
 
 /**
  * The explicit adoption a primitives `index.ts` states: shipped export
@@ -67,14 +64,14 @@ export function parsePrimitiveIndex(source: string): { readonly exports: string[
   const exports: string[] = [];
   let all = false;
   for (const match of source.matchAll(/export\s+(?:\{([^}]*)\}|\*)\s*from\s*["']([^"']+)["']/g)) {
-    if (!SHIPPED_BARRELS.has(match[2]!)) continue;
+    if (SHIPPED_BARRELS[match[2]!] !== true) continue;
     if (match[1] === undefined) {
       all = true;
       continue;
     }
     for (const part of match[1].split(",")) {
-      const name = part.trim().split(/\s+as\s+/)[0]?.trim();
-      if (name !== undefined && name !== "" && name !== "type") exports.push(name);
+      const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]?.trim();
+      if (name !== undefined && name !== "") exports.push(name);
     }
   }
   return { exports, all };
@@ -91,11 +88,8 @@ export interface ProjectPrimitiveSelection {
 }
 
 /**
- * The project's primitive dirs in build resolution order: the integration's
- * dirs (upstream design systems first, the project after), then the themes
- * dir's local `primitives/`, then the app-local `lib/primitives` convention
- * the stylesheet governs after the DS dirs. Later dirs win a duplicate name
- * at compile time, so order is meaning, not presentation.
+ * Build resolution order (later dirs win a duplicate name): integration
+ * dirs, then themes-dir `primitives/`, then app-local `lib/primitives`.
  */
 export async function resolveProjectPrimitiveDirs(
   root: string,
@@ -104,15 +98,20 @@ export async function resolveProjectPrimitiveDirs(
   const declared: string[] = [];
   try {
     const { integration } = await loadSpinIntegration(root);
+    const dirs = Array.isArray(integration.primitivesDirs)
+      ? integration.primitivesDirs.filter((entry): entry is string => typeof entry === "string")
+      : [];
     declared.push(
-      ...(integration.primitivesDirs ?? []),
-      ...(integration.primitivesDirs?.length ? [] : integration.primitivesDir !== undefined ? [integration.primitivesDir] : []),
+      ...dirs,
+      ...(dirs.length === 0 && typeof integration.primitivesDir === "string" && integration.primitivesDir !== ""
+        ? [integration.primitivesDir]
+        : []),
     );
   } catch {
     // No readable integration: the local conventions below still resolve.
   }
   declared.push(join(themesDir, PRIMITIVES_DIR));
-  if (existsSync(join(root, "lib", PRIMITIVES_DIR))) declared.push(join("lib", PRIMITIVES_DIR));
+  if (existsSync(join(root, LIB_PRIMITIVES_DIR))) declared.push(LIB_PRIMITIVES_DIR);
   const out: string[] = [];
   for (const dir of declared) {
     const resolved = (await resolveProjectDir(root, dir, "components")).path;
@@ -136,7 +135,7 @@ export async function resolveProjectPrimitiveSelection(
   let all = false;
   for (const dir of dirs) {
     let source: string | undefined;
-    for (const index of ["index.ts", "index.js"]) {
+    for (const index of PRIMITIVE_INDEX_FILES) {
       try {
         source = await readFile(join(dir, index), "utf8");
         break;
@@ -156,7 +155,7 @@ export async function resolveProjectPrimitiveSelection(
 
 /** The seeded user stylesheet: layers and theme variables are generated. */
 export function defaultStylesCss(): string {
-  return "/* spin/styles.css — your global styles. Theme variables, layers, and\n   primitive styles are generated by the Spin plugin. */\n";
+  return `/* ${PROJECT_DIR}/${STYLES_FILENAME} — your global styles. Theme variables, layers, and\n   primitive styles are generated by the Spin plugin. */\n`;
 }
 
 /** One primitive definition file found in a resolved dir. */
@@ -168,13 +167,9 @@ export interface ProjectPrimitiveFile {
 }
 
 const relPosix = (root: string, abs: string): string =>
-  relative(root, abs).split("\\").join("/");
+  relative(root, abs).split(sep).join("/");
 
-/**
- * The project-authored (or vendored) primitive definitions on disk, in
- * resolution order — the same dirs and order the build scans, so a later
- * dir's file is the one the compiler keeps for a duplicate name.
- */
+/** Project-authored primitive definitions in build resolution order. */
 export async function readProjectPrimitiveFiles(
   root: string,
   themesDir: string = PROJECT_DIR,
@@ -202,7 +197,7 @@ export async function readProjectPrimitiveFiles(
 }
 
 function vendoredPath(themesDir: string, name: string): string {
-  return `${themesDir}/${PRIMITIVES_DIR}/${name}.primitive.ts`;
+  return join(themesDir, PRIMITIVES_DIR, `${name}.primitive.ts`).split(sep).join("/");
 }
 
 export async function listProjectPrimitives(
@@ -242,9 +237,7 @@ export async function listProjectPrimitives(
     out.push({
       name,
       origin: "shipped",
-      // No explicit selection means no subset was chosen: the build seeds
-      // every shipped definition, so every shipped name is active. An
-      // explicit index narrows that to the adopted names.
+      // No explicit selection: every shipped name is active (build seeds all).
       active: selection.explicit ? selection.all || adopted.has(name) : true,
       mode: "class",
     });
@@ -265,6 +258,16 @@ export async function copyProjectPrimitive(
   shippedSource: string,
   options?: { readonly themesDir?: string },
 ): Promise<{ file: string }> {
+  if (
+    typeof name !== "string" ||
+    typeof shippedSource !== "string" ||
+    name === "" ||
+    name.includes("/") ||
+    name.includes("\\") ||
+    name.includes("..")
+  ) {
+    throw new Error(`[spin] cannot copy primitive "${String(name)}": invalid name or source`);
+  }
   const themesDir = options?.themesDir ?? PROJECT_DIR;
   const relToRoot = vendoredPath(themesDir, name);
   await mkdir(join(root, themesDir, PRIMITIVES_DIR), { recursive: true });
@@ -307,14 +310,7 @@ export function shippedPrimitiveNames(): string[] {
   return Object.keys(PRIMITIVE_SOURCES).sort();
 }
 
-/**
- * Seed the primitives index: the DS adopts shipped defaults by re-export.
- *
- * Writes `<themesDir>/primitives/index.ts` re-exporting the chosen names
- * from the runtime package. Vendoring a name replaces its re-export with
- * an owned `*.primitive.ts` (see copyProjectPrimitive). Returns an error
- * naming any unknown primitive rather than seeding a broken import.
- */
+/** Seed `<themesDir>/primitives/index.ts` re-exporting chosen shipped names. */
 export async function seedPrimitiveReexports(
   root: string,
   names: readonly string[],
@@ -330,7 +326,7 @@ export async function seedPrimitiveReexports(
   const bindings = chosen.map((name) => shippedExportName(name, PRIMITIVE_SOURCES[name]!));
   const exports = bindings.length === 0
     ? "export {};"
-    : `export { ${bindings.join(", ")} } from "@spinjs/runtime/primitives";`;
+    : `export { ${bindings.join(", ")} } from "${RUNTIME_PRIMITIVES_SPECIFIER}";`;
   const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\n${exports}\n`;
   await writeFile(join(dir, "index.ts"), body, "utf8");
   return { error: null };
