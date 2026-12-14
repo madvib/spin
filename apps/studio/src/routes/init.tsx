@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, For, Show, untrack } from "solid-js";
 import { designLanguages, type DesignLanguageName, typeSuggestions } from "@spinjs/theme";
 import { A, useNavigate } from "@solidjs/router";
 import {
@@ -29,7 +29,6 @@ const TITLES = ["Brand", "Design language", "Color", "Type and icons", "Primitiv
 const NAME_PATTERN = /^[a-z0-9-]+$/;
 const DEFAULT_PRIMARY = "#c8102e";
 const FONT_SEARCH_LIMIT = 6;
-// Index into TITLES.
 const STEP = { brand: 0, language: 1, color: 2, type: 3, primitives: 4 } as const;
 
 const ERROR_CLASS = ui({ color: tokens.color.semantic.error });
@@ -42,33 +41,51 @@ const FIELD_ROW_CLASS = ui({
   gap: tokens.spacing[2],
 });
 const FOOTER_ROW_CLASS = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const SELECTED_CLASS = ui({ borderColor: tokens.color.primary });
+const TEXT_INPUT_CLASS = ui({ width: tokens.spacing[36] });
+const TWO_COL_GRID_CLASS = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  gridTemplateColumns: { sm: 2 },
+});
+const COLUMN_STACK_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const WRAP_ROW_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  flexWrap: "wrap",
+});
+const MUTED_CAPTION_CLASS = ui({
+  display: "block",
+  textStyle: "caption",
+  color: tokens.color.text_muted,
+});
+const MUTED_HEADING_CLASS = ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted });
+const PREVIEW_LINE_CLASS = ui({
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+const CARD_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  padding: tokens.spacing[3],
+  textAlign: "left",
+});
 const CHOICE_CARD_CLASS = cx(
   button({ tone: "bare" }),
-  ui({
-    display: "flex",
-    flexDirection: "column",
-    gap: tokens.spacing[2],
-    borderRadius: tokens.radius.lg,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-    padding: tokens.spacing[3],
-    textAlign: "left",
-  }),
+  CARD_CLASS,
+  ui({ gap: tokens.spacing[2] }),
 );
 const BRAND_CARD_CLASS = cx(
   button({ tone: "bare" }),
-  ui({
-    display: "flex",
-    flexDirection: "column",
-    gap: tokens.spacing[1],
-    borderRadius: tokens.radius.lg,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-    padding: tokens.spacing[3],
-    textAlign: "left",
-  }),
+  CARD_CLASS,
+  ui({ gap: tokens.spacing[1] }),
 );
 
 const LANGUAGE_CAPTIONS: Readonly<Record<string, string>> = {
@@ -96,7 +113,7 @@ export default function InitPage() {
   const [selectedPrimitives, setSelectedPrimitives] = createSignal<ReadonlySet<string>>(new Set());
   createEffect(() => {
     const names = primitiveNames();
-    if (names !== undefined && selectedPrimitives().size === 0 && names.length > 0) {
+    if (names !== undefined && untrack(() => selectedPrimitives().size) === 0 && names.length > 0) {
       setSelectedPrimitives(new Set(names));
     }
   });
@@ -463,12 +480,12 @@ function BrandScreen(props: {
 }) {
   return (
     <Section title="The brand" fact="identity, not tokens">
-      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div class={COLUMN_STACK_CLASS}>
         <label class={FIELD_LABEL_CLASS}>
           Name
           <input
             type="text"
-            class={ui({ width: tokens.spacing[36] })}
+            class={TEXT_INPUT_CLASS}
             aria-label="Brand name"
             placeholder="acme"
             value={props.name}
@@ -488,36 +505,24 @@ function BrandScreen(props: {
         </Show>
         <div class={FIELD_LABEL_CLASS}>
           <span>Where the design system lives</span>
-          <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
+          <div class={TWO_COL_GRID_CLASS}>
             <button
               type="button"
-              class={cx(
-                BRAND_CARD_CLASS,
-                props.dsMode === "app" ? ui({ borderColor: tokens.color.primary }) : undefined,
-              )}
+              class={cx(BRAND_CARD_CLASS, props.dsMode === "app" ? SELECTED_CLASS : undefined)}
               aria-pressed={props.dsMode === "app"}
               onClick={() => props.onDsMode("app")}
             >
               <span class={ui({ display: "block", textStyle: "label" })}>This app only</span>
-              <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted })}>
-                The design system lives in spin/ in this project.
-              </span>
+              <span class={MUTED_CAPTION_CLASS}>The design system lives in spin/ in this project.</span>
             </button>
             <button
               type="button"
-              class={cx(
-                BRAND_CARD_CLASS,
-                props.dsMode === "package"
-                  ? ui({ borderColor: tokens.color.primary })
-                  : undefined,
-              )}
+              class={cx(BRAND_CARD_CLASS, props.dsMode === "package" ? SELECTED_CLASS : undefined)}
               aria-pressed={props.dsMode === "package"}
               onClick={() => props.onDsMode("package")}
             >
               <span class={ui({ display: "block", textStyle: "label" })}>Share as a package</span>
-              <span class={ui({ display: "block", textStyle: "caption", color: tokens.color.text_muted })}>
-                Other apps import it by name.
-              </span>
+              <span class={MUTED_CAPTION_CLASS}>Other apps import it by name.</span>
             </button>
           </div>
           <Show when={props.dsMode === "package"}>
@@ -525,7 +530,7 @@ function BrandScreen(props: {
               Package name
               <input
                 type="text"
-                class={ui({ width: tokens.spacing[36] })}
+                class={TEXT_INPUT_CLASS}
                 aria-label="Design system package name"
                 placeholder="@acme/ds"
                 value={props.pkgName}
@@ -622,6 +627,24 @@ function BrandScreen(props: {
   );
 }
 
+function StepFooter(props: {
+  busy: boolean;
+  continueLabel?: string;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  return (
+    <div class={FOOTER_ROW_CLASS}>
+      <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
+        Back
+      </button>
+      <button type="button" class={button({})} disabled={props.busy} onClick={props.onContinue}>
+        {props.continueLabel ?? "Continue"}
+      </button>
+    </div>
+  );
+}
+
 function LanguageScreen(props: {
   languages: readonly { name: string; text: string; caption: string }[];
   language: string;
@@ -632,16 +655,14 @@ function LanguageScreen(props: {
 }) {
   return (
     <Section title="Design language" fact="pick one look">
-      <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
+      <div class={TWO_COL_GRID_CLASS}>
         <For each={props.languages}>
           {(entry) => (
             <button
               type="button"
               class={cx(
                 CHOICE_CARD_CLASS,
-                props.language === entry.name
-                  ? ui({ borderColor: tokens.color.primary })
-                  : undefined,
+                props.language === entry.name ? SELECTED_CLASS : undefined,
               )}
               aria-pressed={props.language === entry.name}
               onClick={() => props.onPick(entry.name)}
@@ -652,27 +673,12 @@ function LanguageScreen(props: {
               >
                 {entry.name}
               </span>
-              <span
-                class={ui({
-                  display: "block",
-                  textStyle: "caption",
-                  color: tokens.color.text_muted,
-                })}
-              >
-                {entry.caption}
-              </span>
+              <span class={MUTED_CAPTION_CLASS}>{entry.caption}</span>
             </button>
           )}
         </For>
       </div>
-      <div class={FOOTER_ROW_CLASS}>
-        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
-          Back
-        </button>
-        <button type="button" class={button({})} disabled={props.busy} onClick={props.onContinue}>
-          Continue
-        </button>
-      </div>
+      <StepFooter busy={props.busy} onBack={props.onBack} onContinue={props.onContinue} />
     </Section>
   );
 }
@@ -691,7 +697,7 @@ function ColorScreen(props: {
   return (
     <Section title="Color" fact="one primary seeds the palette">
       <div class={ui({ display: "grid", gap: tokens.spacing[6], gridTemplateColumns: { md: 2 } })}>
-        <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+        <div class={COLUMN_STACK_CLASS}>
           <div class={FOOTER_ROW_CLASS}>
             <label
               class={FIELD_ROW_CLASS}
@@ -699,7 +705,7 @@ function ColorScreen(props: {
               Primary
               <input
                 type="text"
-                class={ui({ width: tokens.spacing[36] })}
+                class={TEXT_INPUT_CLASS}
                 aria-label="Primary color"
                 value={props.primary}
                 onInput={(event) => props.onPrimary(event.currentTarget.value)}
@@ -720,7 +726,7 @@ function ColorScreen(props: {
             Neutral seed
             <input
               type="text"
-              class={ui({ width: tokens.spacing[36] })}
+              class={TEXT_INPUT_CLASS}
               aria-label="Neutral seed"
               placeholder="Paper and charcoal follow the primary"
               value={props.neutral}
@@ -740,15 +746,23 @@ function ColorScreen(props: {
         </div>
         <ThemePreview text={props.languageText} name="preview" static />
       </div>
-      <div class={FOOTER_ROW_CLASS}>
-        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
-          Back
-        </button>
-        <button type="button" class={button({})} disabled={props.busy} onClick={props.onContinue}>
-          Continue
-        </button>
-      </div>
+      <StepFooter busy={props.busy} onBack={props.onBack} onContinue={props.onContinue} />
     </Section>
+  );
+}
+
+function FaceField(props: { label: string; value: string; onCommit: (stack: string) => void }) {
+  return (
+    <label class={FIELD_ROW_CLASS}>
+      {props.label}
+      <div class={ui({ minWidth: 0, flex: 1 })}>
+        <FamilyField
+          value={props.value}
+          label={`${props.label} face`}
+          onCommit={props.onCommit}
+        />
+      </div>
+    </label>
   );
 }
 
@@ -796,16 +810,14 @@ function TypeScreen(props: {
   });
   return (
     <Section title="Type and icons" fact="faces, then the stroke beside them">
-      <div class={ui({ display: "grid", gap: tokens.spacing[3], gridTemplateColumns: { sm: 2 } })}>
+      <div class={TWO_COL_GRID_CLASS}>
         <For each={props.suggestions}>
           {(entry) => (
             <button
               type="button"
               class={cx(
                 CHOICE_CARD_CLASS,
-                props.suggestion === entry.language
-                  ? ui({ borderColor: tokens.color.primary })
-                  : undefined,
+                props.suggestion === entry.language ? SELECTED_CLASS : undefined,
               )}
               aria-pressed={props.suggestion === entry.language}
               onClick={() => {
@@ -819,40 +831,31 @@ function TypeScreen(props: {
                 {entry.language}
               </span>
               <span
-                class={ui({
-                  display: "block",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  textStyle: "title",
-                  fontFamily: v("--face-display", tokens.font.family.heading),
-                })}
+                class={cx(
+                  PREVIEW_LINE_CLASS,
+                  ui({
+                    textStyle: "title",
+                    fontFamily: v("--face-display", tokens.font.family.heading),
+                  }),
+                )}
                 style={{ "--face-display": entry.display }}
               >
                 Ag
               </span>
               <span
-                class={ui({
-                  display: "block",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  textStyle: "body",
-                  fontFamily: v("--face-body", tokens.font.family.body),
-                })}
+                class={cx(
+                  PREVIEW_LINE_CLASS,
+                  ui({ textStyle: "body", fontFamily: v("--face-body", tokens.font.family.body) }),
+                )}
                 style={{ "--face-body": entry.body }}
               >
                 The quick brown fox jumps over the lazy dog.
               </span>
               <span
-                class={ui({
-                  display: "block",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  textStyle: "code",
-                  fontFamily: v("--face-mono", tokens.font.family.mono),
-                })}
+                class={cx(
+                  PREVIEW_LINE_CLASS,
+                  ui({ textStyle: "code", fontFamily: v("--face-mono", tokens.font.family.mono) }),
+                )}
                 style={{ "--face-mono": entry.mono }}
               >
                 const brand = true;
@@ -861,14 +864,14 @@ function TypeScreen(props: {
           )}
         </For>
       </div>
-      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+      <div class={COLUMN_STACK_CLASS}>
         <label
           class={FIELD_ROW_CLASS}
         >
           Or search for a face
           <input
             type="text"
-            class={ui({ width: tokens.spacing[36] })}
+            class={TEXT_INPUT_CLASS}
             aria-label="Search faces"
             placeholder="Inter, Fraunces"
             value={query()}
@@ -881,14 +884,7 @@ function TypeScreen(props: {
               {(font) => {
                 const faceStack = `"${font.family}", ui-sans-serif, system-ui, sans-serif`;
                 return (
-                  <li
-                    class={ui({
-                      display: "flex",
-                      alignItems: "center",
-                      gap: tokens.spacing[2],
-                      flexWrap: "wrap",
-                    })}
-                  >
+                  <li class={WRAP_ROW_CLASS}>
                     <button
                       type="button"
                       class={button({ tone: "secondary", size: "sm" })}
@@ -915,78 +911,42 @@ function TypeScreen(props: {
           </ul>
         </Show>
         <div class={FIELD_LABEL_CLASS}>
-          <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
-            Custom faces
-          </span>
-          <label
-            class={FIELD_ROW_CLASS}
-          >
-            Display
-            <div class={ui({ minWidth: 0, flex: 1 })}>
-              <FamilyField
-                value={props.faces.display ?? ""}
-                label="Display face"
-                onCommit={(stack) => {
-                  props.onSuggestion(undefined);
-                  props.onFaces({ ...props.faces, display: stack });
-                }}
-              />
-            </div>
-          </label>
-          <label
-            class={FIELD_ROW_CLASS}
-          >
-            Body
-            <div class={ui({ minWidth: 0, flex: 1 })}>
-              <FamilyField
-                value={props.faces.body ?? ""}
-                label="Body face"
-                onCommit={(stack) => {
-                  props.onSuggestion(undefined);
-                  props.onFaces({ ...props.faces, body: stack });
-                }}
-              />
-            </div>
-          </label>
-          <label
-            class={FIELD_ROW_CLASS}
-          >
-            Mono
-            <div class={ui({ minWidth: 0, flex: 1 })}>
-              <FamilyField
-                value={props.faces.mono ?? ""}
-                label="Mono face"
-                onCommit={(stack) => {
-                  props.onSuggestion(undefined);
-                  props.onFaces({ ...props.faces, mono: stack });
-                }}
-              />
-            </div>
-          </label>
+          <span class={MUTED_HEADING_CLASS}>Custom faces</span>
+          <FaceField
+            label="Display"
+            value={props.faces.display ?? ""}
+            onCommit={(stack) => {
+              props.onSuggestion(undefined);
+              props.onFaces({ ...props.faces, display: stack });
+            }}
+          />
+          <FaceField
+            label="Body"
+            value={props.faces.body ?? ""}
+            onCommit={(stack) => {
+              props.onSuggestion(undefined);
+              props.onFaces({ ...props.faces, body: stack });
+            }}
+          />
+          <FaceField
+            label="Mono"
+            value={props.faces.mono ?? ""}
+            onCommit={(stack) => {
+              props.onSuggestion(undefined);
+              props.onFaces({ ...props.faces, mono: stack });
+            }}
+          />
         </div>
         <div class={FIELD_LABEL_CLASS}>
-          <span class={ui({ textStyle: "caption-emphasized", color: tokens.color.text_muted })}>
-            Icons
-          </span>
-          <div
-            class={ui({
-              display: "flex",
-              alignItems: "center",
-              gap: tokens.spacing[2],
-              flexWrap: "wrap",
-            })}
-            role="group"
-            aria-label="Icon collection"
-          >
+          <span class={MUTED_HEADING_CLASS}>Icons</span>
+          <div class={WRAP_ROW_CLASS} role="group" aria-label="Icon collection">
             <For each={props.collections}>
               {(collection) => (
                 <button
                   type="button"
                   class={cx(
                     button({ tone: "secondary", size: "sm" }),
-                    props.icons === collection.prefix
-                      ? ui({ borderColor: tokens.color.primary })
-                      : undefined,
+                    props.icons === collection.prefix ? SELECTED_CLASS : undefined,
                   )}
                   aria-pressed={props.icons === collection.prefix}
                   onClick={() => props.onIcons(collection.prefix)}
@@ -996,20 +956,14 @@ function TypeScreen(props: {
               )}
             </For>
           </div>
-          <div
-            class={FOOTER_ROW_CLASS}
-            role="group"
-            aria-label="Icon stroke"
-          >
+          <div class={FOOTER_ROW_CLASS} role="group" aria-label="Icon stroke">
             <For each={["outline", "filled"] as const}>
               {(choice) => (
                 <button
                   type="button"
                   class={cx(
                     button({ tone: "secondary", size: "sm" }),
-                    props.stroke === choice
-                      ? ui({ borderColor: tokens.color.primary })
-                      : undefined,
+                    props.stroke === choice ? SELECTED_CLASS : undefined,
                   )}
                   aria-pressed={props.stroke === choice}
                   onClick={() => props.onStroke(choice)}
@@ -1021,14 +975,12 @@ function TypeScreen(props: {
           </div>
         </div>
       </div>
-      <div class={FOOTER_ROW_CLASS}>
-        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
-          Back
-        </button>
-        <button type="button" class={button({})} disabled={props.busy} onClick={props.onFinish}>
-          Create brand
-        </button>
-      </div>
+      <StepFooter
+        busy={props.busy}
+        continueLabel="Create brand"
+        onBack={props.onBack}
+        onContinue={props.onFinish}
+      />
     </Section>
   );
 }
@@ -1069,14 +1021,12 @@ function PrimitivesScreen(props: {
           )}
         </For>
       </div>
-      <div class={FOOTER_ROW_CLASS}>
-        <button type="button" class={button({ tone: "secondary" })} onClick={props.onBack}>
-          Back
-        </button>
-        <button type="button" class={button({})} disabled={props.busy} onClick={props.onFinish}>
-          Create brand
-        </button>
-      </div>
+      <StepFooter
+        busy={props.busy}
+        continueLabel="Create brand"
+        onBack={props.onBack}
+        onContinue={props.onFinish}
+      />
     </Section>
   );
 }
