@@ -4,50 +4,11 @@ import { join } from "node:path";
 import type { Diagnostic } from "@spinjs/diagnostics";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
 import { closest } from "@spinjs/spinnaret";
-import { PROJECT_DIR, type BrandIconMap } from "@spinjs/server/project";
+import { MINIMAL_ICONS } from "../plugin/icon-maps.ts";
+import { PROJECT_DIR } from "@spinjs/server/project";
 
-const STARTER_NAMES: readonly string[] = [
-  "arrow-down",
-  "arrow-left",
-  "arrow-right",
-  "arrow-up",
-  "calendar",
-  "check",
-  "check-circle",
-  "chevron-down",
-  "chevron-left",
-  "chevron-right",
-  "chevron-up",
-  "clock",
-  "close",
-  "copy",
-  "dots",
-  "download",
-  "edit",
-  "error",
-  "external",
-  "eye",
-  "eye-off",
-  "filter",
-  "heart",
-  "home",
-  "info",
-  "lock",
-  "menu",
-  "minus",
-  "plus",
-  "refresh",
-  "search",
-  "settings",
-  "star",
-  "sun",
-  "moon",
-  "trash",
-  "upload",
-  "user",
-  "warning",
-  "x-circle",
-];
+/** The starter names: the shipped minimal map's own keys. */
+const STARTER_NAMES: readonly string[] = Object.keys(MINIMAL_ICONS.icons);
 
 /** Brand directories under a project's `spin/`: themes or icon maps. */
 function projectBrands(root: string): readonly string[] {
@@ -82,6 +43,7 @@ export function iconStringAt(
   row: string,
   character: number,
 ): { prefix: string; start: number } | undefined {
+  if (!Number.isInteger(character) || character < 0) return undefined;
   const before = row.slice(0, character);
   const match = /icon\(\s*["']([^"']*)$/.exec(before);
   if (match === null || match.index === undefined) return undefined;
@@ -92,7 +54,7 @@ export function iconStringAt(
 const glyphIn = (set: string, glyph: string): boolean =>
   iconGlyph(set, glyph) !== undefined;
 
-/** Guess a glyph ref for an unmapped name: exact, then fuzzy, across sets. */
+/** Guess a glyph ref for an unmapped name: exact, then dash-normalized, across sets. */
 export function guessGlyphRef(name: string): string | undefined {
   for (const set of installedIconSets()) {
     if (glyphIn(set, name)) return `${set}:${name}`;
@@ -135,12 +97,7 @@ export function iconFindingsFor(path: string, text: string, root: string): Diagn
   return out;
 }
 
-/**
- * The add-to-map fix: the brand map with the name added, rewritten whole.
- * The map is machine-managed (quick-fix and audit own it), so a full
- * rewrite is always valid JSON; the glyph guess resolves installed data,
- * and without one the name maps to itself and validation says so.
- */
+/* The map is machine-managed, so the fix rewrites it whole as valid JSON. */
 function addMapFix(
   root: string,
   brand: string,
@@ -174,5 +131,3 @@ function addMapFix(
     },
   };
 }
-
-export type { BrandIconMap };

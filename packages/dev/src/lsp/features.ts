@@ -1,23 +1,10 @@
-/**
- * The features: diagnostics, hover, completion, and quick fixes over the
- * same core.
- *
- * The server delivers diagnostics; it never invents them. The findings
- * come from the lint service over staged text — the staged path exists
- * for exactly this — so what an editor shows and what the linter prints
- * are two readings of one decision. Hover reads the preset's own rules
- * through the surfaces the lint reads, and the unknown-class suggestion
- * rides the build error's edit distance. Completion names the project
- * vocabulary the closed-vocabulary rule enforces; a quick fix is the
- * finding's own edit, in the shape the editor applies. Typed calls get
- * their own assists beside the class ones: `ui()` props, primitive axes,
- * and pattern props complete from the recipes catalog, and a `ui()` pair
- * hovers through the compiler's own emitter.
- */
+/* Invariants: diagnostics come from staged lint text, never invented here;
+   every handler abstains (undefined/[]) on a malformed position. */
 
 import {
   type Diagnostic,
   type EngineAnswers,
+  type Facts,
   factsForFile,
   isFileInScope,
   lintFiles,
@@ -55,14 +42,7 @@ import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@sp
 import { readProjectThemes, readProjectThemesAt, recipeAnswers, themesRootOf } from "@spinjs/diagnostics";
 import { readFileSync } from "node:fs";
 
-/**
- * The answers for a file the editor holds: frozen families plus the
- * languages and the file's own project themes.
- *
- * The editor judges what the author wrote against what the themes can
- * produce — the same answers the service builds, so a diagnostic and a
- * completion cannot disagree about the vocabulary.
- */
+/* The editor's answers are the service's answers for the same root. */
 function defaultAnswers(uri: string): EngineAnswers {
   const path = filePathOf(uri);
   return recipeAnswers([
@@ -81,6 +61,59 @@ export interface OpenDocument {
   readonly languageId: string;
   /** The text, as it reads on screen. */
   readonly text: string;
+}
+
+/** Completion lists are capped at this many entries. */
+const MAX_COMPLETIONS = 200;
+
+/** Whether a cursor position is usable: integer line/character, both >= 0. */
+function isUsablePosition(line: number, character: number): boolean {
+  return Number.isInteger(line) && Number.isInteger(character) && line >= 0 && character >= 0;
+}
+
+/** The row at `line`, or undefined when the line is unusable or past the text. */
+function rowAt(lines: readonly string[], line: number): string | undefined {
+  return Number.isInteger(line) && line >= 0 ? lines[line] : undefined;
+}
+
+/** The offset where `line` starts in the joined lines. */
+function lineStartOffset(lines: readonly string[], line: number): number {
+  let offset = 0;
+  for (let i = 0; i < line; i++) offset += (lines[i]?.length ?? 0) + 1;
+  return offset;
+}
+
+/** The start of the non-whitespace run ending at `offset` (clamped to the text). */
+function wordStartBefore(text: string, offset: number): number {
+  let from = Math.min(Math.max(0, offset), text.length);
+  while (from > 0) {
+    const before = text[from - 1];
+    if (before === undefined || /\s/.test(before)) break;
+    from -= 1;
+  }
+  return from;
+}
+
+/** The closed vocabulary a file's facts name: utilities plus variants. */
+function vocabularyOf(facts: Facts): Set<string> {
+  return new Set<string>([...facts.utilities, ...facts.variants]);
+}
+
+/** A markdown hover result. */
+function markdownHover(
+  value: string,
+): { readonly contents: { readonly kind: string; readonly value: string } } {
+  return { contents: { kind: "markdown", value } };
+}
+
+/** Labels already spent in the file first, each group sorted, capped. */
+function rankedByUse(
+  candidates: readonly string[],
+  spent: ReadonlySet<string>,
+): string[] {
+  const used = candidates.filter((label) => spent.has(label)).sort();
+  const rest = candidates.filter((label) => !spent.has(label)).sort();
+  return [...used, ...rest].slice(0, MAX_COMPLETIONS);
 }
 
 /** Whether the server reads a document's classes at all. */
@@ -164,14 +197,12 @@ export function wordAt(
   line: number,
   character: number,
 ): { readonly word: string; readonly classes: readonly string[] } | undefined {
+  if (!isUsablePosition(line, character)) return undefined;
   const lines = text.split("\n");
-  const row = lines[line];
-  if (row === undefined) return undefined;
+  if (rowAt(lines, line) === undefined) return undefined;
   const site = classSiteAt(text, line, character);
   if (site === undefined) return undefined;
-  let cursor = 0;
-  for (let i = 0; i < line; i++) cursor += (lines[i]?.length ?? 0) + 1;
-  const word = wordAround(site.text, cursor + character - site.start);
+  const word = wordAround(site.text, lineStartOffset(lines, line) + character - site.start);
   if (word === undefined) return undefined;
   return { word, classes: site.text.split(/\s+/).filter(Boolean) };
 }
@@ -181,13 +212,8 @@ function wordAround(
   text: string,
   offset: number,
 ): string | undefined {
-  let from = offset;
-  while (from > 0) {
-    const before = text[from - 1];
-    if (before === undefined || /\s/.test(before)) break;
-    from -= 1;
-  }
-  let to = offset;
+  const from = wordStartBefore(text, offset);
+  let to = Math.min(Math.max(0, offset), text.length);
   while (to < text.length) {
     const after = text[to];
     if (after === undefined || /\s/.test(after)) break;
@@ -202,12 +228,9 @@ function attributeAt(
   row: string,
   character: number,
 ): { readonly text: string; readonly start: number } | undefined {
-  // A class attribute's value: `class="…"` or `className="…"` (bare or
-  // wrapped in braces), in any of the three quotes, plus the framework
-  // spellings that carry the same list (`classList`, `:class`,
-  // `v-bind:class`). The braces repeat for the object form (`{{ "…": … }}`),
-  // and the search walks backwards to the nearest opener before the cursor
-  // and forwards to its closer.
+  if (!Number.isInteger(character) || character < 0) return undefined;
+  // Class attributes in any quote, bare or braced (the object form repeats
+  // the braces); the nearest opener before the cursor wins.
   const pattern = /(?:class|className|classList|:class|v-bind:class)\s*=\s*\{*\s*["'`]/g;
   let open: { readonly text: string; readonly start: number } | undefined;
   for (let match = pattern.exec(row); match !== null; match = pattern.exec(row)) {
@@ -229,11 +252,11 @@ function classSiteAt(
   line: number,
   character: number,
 ): { readonly text: string; readonly start: number } | undefined {
+  if (!isUsablePosition(line, character)) return undefined;
   const lines = text.split("\n");
-  const row = lines[line];
+  const row = rowAt(lines, line);
   if (row === undefined) return undefined;
-  let rowStart = 0;
-  for (let i = 0; i < line; i++) rowStart += (lines[i]?.length ?? 0) + 1;
+  const rowStart = lineStartOffset(lines, line);
   const attribute = attributeAt(row, character);
   if (attribute !== undefined) {
     return { text: attribute.text, start: attribute.start + rowStart };
@@ -263,36 +286,26 @@ export function hoverAt(
   character: number,
   answers: EngineAnswers = defaultAnswers(uri),
 ): { readonly contents: { readonly kind: string; readonly value: string } } | undefined {
+  if (!isUsablePosition(line, character)) return undefined;
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return undefined;
   if (inCssContext(path, text, line, character)) {
     const varName = cssVarAt(text, line, character);
     if (varName !== undefined) {
       if (answers.cssVars.has(varName)) {
-        return {
-          contents: {
-            kind: "markdown",
-            value: `**\`${varName}\`** — declared by the active theme.`,
-          },
-        };
+        return markdownHover(`**\`${varName}\`** — declared by the active theme.`);
       }
       if (answers.optionalCssVars.has(varName)) {
-        return {
-          contents: {
-            kind: "markdown",
-            value: `**\`${varName}\`** — optional Spin theme variable (omitted in the active theme; provide a fallback).`,
-          },
-        };
+        return markdownHover(
+          `**\`${varName}\`** — optional Spin theme variable (omitted in the active theme; provide a fallback).`,
+        );
       }
-      return {
-        contents: {
-          kind: "markdown",
-          value: `**\`${varName}\`** — unknown custom property (not declared by the active theme).`,
-        },
-      };
+      return markdownHover(
+        `**\`${varName}\`** — unknown custom property (not declared by the active theme).`,
+      );
     }
   }
-  const hoverRow = text.split("\n")[line];
+  const hoverRow = rowAt(text.split("\n"), line);
   if (hoverRow !== undefined) {
     const call = callObjectAt(hoverRow, character);
     if (
@@ -302,9 +315,7 @@ export function hoverAt(
       const pair = pairAtCursor(hoverRow, call.objectStart, character);
       if (pair !== undefined) {
         const rendered = pairDeclarations(path, pair);
-        if (rendered !== undefined) {
-          return { contents: { kind: "markdown", value: rendered } };
-        }
+        if (rendered !== undefined) return markdownHover(rendered);
       }
     }
   }
@@ -320,38 +331,26 @@ export function hoverAt(
     const zoned = policy !== "*" &&
       resolveFileZone(root, path) === "host" &&
       zoneDenies(policy, zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
-    return {
-      contents: {
-        kind: "markdown",
-        value: `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\`` +
-          (zoned
-            ? `\n\nPaints in a host template — move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
-            : ""),
-      },
-    };
+    return markdownHover(
+      `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\`` +
+        (zoned
+          ? `\n\nPaints in a host template — move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
+          : ""),
+    );
   }
-  // No engine computes declarations for strings anymore; what the frozen
-  // vocabulary still proves is membership, so a known class names its
-  // family instead of showing rules it cannot read.
+  // Membership only: a known class names its family, not unreadable rules.
   if (facts.utilities.has(found.word) || facts.variants.has(found.word)) {
     const family = answers.families.find((candidate) => candidate.utilities.includes(found.word));
     const kind = family === undefined
       ? "Primitive variant"
       : `${family.id.slice(0, 1).toUpperCase()}${family.id.slice(1)} utility`;
-    return { contents: { kind: "markdown", value: `**\`${found.word}\`**\n\n${kind}.` } };
+    return markdownHover(`**\`${found.word}\`**\n\n${kind}.`);
   }
-  const suggestion = suggestFor(
-    found.word,
-    facts.prefixes,
-    new Set([...facts.utilities, ...facts.variants]),
-  );
+  const suggestion = suggestFor(found.word, facts.prefixes, vocabularyOf(facts));
   const offer = suggestion === undefined ? "Drop it." : `Did you mean \`${suggestion}\`?`;
-  return {
-    contents: {
-      kind: "markdown",
-      value: `**\`${found.word}\`** is not in the spin vocabulary and generates no CSS. ${offer}`,
-    },
-  };
+  return markdownHover(
+    `**\`${found.word}\`** is not in the spin vocabulary and generates no CSS. ${offer}`,
+  );
 }
 
 /* -------------------------------------------------------------- the completion -- */
@@ -363,17 +362,8 @@ export interface LspCompletion {
   readonly insertText: string;
 }
 
-/**
- * The project vocabulary at the cursor in a class attribute.
- *
- * The list is the vocabulary the closed-vocabulary rule enforces —
- * utilities, primitive variants, and the project's own shortcuts — so
- * completing from it can never complete to a class the lint flags.
- * The filter is what the author typed BEFORE the cursor: an empty
- * start offers the vocabulary, and each letter narrows it. Ranked by
- * use in the file: the classes the file already spends come first,
- * because the next class usually reads like the last one.
- */
+/* Invariant: completions come only from the vocabulary the closed-vocabulary
+   rule enforces; the filter is the text before the cursor. */
 export function completionsAt(
   uri: string,
   text: string,
@@ -381,9 +371,11 @@ export function completionsAt(
   character: number,
   answers: EngineAnswers = defaultAnswers(uri),
 ): LspCompletion[] {
+  if (!isUsablePosition(line, character)) return [];
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return [];
-  const row = text.split("\n")[line];
+  const lines = text.split("\n");
+  const row = rowAt(lines, line);
   if (row === undefined) return [];
   if (inCssContext(path, text, line, character)) {
     const before = row.slice(0, character);
@@ -393,7 +385,7 @@ export function completionsAt(
       return [...answers.cssVars]
         .filter((v) => v.startsWith(prefix))
         .sort()
-        .slice(0, 200)
+        .slice(0, MAX_COMPLETIONS)
         .map((label) => ({ label, insertText: label }));
     }
     const applyMatch = /@apply\s+([^;]*)$/.exec(before);
@@ -403,11 +395,10 @@ export function completionsAt(
       const tail = applyMatch[1] ?? "";
       const space = tail.search(/\S+$/);
       const prefix = space === -1 ? "" : tail.slice(space);
-      const names = new Set<string>([...facts.utilities, ...facts.variants]);
-      return [...names]
+      return [...vocabularyOf(facts)]
         .filter((name) => name.startsWith(prefix))
         .sort()
-        .slice(0, 200)
+        .slice(0, MAX_COMPLETIONS)
         .map((label) => {
           const paint = facts.paints.get(label);
           return {
@@ -425,19 +416,17 @@ export function completionsAt(
     if (iconRoot === undefined) return [];
     return iconNamesFor(iconRoot)
       .filter((name) => name.startsWith(iconCall.prefix))
-      .slice(0, 200)
+      .slice(0, MAX_COMPLETIONS)
       .map((label) => ({ label, insertText: label }));
   }
   const callCompletions = callCandidatesAt(text, line, character);
   if (callCompletions !== undefined) return callCompletions;
   const site = classSiteAt(text, line, character);
   if (site === undefined) return [];
-  let rowStart = 0;
-  for (let i = 0; i < line; i++) rowStart += (text.split("\n")[i]?.length ?? 0) + 1;
-  const attribute = { text: site.text, start: site.start - rowStart };
+  const attribute = { text: site.text, start: site.start - lineStartOffset(lines, line) };
   const facts = factsForFile(path, answers);
   if (!facts.readable) return [];
-  const names = new Set<string>([...facts.utilities, ...facts.variants]);
+  const names = vocabularyOf(facts);
   const root = rootOf(path);
   const policy = projectUtilitiesPolicy(root);
   if (policy !== "*" && resolveFileZone(root, path) === "host") {
@@ -459,20 +448,11 @@ export function completionsAt(
     // The completion is a vocabulary list, not a parse result: a file the
     // parser cannot read still completes from the theme.
   }
-  // The partial class before the cursor, back to its space: what the
-  // author typed is the filter, and nothing after the cursor filters.
+  // The partial class before the cursor is the filter; nothing after it filters.
   const offset = character - attribute.start;
-  let from = offset;
-  while (from > 0) {
-    const before = attribute.text[from - 1];
-    if (before === undefined || /\s/.test(before)) break;
-    from -= 1;
-  }
-  const prefix = attribute.text.slice(from, offset);
+  const prefix = attribute.text.slice(wordStartBefore(attribute.text, offset), offset);
   const candidates = [...names].filter((name) => name.startsWith(prefix));
-  const used = candidates.filter((name) => spent.has(name)).sort();
-  const rest = candidates.filter((name) => !spent.has(name)).sort();
-  return [...used, ...rest].slice(0, 200).map((label) => {
+  return rankedByUse(candidates, spent).map((label) => {
     const paint = facts.paints.get(label);
     return {
       label,
@@ -487,7 +467,8 @@ function inCssContext(path: string, _text: string, _line: number, _character: nu
 }
 
 function cssVarAt(text: string, line: number, character: number): string | undefined {
-  const row = text.split("\n")[line];
+  if (!isUsablePosition(line, character)) return undefined;
+  const row = rowAt(text.split("\n"), line);
   if (row === undefined) return undefined;
   let from = character;
   while (from > 0 && /[a-zA-Z0-9-_]/.test(row[from - 1] ?? "")) from--;
@@ -515,15 +496,8 @@ export interface LspAction {
   };
 }
 
-/**
- * The quick fixes inside a range — the findings' own edits.
- *
- * The range selects the diagnostics: a finding whose start the range
- * covers offers its edit, and a finding without one offers nothing. The
- * edit is not constructed here — the rule that found the thing carries
- * the mechanical way out — so only the coordinates are translated, from
- * the source's own offsets into the editor's lines and characters.
- */
+/* Invariant: a finding offers its fix only when the range covers its start;
+   edits are the findings' own, never constructed here. */
 export async function actionsFor(
   uri: string,
   document: OpenDocument,
@@ -633,7 +607,7 @@ export function filePathOf(uri: string): string {
 /** The project vocabulary one name away, for tests. */
 export function suggestionFor(uri: string, cls: string, answers: EngineAnswers = defaultAnswers(uri)): string | undefined {
   const facts = factsForFile(filePathOf(uri), answers);
-  return nearestSuggestion(cls, new Set([...facts.utilities, ...facts.variants]));
+  return nearestSuggestion(cls, vocabularyOf(facts));
 }
 
 /* ----------------------------------------------- the typed-call assists -- */
@@ -655,6 +629,7 @@ export function callObjectAt(
   line: string,
   character: number,
 ): { callee: string; objectStart: number } | undefined {
+  if (!Number.isInteger(character) || character < 0) return undefined;
   const before = line.slice(0, character);
   const opens = [...before.matchAll(/([A-Za-z_$][\w$]*)\s*\(\s*\{/g)];
   const last = opens[opens.length - 1];
@@ -704,6 +679,10 @@ export function pairAtCursor(
   objectStart: number,
   character: number,
 ): { key: string; value: string } | undefined {
+  if (
+    !Number.isInteger(objectStart) || !Number.isInteger(character) ||
+    objectStart < 0 || character < 0
+  ) return undefined;
   let depth = 0;
   let quote: string | null = null;
   let escaped = false;
@@ -754,7 +733,7 @@ export function pairAtCursor(
 
 /** The themes a hover reads: the languages plus the file's own project. */
 function hoverThemes(path: string): LoadedTheme[] {
-  const docs: unknown[] = [...Object.values(designLanguages)];
+  const docs: unknown[] = Object.values(designLanguages);
   const root = rootOf(path);
   if (root !== undefined) {
     try {
@@ -774,15 +753,8 @@ function hoverThemes(path: string): LoadedTheme[] {
   return out;
 }
 
-/**
- * The CSS one `ui()` pair sets, through the compiler's own emitter.
- *
- * The value parses as TypeScript and resolves exactly the way
- * `compileProject` resolves it — token accessors through the merged
- * accessor map, calls through `readValue` — so the hover shows what the
- * build emits, not an approximation of it. Anything the compiler cannot
- * prove (a dynamic value, a nested pair handed in by mistake) abstains.
- */
+/* Invariant: the hover resolves the value the way the compiler does, and
+   abstains on anything the compiler cannot prove. */
 function pairDeclarations(
   path: string,
   pair: { key: string; value: string },
@@ -790,9 +762,10 @@ function pairDeclarations(
   let init: unknown;
   try {
     const ast = parseSync("hover.ts", `const __spin_hover_value = ${pair.value};`) as unknown as {
-      program: { body: [{ declarations: [{ init: unknown }] }] };
+      program: { body?: [{ declarations?: [{ init?: unknown }] }] };
     };
-    init = ast.program.body[0].declarations[0].init;
+    init = ast.program.body?.[0]?.declarations?.[0]?.init;
+    if (init === undefined) return undefined;
   } catch {
     return undefined;
   }
@@ -881,21 +854,14 @@ function callCandidates(callee: string): { label: string; detail: string }[] | u
   return undefined;
 }
 
-/**
- * Completions for the typed call the cursor sits in, if it sits in one.
- *
- * `ui()` completes style props with their family; a primitive call
- * completes its variant axes with their values; a pattern call completes
- * its props. Ranked by use in the file, capped at 200 — the same contract
- * as the class-attribute list. Value positions complete nothing: token
- * references are TypeScript's own completion.
- */
+/* Invariant: value positions complete nothing; ranking matches the class list. */
 function callCandidatesAt(
   text: string,
   line: number,
   character: number,
 ): LspCompletion[] | undefined {
-  const row = text.split("\n")[line];
+  if (!isUsablePosition(line, character)) return undefined;
+  const row = rowAt(text.split("\n"), line);
   if (row === undefined) return undefined;
   const call = callObjectAt(row, character);
   if (call === undefined) return undefined;
@@ -911,12 +877,10 @@ function callCandidatesAt(
   for (const token of text.split(/[^A-Za-z0-9_$]+/)) {
     if (names.has(token)) spent.add(token);
   }
-  const matched = [...names].filter(([label]) => label.startsWith(prefix));
-  const used = matched.filter(([label]) => spent.has(label)).sort();
-  const rest = matched.filter(([label]) => !spent.has(label)).sort();
-  return [...used, ...rest].slice(0, 200).map(([label, detail]) => ({
+  const matched = [...names.keys()].filter((label) => label.startsWith(prefix));
+  return rankedByUse(matched, spent).map((label) => ({
     label,
-    detail,
+    detail: names.get(label) as string,
     insertText: label,
   }));
 }
