@@ -1,20 +1,11 @@
 /**
- * The geometry claims, measured in the browser.
- *
- * Each one reads geometry the browser produced and compares it against a
- * value the theme itself named — never against a number transcribed from a
- * browser session. The catalog is small on purpose: one entry per claim the
- * reference can actually fail, and each states the number that would make it
- * fail.
- *
- * `geometryAudit` is a single in-page function, shipped to the tab by
- * serialising its source: every helper it reads lives inside it, or it is
- * simply missing where it runs.
+ * Geometry claims measured in the browser against theme-named values.
+ * `geometryAudit` is serialised into the tab: every helper it reads lives inside it.
  */
 
 import type { GeometryClaim } from "@spin/check";
 
-/** The claims each route of the reference is held to. */
+/** Claims each route is held to. */
 const CLAIMS_BY_ROUTE: Record<string, readonly string[]> = {
   "/themes": ["no-horizontal-overflow"],
   "/components/table": ["striped-rows", "no-horizontal-overflow"],
@@ -55,34 +46,43 @@ export function geometryClaimsFor(hash: string): readonly string[] {
 export function geometryAudit(options: {
   readonly claims: readonly string[];
 }): readonly GeometryClaim[] {
-  // Everything the claims read lives inside this function: the source is
-  // serialised and shipped to the tab, so a helper left outside is missing
-  // in the browser.
   const EPSILON = 0.51;
   const round = (n: number): string => (Math.round(n * 100) / 100).toString();
   const box = (el: Element): DOMRect => el.getBoundingClientRect();
   const painted = (el: Element): boolean => el.getClientRects().length > 0;
+  const tagClass = (el: Element): string => {
+    const cls = el.getAttribute("class");
+    return `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""}`;
+  };
+  const probeStyle = (
+    cssText: string,
+    parent: Element,
+    read: (style: CSSStyleDeclaration) => string,
+  ): string => {
+    const probe = document.createElement("div");
+    probe.style.cssText = cssText;
+    parent.appendChild(probe);
+    const value = read(getComputedStyle(probe));
+    probe.remove();
+    return value;
+  };
 
   /** A length the theme named, resolved to pixels by the browser itself. */
-  const px = (value: string): number => {
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:-9999px;top:0;height:1px;width:" + value;
-    document.body.appendChild(probe);
-    const resolved = getComputedStyle(probe).width;
-    probe.remove();
-    return parseFloat(resolved);
-  };
+  const px = (value: string): number =>
+    parseFloat(
+      probeStyle(
+        "position:fixed;left:-9999px;top:0;height:1px;width:" + value,
+        document.body,
+        (style) => style.width,
+      ),
+    );
 
   const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-  /**
-   * A colour as [r, g, b, a] through the canvas: computed values arrive in
-   * syntaxes arithmetic cannot read, and two spellings of one colour have to
-   * compare equal.
-   */
+  /** Colour as [r, g, b, a] via canvas, so equivalent spellings compare equal. */
   const rgba = (color: string): readonly number[] | null => {
     if (ctx === null) return null;
     ctx.clearRect(0, 0, 1, 1);
@@ -134,11 +134,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * Grouped faces overlap by a third of the DEFAULT face — the theme's
-   * avatar-md edge — whatever size the faces themselves are. A doubled or
-   * opened seam misses by a whole face.
-   */
+  /** Grouped faces overlap by a third of the default (avatar-md) face. */
   if (options.claims.includes("avatar-group-overlap")) {
     const groups = [...document.querySelectorAll(".avatar-group")].filter(painted);
     if (groups.length === 0) {
@@ -175,11 +171,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * Exactly one seam between join neighbours: the next item starts one
-   * border width inside the previous item's box. Zero would double the
-   * border; a positive gap would open one.
-   */
+  /** Join neighbours overlap by exactly one border width: no doubled or open seam. */
   if (options.claims.includes("join-seam")) {
     const joins = [...document.querySelectorAll(".join")].filter(painted);
     if (joins.length === 0) {
@@ -217,10 +209,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * Striped rows paint the sunken surface on odd rows and nothing on even
-   * ones — per theme, straight from the theme's own tokens.
-   */
+  /** Striped rows paint the sunken surface on odd rows only. */
   if (options.claims.includes("striped-rows")) {
     const striped = [...document.querySelectorAll("table.table--striped-true")].filter(painted)[0];
     if (striped === undefined) {
@@ -244,15 +233,11 @@ export function geometryAudit(options: {
         const evenCell = even.querySelector("td");
         const oddBg = oddCell ? getComputedStyle(oddCell).backgroundColor : "transparent";
         const evenBg = evenCell ? getComputedStyle(evenCell).backgroundColor : "transparent";
-        const sunken = (() => {
-          const probe = document.createElement("div");
-          probe.style.cssText =
-            "position:fixed;left:-9999px;top:0;height:1px;width:1px;background:var(--color-surface-sunken)";
-          document.body.appendChild(probe);
-          const value = getComputedStyle(probe).backgroundColor;
-          probe.remove();
-          return value;
-        })();
+        const sunken = probeStyle(
+          "position:fixed;left:-9999px;top:0;height:1px;width:1px;background:var(--color-surface-sunken)",
+          document.body,
+          (style) => style.backgroundColor,
+        );
         const oddRgba = rgba(oddBg);
         const evenRgba = rgba(evenBg);
         const ok =
@@ -339,11 +324,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * A disclosure reveals without moving its own width or its label. Opening
-   * one is a vertical reveal: the surface is the line's width before and
-   * after, and the summary is where the reader left it.
-   */
+  /** Opening a disclosure changes neither its width nor its summary position. */
   if (options.claims.includes("details-stable")) {
     const details = [...document.querySelectorAll("details")].filter(painted);
     const bad: string[] = [];
@@ -508,32 +489,17 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * Every specimen's leaf content paints: skeleton blocks, controls, and
-   * mounted scopes carry non-zero area. A zero-width skeleton, a crushed
-   * panel, or an empty mount fails here — presence in the DOM is not paint.
-   * Hidden subtrees (`hidden`, `display:none`, closed popovers) are not
-   * content yet, so they are skipped; visibility-hidden boxes still hold
-   * layout and are held to it. Faded-out decoration (`opacity:0`,
-   * `scale-50` check indicators, zero-height progress fills) owns no
-   * pixels by design and is skipped — the audit's own contrast pass
-   * already walks what a reader can see.
-   */
+  /** Leaf specimen content paints with non-zero area; hidden, closed, and faded decoration is skipped. */
   if (options.claims.includes("specimen-paints")) {
     const inert = (el: Element): boolean => {
       if (!(el instanceof HTMLElement)) return false;
       const style = getComputedStyle(el);
-      // A `display:contents` wrapper owns no box by design: its children
-      // are the content, and measuring it reports 0x0 on a healthy page.
+      // `display:contents` wrappers own no box; their children are the content.
       if (style.display === "contents") return true;
       if (style.display === "none") return true;
-      // Faded-out decoration owns no pixels by design: a check indicator
-      // at `opacity:0`, or a progress fill waiting at zero height. The
-      // content they decorate is measured on its own box.
+      // Faded-out decoration owns no pixels by design.
       if (Number.parseFloat(style.opacity || "1") <= 0.05) return true;
-      // Closed disclosure content is not content yet: dialog panels,
-      // collapsed details, and shut popovers paint on open. Their
-      // triggers (measured on their own boxes) are what must paint.
+      // Closed disclosures paint on open; their triggers are measured instead.
       const closed = el.closest("dialog:not([open]), details:not([open])");
       if (closed !== null) return true;
       if (el.closest("[hidden]") !== null) return true;
@@ -553,16 +519,12 @@ export function geometryAudit(options: {
       ),
     ].filter((el) => {
       if (inert(el)) return false;
-      // Icon glyphs paint through their font: an inline `i-lucide-*`
-      // without a sizing class owns no box until it blockifies as a flex
-      // item. The control around it is what must paint.
+      // Unsized icon glyphs own no box until blockified; the surrounding control paints.
       const cls = el.getAttribute("class") ?? "";
       if (/(?:^|\s)i-[a-z]/.test(cls) && !/(?:^|\s)(icon-|h-|w-)/.test(cls)) {
         return false;
       }
-      // A zero-width span wrapping a single icon glyph is the same
-      // decoration one level up: the glyph owns no box, so neither
-      // does its wrapper.
+      // A wrapper around a single icon glyph owns no box either.
       const kid = el.firstElementChild;
       if (
         kid !== null &&
@@ -571,39 +533,29 @@ export function geometryAudit(options: {
       ) {
         return false;
       }
-      // and the slider's `hidden` text input are necessarily empty — their
-      // triggers and tracks are what paint.
+      // Hidden/file inputs are necessarily empty; their triggers paint.
       if (el instanceof HTMLInputElement) {
         if (el.type === "hidden" || el.type === "file") return false;
         if (el.hasAttribute("hidden")) return false;
       }
       if (el.getAttribute("role") === "progressbar") return false;
-      // A scale-zero fill is a value of nothing, not a crushed box: its
-      // track is what must paint.
+      // A scale-zero fill is a value of nothing; its track paints.
       const transform = getComputedStyle(el).transform;
       if (transform !== "none" && transform.startsWith("matrix(0")) {
         return false;
       }
-      // An empty value line is the placeholder's own box: it paints when
-      // it holds text, and its trigger paints regardless. A single empty
-      // child (the row template's mount point) is still empty. Skeletons
-      // are the exception: an empty placeholder IS the content, and a
-      // zero-width one is exactly what this claim exists to catch.
+      // Empty non-skeletons paint through their trigger; an empty skeleton is the content.
       if ((el.textContent ?? "").trim().length === 0 && !el.classList.contains("skeleton")) {
         return false;
       }
-      // A zero-width centered marker (`w-0 justify-center`) is an anchor
-      // point, not a box: its label paints around it.
+      // A zero-width centered marker is an anchor, not a box.
       if (
         el.getBoundingClientRect().width <= 0.51 &&
         getComputedStyle(el).justifyContent === "center"
       ) {
         return false;
       }
-      // An empty toast queue is a region with no rows: it paints when a
-      // toast fires. A queue WITH rows paints through them — but the
-      // queue's own box is the viewport span, not content, so the rows
-      // (measured on their own boxes) carry the claim either way.
+      // A toast queue paints through its rows, not its viewport-span box.
       if (el.getAttribute("data-part") === "group") {
         return false;
       }
@@ -638,13 +590,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * No orphan scrim: a fixed full-viewport layer with a painted backdrop
-   * (a non-transparent background above faint opacity) belongs to a
-   * running machine. A backdrop whose owner reports closed (or carries no
-   * state at all) is the tour shape — paint without an owner. Empty fixed
-   * regions (a toast queue with no rows) own no pixels and are not scrims.
-   */
+  /** A fixed full-viewport painted layer must belong to a machine reporting open/running/active. */
   if (options.claims.includes("no-orphan-scrim")) {
     const fixed = [...document.querySelectorAll("main *")].filter((el) => {
       if (!(el instanceof HTMLElement)) return false;
@@ -680,11 +626,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Closed overlays stay shut: a popover/tooltip/hover-card panel that is
-   * not `:popover-open` paints nothing. Without it a closed panel reads as
-   * a paint failure — closed is correct, and this claim says so.
-   */
+  /** Panels that are not `:popover-open` paint nothing. */
   if (options.claims.includes("top-layer-closed")) {
     const panels = [...document.querySelectorAll("[popover]")].filter((el) => {
       try {
@@ -712,13 +654,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Controls in one row share one rendered line: the input, the select and
-   * the submit of the side-by-side specimen start on the same top, share one
-   * height, and part with a non-zero gap. The rows are found by their
-   * controls — an input, a select and a button that are siblings — so the
-   * claim reads the example, not a marker only the audit knows.
-   */
+  /** Sibling input/select/button controls share one line and height with a non-zero gap. */
   if (options.claims.includes("form-controls-align")) {
     const rows = [...document.querySelectorAll("main section div")].filter(
       (row) =>
@@ -763,14 +699,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * The inline search group: a bare input and its shortcut key inside one
-   * bordered control surface. The input itself carries no border (the
-   * group owns the single surface and its focus treatment), the keycap
-   * sits on the same line inside the group bounds, and the input has a
-   * real associated label with more than the keycap's text. A page with
-   * no search input fails rather than passing vacuously.
-   */
+  /** Search input: no own border, keycap on its line inside the bordered group, meaningful label. */
   if (options.claims.includes("inline-search-group")) {
     const inputs = [...document.querySelectorAll<HTMLInputElement>('main input[type="search"]')].filter(painted);
     if (inputs.length === 0) {
@@ -825,10 +754,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * A tall, wide box with a fully-pill radius reads as a capsule even when
-   * it holds content. Only interactive controls may be that round.
-   */
+  /** Only interactive controls may be tall, wide, and fully pill-shaped. */
   if (options.claims.includes("no-giant-capsules")) {
     const elements = [...document.querySelectorAll("*")].filter(painted);
     const bad: string[] = [];
@@ -841,8 +767,7 @@ export function geometryAudit(options: {
         getComputedStyle(el).borderTopLeftRadius === "9999px" &&
         !el.matches("button, input[type=range], [role=button]")
       ) {
-        const cls = el.getAttribute("class");
-        bad.push(`${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} h=${round(rect.height)}px`);
+        bad.push(`${tagClass(el)} h=${round(rect.height)}px`);
       }
     }
     claims.push({
@@ -855,11 +780,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Disclosure content keeps an inset from the details border, and an
-   * accented alert squares off its leading corners so the accent reads as
-   * a bar rather than a pill.
-   */
+  /** Disclosure content keeps an inset; accented alerts square their leading corners. */
   if (options.claims.includes("nested-content-not-clipped")) {
     const bad: string[] = [];
     const details = [...document.querySelectorAll("details")].filter(painted);
@@ -1002,17 +923,7 @@ export function geometryAudit(options: {
     }
   }
 
-  /**
-   * Native primitives and icon glyphs keep a paintable box: a rule, meter,
-   * progress or slider that collapses owns no pixels, and an oversized
-   * icon outgrows its glyph. A rule's paintable axis follows its
-   * orientation: the horizontal `hr()` spans the row and owns a hairline
-   * of height, while the vertical variant (`hr({ style: "vertical" })`,
-   * class `hr--style-vertical`) turns the rule on its side — a hairline
-   * of width (the border token) and its length (the spacing scale) of
-   * height. Measuring a vertical rule against the horizontal axis would
-   * fail it for being the thickness it is meant to be.
-   */
+  /** Primitives keep a paintable box on their oriented axis; icons outside scopes stay capped. */
   if (options.claims.includes("primitive-controls-paint")) {
     const bad: string[] = [];
     const controls = [
@@ -1031,12 +942,7 @@ export function geometryAudit(options: {
         ? rect.height < 10 || rect.width < 1
         : rect.width < 10 || rect.height < 1;
       if (collapsed) {
-        const cls = el.getAttribute("class");
-        bad.push(
-          `${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${round(
-            rect.width,
-          )}x${round(rect.height)}`,
-        );
+        bad.push(`${tagClass(el)} ${round(rect.width)}x${round(rect.height)}`);
       }
     }
     // Component visuals own their geometry; the cap is for icon glyphs.
@@ -1046,12 +952,7 @@ export function geometryAudit(options: {
     for (const svg of icons) {
       const rect = box(svg);
       if (rect.width > 64 || rect.height > 64) {
-        const cls = svg.getAttribute("class");
-        bad.push(
-          `${svg.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${round(
-            rect.width,
-          )}x${round(rect.height)}`,
-        );
+        bad.push(`${tagClass(svg)} ${round(rect.width)}x${round(rect.height)}`);
       }
     }
     claims.push({
@@ -1080,11 +981,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Authored text beside a control keeps its own box: a caption that runs
-   * into a button reads as one word. Only text-leaf/control siblings in one
-   * specimen are compared — labels inside a control are its content.
-   */
+  /** Text leaves keep their own box beside sibling controls in the same specimen. */
   if (options.claims.includes("no-overlap")) {
     const textSelector = "p, span, label, div";
     const controlSelector = "button, a, input, select, [role=button], [role=slider]";
@@ -1115,12 +1012,8 @@ export function geometryAudit(options: {
         const height =
           Math.min(textRect.bottom, controlRect.bottom) - Math.max(textRect.top, controlRect.top);
         if (width > EPSILON && height > EPSILON) {
-          const cls = text.getAttribute("class");
-          const controlCls = control.getAttribute("class");
           bad.push(
-            `${text.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} overlaps ${control.tagName.toLowerCase()}${controlCls ? ` [${controlCls}]` : ""} by ${round(width)}x${round(
-              height,
-            )}px`,
+            `${tagClass(text)} overlaps ${tagClass(control)} by ${round(width)}x${round(height)}px`,
           );
         }
       }
@@ -1133,11 +1026,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Control tiers are a ladder, not a pile: size-xs < sm < md < lg wherever
-   * the page wears tiered buttons, machine triggers and text fields sit at
-   * the md tier, and no control is shorter than the 24px touch floor.
-   */
+  /** Size tiers strictly increase; fields sit at md and above the touch floor. */
   if (options.claims.includes("control-tiers")) {
     const tiers = new Map<string, Set<number>>();
     for (const el of document.querySelectorAll("main button")) {
@@ -1170,9 +1059,7 @@ export function geometryAudit(options: {
       const input = el as HTMLInputElement;
       if (input.tagName === "TEXTAREA") continue;
       const rect = box(el);
-      // Hidden native mirrors (a machine's 1px form select) and bare inner
-      // text inputs (the tags field's line editor) are not the control
-      // surface; the container carrying the box is measured instead.
+      // Hidden mirrors and bare inner inputs are not the control surface.
       if (rect.height <= 2) continue;
       const ownStyle = getComputedStyle(el);
       if (ownStyle.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(ownStyle.borderTopWidth) === 0) continue;
@@ -1189,11 +1076,7 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * A scrollport owns its overflow axis: content may cross the scrollport
-   * only on an axis that scrolls. A clipped axis hides the spill instead
-   * of scrolling it — the table at 390px failure this claim exists for.
-   */
+  /** Content crosses an ancestor only on an axis that scrolls, never a clipped one. */
   if (options.claims.includes("scroller-containment")) {
     const bad: string[] = [];
     for (const el of document.querySelectorAll("main *")) {
@@ -1207,12 +1090,8 @@ export function geometryAudit(options: {
       let ancestor = el.parentElement;
       while (ancestor !== null && ancestor !== document.body) {
         const acs = getComputedStyle(ancestor);
-        // Floating content (an absolutely positioned ancestor) owns its
-        // escape: overlays are meant to cross their stage's bounds.
+        // Floating ancestors own their escape; scrollports and collapsed grid tracks own their spill.
         if (acs.position === "absolute" || acs.position === "fixed") break;
-        // A scrollport owns its content: crossing it on a scrolling axis
-        // is the scrollport working, not an escape. A collapsed grid
-        // track (disclosure animation at rest) owns it the same way.
         if (acs.overflowX === "auto" || acs.overflowX === "scroll" || acs.overflowY === "auto" || acs.overflowY === "scroll") {
           break;
         }
@@ -1239,33 +1118,22 @@ export function geometryAudit(options: {
     });
   }
 
-  /**
-   * Spacing rhythm: margins, padding, and gaps inside specimens land on
-   * the spacing scale (multiples of 4px), so neighbouring blocks share one
-   * rhythm instead of accumulating one-off offsets.
-   */
+  /** Specimen margins, padding, and gaps land on the spacing scale. */
   if (options.claims.includes("spacing-rhythm")) {
     const bad: string[] = [];
     const props = ["marginTop", "marginBottom", "paddingTop", "paddingBottom", "rowGap", "columnGap"] as const;
-    // The spacing scale step, measured through the token itself: root
-    // font-size moves during theme seeding, the token is the constant.
-    const unitProbe = document.createElement("div");
-    unitProbe.style.cssText = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
-    document.body.appendChild(unitProbe);
-    const unit = parseFloat(getComputedStyle(unitProbe).marginTop) / 4;
-    unitProbe.remove();
-    // Spacing vars are theme-scoped (montage sections redefine the scale):
-    // measure the unit inside the element's own scope when it differs.
+    // Measure the scale step through the token; root font-size moves during seeding.
+    const spacingCss = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
+    const unit =
+      parseFloat(probeStyle(spacingCss, document.body, (style) => style.marginTop)) / 4;
+    // Spacing vars are theme-scoped: measure inside the element's own scope.
     const scopedUnits = new Map<Element, number>();
     const unitFor = (el: Element): number => {
       const scope = el.closest("[data-theme]") ?? el.parentElement ?? el;
       const cached = scopedUnits.get(scope);
       if (cached !== undefined) return cached;
-      const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
-      scope.appendChild(probe);
-      const measured = parseFloat(getComputedStyle(probe).marginTop) / 4;
-      probe.remove();
+      const measured =
+        parseFloat(probeStyle(spacingCss, scope, (style) => style.marginTop)) / 4;
       const resolved = measured > 0 ? measured : unit;
       scopedUnits.set(scope, resolved);
       return resolved;
@@ -1273,8 +1141,7 @@ export function geometryAudit(options: {
     for (const el of document.querySelectorAll("main section *, main article *")) {
       if (!painted(el)) continue;
       if (el.tagName === "OPTION") continue;
-      // Control-internal padding is the primitive's business (token-tested);
-      // rhythm judges the containers around controls, not their insides.
+      // Rhythm judges containers around controls, not control-internal padding.
       if (el.matches("button, input, select, textarea, [role=combobox], [role=slider]")) continue;
       if ([...el.classList].some((cls) => cls.includes("--size-") || cls.includes("--"))) continue;
       const cs = getComputedStyle(el);
@@ -1284,8 +1151,7 @@ export function geometryAudit(options: {
         const elUnit = unitFor(el);
         const remainder = Math.abs(v % elUnit);
         if (remainder > 1.2 && remainder < elUnit - 1.2) {
-          const cls = el.getAttribute("class");
-          bad.push(`${el.tagName.toLowerCase()}${cls ? ` [${cls}]` : ""} ${prop}=${round(v)}px off the 4px rhythm`);
+          bad.push(`${tagClass(el)} ${prop}=${round(v)}px off the 4px rhythm`);
           break;
         }
       }
