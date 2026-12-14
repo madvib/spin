@@ -1,4 +1,4 @@
-import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, attrParsers, coerceAttrValue, defineComponent, type ApiOf, type ViewFor } from "@spinjs/runtime/runtime";
+import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, attrParsers, coerceAttrValue, defineComponent, isComposing, type ApiOf, type ViewFor } from "@spinjs/runtime/runtime";
 import { editableMachine } from "./editable.fsm.ts";
 
 export { editableMachine } from "./editable.fsm.ts";
@@ -6,8 +6,6 @@ import type { EditableArgs, EditableContext } from "./editable.state.ts";
 import type { EditableEvents } from "./editable.events.ts";
 import type { EditableState } from "./editable.state.ts";
 import type { InteractOutsideEvent } from "@spinjs/runtime";
-
-/** Entering edit focuses (and selects when asked); leaving blurs and restores focus unless focus already moved. */
 
 export interface EditableEditChange {
   readonly edit: boolean;
@@ -31,6 +29,24 @@ const interactive = (scope: ScopeLike): boolean =>
   !(scope.context.disabled === true || scope.context.readOnly === true);
 
 const editingOf = (scope: ScopeLike): boolean => scope.state === "edit";
+
+const emptyOf = (scope: ScopeLike): boolean => scope.context.value.trim() === "";
+
+const activationModeOf = (scope: ScopeLike): string =>
+  typeof scope.context.activationMode === "string" ? scope.context.activationMode : "focus";
+
+const submitModeOf = (scope: ScopeLike): string =>
+  typeof scope.context.submitMode === "string" ? scope.context.submitMode : "both";
+
+/** Root-scoped lookup only; a missing or malformed selector reports null, never a throw. */
+const queryChild = (root: Element | null, selector: string): Element | null => {
+  if (root === null || typeof root.querySelector !== "function") return null;
+  try {
+    return root.querySelector(selector);
+  } catch {
+    return null;
+  }
+};
 
 /** Host callbacks arrive untyped on props: narrow once, call if callable. */
 type OutsideHandler = (event: InteractOutsideEvent) => void;
@@ -75,10 +91,7 @@ export const def = {
     readonly authored: (name: string) => boolean;
     readonly send: (event: { type: string } & Record<string, unknown>) => void;
   }) => {
-    // The controlled channel: the host owns the editing state, so the
-    // machine asks and waits for the host's own write. That write drives
-    // the STATE, not a context field, and its close carries the last
-    // gesture — so the contract cannot carry it, and it stays here.
+    // A controlled close carries the last gesture, so it cannot ride the contract.
     if (context.editControlled !== authored("editing")) {
       context.editControlled = authored("editing");
     }
@@ -100,8 +113,6 @@ export const def = {
     const wasEditing = before.state === "edit";
     const editing = after.state === "edit";
     if (!wasEditing && editing) {
-      // Focus follows the settled focuser; text selection on focus is a
-      // recorded gap (runtime focuser focuses only).
       focus("input");
       return;
     }
@@ -121,22 +132,20 @@ export const def = {
       variants: (scope: ScopeLike) => ({
         edit: editingOf(scope),
         preview: !editingOf(scope),
-        placeholder: scope.context.value.trim() === "",
+        placeholder: emptyOf(scope),
         autoresize: scope.context.autoResize === true,
         disabled: scope.context.disabled === true,
         invalid: scope.context.invalid === true,
       }),
       attrs: (scope: ScopeLike) => {
         const focused = editingOf(scope);
-        const placeholderShown = scope.context.value.trim() === "";
+        const placeholderShown = emptyOf(scope);
         return {
           id: scope.id("area"),
           dir: scope.context.dir,
           "data-state": focused ? "edit" : "preview",
           "data-focus": scope.attr(focused),
           "data-placeholder-shown": scope.attr(placeholderShown),
-          // Zag renders the auto-resize stack with an inline style; ours keys
-          // a static utility on the same fact.
           "data-autoresize": scope.attr(scope.context.autoResize === true),
           "data-disabled": scope.attr(scope.context.disabled),
         };
@@ -160,11 +169,6 @@ export const def = {
           "data-disabled": scope.attr(scope.context.disabled),
           "data-invalid": scope.attr(scope.context.invalid === true),
           "data-required": scope.attr(scope.context.required),
-          onClick: (): void => {
-            if (editingOf(scope)) return;
-            // Focus management recorded as a gap: label-click focus on the
-            // preview is not reimplemented in the banked shape.
-          },
         };
       },
     },
@@ -172,7 +176,7 @@ export const def = {
       variants: (scope: ScopeLike) => ({
         edit: editingOf(scope),
         preview: !editingOf(scope),
-        placeholder: scope.context.value.trim() === "",
+        placeholder: emptyOf(scope),
         hidden: !editingOf(scope) && scope.context.autoResize !== true,
         autoresize: scope.context.autoResize === true,
         disabled: scope.context.disabled === true,
@@ -182,22 +186,23 @@ export const def = {
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const focused = editingOf(scope);
-        // Outside the auto-resize stack the inactive part leaves the layout
-        // entirely; inside it both parts share one cell so the box never
-        // changes size, and the inactive one is only invisible.
+        // Outside the auto-resize stack the inactive part leaves layout;
+        // inside it both parts share one cell.
         const removed = !focused && scope.context.autoResize !== true;
-        const placeholderShown = ctx.value.trim() === "";
+        const placeholderShown = emptyOf(scope);
         const raw = scope.context.placeholder;
-        const placeholder = typeof raw === "string" ? raw : raw.edit ?? "";
+        const placeholder = typeof raw === "string"
+          ? raw
+          : typeof raw === "object" && raw !== null && typeof raw.edit === "string"
+          ? raw.edit
+          : "";
         return {
           id: scope.id("input"),
           dir: scope.context.dir,
           type: "text",
           name: scope.context.name,
           form: scope.context.form,
-          // The bag carries the machine's value, so the platform's own value
-          // setter keeps the field in step — including the caret, which a
-          // same-value assignment leaves alone.
+          // The bag carries the machine value so the field and caret stay in step.
           value: ctx.value,
           placeholder: placeholder.length > 0 ? placeholder : undefined,
           maxLength: typeof scope.context.maxLength === "number" ? scope.context.maxLength : undefined,
@@ -215,22 +220,21 @@ export const def = {
           "data-invalid": scope.attr(scope.context.invalid === true),
           "data-readonly": scope.attr(scope.context.readOnly),
           ...ariaControls(scope, { part: "control" }),
-          // A size of 1 is what makes the field content-sized in the
-          // auto-resize stack.
+          // Size 1 makes the field content-sized in the auto-resize stack.
           size: scope.context.autoResize === true ? 1 : undefined,
           onInput: (event: { readonly currentTarget: { readonly value: string } }): void =>
             scope.send({ type: "VALUE.SET", value: event.currentTarget.value }),
-          // Focus selects the whole value: the next keystroke replaces it,
-          // which is what the field is for.
+          // Focus selects the whole value so the next keystroke replaces it.
           onFocus: (event: FocusEvent): void => {
             if (scope.context.selectOnFocus === false) return;
-            const target = event.currentTarget;
-            if (!(target instanceof HTMLInputElement)) return;
-            target.select();
+            // Capability check, not `instanceof`: the node may come from another realm.
+            const target = event.currentTarget as { select?: unknown } | null;
+            if (target === null || typeof target.select !== "function") return;
+            (target.select as () => void)();
           },
           onKeydown: (event: KeyboardEvent): void => {
             if (event.defaultPrevented) return;
-            if (event.isComposing === true) return;
+            if (isComposing(event)) return;
             switch (event.key) {
               case "Escape": {
                 if (!interactive(scope)) return;
@@ -239,11 +243,9 @@ export const def = {
                 return;
               }
               case "Enter": {
-                const mode = typeof scope.context.submitMode === "string" ? scope.context.submitMode : "both";
+                const mode = submitModeOf(scope);
                 if (mode !== "both" && mode !== "enter") return;
-                // The part is an input, so Enter submits unless a modifier turns the
-                // press into something else — Zag's textarea branch has nothing to
-                // branch on here.
+                // A modifier turns Enter into something else.
                 if (event.shiftKey || event.metaKey) return;
                 if (!interactive(scope)) return;
                 event.preventDefault();
@@ -254,14 +256,14 @@ export const def = {
             }
           },
           "use:interact-outside": {
-            // The field's own controls are inside: a press on the cancel
-            // trigger is the cancel, not a walk-away that submits.
-            exclude: (): readonly (Element | null)[] => [
-              // The id carries a colon, so it is not a CSS selector: the
-              // node is found by the framework's id path.
-              scope.root().querySelector(`[id="${scope.id("cancelTrigger")}"]`),
-              scope.root().querySelector(`[id="${scope.id("editTrigger")}"]`),
-            ],
+            // Own triggers are inside: a press on cancel is the cancel, not a walk-away.
+            exclude: (): readonly (Element | null)[] => {
+              const host = scope.root();
+              return [
+                queryChild(host, `[id="${scope.id("cancelTrigger")}"]`),
+                queryChild(host, `[id="${scope.id("editTrigger")}"]`),
+              ];
+            },
             onPointerDownOutside: (event: InteractOutsideEvent): void => {
               callHandler(scope, "onPointerDownOutside", event);
               callHandler(scope, "onInteractOutside", event);
@@ -280,7 +282,7 @@ export const def = {
       variants: (scope: ScopeLike) => ({
         edit: editingOf(scope),
         preview: !editingOf(scope),
-        placeholder: scope.context.value.trim() === "",
+        placeholder: emptyOf(scope),
         hidden: editingOf(scope) && scope.context.autoResize !== true,
         autoresize: scope.context.autoResize === true,
         disabled: scope.context.disabled === true,
@@ -288,10 +290,9 @@ export const def = {
         readonly: scope.context.readOnly === true,
       }),
       attrs: (scope: ScopeLike) => {
-        const ctx = scope.context;
         const focused = editingOf(scope);
         const live = interactive(scope);
-        const placeholderShown = ctx.value.trim() === "";
+        const placeholderShown = emptyOf(scope);
         const removed = focused && scope.context.autoResize !== true;
         return {
           id: scope.id("preview"),
@@ -312,22 +313,23 @@ export const def = {
           tabIndex: live ? 0 : undefined,
           onClick: (): void => {
             if (!live) return;
-            if ((typeof scope.context.activationMode === "string" ? scope.context.activationMode : "focus") !== "click") return;
+            if (activationModeOf(scope) !== "click") return;
             scope.send({ type: "EDIT", src: "preview.click" });
           },
           onFocus: (): void => {
             if (!live) return;
-            if ((typeof scope.context.activationMode === "string" ? scope.context.activationMode : "focus") !== "focus") return;
+            if (activationModeOf(scope) !== "focus") return;
             scope.send({ type: "EDIT", src: "preview.focus" });
           },
           onDoubleClick: (event: MouseEvent): void => {
             if (event.defaultPrevented) return;
             if (!live) return;
-            if ((typeof scope.context.activationMode === "string" ? scope.context.activationMode : "focus") !== "dblclick") return;
+            if (activationModeOf(scope) !== "dblclick") return;
             scope.send({ type: "EDIT", src: "preview.dblclick" });
           },
           onKeydown: (event: KeyboardEvent): void => {
             if (event.defaultPrevented) return;
+            if (isComposing(event)) return;
             if (event.key !== "Enter" && event.key !== " ") return;
             if (!interactive(scope)) return;
             event.preventDefault();
@@ -451,9 +453,7 @@ export const def = {
       prop: "onEditChange",
       watch: () => [],
       detail: (watched: readonly [boolean]) => ({ edit: watched[0] }),
-      // Every edit request reports, whether or not the machine moved (a
-      // controlled field waits for the host). A controlled close reports
-      // nothing: the host wrote the prop, so it already knows.
+      // A controlled close reports nothing: the host wrote the prop.
       select: (event: { readonly type: string } & Record<string, unknown>, _before: EditableContext, _after: EditableContext) => {
         if (event.type === "EDIT") return { edit: true };
         if (event.type === "SUBMIT" || event.type === "CANCEL") return { edit: false };
@@ -465,8 +465,7 @@ export const def = {
       watch: () => [],
       detail: (watched: readonly [string]) => ({ value: watched[0] }),
       select: (event: { readonly type: string } & Record<string, unknown>, _before: EditableContext, after: EditableContext, states?: { readonly was: string; readonly is: string }) => {
-        // Leaving edit after a submit commits; a controlled close carries
-        // the last event to tell it from a cancel.
+        // A controlled close carries the last event to tell a commit from a cancel.
         if (states === undefined || states.was !== "edit" || states.is === "edit") return null;
         const committed = event.type === "SUBMIT" ||
           (event.type === "CONTROLLED.PREVIEW" &&
@@ -492,12 +491,10 @@ export const def = {
   },
 };
 
-/** Zag's `trackInteractOutside` callback pair: report to the host, then let
- * the machine decide, unless the host vetoed. */
 const reportOutside = (scope: ScopeLike, event: InteractOutsideEvent): void => {
   if (event.defaultPrevented) return;
   if (scope.state !== "edit") return;
-  const mode = typeof scope.context.submitMode === "string" ? scope.context.submitMode : "both";
+  const mode = submitModeOf(scope);
   const focusable = typeof event === "object" && event !== null && "detail" in event && typeof event.detail === "object" && event.detail !== null && "focusable" in event.detail ? event.detail.focusable === true : undefined;
   if (mode === "both" || mode === "blur") {
     scope.send(focusable === undefined

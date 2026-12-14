@@ -5,7 +5,7 @@ import {
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
 
-/** No machine: `attach` wires ids/aria between rendered parts; absent helper means no describedby, absent error means no aria-invalid. */
+const SCOPE = "field-group";
 
 export type FieldGroupInvalidStyle = PartStyleConfig<"invalid" | "valid">;
 
@@ -23,9 +23,16 @@ export interface FieldGroupApi {
 let instanceCounter = 0;
 
 export function attachFieldGroup(el: Element): FieldGroupApi {
-  const has = (part: string): boolean => el.querySelector(`[data-part="${part}"]`) !== null;
+  const has = (part: string): boolean => {
+    if (typeof el.querySelector !== "function") return false;
+    try {
+      return el.querySelector(`[data-part="${part}"]`) !== null;
+    } catch {
+      return false;
+    }
+  };
   const invalid = has("error");
-  const instance = el.id !== "" ? el.id : `${"field-group-"}${++instanceCounter}`;
+  const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
   const labelId = `${instance}:label`;
   const controlId = `${instance}:control`;
   const helperId = `${instance}:helper`;
@@ -43,7 +50,7 @@ export function attachFieldGroup(el: Element): FieldGroupApi {
     style?: FieldGroupInvalidStyle,
   ): Record<string, unknown> =>
     attachPartClass(
-      { "data-scope": "field-group", "data-part": part, ...props },
+      { "data-scope": SCOPE, "data-part": part, ...props },
       resolvePartStyle(style, states),
     );
 
@@ -72,7 +79,7 @@ export function attachFieldGroup(el: Element): FieldGroupApi {
 }
 
 export const fieldGroup = defineComponent({
-  name: "field-group",
+  name: SCOPE,
   attach: {
     attach: attachFieldGroup,
     parts: ["root", "label", "control", "icon", "action", "helper", "error"],
