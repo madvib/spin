@@ -1,11 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, side } from "@spinjs/spinnaret/runtime";
 
-// An exclusive divider style over the static rule base. The horizontal rule
-// keeps the same breathing room above and below, so it never hugs the block
-// before it; vertical reorients to a column rule; dashed only swaps the
-// stroke. Width stays the container's business — bound the parent, and the
-// rule spans that, not the page.
+// Equal room above and below; vertical reorients to a column rule, dashed
+// only swaps the stroke. Width is the container's business.
 export const hr = definePrimitive("hr", {
   base: {
     width: "full",

@@ -10,8 +10,8 @@ import { tokens } from "@spinjs/theme/tokens";
  * and below, so it sits between blocks instead of hugging the one before
  * it, and it spans its container — so the examples bound that container to a
  * text column rather than letting the rule run the width of the page. Two
- * variants give the divider its range: `divider-vertical` turns the same
- * rule on its side for a row of items, and `divider-dashed` keeps the line
+ * variants give the divider its range: `style: "vertical"` turns the same
+ * rule on its side for a row of items, and `style: "dashed"` keeps the line
  * but breaks it, which reads as continuation where the solid rule reads as
  * a stop. Every class used here resolves against the preset's own catalog;
  * the self-resolution test fails the suite if an example demonstrates what
@@ -22,7 +22,7 @@ import type { ClassDoc, FixtureExample } from "./example.ts";
 export type HrExample = FixtureExample;
 
 export const hrFixtureNote =
-  "A bare `<hr>` drawn from the theme's border token, with equal room above and below. Bound its container and it spans that, not the page. `divider-vertical` turns the rule on its side; `divider-dashed` breaks it.";
+  "A bare `<hr>` drawn from the theme's border token, with equal room above and below. Bound its container and it spans that, not the page. `style: \"vertical\"` turns the rule on its side; `style: \"dashed\"` breaks it.";
 
 export const HR_CLASSES: readonly ClassDoc[] = [
   {

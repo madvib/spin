@@ -35,6 +35,11 @@ export const JOIN_CLASSES: readonly ClassDoc[] = [
     kind: "Slot",
     description: "Corner geometry only — squares the corners each child's own rule draws, never restyles paint",
   },
+  {
+    name: 'orientation: "vertical"',
+    kind: "Variant",
+    description: "Stacks items vertically; first/last rounding and the collapsed seam rotate with the axis",
+  },
 ];
 
 export const JOIN_EXAMPLES: readonly JoinExample[] = [
@@ -82,6 +87,23 @@ export const JOIN_EXAMPLES: readonly JoinExample[] = [
   <div class={join().root}>
     <button class={cx(button({}), join().item)} type="button">Deploy v4.12.0</button>
     <button class={cx(button({ tone: "secondary" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 }), join().item)} type="button" aria-label="More deploy options"><i class={icon("chevron-down")}></i></button>
+  </div>
+</div>`,
+  },
+  {
+    name: "Join · vertical",
+    html: row(
+      `  <div class="${join({ orientation: "vertical" }).root}">
+    <button class="${cx(button({}), join({ orientation: "vertical" }).item)}" type="button">Deploy</button>
+    <button class="${cx(button({ tone: "secondary" }), join({ orientation: "vertical" }).item)}" type="button">Schedule</button>
+    <button class="${cx(button({ tone: "secondary" }), join({ orientation: "vertical" }).item)}" type="button">Rollback</button>
+  </div>`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+  <div class={join({ orientation: "vertical" }).root}>
+    <button class={cx(button({}), join({ orientation: "vertical" }).item)} type="button">Deploy</button>
+    <button class={cx(button({ tone: "secondary" }), join({ orientation: "vertical" }).item)} type="button">Schedule</button>
+    <button class={cx(button({ tone: "secondary" }), join({ orientation: "vertical" }).item)} type="button">Rollback</button>
   </div>
 </div>`,
   },

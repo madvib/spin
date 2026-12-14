@@ -1,9 +1,8 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, flex, mul } from "@spinjs/spinnaret/runtime";
 
-// The row plus structural item rules. First/last rounding, sibling overlap,
-// and focus elevation nest under the item; children layout nests under the
-// root.
+// First/last rounding, sibling overlap, and focus elevation nest under the
+// item; children layout nests under the root.
 export const join = defineSlotPrimitive("join", {
   slots: {
     root: {
@@ -18,9 +17,8 @@ export const join = defineSlotPrimitive("join", {
         orientation: {
           vertical: {
             flexDirection: "column",
-            alignItems: "stretch",
             nest: {
-              "> *": { width: "auto", flex: "none" },
+              "> *": { flex: "none" },
             },
           },
         },
