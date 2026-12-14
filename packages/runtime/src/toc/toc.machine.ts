@@ -5,6 +5,7 @@ import {
   ariaLabelledBy,
   type ComponentDef,
   defineComponent,
+  isComposing,
   type ViewFor,
 } from "@spinjs/runtime/runtime";
 import { ROVING_KEYS } from "../shared/keyboard.ts";
@@ -26,6 +27,16 @@ export type { TocArgs, TocItem, TocItemState, TocRow, TocState };
 
 type TocItemView = ViewFor<TocContext, TocEvents, TocState> & {
   readonly slot: TocItem;
+};
+
+const DEFAULT_DEPTH = 2;
+
+/** Slot rows arrive untyped: only a row with a string value is usable. */
+const slotRow = (scope: { readonly slot: TocItem }): TocItem | null => {
+  const row: unknown = scope.slot;
+  if (typeof row !== "object" || row === null || !("value" in row)) return null;
+  const value: unknown = row.value;
+  return typeof value === "string" && value.length > 0 ? scope.slot : null;
 };
 
 const neighbor = (
@@ -85,8 +96,8 @@ export const def = {
     },
     item: {
       variants: (scope: TocItemView) => {
-        const row = scope.slot;
-        if (row === undefined) {
+        const row = slotRow(scope);
+        if (row === null) {
           return { active: false, first: false, last: false };
         }
         const st = itemState(scope.context, row);
@@ -101,12 +112,14 @@ export const def = {
           readonly slot: TocItem;
         },
       ) => {
-        const row = scope.slot;
+        const row = slotRow(scope);
+        if (row === null) return {};
         const st = itemState(scope.context, row);
+        const depth = Number.isFinite(st.depth) ? st.depth : DEFAULT_DEPTH;
         return {
           id: scope.id("item", row.value),
           "data-value": row.value,
-          "data-depth": String(row.depth),
+          "data-depth": String(depth),
           "data-active": st.active ? "" : undefined,
           "data-first": st.first ? "" : undefined,
           "data-last": st.last ? "" : undefined,
@@ -115,8 +128,8 @@ export const def = {
     },
     link: {
       variants: (scope: TocItemView) => {
-        const row = scope.slot;
-        if (row === undefined) {
+        const row = slotRow(scope);
+        if (row === null) {
           return { active: false, deep: false, first: false, last: false };
         }
         const st = itemState(scope.context, row);
@@ -132,19 +145,18 @@ export const def = {
           readonly slot: TocItem;
         },
       ) => {
-        const row = scope.slot;
+        const row = slotRow(scope);
+        if (row === null) return {};
         const st = itemState(scope.context, row);
+        const depth = Number.isFinite(st.depth) ? st.depth : DEFAULT_DEPTH;
         return {
           id: scope.id("link", row.value),
           href: `#${row.value}`,
           "aria-current": st.active ? "location" : undefined,
           "data-value": row.value,
-          "data-depth": String(row.depth),
-          // Nested rows indent via `data-[deep]:ps-6`: a numeric
-          // `data-[depth=3]` never survives both the extractor (which
-          // splits on quotes) and the minifier (which rejects unquoted
-          // numbers), so depth past the top level gets its own flag.
-          "data-deep": st.depth > 2 ? "" : undefined,
+          "data-depth": String(depth),
+          // Numeric depth selectors don't survive extraction; deep rows get a flag.
+          "data-deep": depth > 2 ? "" : undefined,
           "data-active": st.active ? "" : undefined,
           onClick: (event: MouseEvent) => {
             if (event.defaultPrevented) return;
@@ -152,6 +164,7 @@ export const def = {
           },
           onKeydown: (event: KeyboardEvent) => {
             if (event.defaultPrevented) return;
+            if (isComposing(event)) return;
             const intent = ROVING_KEYS[event.key];
             if (intent === undefined) return;
             const items = scope.context.items;
@@ -202,7 +215,13 @@ export const def = {
         context: TocContext,
         _state: TocState,
         [row]: [row: TocItem | string],
-      ) => itemState(context, row),
+      ) => {
+        const usable =
+          typeof row === "string" || slotRow({ slot: row }) !== null
+            ? row
+            : "";
+        return itemState(context, usable);
+      },
     },
   },
   events: {

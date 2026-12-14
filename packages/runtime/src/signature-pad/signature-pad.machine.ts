@@ -27,8 +27,6 @@ import {
 import type { SignaturePadEvents } from "./signature-pad.events.ts";
 import type { SignaturePadDrawDetails } from "./signature-pad.events.ts";
 
-/** Signature-pad definition: the DOM contract as data. */
-
 export type { SignaturePadDrawDetails };
 
 export interface SegmentSlotProps {
@@ -40,14 +38,24 @@ type ScopeLike = ViewFor<
   SignaturePadEvents,
   SignaturePadState
 >;
+
+const FALLBACK_PRESSURE = 0.5;
+const DEFAULT_FILL = "currentColor";
+const PAD_LABEL = "signature pad";
+
 const controlPoint = (
   scope: ScopeLike,
   clientX: number,
   clientY: number,
 ): SignaturePoint | null => {
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const rect = scope.measure("control");
   if (rect === null) return null;
-  return { x: clientX - rect.left, y: clientY - rect.top, pressure: 0.5 };
+  return {
+    x: clientX - rect.left,
+    y: clientY - rect.top,
+    pressure: FALLBACK_PRESSURE,
+  };
 };
 
 const isClosestable = (
@@ -60,15 +68,17 @@ const isClosestable = (
   return typeof closest === "function";
 };
 
-/** The clear trigger sits inside the control: a press from a node nested
- * in it never starts a stroke. Duck-typed — the target may be a stub. */
+/** Clear-trigger presses never start a stroke; the target may be a stub. */
 const insideClearTrigger = (target: EventTarget | null): boolean => {
-  if (!isClosestable(target)) return false;
-  return target.closest("[data-part=clear-trigger]") !== null;
+  try {
+    if (!isClosestable(target)) return false;
+    return target.closest("[data-part=clear-trigger]") !== null;
+  } catch {
+    return false;
+  }
 };
 
-/** A segment-path slot: the recipe passes `{ path: row }`; anything else
- * is an empty path, never a throw. */
+/** Slot `{ path }` → path; anything else is "", never a throw. */
 const segmentPathOf = (arg: unknown): string => {
   if (!isRecord(arg)) return "";
   const path: unknown = arg["path"];
@@ -78,10 +88,27 @@ const segmentPathOf = (arg: unknown): string => {
 const textOf = (arg: unknown): string => typeof arg === "string" ? arg : "";
 
 const drawingFill = (drawing: unknown): string => {
-  if (!isRecord(drawing)) return "currentColor";
+  if (!isRecord(drawing)) return DEFAULT_FILL;
   const fill: unknown = drawing["fill"];
-  return typeof fill === "string" && fill.length > 0 ? fill : "currentColor";
+  return typeof fill === "string" && fill.length > 0 ? fill : DEFAULT_FILL;
 };
+
+const escapeAttr = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const overlayStyle = (fill: string) => ({
+  position: "absolute",
+  top: 0,
+  left: 0,
+  width: "100%",
+  height: "100%",
+  pointerEvents: "none",
+  fill,
+});
 
 export const def = {
   name: "signature-pad",
@@ -97,8 +124,7 @@ export const def = {
     signaturePadMachine(args, authored),
   start: "idle",
   reconcile: ({ context, send }) => {
-    // Tuning merges through the machine's SET_TUNING: the merge stays one
-    // assign.
+    // Tuning merges through SET_TUNING, one assign.
     const patch = tuningOf(context.drawing);
     const keys = [
       "size",
@@ -145,8 +171,8 @@ export const def = {
         return {
           id: scope.id("control"),
           role: "application",
-          ...ariaRoleDescription("signature pad"),
-          "aria-label": "signature pad",
+          ...ariaRoleDescription(PAD_LABEL),
+          "aria-label": PAD_LABEL,
           ...ariaDisabled(disabled ? "true" : undefined),
           tabindex: disabled ? undefined : "0",
           "data-disabled": dataAttr(disabled),
@@ -155,20 +181,11 @@ export const def = {
             touchAction: "none",
             userSelect: "none",
           },
-          // The stroke gesture lives in the runtime: the press arms it, the
-          // pointer is captured for the gesture's life, and the machine
-          // keeps the geometry.
           "use:drag": {
-            // A disabled or read-only pad never arms.
             enabled: isInteractive(ctx),
-            // The press keeps its default: the control is a plain surface.
             preventDefault: false,
-            // No escape path here: Escape does nothing.
             cancelOnEscape: false,
             onStart: (press: DragPress): void => {
-              // The clear trigger sits inside the control: its click must
-              // not start a stroke. Any node advertising the trigger part
-              // refuses the stroke.
               if (insideClearTrigger(press.target)) return;
               if (
                 press.metaKey === true || press.ctrlKey === true || press.altKey
@@ -192,7 +209,7 @@ export const def = {
               });
             },
             onEnd: (): void => {
-              if (!isInteractive(scope.context)) return;
+              // A stroke always lands, even if disabled mid-drag.
               if (scope.state !== "drawing") return;
               scope.send({ type: "POINTER_UP" });
             },
@@ -201,42 +218,16 @@ export const def = {
       },
     },
     segment: {
-      attrs: (scope: ScopeLike) => {
-        const drawing = scope.context.drawing;
-        const fill = drawingFill(drawing);
-        return {
-          style: {
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            pointerEvents: "none",
-            fill,
-          },
-        };
-      },
+      attrs: (scope: ScopeLike) => ({
+        style: overlayStyle(drawingFill(scope.context.drawing)),
+      }),
     },
     preview: {
       attrs: (scope: ScopeLike) => {
-        const drawing = scope.context.drawing;
-        const fill = drawingFill(drawing);
-        // Strokes are recorded in pad pixels; a preview box of any other
-        // size replays them 1:1 and clips. The viewBox maps the pad's
-        // measured box into the preview, so the whole signature fits.
-        // Unmeasurable (layout-less DOM) means no mapping, not a made-up
-        // one: the box replays raw, exactly as before.
+        // Unmeasurable box: no viewBox mapping, strokes replay raw.
         const rect = scope.measure("control");
         return {
-          style: {
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            pointerEvents: "none",
-            fill,
-          },
+          style: overlayStyle(drawingFill(scope.context.drawing)),
           ...(rect !== null && rect.width > 0 && rect.height > 0
             ? {
               viewBox: `0 0 ${rect.width} ${rect.height}`,
@@ -271,7 +262,10 @@ export const def = {
             (ctx.paths ?? []).length === 0 || scope.state === "drawing",
           ),
           disabled: disabled ? true : undefined,
-          onClick: (): void => {
+          onClick: (event?: MouseEvent): void => {
+            if (event?.defaultPrevented) return;
+            if (!isInteractive(ctx)) return;
+            if (scope.state === "drawing") return;
             scope.send({ type: "CLEAR" });
           },
         };
@@ -309,10 +303,10 @@ export const def = {
     getDataUrl: {
       call: (context: SignaturePadContext) => {
         const paths = (context.paths ?? [])
-          .map((d) => `<path d="${d}"/>`)
+          .map((d) => `<path d="${escapeAttr(d)}"/>`)
           .join("");
         const svg =
-          `<svg xmlns="http://www.w3.org/2000/svg" fill="${drawingFill(context.drawing)}">${paths}</svg>`;
+          `<svg xmlns="http://www.w3.org/2000/svg" fill="${escapeAttr(drawingFill(context.drawing))}">${paths}</svg>`;
         return Promise.resolve(`data:image/svg+xml,${encodeURIComponent(svg)}`);
       },
     },
@@ -322,8 +316,7 @@ export const def = {
       prop: "onDraw",
       watch: () => [],
       detail: () => ({ paths: [], currentPath: null }),
-      // Every stroke event reports, whether or not a path landed: the
-      // in-progress stroke is part of the detail.
+      // Every stroke event reports, even without a landed path.
       select: (event, _before, after: SignaturePadContext) =>
         event.type === "POINTER_DOWN" ||
           event.type === "POINTER_MOVE" ||
