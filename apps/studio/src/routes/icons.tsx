@@ -1,9 +1,7 @@
 /**
- * Icons — pick glyphs from the installed collections, preview them at the
- * theme's `icon.*` sizes, and keep chosen ones in the project's library.
- * Clicking a glyph copies its `i-<collection>-<name>` utility; kept glyphs
- * are written by the daemon with their collection/author/licence attribution.
- * Glyph bodies are rendered as given, never as hoped-for utility classes.
+ * Icons — pick glyphs from the installed collections and keep chosen ones
+ * in the project's library. Glyph bodies render as given, never as
+ * utility classes; the daemon writes kept glyphs with their attribution.
  */
 
 import {
@@ -124,14 +122,30 @@ const PILL_ON = ui({
   color: tokens.color.on_primary,
 });
 const PILL_OFF = ui({ backgroundColor: tokens.color.surface, color: tokens.color.text_muted });
+const CODE_MUTED = ui({ textStyle: "code", color: tokens.color.text_muted });
+const TRUNC = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+const SECTION_HEAD = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[4],
+});
+const FLEX_CENTER_2 = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const PAD_4 = ui({ padding: tokens.spacing[4] });
+const SR_ONLY = ui({
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  clipPath: inset(pct(50)),
+});
 
-/** The icon grid: the catalogue's rows as copy buttons. */
 function GridSwitch(props: {
   results: readonly IconEntry[];
   loading: boolean;
   errored: boolean;
   emptyQuery: string;
-  picked: string;
   copied: string | null;
   chosen: IconEntry | null;
   box: string;
@@ -218,7 +232,25 @@ function GridSwitch(props: {
   );
 }
 
-/** Full library browser view inside the primary pane when the Library tab is active. */
+function SavedIdentity(props: { icon: SavedIcon; box: string }) {
+  return (
+    <>
+      <span class={ICON_CHIP}>
+        <span
+          class={cx(iconBox(), GLYPH_BOX)}
+          style={{ "--glyph-box": props.box }}
+          aria-hidden="true"
+          innerHTML={props.icon.markup}
+        />
+      </span>
+      <span class={NAME_STACK}>
+        <span class={TRUNC_LABEL}>{props.icon.name}</span>
+        <span class={TRUNC_CAPTION_MUTED}>{attributionText(props.icon.attribution)}</span>
+      </span>
+    </>
+  );
+}
+
 function LibraryBrowser(props: {
   saved: readonly SavedIcon[] | undefined;
   query: string;
@@ -244,15 +276,8 @@ function LibraryBrowser(props: {
         >
           <For each={filtered()}>
             {(icon) => (
-              <div class={ui({ padding: tokens.spacing[4] })}>
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[4],
-                  })}
-                >
+              <div class={PAD_4}>
+                <div class={SECTION_HEAD}>
                   <button
                     type="button"
                     class={cx(
@@ -268,22 +293,7 @@ function LibraryBrowser(props: {
                     )}
                     onClick={() => props.onSelect(icon)}
                   >
-                    <span class={ICON_CHIP}>
-                      <span
-                        class={cx(iconBox(), GLYPH_BOX)}
-                        style={{ "--glyph-box": props.box }}
-                        aria-hidden="true"
-                        innerHTML={icon.markup}
-                      />
-                    </span>
-                    <span class={NAME_STACK}>
-                      <span class={TRUNC_LABEL}>
-                        {icon.name}
-                      </span>
-                      <span class={TRUNC_CAPTION_MUTED}>
-                        {attributionText(icon.attribution)}
-                      </span>
-                    </span>
+                    <SavedIdentity icon={icon} box={props.box} />
                   </button>
                   <button
                     type="button"
@@ -328,11 +338,9 @@ function LibraryBrowser(props: {
   );
 }
 
-/** Primary browser content: either the Available icon grid or the Saved Library browser. */
 function BrowserContent(props: {
   tab: IconTab;
   query: string;
-  picked: string;
   results: readonly IconEntry[];
   loading: boolean;
   errored: boolean;
@@ -362,7 +370,6 @@ function BrowserContent(props: {
         loading={props.loading}
         errored={props.errored}
         emptyQuery={props.query}
-        picked={props.picked}
         copied={props.copied}
         chosen={props.chosen}
         box={props.box}
@@ -372,7 +379,6 @@ function BrowserContent(props: {
   );
 }
 
-/** The inspector: selected glyph stage, spacious size scale controls, and saved library shelf. */
 function InspectorAside(props: {
   chosen: IconEntry | null;
   steps: readonly Step[];
@@ -437,22 +443,10 @@ function InspectorAside(props: {
                   minWidth: 0,
                 })}
               >
-                <p
-                  class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
-                >
+                <p class={TRUNC}>
                   {entry.collection} · {entry.name}
                 </p>
-                <span
-                  class={ui({
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    textStyle: "code",
-                    color: tokens.color.text_muted,
-                  })}
-                >
-                  {iconUtility(entry)}
-                </span>
+                <span class={cx(TRUNC, CODE_MUTED)}>{iconUtility(entry)}</span>
               </div>
               <div
                 class={ui({
@@ -500,9 +494,7 @@ function InspectorAside(props: {
                     >
                       <Glyph entry={entry} box={cssLength(currentVal())} />
                       <span class={ui({ textStyle: "code" })}>{step.step}</span>
-                      <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                        {currentVal()}
-                      </span>
+                      <span class={CODE_MUTED}>{currentVal()}</span>
                     </div>
                   );
                 }}
@@ -514,17 +506,7 @@ function InspectorAside(props: {
               </p>
             </Show>
             <Show when={props.copied !== null}>
-              <p
-                class={ui({
-                  position: "absolute",
-                  width: 1,
-                  height: 1,
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                  clipPath: inset(pct(50)),
-                })}
-                role="status"
-              >
+              <p class={SR_ONLY} role="status">
                 copied <code class={ui({ textStyle: "code" })}>{props.copied}</code>
               </p>
             </Show>
@@ -532,15 +514,8 @@ function InspectorAside(props: {
         )}
       </Show>
       <section class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[4],
-          })}
-        >
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <div class={SECTION_HEAD}>
+          <div class={FLEX_CENTER_2}>
             <Marker />
             <h2 class={ui({ textStyle: "title" })}>Glyph sizes</h2>
           </div>
@@ -552,7 +527,7 @@ function InspectorAside(props: {
               const stepName = () => row.path.slice("icon.".length);
               const liveVal = () => props.sizes.shown(row.path, row.value);
               return (
-                <div class={ui({ padding: tokens.spacing[4] })}>
+                <div class={PAD_4}>
                   <div
                     class={ui({
                       display: "flex",
@@ -595,9 +570,7 @@ function InspectorAside(props: {
                         })}
                       >
                         <span class={ui({ textStyle: "label" })}>{stepName()}</span>
-                        <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                          {row.path}
-                        </span>
+                        <span class={CODE_MUTED}>{row.path}</span>
                       </div>
                     </div>
                     <ValueInput
@@ -620,19 +593,12 @@ function InspectorAside(props: {
         </div>
       </section>
       <section class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-        <div
-          class={ui({
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[4],
-          })}
-        >
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+        <div class={SECTION_HEAD}>
+          <div class={FLEX_CENTER_2}>
             <Marker />
             <h2 class={ui({ textStyle: "title" })}>Saved icons</h2>
           </div>
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+          <div class={FLEX_CENTER_2}>
             <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               {props.saved?.length ?? 0} kept
             </span>
@@ -678,22 +644,7 @@ function InspectorAside(props: {
                         flex: 1,
                       })}
                     >
-                      <span class={ICON_CHIP}>
-                        <span
-                          class={cx(iconBox(), GLYPH_BOX)}
-                          style={{ "--glyph-box": props.box }}
-                          aria-hidden="true"
-                          innerHTML={icon.markup}
-                        />
-                      </span>
-                      <span class={NAME_STACK}>
-                        <span class={TRUNC_LABEL}>
-                          {icon.name}
-                        </span>
-                        <span class={TRUNC_CAPTION_MUTED}>
-                          {attributionText(icon.attribution)}
-                        </span>
-                      </span>
+                      <SavedIdentity icon={icon} box={props.box} />
                     </div>
                     <button
                       type="button"
@@ -722,9 +673,7 @@ function InspectorAside(props: {
 }
 
 export default function IconsPage() {
-  // The `icon` group, resolved live: the grid draws at what these rows say,
-  // and editing one of them is what the rows are for. Linked, the sizes are
-  // one scale — one row's track resizes the whole grid.
+  // Live `icon` group: editing a size redraws the grid; linked rows resize together.
   const iconSizes = createLockstep(
     () => groupTokens(activeTree(), [["icon"]], activeMode()),
     "icon",
@@ -739,8 +688,7 @@ export default function IconsPage() {
   const [catalog] = createResource(loadIconCatalog);
   const [installed] = createResource(loadIconCollections);
   const [saved, { refetch: refetchSaved }] = createResource(loadSavedIcons);
-  // A background refetch keeps the resolved lists on screen: the pane's
-  // `<Suspense>` must not tear the split-pane down for data it already has.
+  // Keep resolved lists on screen during a background refetch (no Suspense teardown).
   const currentCatalog = () => (catalog.state === "refreshing" ? catalog.latest : catalog());
   const currentSaved = () => (saved.state === "refreshing" ? saved.latest : saved());
   const [tab, setTab] = createSignal<IconTab>("available");
@@ -748,17 +696,13 @@ export default function IconsPage() {
   const [query, setQuery] = createSignal("");
   const [size, setSize] = createSignal("md");
   const [copied, setCopied] = createSignal<string | null>(null);
-  /** The glyph the author is looking at: the one the panel offers to keep. */
   const [chosen, setChosen] = createSignal<IconEntry | null>(null);
-  /** What the page last did about the library. */
   const [notice, setNotice] = createSignal<string | null>(null);
   let copiedFor: ReturnType<typeof globalThis.setTimeout> | undefined;
   onCleanup(() => clearTimeout(copiedFor));
 
-  /** The collections the catalogue carries, in the order it lists them. */
   const collections = createMemo(() => collectionsIn(currentCatalog() ?? []));
 
-  /** The rows the picker has left in play. */
   const rows = createMemo(() => {
     const all = currentCatalog() ?? [];
     const pick = picked();
@@ -769,14 +713,12 @@ export default function IconsPage() {
 
   const activeGlyph = createMemo(() => chosen() ?? results()[0] ?? null);
 
-  /** The selected step's value, as a length CSS can spend. */
   const box = createMemo(() => {
     const named = steps().find((step) => step.step === size());
-    const raw = named ? iconSizes.shown(`icon.${named.step}`, named.value) : "1.125rem";
+    const raw = named ? iconSizes.shown(`icon.${named.step}`, named.value) : tokens.icon.md;
     return cssLength(raw);
   });
 
-  /** Whether the library already holds an icon under this name. */
   const kept = createMemo(() =>
     (currentSaved() ?? []).some((icon) => icon.name === activeGlyph()?.name),
   );
@@ -785,8 +727,7 @@ export default function IconsPage() {
     try {
       await navigator.clipboard.writeText(utility);
     } catch {
-      // A clipboard the page cannot reach is a permission, not a failure to
-      // report over a glyph: nothing was copied, so nothing is claimed.
+      // No clipboard access (permission): claim no copy.
       return;
     }
     setCopied(utility);
@@ -794,7 +735,6 @@ export default function IconsPage() {
     copiedFor = globalThis.setTimeout(() => setCopied(null), COPIED_MS);
   }
 
-  /** Keeps a glyph in the library with its collection attribution. */
   async function keep(entry: IconEntry): Promise<void> {
     const glyph = await loadIconGlyph(entry);
     if (glyph === null) {
@@ -815,7 +755,6 @@ export default function IconsPage() {
     setNotice(`Kept “${entry.name}” in the library.`);
   }
 
-  /** Takes an icon out of the library. */
   async function unkeep(name: string): Promise<void> {
     const result = await removeSavedIcon(name);
     if (result.error !== null) {
@@ -926,6 +865,7 @@ export default function IconsPage() {
           >
             <input
               type="search"
+              aria-label="Search icons"
               class={ui({ minWidth: rem(12), maxWidth: tokens.breakpoint.md, flex: 1 })}
               placeholder={
                 tab() === "library"
@@ -1021,7 +961,6 @@ export default function IconsPage() {
           <BrowserContent
             tab={tab()}
             query={query()}
-            picked={picked()}
             results={results()}
             loading={currentCatalog() === undefined}
             errored={catalog.error !== undefined}
@@ -1067,9 +1006,8 @@ export default function IconsPage() {
   );
 }
 /**
- * One glyph, drawn. Loads via a plain signal, not `createResource`: a
- * resource created here would suspend the page's `<Suspense>` boundary on
- * every search keystroke while bodies arrive.
+ * Loads via a plain signal, not `createResource`: a resource here would
+ * suspend the page on every search keystroke while bodies arrive.
  */
 function Glyph(props: { entry: IconEntry; box: string }) {
   const [glyph, setGlyph] = createSignal<IconGlyph | null>(null);
@@ -1090,7 +1028,8 @@ function Glyph(props: { entry: IconEntry; box: string }) {
       keyed
       fallback={
         <span
-          class={ui({ display: "block", height: tokens.spacing[6], width: tokens.spacing[6] })}
+          class={cx(GLYPH_BOX, ui({ display: "block" }))}
+          style={{ "--glyph-box": props.box }}
           aria-hidden="true"
         />
       }
