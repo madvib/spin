@@ -23,6 +23,23 @@ test("the build gate reads dead classes in attributes and bags alike", async () 
   ok(dead.includes("bag-dead"), "the gate reports the bag class");
 });
 
+test("the build gate reports style= attributes in markup and template strings", async () => {
+  const analysis = await analyzeStrictClasses({
+    files: new Map([
+      ["/project/src/a.tsx", `<p style="color: red">x</p>`],
+      ["/project/src/b.ts", "const html = `<p style=\"color: red\">x</p>`;"],
+      ["/project/src/c.tsx", `<p className="flex">y</p>`],
+      ["/project/src/d.ts", "const style = { color: 'red' };"],
+    ]),
+    themes: { minimal: designLanguages["minimal"]! },
+    root: "/project",
+  });
+  ok(analysis.inlineStyles.includes("src/a.tsx"), "html style attribute reports");
+  ok(analysis.inlineStyles.includes("src/b.ts"), "template-string style attribute reports");
+  ok(!analysis.inlineStyles.includes("src/c.tsx"), "class-only markup stays silent");
+  ok(!analysis.inlineStyles.includes("src/d.ts"), "a style variable assignment stays silent");
+});
+
 test("the build gate ignores variant props on member-expression components", async () => {
   const analysis = await analyzeStrictClasses({
     files: new Map([[

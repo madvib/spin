@@ -695,6 +695,37 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (priority === undefined) recipesFiles[rel] = text;
       else definitions.push({ order: priority, file: rel, source: text });
     }
+    // Alias resolution runs ahead of resolveId, so the specifier guard
+    // also scans governed content: base-theme tokens (ds/host) and
+    // shipped primitives (host) fail loud here even when aliased.
+    const specifierViolations: string[] = [];
+    for (const [path, text] of files) {
+      const rel = relPosix(root, path);
+      if (!governed(rel)) continue;
+      const zone = zoneOf(path, true);
+      if (zone !== "ds" && zone !== "host") continue;
+      for (const match of text.matchAll(
+        /(?:from\s*|import\s*)["'](@spinjs\/theme\/tokens|@spinjs\/runtime\/primitives)["']/g,
+      )) {
+        const specifier = match[1]!;
+        if (specifier === "@spinjs/theme/tokens") {
+          specifierViolations.push(
+            `[spin] ${rel} imports tokens from "@spinjs/theme/tokens" (the base theme). Tokens belong to your brand: import them from "${primaryPrefix()}/tokens" instead.`,
+          );
+        } else if (zone === "host") {
+          specifierViolations.push(
+            `[spin] ${rel} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${primaryPrefix()}/primitives" instead.`,
+          );
+        }
+      }
+    }
+    if (specifierViolations.length > 0) {
+      const shown = [...new Set(specifierViolations)].slice(0, 20);
+      if (specifierViolations.length > shown.length) {
+        shown.push(`…and ${specifierViolations.length - shown.length} more.`);
+      }
+      throw new Error(shown.join("\n"));
+    }
     await checkStrictClasses({
       files: governedFiles,
       themes,

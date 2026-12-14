@@ -83,6 +83,8 @@ export interface ZoneViolation {
 export interface StrictAnalysis {
   readonly dead: DeadClass[];
   readonly zoned: ZoneViolation[];
+  /** Files wearing `style=` attributes, which bypass the typed calls. */
+  readonly inlineStyles: readonly string[];
 }
 
 /**
@@ -95,10 +97,11 @@ export async function checkStrictClasses(
   input: StrictClassesInput,
 ): Promise<void> {
   if (input.strict === false) return;
-  const { dead, zoned } = await analyzeStrictClasses(input);
+  const { dead, zoned, inlineStyles } = await analyzeStrictClasses(input);
   const messages: string[] = [];
   if (dead.length > 0) messages.push(formatStrictClassesError(dead));
   if (zoned.length > 0) messages.push(formatZoneError(zoned));
+  if (inlineStyles.length > 0) messages.push(formatInlineStyleError(inlineStyles));
   if (messages.length === 0) return;
   const combined = messages.join("\n");
   if (input.strict === true || input.envMode === "build") {
@@ -138,12 +141,14 @@ export async function analyzeStrictClasses(
   const seenDead = new Map<string, { cls: string; tag?: string; files: Set<string> }>();
   const seenZone = new Set<string>();
   const zoned: ZoneViolation[] = [];
+  const seenInlineStyles = new Set<string>();
   const runtime = await syntax();
   for (const [path, text] of input.files) {
     const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
     const hostZoned =
       utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
+    if (hasInlineStyleAttribute(text)) seenInlineStyles.add(file);
     for (const { cls, tag } of taggedCandidatesInFile(path, text, runtime)) {
       const { dead, zoneDenied } = classifyStrictToken({
         cls,
@@ -187,7 +192,25 @@ export async function analyzeStrictClasses(
   zoned.sort((a, b) =>
     a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1,
   );
-  return { dead, zoned };
+  return { dead, zoned, inlineStyles: [...seenInlineStyles].sort() };
+}
+
+/** Whether the file writes a `style=` attribute anywhere in its markup. */
+function hasInlineStyleAttribute(text: string): boolean {
+  return /<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=/.test(blankUiSpans(text));
+}
+
+/** The error an inline style fails the build with. */
+export function formatInlineStyleError(files: readonly string[]): string {
+  const shown = files.slice(0, 20);
+  const lines = shown.map(
+    (file) =>
+      `[spin] \`style=\` in ${file} bypasses the theme — spend the values through ui() or a primitive instead.`,
+  );
+  if (files.length > shown.length) {
+    lines.push(`…and ${files.length - shown.length} more.`);
+  }
+  return lines.join("\n");
 }
 
 /** Every class the sources name that nothing produces. */
