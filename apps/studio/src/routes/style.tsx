@@ -37,8 +37,6 @@ const FAMILY_LINKS: readonly (readonly [id: string, label: string])[] = [
   ["style-z-index", "Z-Index"],
   ["style-gradients", "Gradients"],
 ];
-/** Style — the values that shape a surface, from its corners to its layers. */
-
 const TOKEN_LIST = ui({
   textStyle: "body",
   marginBlockStart: 0,
@@ -90,6 +88,7 @@ const COUNT_ROW = ui({
 });
 const COUNT_LABEL = ui({ textStyle: "caption" });
 const COUNT_VALUE = ui({ textStyle: "code", color: tokens.color.text_muted });
+const CODE_TEXT = ui({ textStyle: "code" });
 const RADIUS_CLASS: Readonly<Record<string, string>> = {
   none: ui({ borderRadius: tokens.radius.none }),
   sm: ui({ borderRadius: tokens.radius.sm }),
@@ -109,11 +108,10 @@ function radiusClass(path: string): string {
   return RADIUS_CLASS[stepName(path)] ?? RADIUS_CLASS.md!;
 }
 
-/** Step name over its shown value, under every family figure. */
 function FigureCaption(props: { label: string; value: string }) {
   return (
     <figcaption class={FIGCAPTION}>
-      <span class={ui({ textStyle: "code" })}>{props.label}</span>
+      <span class={CODE_TEXT}>{props.label}</span>
       <span class={CAPTION_VALUE}>{props.value}</span>
     </figcaption>
   );
@@ -742,7 +740,7 @@ function LiftFigure(props: { rows: readonly TokenRow[] }) {
               })}
               style={{ "--lift-shadow": `var(${row.variable})` }}
             >
-              <span class={ui({ textStyle: "code" })}>{stepName(row.path)}</span>
+              <span class={CODE_TEXT}>{stepName(row.path)}</span>
               <span class={COUNT_VALUE}>
                 shadow-{suffixOf(row.path)}
               </span>
@@ -864,7 +862,7 @@ function OpacityFigure(props: { rows: readonly TokenRow[]; fill: string | undefi
     >
       <For each={props.rows}>
         {(row) => {
-          const pct = () => {
+          const pctLabel = () => {
             const n = Number(row.value);
             return Number.isFinite(n) ? `${Math.round(n * 100)}%` : row.value;
           };
@@ -905,7 +903,7 @@ function OpacityFigure(props: { rows: readonly TokenRow[]; fill: string | undefi
                   }}
                 />
               </div>
-              <FigureCaption label={stepName(row.path)} value={pct()} />
+              <FigureCaption label={stepName(row.path)} value={pctLabel()} />
             </figure>
           );
         }}

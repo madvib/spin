@@ -57,6 +57,7 @@ const HEADER_ROW = ui({
 });
 const MUTED_TEXT = ui({ color: tokens.color.text_muted });
 const CARD_MUTED_TEXT = ui({ color: v("--theme-card-muted", tokens.color.text_muted) });
+const CODE_TEXT = ui({ textStyle: "code" });
 const CHIP_CLASS = ui({ flex: 1, backgroundColor: v("--chip-background", "transparent") });
 const ACTIVE_BORDER = ui({
   borderColor: tokens.color.primary,
@@ -314,11 +315,11 @@ export default function BrandPage() {
                   class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}
                 >
                   <span class={ui({ textStyle: "body-emphasized" })}>
-                    No local brand directory in <code class={ui({ textStyle: "code" })}>spin/</code> yet
+                    No local brand directory in <code class={CODE_TEXT}>spin/</code> yet
                   </span>
                   <p class={MUTED_TEXT}>
-                    You are currently previewing the built-in <code class={ui({ textStyle: "code" })}>{activeName()}</code> design
-                    language. Create a brand to write <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>.
+                    You are currently previewing the built-in <code class={CODE_TEXT}>{activeName()}</code> design
+                    language. Create a brand to write <code class={CODE_TEXT}>spin/&lt;brand&gt;/tokens.json</code>.
                   </p>
                 </div>
                 <Show when={projectWritable()}>
@@ -351,7 +352,7 @@ export default function BrandPage() {
                   </Show>
                 </div>
                 <p class={MUTED_TEXT}>
-                  Directory: <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/</code>
+                  Directory: <code class={CODE_TEXT}>spin/{brand()?.name ?? activeName()}/</code>
                 </p>
               </div>
               <Show when={projectWritable()}>
@@ -551,7 +552,7 @@ export default function BrandPage() {
                         gap: tokens.spacing[4],
                       })}
                     >
-                      <code class={ui({ textStyle: "code" })}>{item.file}</code>
+                      <code class={CODE_TEXT}>{item.file}</code>
                       <Badge tone={matching().length > 0 ? "primary" : "info"}>
                         {matching().length > 0 ? `${authoredCount()} authored` : "inherited"}
                       </Badge>
@@ -604,7 +605,7 @@ export default function BrandPage() {
               when={(facets()?.length ?? 0) > 0}
               fallback={
                 <p class={MUTED_TEXT}>
-                  No facets declared in <code class={ui({ textStyle: "code" })}>spin/{brand()?.name ?? activeName()}/themes/</code>{" "}
+                  No facets declared in <code class={CODE_TEXT}>spin/{brand()?.name ?? activeName()}/themes/</code>{" "}
                   yet.
                 </p>
               }
@@ -645,7 +646,7 @@ export default function BrandPage() {
                           })}
                         >
                           <span class={ui({ textStyle: "label" })}>{facet.name}</span>
-                          <code class={ui({ textStyle: "code" })}>
+                          <code class={CODE_TEXT}>
                             data-{facet.kind}="{facet.name}"
                           </code>
                         </div>
