@@ -1,11 +1,10 @@
 /**
- * One specifier the app graph needs bridged, and what it becomes.
+ * Specifier aliases the plugin's `config` hook hands the bundler: rolldown
+ * does not read the Deno import maps the packages live in, so this table
+ * is the bridge. Entries whose targets do not exist fall away.
  *
- * The app graph is bundled by rolldown, which does not read the Deno
- * import maps the packages live in; these entries are the bridge. Nobody
- * edits this table per app — every spin app in the workspace consumes it
- * through the plugin's `config` hook, so a package that moves moves
- * everywhere at once.
+ * `node:` builtins are imported lazily: this module must also evaluate in
+ * realms without them, where only the `file:` guard paths run.
  */
 interface Specifier {
   /** What an import may spell: an exact id or a prefix pattern. */
@@ -20,40 +19,42 @@ interface Specifier {
   readonly targets: readonly string[];
 }
 
+/** Nearest ancestor directory (inclusive) holding a parseable package.json. */
+async function findManifest(
+  startDir: string,
+): Promise<{ dir: string; manifest: { exports?: Record<string, { default?: unknown }>; workspaces?: unknown } } | undefined> {
+  const { readFile } = await import("node:fs/promises");
+  const { dirname, join } = await import("node:path");
+  let dir = startDir;
+  for (;;) {
+    try {
+      const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as {
+        exports?: Record<string, { default?: unknown }>;
+        workspaces?: unknown;
+      };
+      return { dir, manifest };
+    } catch {
+      const parent = dirname(dir);
+      if (parent === dir) return undefined;
+      dir = parent;
+    }
+  }
+}
+
 /**
- * One alias per subpath in a package's exports map, read off the map.
- *
- * A generic `pkg/(.+)` entry maps a subpath to a source DIRECTORY, which
- * the bundler cannot load — and the filename is not derivable from the
- * subpath (`cascade-select` lives in `cascade.machine.ts`,
- * `theme/resolve` in `pipeline/resolve.ts`). The exports map already
- * names every file, so the entries are generated from it instead of
- * maintained by hand. Missing map (published layout) falls away, and
- * resolution runs natively — the same rule as every other table entry.
+ * One alias per subpath in a package's exports map. A generic prefix entry
+ * cannot load (subpath to directory; filename not derivable), so entries
+ * are generated from the map, which names every file.
  */
 async function exportsSubpathEntries(
   packageIndex: string,
   specifier: string,
 ): Promise<Specifier[]> {
-  const { readFile } = await import("node:fs/promises");
   const { dirname, join } = await import("node:path");
   try {
-    // The index depth differs per package (primitives nests two levels),
-    // so the manifest is found by ascent, not by counting directories.
-    let packageDir = dirname(packageIndex);
-    for (;;) {
-      try {
-        await readFile(join(packageDir, "package.json"), "utf8");
-        break;
-      } catch {
-        const parent = dirname(packageDir);
-        if (parent === packageDir) return [];
-        packageDir = parent;
-      }
-    }
-    const manifest = JSON.parse(
-      await readFile(join(packageDir, "package.json"), "utf8"),
-    ) as { exports?: Record<string, { default?: unknown }> };
+    const found = await findManifest(dirname(packageIndex));
+    if (found === undefined) return [];
+    const { dir: packageDir, manifest } = found;
     const out: Specifier[] = [];
     for (const [key, value] of Object.entries(manifest.exports ?? {})) {
       if (!key.startsWith("./") || key === "./package.json") continue;
@@ -72,44 +73,26 @@ async function exportsSubpathEntries(
   }
 }
 
+/** The manifest with a non-empty `workspaces` array above this package. */
 export async function spinWorkspaceRoot(): Promise<string> {
   if (!import.meta.url.startsWith("file:")) return "/";
-  // Walk to the manifest with a non-empty `workspaces` array: member
-  // manifests carry none, and the workspace root is the hoisted one.
-  const { dirname, join } = await import("node:path");
-  const { readFile, readdir } = await import("node:fs/promises");
+  const { dirname } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
-  let dir = dirname(dirname(dirname(fileURLToPath(import.meta.url)))); // this file's package dir
+  let dir = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
   const fallback = dir;
   let projectFallback: string | undefined;
   for (;;) {
-    let names: string[];
-    try {
-      names = await readdir(dir);
-    } catch {
-      names = [];
+    const found = await findManifest(dir);
+    if (found === undefined) return projectFallback ?? fallback;
+    const { dir: foundDir, manifest } = found;
+    if (Array.isArray(manifest.workspaces) && manifest.workspaces.length > 0) {
+      return foundDir;
     }
-    if (names.includes("package.json")) {
-      try {
-        const manifest = JSON.parse(
-          await readFile(join(dir, "package.json"), "utf8"),
-        ) as { workspaces?: unknown };
-        if (
-          Array.isArray(manifest["workspaces"]) &&
-          manifest["workspaces"].length > 0
-        ) {
-          return dir;
-        }
-        if (projectFallback === undefined && !dir.includes("node_modules")) {
-          projectFallback = dir;
-        }
-      } catch {
-        // Unreadable manifest: keep walking.
-      }
+    if (projectFallback === undefined && !foundDir.includes("node_modules")) {
+      projectFallback = foundDir;
     }
-    const parent = dirname(dir);
-    if (parent === dir) return projectFallback ?? fallback;
-    dir = parent;
+    dir = dirname(foundDir);
+    if (dir === foundDir) return projectFallback ?? fallback;
   }
 }
 
@@ -121,13 +104,7 @@ interface SpecTableEntry {
   replacement: string;
 }
 
-/**
- * The specifier table, minus entries whose targets do not exist.
- *
- * A package consumed from npm has no source tree to point at: its entries
- * fall away and resolution runs natively, which is exactly what that
- * consumption wants. In-repo, the table is the whole bridge.
- */
+/** The specifier table, minus entries whose targets do not exist. */
 export async function spinAliases(): Promise<SpecTableEntry[]> {
   if (!import.meta.url.startsWith("file:")) return [];
   const { stat } = await import("node:fs/promises");
@@ -136,9 +113,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const { createRequire } = await import("node:module");
   const pkg = (rel: string): string =>
     fileURLToPath(new URL(rel, import.meta.url));
-  // The sibling workspaces resolve by package name, never by a path
-  // climb — and optionally: a preset-only install has no components
-  // tree, so those entries fall away with the rest below.
   const req = createRequire(import.meta.url);
   const tryDir = (spec: string): string | undefined => {
     try {
@@ -148,47 +122,38 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     }
   };
   const missing = "/__spin_workspace_absent__";
-  // Published consumption: the sibling packages are bundled inside
-  // @spinjs/dev and @spinjs/runtime, so their specifiers resolve to
-  // the published subpaths that carry the same modules.
-  const published = (spec: string, fallback: string): string =>
+  // Published consumption: sibling packages are bundled inside @spinjs/dev
+  // and @spinjs/runtime, so specifiers resolve to the published subpaths.
+  const published = (spec: string): string =>
     req.resolve(spec, { paths: [dirname(pkg("../"))] });
-  let componentsSrc: string;
-  let themeSrc: string;
-  let spinnaretSrc: string;
-  let primitivesSrc: string;
-  try {
-    componentsSrc = tryDir("@spinjs/runtime") ?? dirname(published("@spinjs/runtime/package.json", missing));
-  } catch {
-    componentsSrc = missing;
-  }
-  try {
-    themeSrc = tryDir("@spinjs/theme") ?? published("@spinjs/dev/theme", missing);
-  } catch {
-    themeSrc = missing;
-  }
-  // Published spinnaret rides inside @spinjs/runtime (the
-  // runtime surface re-export); remember the entry FILE, not its dir —
-  // subpath mapping appends to a directory, and a file is not one.
+  /** Workspace dir for `spec`, else its published file resolved as `pick`, else `missing`. */
+  const srcDir = (spec: string, publishedSpec: string, pick: (file: string) => string): string => {
+    try {
+      return tryDir(spec) ?? pick(published(spec));
+    } catch {
+      return missing;
+    }
+  };
+  const componentsSrc = srcDir("@spinjs/runtime", "@spinjs/runtime/package.json", dirname);
+  const themeSrc = srcDir("@spinjs/theme", "@spinjs/dev/theme", (file) => file);
+  // Published spinnaret rides inside @spinjs/runtime; remember the entry
+  // FILE, not its dir — subpath mapping appends to a directory.
   let spinnaretFile: string | undefined;
   let spinnaretPublished = false;
+  let spinnaretSrc: string;
   try {
     const dir = tryDir("@spinjs/spinnaret");
     if (dir !== undefined) {
       spinnaretSrc = dir;
     } else {
-      spinnaretFile = published("@spinjs/runtime", missing);
+      spinnaretFile = published("@spinjs/runtime");
       spinnaretSrc = dirname(spinnaretFile);
-      spinnaretPublished = spinnaretFile !== missing;
+      spinnaretPublished = true;
     }
   } catch {
     spinnaretSrc = missing;
   }
-  try {
-    primitivesSrc = tryDir("@spinjs/primitives") ?? published("@spinjs/runtime/primitives", missing);
-  } catch {
-    primitivesSrc = missing;
-  }
+  const primitivesSrc = srcDir("@spinjs/primitives", "@spinjs/runtime/primitives", (file) => file);
   const serverSrc = tryDir("@spinjs/server") ?? missing;
   const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
   const buildSrc = tryDir("@spinjs/build") ?? missing;
@@ -290,9 +255,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       replacement: `${source.spinSrc}$1`,
       targets: [pkg("./plugin.ts")],
     },
-    // Legacy: the pre-merge package names. Entries die with their last
-    // importer — `@spinjs/api/client` and `@spinjs/project/sync` died in
-    // Phase 2, when the apps were rewritten to real subpaths.
+    // Pre-merge package names, kept for existing importers.
     {
       find: "@spinjs/theme/base",
       replacement: source.themeBaseIndex,
@@ -334,9 +297,6 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.apiIndex],
     },
     {
-      // The project: where a project's files are. The daemon's procedures
-      // read them, and a client that wants to know what a project holds
-      // asks the package that owns them.
       find: "@spinjs/project",
       replacement: source.projectIndex,
       targets: [source.projectIndex],

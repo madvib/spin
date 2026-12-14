@@ -12,6 +12,9 @@ import { resolveIncludesSync } from "@spinjs/runtime/compiler";
 import { extractScript, parse, type Node } from "@spinjs/runtime/runtime";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 export interface RecipesSheetInput {
   /** Source texts by path. Only .ts/.tsx compile; tests never do. */
   readonly files: Readonly<Record<string, string>>;
@@ -93,10 +96,8 @@ function markupUnits(markup: string): SpinUnit[] {
 }
 
 /**
- * `.spin` source to line-faithful JS: the script plus every DOM-reaching
- * template expression, padded to its source lines so diagnostics point at
- * the `.spin` file. Broken markup still yields the script; the components
- * transform reports the breakage itself.
+ * `.spin` source to line-faithful JS: script + DOM-reaching template
+ * expressions, padded to source lines. Broken markup still yields the script.
  */
 export function spinToJs(source: string): string {
   if (typeof source !== "string") return "";
@@ -154,10 +155,7 @@ function keyframesBlock(name: string): string {
 }
 
 export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
-  const inputFiles: Readonly<Record<string, string>> =
-    input?.files !== null && typeof input?.files === "object" && !Array.isArray(input.files)
-      ? input.files
-      : {};
+  const inputFiles: Readonly<Record<string, string>> = isPlainObject(input?.files) ? input.files : {};
   const cache: ProjectCache =
     input?.cache?.spun instanceof Map && input?.cache?.scans instanceof Map
       ? input.cache
@@ -185,12 +183,8 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
     files[path] = js;
   }
   const themes = Object.fromEntries(
-    Object.entries(
-      input?.themes !== null && typeof input?.themes === "object" && !Array.isArray(input?.themes)
-        ? input.themes
-        : {},
-    )
-      .filter(([, doc]) => doc !== null && typeof doc === "object" && !Array.isArray(doc))
+    Object.entries(isPlainObject(input?.themes) ? input.themes : {})
+      .filter(([, doc]) => isPlainObject(doc))
       .map(([name, doc]) => [name, expandExtends(doc)]),
   );
   const out = compileProject(files, themes, "migration", {
