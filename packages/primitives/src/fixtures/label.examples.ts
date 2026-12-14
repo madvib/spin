@@ -1,17 +1,6 @@
 import { field, fieldGroup, hide, kbd, label } from "@spinjs/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-/**
- * Label examples — the markup a consumer writes, beside the rule that
- * styles it.
- *
- * A bare `<label>>` carries the base; the tag is the opt-in. There is no
- * `label` class and never was one — the tag is the opt-in. Every class
- * used here resolves against the preset's own catalog; the
- * self-resolution test fails the suite if an example demonstrates what
- * the package cannot do.
- */
-
 import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export type LabelExample = FixtureExample;
@@ -29,6 +18,11 @@ export const LABEL_CLASSES: readonly ClassDoc[] = [
     name: "label({})",
     kind: "Base",
     description: "Bare label as a captioned control",
+  },
+  {
+    name: 'required: "true"',
+    kind: "Variant",
+    description: "The required marker: an asterisk after the caption",
   },
 ];
 
@@ -87,6 +81,17 @@ export const LABEL_EXAMPLES: readonly LabelExample[] = [
               <span class={ui({ display: "flex", flexShrink: 0, paddingInline: tokens.spacing[2] })} aria-hidden="true"><kbd class={kbd({})}>K</kbd></span>
             </div>
           </div>
+        </div>`,
+  },
+  {
+    name: "Required",
+    html: row(
+      `          <label class="${label({ required: "true" })}" for="label-required-tag"><span>Release tag</span></label>
+          <input id="label-required-tag" type="text" placeholder="v4.12.0" class="${field({})}">`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <label class={label({ required: "true" })} for="label-required-tag"><span>Release tag</span></label>
+          <input id="label-required-tag" type="text" placeholder="v4.12.0" class={field({})}>
         </div>`,
   },
 ];

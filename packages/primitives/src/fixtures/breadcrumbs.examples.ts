@@ -1,20 +1,5 @@
 import { breadcrumbs } from "@spinjs/primitives";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-/**
- * Breadcrumbs examples — the markup a consumer writes, beside the rule that
- * styles it.
- *
- * A trail is a class-entry composite: `breadcrumbs` on the `<nav>`,
- * `breadcrumbs-list` on its `<ol>`. The claim is a class because a bare
- * `<nav>` or `<ol>` is generic — no tag genuinely means "breadcrumb trail",
- * so the class is the opt-in. Every earlier step is a link; the last step is
- * the page the reader is on, so it carries `aria-current="page"` and is not
- * a link. The separator is typed content, not a palette choice. Every class
- * used here resolves against the preset's own catalog; the self-resolution
- * test fails the suite if an example demonstrates what the package cannot
- * do.
- */
-
 import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export type BreadcrumbsExample = FixtureExample;
