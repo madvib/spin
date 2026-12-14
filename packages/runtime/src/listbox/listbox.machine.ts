@@ -279,8 +279,8 @@ const isTypeaheadKey = (event: KeyboardEvent): boolean =>
   event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
 
 const navigate = (scope: ScopeLike, value: string | null, event: KeyboardEvent): void => {
-  if (value === null) return;
   event.preventDefault();
+  if (value === null) return;
   const anchor = scope.context.highlightedValue;
   scope.send({
     type: "NAVIGATE",
@@ -291,9 +291,21 @@ const navigate = (scope: ScopeLike, value: string | null, event: KeyboardEvent):
   });
 };
 
-const rtlOf = (event: KeyboardEvent): boolean =>
-  event.target instanceof Element &&
-  event.target.ownerDocument?.defaultView?.getComputedStyle(event.target).direction === "rtl";
+/** Direction is read from the styled target at gesture time, never stored. */
+const targetDirection = (event: KeyboardEvent): "ltr" | "rtl" => {
+  const target = event.target;
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return "ltr";
+  }
+  try {
+    return target.ownerDocument?.defaultView?.getComputedStyle(target)
+        .direction === "rtl"
+      ? "rtl"
+      : "ltr";
+  } catch {
+    return "ltr";
+  }
+};
 
 const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (event.defaultPrevented) return;
@@ -314,7 +326,8 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
     case "ArrowRight": {
       if (scope.context.orientation !== "horizontal") return;
       // In rtl the visual left is the next item, not the previous one.
-      const forward = (event.key === "ArrowRight") !== rtlOf(event);
+      const forward = (event.key === "ArrowRight") !==
+        (targetDirection(event) === "rtl");
       navigate(scope, nextWalked(scope, forward ? 1 : -1), event);
       return;
     }
@@ -326,9 +339,9 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
       return;
     case "Enter":
     case " ": {
+      event.preventDefault();
       const highlighted = ctx.highlightedValue;
       if (highlighted === null) return;
-      event.preventDefault();
       scope.send({ type: "ITEM.CLICK", value: highlighted });
       return;
     }
@@ -378,10 +391,9 @@ export const def = {
   },
   machine: (args: ListboxArgs, authored) => listboxMachine(args, authored),
   start: "idle",
-  reconcile: ({ context, parsed, send }) => {
+  reconcile: ({ context, send }) => {
     const ctx = context;
     const order = orderOf(ctx);
-    void parsed;
     ctx.disabledValues = rowsOf(ctx).filter((row) => row.disabled).map((row) => row.value);
     ctx.order = order;
     ctx.labels = labelsOf(ctx);

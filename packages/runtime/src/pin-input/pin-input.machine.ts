@@ -6,6 +6,7 @@ import {
   ariaInvalid,
   type ComponentDef,
   defineComponent,
+  isComposing,
   type ViewFor,
   type SlotViewFor,
 } from "@spinjs/runtime/runtime";
@@ -57,7 +58,7 @@ function parseTranslations(raw: unknown): PinInputTranslations {
 const TYPE_PATTERNS: Readonly<Record<PinInputType, RegExp>> = {
   numeric: /^[0-9]+$/,
   alphabetic: /^[A-Za-z]+$/,
-  alphanumeric: /^[a-zA-Z0-9]+$/i,
+  alphanumeric: /^[a-zA-Z0-9]+$/,
 };
 
 /** Zag's `isValidValue`. The pattern path compiles without Zag's `g` flag: a
@@ -72,6 +73,17 @@ function isValidValue(
   const regex = TYPE_PATTERNS[type];
   return regex !== undefined && regex.test(value);
 }
+
+/** The hidden input carries the form field; submitting is a view reflex. */
+const submitHiddenForm = (
+  root: () => Element,
+  id: (part: string, slot?: unknown) => string,
+): void => {
+  const host = root();
+  if (typeof host.querySelector !== "function") return;
+  const node = host.querySelector(`[id="${id("hidden")}"]`);
+  if (node instanceof HTMLInputElement) node.form?.requestSubmit();
+};
 
 /** Zag's rtl flip: in a right-to-left pin, ArrowLeft walks forward. */
 function eventKey(event: KeyboardEvent, dir: string): string {
@@ -102,7 +114,6 @@ const resolveSanitize = (scope: ScopeLike): PinInputSanitize => {
   return (value: string) => value;
 };
 
-/** The type union has three members; anything else is numeric. */
 /** The cell indices, cached per count: the `for` directive iterates this
  * array, and a fresh one per read would re-sync every cell on every move. */
 const itemsCache = new Map<number, readonly number[]>();
@@ -142,8 +153,9 @@ const cellHandlers = (scope: ScopeLike, index: number): CellHandlerSet => {
     },
     onKeyDown: (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (event.isComposing === true || event.keyCode === 229) return;
+      if (isComposing(event)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      const locked = scope.context.disabled || scope.context.readOnly;
       // A re-typed character does not rewrite the cell: it advances, which
       // is what makes a filled pin retypeable from the top.
       const retyped = pinView(scope.context.value, scope.context.count)
@@ -155,10 +167,10 @@ const cellHandlers = (scope: ScopeLike, index: number): CellHandlerSet => {
       }
       switch (eventKey(event, scope.context.dir)) {
         case "Backspace":
-          scope.send({ type: "INPUT.BACKSPACE" });
+          if (!locked) scope.send({ type: "INPUT.BACKSPACE" });
           break;
         case "Delete":
-          scope.send({ type: "INPUT.DELETE" });
+          if (!locked) scope.send({ type: "INPUT.DELETE" });
           break;
         case "ArrowLeft":
           scope.send({ type: "INPUT.ARROW_LEFT" });
@@ -173,18 +185,7 @@ const cellHandlers = (scope: ScopeLike, index: number): CellHandlerSet => {
           const view = pinView(ctx.value, ctx.count);
           const name = scope.context.name;
           if (view.complete && typeof name === "string" && name.length > 0) {
-            for (
-              const node of Array.from(
-                scope.root().getElementsByTagName("input"),
-              )
-            ) {
-              if (
-                node instanceof HTMLInputElement &&
-                node.id === scope.id("hidden")
-              ) {
-                node.form?.requestSubmit();
-              }
-            }
+            submitHiddenForm(scope.root, scope.id);
           }
           break;
         }
@@ -336,7 +337,7 @@ export const def = {
       if (afterCtx.blurOnComplete) {
         // The focus leaves the pin: the cell that took it drops it, so the
         // host's own field can take it next.
-        const active = root().ownerDocument.activeElement;
+        const active = root().ownerDocument?.activeElement;
         if (active instanceof HTMLElement && root().contains(active)) {
           active.blur();
         }
@@ -344,11 +345,7 @@ export const def = {
       if (afterCtx.autoSubmit) {
         const name = afterCtx.name;
         if (typeof name === "string" && name.length > 0) {
-          for (const node of Array.from(root().getElementsByTagName("input"))) {
-            if (node instanceof HTMLInputElement && node.id === id("hidden")) {
-              node.form?.requestSubmit();
-            }
-          }
+          submitHiddenForm(root, id);
         }
       }
     }
