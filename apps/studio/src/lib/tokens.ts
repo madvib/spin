@@ -8,7 +8,7 @@ import {
   valuesInMode,
 } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
-import { measure, scaleValue } from "./scale.ts";
+import { measure, ROOT_PX, scaleValue } from "./scale.ts";
 import { ROUTES } from "./routes.ts";
 
 export interface TokenRow {
@@ -312,9 +312,6 @@ function formatValue(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-
-/** Px per rem at the root font size. */
-const ROOT_PX = 16;
 
 /** A length in px; undefined for a value that is not a px/rem/em length. */
 export function toPx(value: string): number | undefined {

@@ -1,18 +1,14 @@
 /**
- * What a group of numbers is worth together.
- *
- * Two questions the surfaces keep asking: can this value be stepped by a
- * slider, and what happens to a whole group of related values when one
- * factor moves them all. Both are arithmetic on authored strings, and both
- * have to respect the two things a theme already decided — the unit the
- * value was written in, and the precision it was written to. `9999px` stays
- * px, a spacing step stays on the sixteenth grid, `150ms` stays ms, and a
- * value authored to a tenth keeps its tenth.
- *
- * The outlier rule exists because of `radius.full`: a pill in a scale of
- * corners, absurd next to it, and the top of the group by 1250×. A ceiling
- * read off that would pin every other slider in the family at zero.
+ * Arithmetic on authored numeric strings, preserving each value's unit
+ * and written precision. The outlier rule (`robustMax`) keeps a pill
+ * such as `radius.full` from pinning every slider in its family at zero.
  */
+
+/** Px per rem at the root font size. */
+export const ROOT_PX = 16;
+const MS_PER_SEC = 1000;
+/** Canonical (px/ms) ceiling above which a length is an outlier, not a step. */
+const MAX_CANONICAL = 512;
 
 /** What a value is, by shape — how it scales and what a slider steps it in. */
 export interface Measure {
@@ -41,13 +37,7 @@ function matchOf(
   return { kind, n, unit: match[2] ?? "" };
 }
 
-/**
- * Read a value into a number and the unit it speaks.
- *
- * Shape first, because shape is the only thing that tells `1000` (a layer
- * number) from `150ms` (a time) from `0.25rem` (a length) — and a value
- * with no number at all is exactly the value a slider cannot hold.
- */
+/** Read a value into a number and the unit it speaks; undefined when it has no number. */
 export function measure(value: string): Measure | undefined {
   const text = value.trim();
   const duration = text.match(DURATION);
@@ -69,13 +59,7 @@ function decimals(text: string): number {
   return Math.min(digits.length - dot - 1, 4);
 }
 
-/**
- * The quantum a value steps and rounds on.
- *
- * The system's grids win where there is one — sixteenths for lengths in
- * rem, whole milliseconds — and everywhere else the author's own written
- * precision is the grid, because their `0.5px` is a decision about halves.
- */
+/** Step quantum: system grids (rem/duration) win; elsewhere the author's written precision. */
 function quantumOf(raw: string, m: Measure): number {
   if (m.unit === "rem") {
     return Math.abs(m.n) >= 0.5 ? 0.125 : 0.0625;
@@ -102,11 +86,7 @@ export function quantize(value: string, n: number): string {
   return `${clean(Math.round(n / q) * q)}${m.unit}`;
 }
 
-/**
- * The value with a factor applied, in its own unit — or `undefined` for a
- * value a factor cannot mean: a colour, a shadow, a curve. Refusing is the
- * point; scaling a colour by 1.5 would invent a colour nobody authored.
- */
+/** Value × factor in its own unit; undefined for unscalable values (colour, shadow, curve). */
 export function scaleValue(value: string, factor: number): string | undefined {
   const m = measure(value);
   if (m === undefined || !Number.isFinite(factor) || factor <= 0) {
@@ -115,17 +95,10 @@ export function scaleValue(value: string, factor: number): string | undefined {
   return quantize(value, m.n * factor);
 }
 
-/**
- * The top of a ramp a caller can trust.
- *
- * Twice the second-largest positive value disqualifies the largest: the
- * spacing ramp doubles, so `4rem` above `2rem` stands, while `9999px`
- * above `8px` is the pill that would otherwise own every slider in the
- * family.
- */
+/** Ramp top: the largest value is dropped when it exceeds 4× the next positive one. */
 export function robustMax(values: readonly number[]): number {
   const finite = values.filter((n) => Number.isFinite(n));
-  const underCap = finite.filter((n) => n > 0 && n < 512);
+  const underCap = finite.filter((n) => n > 0 && n < MAX_CANONICAL);
   const pool = underCap.length > 0 ? underCap : finite;
   const sorted = [...pool].sort((a, b) => b - a);
   const top = sorted[0];
@@ -148,17 +121,9 @@ export interface ScaleEdit {
 }
 
 /**
- * Every value a group moves to, when one row is set.
- *
- * Setting one step is setting the scale: the gesture produced a ratio, and
- * the ratio lands on every sibling, so the group keeps the shape it was
- * authored with instead of being nudged step by step. The result runs in the
- * group's own order and carries the row asked for; a sibling the grid rounds
- * back to its own value has not moved and is not written.
- *
- * Two ratios a scale cannot be built from answer with the row alone. A step
- * at zero holds no ratio — everything times zero is still zero — and a ratio
- * of zero scales the group out of existence.
+ * Every value a group moves to when one row is set: the row's ratio lands
+ * on each sibling. Unchanged siblings are not written; a zero before-value
+ * or ratio yields the edited row alone.
  */
 export function lockstepEdits(
   steps: readonly ScaleStep[],
@@ -187,12 +152,12 @@ export function lockstepEdits(
       const stepPx = canonical(m);
       if (
         step.path.endsWith(".full") ||
-        (m.kind === "length" && stepPx > 512)
+        (m.kind === "length" && stepPx > MAX_CANONICAL)
       ) {
         continue;
       }
       const factor = m.kind === "length" && stepPx > 0
-        ? Math.min(clampedRatio, 512 / stepPx)
+        ? Math.min(clampedRatio, MAX_CANONICAL / stepPx)
         : clampedRatio;
       value = scaleValue(step.value, factor);
     }
@@ -205,22 +170,22 @@ export function lockstepEdits(
 
 /** A value in px (or ms), so numbers of different units compare at all. */
 function canonical(m: Measure): number {
-  if (m.kind === "duration") return m.unit === "s" ? m.n * 1000 : m.n;
-  if (m.unit === "rem" || m.unit === "em") return m.n * 16;
+  if (m.kind === "duration") return m.unit === "s" ? m.n * MS_PER_SEC : m.n;
+  if (m.unit === "rem" || m.unit === "em") return m.n * ROOT_PX;
   return m.n;
 }
 
 /** The ceiling back into the unit the row speaks. */
 function fromCanonical(n: number, unit: string): number {
-  if (unit === "s") return n / 1000;
-  if (unit === "rem" || unit === "em") return n / 16;
+  if (unit === "s") return n / MS_PER_SEC;
+  if (unit === "rem" || unit === "em") return n / ROOT_PX;
   return n;
 }
 
 /** What a dead track falls back to when the group is all zeroes. */
 const FLOOR: Record<string, number> = {
-  "": 16,
-  px: 16,
+  "": ROOT_PX,
+  px: ROOT_PX,
   "%": 100,
   rem: 1,
   em: 1,
@@ -228,13 +193,7 @@ const FLOOR: Record<string, number> = {
   s: 0.4,
 };
 
-/**
- * One row's slider bounds: twice the top of the group, in this row's unit.
- *
- * Every step of a scale shares the ceiling, so the sliders themselves read
- * as the ramp — and a row the outlier rule dropped takes headroom of its
- * own, which is how `radius.full` still has somewhere to go.
- */
+/** Slider bounds: twice the group's robust top, in this row's unit. */
 export function sliderRange(value: string, group: readonly string[]): Range {
   const own = measure(value);
   if (own === undefined) return { min: 0, max: 100, step: 1 };
@@ -248,17 +207,10 @@ export function sliderRange(value: string, group: readonly string[]): Range {
     2 * robustMax(values.map(canonical)),
     2 * Math.abs(ownCanonical),
   );
-  // The ramp's ceiling arrives in canonical space and goes back into the
-  // row's unit; a floor is written in the row's own unit already — `1rem`,
-  // not `1px` — because a track for a dead group still has to look like
-  // something the theme could hold.
   const ceiling = scaled > 0
     ? fromCanonical(scaled, own.unit)
-    : (FLOOR[own.unit] ?? 16);
-  // A value the theme wrote below zero — a tight tracking is the one the
-  // languages spell — needs track below it, or the thumb pins at the floor
-  // and every drag climbs away from the authored value. Its own magnitude
-  // doubled is the room it gets: the mirror of the positive headroom.
+    : (FLOOR[own.unit] ?? ROOT_PX);
+  // Negative values get track below zero: twice their own magnitude.
   const floor = ownCanonical < 0
     ? clean(fromCanonical(2 * ownCanonical, own.unit))
     : 0;

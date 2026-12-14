@@ -1,11 +1,14 @@
 /**
- * What the overview shows, derived from the document being edited.
- *
- * A chip is painted by a utility; the hex beside it is resolved here and has
- * to agree with that paint. Resolution composes `valuesInMode` and
- * `aliasTarget` — `resolveAliases` alone ignores modes, so a dark override
- * that is itself a reference would read as reference text.
+ * Overview data derived from the document being edited. A chip's hex must
+ * agree with its paint: resolution composes `valuesInMode` + `aliasTarget`
+ * (mode-aware; `resolveAliases` alone ignores modes).
  */
+
+/** Fallback inks when no on-colour is declared. */
+const FALLBACK_TEXT = "#111111";
+const FALLBACK_WHITE = "#ffffff";
+/** Seed colour when the theme declares none. */
+const DEFAULT_SEED = "#1c62c2";
 
 import { aliasTarget, contrastRatio, themeModes, valuesInMode } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
@@ -68,14 +71,7 @@ const SURFACE_STEPS: readonly ChipSpec[] = [
   },
 ];
 
-/**
- * What each chip paint compiles to, evaluated once.
- *
- * Paints stay readable names in the data (the scanner reads these call
- * sites, not the table), and the chip behind each name wears the theme's
- * live value through its variable — the same value the hex beside it
- * resolves.
- */
+/** Chip paint → compiled class; paints stay named here so the scanner reads these call sites. */
 const CHIP_PAINT: Record<string, string> = {
   "bg-primary": ui({ backgroundColor: tokens.color.primary }),
   "bg-secondary": ui({ backgroundColor: tokens.color.secondary }),
@@ -139,15 +135,7 @@ export function tokenValue(tree: TokenTree, mode: string, path: string): string 
   }
 }
 
-/**
- * The theme's acting colour, in the mode being shown.
- *
- * A specimen wears it, and it wears it as a VALUE: the studio's own sheet
- * wears the theme under edit, so a utility paints the right colour by
- * accident — but a specimen is the theme's value, shown, and a value is
- * data. The studio's own rule, and the reason the palette paints its swatches
- * the same way.
- */
+/** The theme's acting colour in the shown mode, as a resolved value (data, not a utility). */
 export function actingColour(tree: TokenTree, mode: string): string | undefined {
   return tokenValue(tree, mode, "color.primary");
 }
@@ -174,10 +162,8 @@ function resolve(text: string, mode: string, specs: readonly ChipSpec[]): Chip[]
     const inkPath = INK_FOR[spec.path];
     let ink = inkPath === undefined ? undefined : tokenValue(tree, mode, inkPath);
     if (ink === undefined) {
-      // The higher-contrast of the theme's text, white, and black: a chip
-      // whose theme text fails against its own value must still read.
-      const text = tokenValue(tree, mode, "color.text") ?? "#111111";
-      const candidates = [text, "#ffffff", "#111111"];
+      const text = tokenValue(tree, mode, "color.text") ?? FALLBACK_TEXT;
+      const candidates = [text, FALLBACK_WHITE, FALLBACK_TEXT];
       ink = candidates.reduce((best, candidate) =>
         contrastRatio(candidate, value) > contrastRatio(best, value) ? candidate : best,
       );
@@ -198,21 +184,7 @@ export interface SwatchGroup {
   readonly chips: readonly Chip[];
 }
 
-/**
- * One palette per mode the theme declares, in declaration order.
- *
- * The overview shows EVERY theme, and a chip's utility can only paint the
- * ACTIVE theme's token — which is exactly why every summary strip used to
- * show the same colours. So these chips carry their own resolved values: a
- * foreign document's colour is data, and the strip draws the data. The mode
- * groups are the other half of the question: a theme that declares both
- * modes answers `light` and `dark` separately, and a strip per mode is how
- * an author sees what dark mode will be before switching into it.
- *
- * A document that does not parse claims no modes and shows no palette: an
- * empty answer, because the overview keeps rendering while an author is
- * half-way through typing.
- */
+/** One palette per declared mode; chips carry resolved values (a utility paints only the active theme). Unparseable text yields []. */
 export function summarySwatches(text: string): SwatchGroup[] {
   let declared: readonly string[];
   try {
@@ -220,8 +192,7 @@ export function summarySwatches(text: string): SwatchGroup[] {
   } catch {
     return [];
   }
-  // No `modes` field means no claim; the base values still deserve a strip,
-  // and the studio's word for the base is `light`.
+  // No `modes` field: the base values still get a strip, under `light`.
   const modes: readonly string[] = declared.length > 0 ? declared : ["light"];
   return modes.map((mode) => ({ mode, chips: paletteChips(text, mode) }));
 }
@@ -343,16 +314,16 @@ export interface SeedTokens {
 }
 
 export function seedTokens(text: string): SeedTokens {
-  let primary = "#1c62c2";
-  let secondary = "#1c62c2";
-  let accent = "#1c62c2";
+  let primary = DEFAULT_SEED;
+  let secondary = DEFAULT_SEED;
+  let accent = DEFAULT_SEED;
   let bodyFont = "";
   let headingFont = "";
   try {
     const tree = analyzeTheme(text).tree;
     if (tree) {
       const p = tokenValue(tree, "light", "color.primary");
-      primary = p ?? "#1c62c2";
+      primary = p ?? DEFAULT_SEED;
       const s = tokenValue(tree, "light", "color.secondary");
       secondary = s ?? primary;
       const a = tokenValue(tree, "light", "color.accent");
@@ -367,7 +338,7 @@ export function seedTokens(text: string): SeedTokens {
       headingFont = bodyFont;
     }
   } catch {
-    primary = "#1c62c2";
+    primary = DEFAULT_SEED;
     secondary = primary;
     accent = primary;
     bodyFont = "";
