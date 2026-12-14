@@ -146,8 +146,8 @@ async function projectThemes(): Promise<
   return out;
 }
 
-  /** Every theme the app renders: the languages, and the project's own. */
-  const SERVED: Record<string, Parameters<typeof themeModes>[0]> = {
+/** Every theme the app renders: the languages, and the project's own. */
+const SERVED: Record<string, Parameters<typeof themeModes>[0]> = {
   ...THEMES,
   ...(await projectThemes()),
 };
