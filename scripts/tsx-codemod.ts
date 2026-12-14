@@ -1,18 +1,7 @@
 /**
- * The TSX codemod: class strings to typed ui() calls, file by file.
- *
- * Each static `class="..."` maps token by token through the .spin codemod's
- * mapper: plain utilities become declarations, breakpoint prefixes become
- * responsive maps, state prefixes nest under states, shortcuts expand to
- * their declarations inline, and `i-*` icons stay literal beside the call.
- * Anything conditional, unknown, or compound skips the file with its reason
- * rather than guessing. Snippet and markdown content is taught vocabulary,
- * converted by hand — never by this script.
- *
- *   bun scripts/tsx-codemod.ts [--write] <paths...>
- *
- * Default is a dry run: per-file converted/skipped plus every unmapped token.
- * --write applies the conversions in place.
+ * TSX codemod: static `class="..."` via the .spin mapper; unknown or
+ * compound tokens skip with a reason, never guess.
+ *   bun scripts/tsx-codemod.ts [--write] <paths...>   (default: dry run)
  */
 import { parseSync } from "oxc-parser";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,6 +10,8 @@ import { SPACING, STATE_MAP, mapPlain, type Decl, type EmitOut } from "./spin-co
 export type { EmitOut };
 
 const BREAKPOINTS = new Set(["sm", "md", "lg", "xl"]);
+const BP_ORDER = [...BREAKPOINTS];
+const PRIMITIVE_NAMES = ["button", "badge", "alert", "swatch", "panel", "join", "field"];
 
 /** Extra state prefixes the TSX sources use beyond the .spin set. */
 const STATE_EXTRA: Record<string, string> = {
@@ -247,8 +238,7 @@ export function emitTsxClassString(input: string, element = ""): EmitOut {
     const sizeHit = token.match(/^s-(xs|sm|md|lg)$/);
     if (sizeHit !== null) {
       const sizeValue = sizeHit[1]!;
-      // Sizes route by element: swatch and input own theirs, badges and
-      // buttons share the s- scale, anything else keeps its class for hands.
+      // Size routes by element: swatch/input own theirs; badges/buttons share s-.
       if (element === "swatch") {
         if (!["sm", "md", "lg"].includes(sizeValue)) return { skip: token };
         calls.push(`swatch({ size: "${sizeValue}" })`);
@@ -265,12 +255,8 @@ export function emitTsxClassString(input: string, element = ""): EmitOut {
       size = mapped;
       continue;
     }
-    if (token === "panel") {
-      calls.push(`panel({})`);
-      continue;
-    }
-    if (token === "join") {
-      calls.push(`join({})`);
+    if (token === "panel" || token === "join") {
+      calls.push(`${token}({})`);
       continue;
     }
     if (token === "badge") {
@@ -369,35 +355,31 @@ export function emitTsxClassString(input: string, element = ""): EmitOut {
       return { js: calls[0]!, imports: collectedImports(calls[0]!) };
     }
   }
-  const BP_ORDER = ["sm", "md", "lg", "xl"];
   const parts: string[] = [];
+  const last = (list: Decl[] | undefined): string | null =>
+    list === undefined || list.length === 0 ? null : list[list.length - 1]!.value;
+  const responsiveInner = (r: Map<string, string>): string =>
+    [...r.entries()]
+      .sort(([x], [y]) => BP_ORDER.indexOf(x) - BP_ORDER.indexOf(y))
+      .map(([bp, v]) => `${bp}: ${v}`)
+      .join(", ");
   const props: string[] = [...new Set([...base.keys(), ...responsive.keys()])];
   for (const prop of props) {
     const b = base.get(prop);
     const r = responsive.get(prop);
-    const last = (list: Decl[] | undefined): string | null =>
-      list === undefined || list.length === 0 ? null : list[list.length - 1]!.value;
     if (r === undefined) {
       parts.push(`${prop}: ${last(b)!}`);
     } else if (b === undefined) {
-      const inner = [...r.entries()]
-        .sort(([x], [y]) => BP_ORDER.indexOf(x) - BP_ORDER.indexOf(y))
-        .map(([bp, v]) => `${bp}: ${v}`)
-        .join(", ");
-      parts.push(`${prop}: { ${inner} }`);
+      parts.push(`${prop}: { ${responsiveInner(r)} }`);
     } else {
-      const inner = [...r.entries()]
-        .sort(([x], [y]) => BP_ORDER.indexOf(x) - BP_ORDER.indexOf(y))
-        .map(([bp, v]) => `${bp}: ${v}`)
-        .join(", ");
-      parts.push(`${prop}: { base: ${last(b)!}, ${inner} }`);
+      parts.push(`${prop}: { base: ${last(b)!}, ${responsiveInner(r)} }`);
     }
   }
   if (states.size > 0) {
     const bodies = [...states.entries()]
       .map(([state, decls]) => {
         const inner = [...decls.entries()]
-          .map(([prop, list]) => `${prop}: ${list[list.length - 1]!.value}`)
+          .map(([prop, list]) => `${prop}: ${last(list)!}`)
           .join(", ");
         return `${state}: { ${inner} }`;
       })
@@ -422,11 +404,7 @@ const KNOWN_CALLS = new Set([
   "v", "vh", "vw", "ui",
 ]);
 
-/**
- * Imports read off the emitted code, never threaded: the mapper's per-decl
- * import lists are incomplete (some paths only feed the shared set), so the
- * output is the one trustworthy source.
- */
+/** Imports read off the emitted code: per-decl lists are incomplete. */
 function collectedImports(js: string): string[] {
   const out = new Set<string>();
   if (js.includes("tokens.")) out.add("tokens");
@@ -434,7 +412,7 @@ function collectedImports(js: string): string[] {
     const name = match[1]!;
     if (KNOWN_CALLS.has(name)) out.add(name);
   }
-  for (const prim of ["button", "badge", "alert", "swatch", "panel", "join", "field"]) {
+  for (const prim of PRIMITIVE_NAMES) {
     if (js.includes(`${prim}({`)) out.add(prim);
   }
   return [...out].sort();
@@ -528,8 +506,7 @@ export function convertFile(source: string, filename: string): { text: string; o
 
 /** Needed names merged into the spin imports: existing lines grow, else new lines land past imports. */
 function mergeImports(text: string, needed: Set<string>): string {
-  const PRIMITIVES = ["button", "badge", "alert", "swatch", "panel", "join", "field"];
-  const runtime = [...needed].filter((n) => n !== "tokens" && !PRIMITIVES.includes(n)).sort();
+  const runtime = [...needed].filter((n) => n !== "tokens" && !PRIMITIVE_NAMES.includes(n)).sort();
   const wantsTokens = needed.has("tokens");
   const lines = text.split("\n");
   const mergeInto = (module: string, names: string[]): boolean => {
@@ -598,7 +575,7 @@ function mergeImports(text: string, needed: Set<string>): string {
   if (wantsTokens && !mergeInto("@spinjs/theme/tokens", ["tokens"])) {
     insertAfterImports(`import { tokens } from "@spinjs/theme/tokens";`);
   }
-  const prims = PRIMITIVES.filter((p) => needed.has(p)).sort();
+  const prims = PRIMITIVE_NAMES.filter((p) => needed.has(p)).sort();
   if (prims.length > 0 && !mergeInto("@spinjs/primitives", prims)) {
     insertAfterImports(`import { ${prims.join(", ")} } from "@spinjs/primitives";`);
   }
@@ -615,7 +592,13 @@ if (import.meta.main) {
   const skippedFiles: string[] = [];
   for (const file of paths) {
     if (file.endsWith(".md") || file.endsWith(".snippets.ts") || file.endsWith(".spin")) continue;
-    const source = readFileSync(file, "utf8");
+    let source: string;
+    try {
+      source = readFileSync(file, "utf8");
+    } catch (error) {
+      skippedFiles.push(`${file} (read: ${String(error).slice(0, 80)})`);
+      continue;
+    }
     let result: { text: string; out: FileOut };
     try {
       result = convertFile(source, file);

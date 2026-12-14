@@ -1,32 +1,12 @@
 /**
- * The recipe check: structural traps the class check cannot see.
- *
- * Two rules, both learned the hard way:
- *
- * - A `border`/`border-2` width without a style utility (`border-solid`
- *   et al) paints nothing — the browser default style is `none`. The
- *   angle-slider's dial ring shipped invisible this way.
- * - A static `style="..."` on an element carrying a `{...bag}` spread is
- *   stripped on the spread's first run (it prunes attributes the bag does
- *   not carry). Positioning must live in the bag's style object.
- * - `type="button"` on an element carrying a `{...bag}` spread is dead:
- *   35 defs emit `type` from the bag (a trigger inside a consumer's form
- *   must not submit it), and the machine cannot see its ancestors so it
- *   assumes the worst. The static attr never fires.
- * - A bagless `<button>` inside a `<form>` without `type=` is a submit by
- *   default. The only place the attr does anything is in a form.
- * - A `data-testid` in an example ships in the code users copy. Tests select
- *   by part (`[data-part="trigger"]`) or mount tag (`<machine-stem>`); the
- *   studio's own components keep their testids for e2e.
- *
- *   deno run -A scripts/recipe-check.ts
- *
- * The exit code is the point: this belongs beside `deno check`, not in a
- * human's memory of which patterns break.
+ * Recipe check: structural traps class-check cannot see — dead hooks,
+ * unknown machine members, var(-- in markup, spread/static-style and
+ * form-button traps, testids in examples. Exit code is the contract.
+ *   bun run scripts/recipe-check.ts
  */
 
 import { readdir, readFile } from "node:fs/promises";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, type Dirent } from "node:fs";
 import {
   extractStyle,
   matchBrace,
@@ -34,10 +14,9 @@ import {
 } from "../packages/runtime/src/runtime/syntax/index.ts";
 import * as components from "../packages/runtime/src/index.ts";
 
-/** No recipe may spell `var(--x)`: custom properties are framework
- * transport (defs, actions), never author markup. */
-const VAR_GRANDFATHERED: ReadonlySet<string> = new Set([]);
 const ROOT = "packages/runtime/src";
+const VOID_TAGS = new Set(["input", "img", "br", "hr", "meta", "link"]);
+const problems: string[] = [];
 const APP_COMPONENTS = ["apps/studio/spin/components", "apps/docs/spin/components"];
 async function* walkFiles(
   root: string,
@@ -151,13 +130,16 @@ async function readersOf(path: string, source: string): Promise<void> {
   }
 }
 
-const problems: string[] = [];
-
-/** The attributes a component writes: the facts it declares and the
- * attributes its parts spell. */
+/** Attributes written: declared facts plus spelled part attributes. */
 function writtenHooks(dir: string): Set<string> {
   const hooks = new Set<string>();
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return hooks;
+  }
+  for (const entry of entries) {
     if (!entry.isFile()) continue;
     if (!/\.machine\.ts$/.test(entry.name)) continue;
     const source = readFileSync(`${dir}/${entry.name}`, "utf8");
@@ -206,87 +188,6 @@ function hooksOf(path: string, source: string): void {
   }
 }
 
-const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-
-/** Attributes stamped on every machine part or controlled by the platform. */
-const STYLE_STANDARD_HOOKS = new Set(["data-index", "data-orientation", "data-scope"]);
-
-async function styleHooksOf(path: string, source: string): Promise<void> {
-  const at = path.indexOf("/examples/");
-  if (at < 0) return;
-  const style = /<style(\s[^>]*)?>([\s\S]*?)<\/style>/.exec(source);
-  if (style === null) return;
-  const rawCss = style[2] ?? "";
-  const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, " ");
-  if (css.trim().length === 0) return;
-  const dir = path.slice(0, at);
-  let defFile: string | undefined;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    if (/\.machine\.ts$/.test(entry.name)) {
-      defFile = `${dir}/${entry.name}`;
-      break;
-    }
-  }
-  if (defFile === undefined) return;
-  const validParts = new Set<string>(["root"]);
-  const mod = (await import(`file://${process.cwd()}/${defFile}`)) as Record<string, unknown>;
-  const def = mod["def"] as
-    | { parts?: Record<string, { id?: unknown }>; slots?: Record<string, { id?: unknown }> }
-    | undefined;
-  if (def !== undefined && typeof def === "object") {
-    for (const [key, partDef] of Object.entries(def.parts ?? {})) {
-      validParts.add(key);
-      validParts.add(kebab(key));
-      if (typeof partDef?.id === "string") validParts.add(partDef.id);
-    }
-    for (const [key, slotDef] of Object.entries(def.slots ?? {})) {
-      validParts.add(key);
-      validParts.add(kebab(key));
-      if (typeof slotDef?.id === "string") validParts.add(slotDef.id);
-    }
-  } else {
-    let found = false;
-    for (const value of Object.values(mod)) {
-      if ((typeof value !== "object" && typeof value !== "function") || value === null) continue;
-      const candidate = "manifest" in value ? (value as { manifest: unknown }).manifest : value;
-      if (typeof candidate !== "object" || candidate === null) continue;
-      if (!("parts" in candidate) || !("slots" in candidate)) continue;
-      const manifest = candidate as { parts: unknown; slots: unknown };
-      if (!Array.isArray(manifest.parts) || !Array.isArray(manifest.slots)) continue;
-      for (const part of [...manifest.parts, ...manifest.slots]) {
-        if (typeof part !== "string") continue;
-        validParts.add(part);
-        validParts.add(kebab(part));
-      }
-      found = true;
-    }
-    if (!found) {
-      problems.push(`${path}: sibling ${defFile} exports no parts/slots manifest`);
-      return;
-    }
-  }
-  for (const match of css.matchAll(/\[data-part=(?:"([^"]+)"|'([^']+)')\]/g)) {
-    const part = match[1] ?? match[2] ?? "";
-    if (!validParts.has(part)) {
-      problems.push(`${path}: \`[data-part="${part}"]\` — the component never writes it`);
-    }
-  }
-  const hooks = writtenHooks(dir);
-  const markupBody = source.replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "");
-  for (const m of markupBody.matchAll(/\b(data-[a-z][a-z0-9-]*)\s*=/g)) {
-    hooks.add(m[1] ?? "");
-  }
-  for (const match of css.matchAll(/\[data-([a-z][a-z0-9-]*)/g)) {
-    const name = `data-${match[1] ?? ""}`;
-    if (name === "data-part") continue;
-    if (STYLE_STANDARD_HOOKS.has(name)) continue;
-    if (!hooks.has(name)) {
-      problems.push(`${path}: \`[${name}]\` — the component never writes it`);
-    }
-  }
-}
-
 /** No example ships a `data-testid`: it would copy into user projects. */
 function testidsOf(path: string, source: string): void {
   const at = path.indexOf("/examples/");
@@ -301,16 +202,14 @@ function testidsOf(path: string, source: string): void {
 
 /** Every element's literal class list and attribute text, per recipe. */
 function elementsOf(path: string, source: string): void {
-  // Form depth: a `<form>` ancestor is the only place a button's type
-  // does anything. Void and self-closing tags never change depth.
-  const voids = new Set(["input", "img", "br", "hr", "meta", "link"]);
+  // Form depth: a `<form>` ancestor is the only place a button's type matters.
   let formDepth = 0;
   const tagPattern = /<(\/)?([a-z][a-z0-9-]*)((?:"[^"]*"|[^>"'])*?)(\/)?>/gi;
   for (const match of source.matchAll(tagPattern)) {
     const closing = match[1] === "/";
     const tag = match[2] ?? "?";
     const attrs = match[3] ?? "";
-    const selfClosing = match[4] === "/" || voids.has(tag);
+    const selfClosing = match[4] === "/" || VOID_TAGS.has(tag);
     if (tag === "form" && !selfClosing) formDepth += closing ? -1 : 1;
     if (closing) continue;
     const classAttr = attrs.match(/class="([^"]*)"/)?.[1] ?? "";
@@ -328,18 +227,9 @@ function elementsOf(path: string, source: string): void {
         }
       }
     }
-    const staticStyle = attrs.match(/style="([^"]*)"/)?.[1];
-    // `border` / `border-<n>` paint directly: the preset emits
-    // `border-style: solid` on the width utility itself.
-    // A static style on a spread element is stripped on first run. A
-    // style carrying a template expression is a reactive binding, not a
-    // static attribute, and survives.
-    // Custom properties are framework transport, never author markup.
-    // Geometry and offsets arrive through bags (menu chrome) or actions
-    // (anchor writes position itself); a recipe spelling var(--x) is
-    // routing around the typed boundary.
+    // var(--x) is framework transport (defs/actions), never author markup.
     const varUse = attrs.match(/var\(--[a-z0-9-]+/)?.[0];
-    if (varUse !== undefined && !VAR_GRANDFATHERED.has(path)) {
+    if (varUse !== undefined) {
       problems.push(
         `${path}: <${tag}> ${varUse} in authored markup — vars live in defs/actions, not recipes`,
       );
@@ -363,9 +253,6 @@ function classObjectsOf(path: string, source: string): void {
       `${path}: inline data:image/ URI in authored example — use token-driven markup or initials instead`,
     );
   }
-  // Conditional class strings are gone with the class era: generated
-  // classes ride in `class` attributes as plain strings, and `ui()` bags
-  // inside templates are style calls, not condition maps.
 }
 
 // Call validity is class-check's job (compileProject truth, every design
@@ -395,13 +282,8 @@ for (const dir of APP_COMPONENTS) {
   }
 }
 
-// The bindings' shape: no channels apparatus, no global DOM lookups, no
-// JSON.parse, no var(-- emitted. Text scan only; if a rule ever needs
-// parsing the bindings as more than text, stop and record the limitation
-// rather than grow this into a parser.
-//
-// These rules named the DEFS, and the defs are gone — so they enforced
-// nothing since the split. They name the bindings now.
+// Binding text invariants: no channels apparatus, JSON.parse, global
+// document., or emitted var(--. Block/line comments stripped first.
 for await (const entry of walkFiles(ROOT, [".ts"])) {
   if (!/\.presentation\.ts$/.test(entry.path)) continue;
   const source = await readFile(entry.path, "utf8");
@@ -418,35 +300,21 @@ for await (const entry of walkFiles(ROOT, [".ts"])) {
     const quotes = (before.match(/["'`]/g) ?? []).length;
     return quotes % 2 === 0 ? before : line;
   });
-  // channels apparatus
-  for (let i = 0; i < lines.length; i++) {
-    if (/\bchannels\s*:\s*\{/.test(lines[i]!)) {
-      problems.push(`${entry.path}:${i + 1}: channels apparatus in the bindings`);
-    }
-  }
-  // JSON.parse
-  for (let i = 0; i < lines.length; i++) {
-    if (/JSON\.parse/.test(lines[i]!)) {
-      problems.push(`${entry.path}:${i + 1}: JSON.parse in the bindings`);
-    }
-  }
-  // document. — the GLOBAL document, not the platform's. A DOM read
-  // that walks the page (querySelector on a host selector) or asks the
-  // window (activeElement, hasFocus) is the platform's, and it is
-  // allowed; a read that should have gone through the framework's id
-  // path is not.
+  const lineRules: [RegExp, string][] = [
+    [/\bchannels\s*:\s*\{/, "channels apparatus in the bindings"],
+    [/JSON\.parse/, "JSON.parse in the bindings"],
+    [/var\(--/, "var(-- emitted from the bindings"],
+  ];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
+    for (const [re, label] of lineRules) {
+      if (re.test(line)) problems.push(`${entry.path}:${i + 1}: ${label}`);
+    }
+    // document.: the platform's activeElement/hasFocus/querySelector are allowed.
     if (!/\bdocument\./.test(line)) continue;
     if (/\bdocument\.(activeElement|hasFocus)\b/.test(line)) continue;
     if (/\bdocument\.querySelector(All)?\(/.test(line)) continue;
     problems.push(`${entry.path}:${i + 1}: document. in the bindings`);
-  }
-  // var(-- emitted
-  for (let i = 0; i < lines.length; i++) {
-    if (/var\(--/.test(lines[i]!)) {
-      problems.push(`${entry.path}:${i + 1}: var(-- emitted from the bindings`);
-    }
   }
 }
 

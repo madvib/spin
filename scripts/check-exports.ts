@@ -58,10 +58,16 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** Every file under a directory, relative to it. */
+/** Every file under a directory, relative to it; a missing dir walks empty. */
 async function walk(dir: string): Promise<string[]> {
   const found: string[] = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
       found.push(...(await walk(path)).map((sub) => join(entry.name, sub)));
@@ -129,6 +135,8 @@ async function checkExampleRegistration(
   try {
     const entry = join(dir, "dist", "examples.js");
     await import(`${pathToFileURL(entry).href}?spin-dist-check`);
+  } catch (error) {
+    findings.fail(`${name}: the packed example gallery failed to load: ${String(error).slice(0, 120)}`);
   } finally {
     globalThis.HTMLElement = previousElement;
     globalThis.customElements = previousRegistry;
@@ -145,13 +153,26 @@ async function checkExampleRegistration(
 /** Check one package. */
 async function checkPackage(name: string, findings: Findings): Promise<void> {
   const dir = join(PACKAGES_DIR, name);
-  const pkg = (await readJson(join(dir, "package.json"))) as unknown as Manifest;
+  let pkg: Manifest;
+  try {
+    pkg = (await readJson(join(dir, "package.json"))) as unknown as Manifest;
+  } catch (error) {
+    findings.fail(`${name}: package.json unreadable: ${String(error).slice(0, 120)}`);
+    return;
+  }
 
   const rawExports = (pkg.exports ?? {}) as Record<
     string,
     string | { types?: string; default?: string }
   >;
-  const published = pkg.publishConfig?.exports ?? {};
+  const published: Record<string, { types?: string; default?: string }> = {};
+  for (const [subpath, target] of Object.entries(pkg.publishConfig?.exports ?? {})) {
+    if (target === null || typeof target !== "object" || Array.isArray(target)) {
+      findings.fail(`${name}: ${subpath} names no usable publish target`);
+      continue;
+    }
+    published[subpath] = target;
+  }
 
   // The subpaths are the same set, and each published target is the
   // `./src/...` → `./dist/...` mapping of its source target.
@@ -228,8 +249,8 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
         `${name}: the package has a skill, and the built package does not ` + `carry it`,
       );
     } else if (pkg.name === "@spinjs/dev") {
-      const rendered = renderSkill(await readFile(skillMd, "utf8"));
       const current = await readFile(skillMd, "utf8");
+      const rendered = renderSkill(current);
       if (rendered !== current) {
         findings.fail(
           `${name}: skill/SKILL.md is not the rendered checklist — run ` +
@@ -271,12 +292,19 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     }
   }
 
+  // File texts read once, shared by the dangling-import and dependency checks.
+  const texts = new Map<string, string>();
+  for (const file of shipped) {
+    if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
+    texts.set(file, await readFile(join(dist, file), "utf8"));
+  }
+
   // Nothing dangles: every relative import in the dist names a file that
   // is in the dist.
   for (const file of shipped) {
     if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
     const path = join(dist, file);
-    for (const specifier of importSpecifiers(await readFile(path, "utf8"))) {
+    for (const specifier of importSpecifiers(texts.get(file)!)) {
       if (!specifier.startsWith(".")) continue;
       const next = relative(dist, resolve(dirname(path), specifier));
       if (!(await exists(join(dist, next)))) {
@@ -295,7 +323,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   const imports = new Set<string>();
   for (const file of shipped) {
     if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
-    const raw = await readFile(join(dist, file), "utf8");
+    const raw = texts.get(file)!;
     const text = file.endsWith(".d.ts") ? raw.replace(TYPE_QUERY, "") : raw;
     for (const specifier of importSpecifiers(text)) {
       if (specifier.startsWith(".") || specifier.startsWith("node:")) continue;
