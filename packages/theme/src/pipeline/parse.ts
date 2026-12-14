@@ -1,11 +1,7 @@
 /**
- * DTCG JSON -> `TokenTree`.
- *
- * Parsing is strict and total. Strict, because a design token is a build input:
- * a missing `$value`, an unknown `$type`, or a half-token object must fail the
- * build rather than emit a half-populated custom property. Total, because
- * `parseTokens` never throws — it returns `{ ok: false, error }` so a CLI can
- * print one clean message.
+ * DTCG JSON -> `TokenTree`. Strict (unknown `$type`, missing `$value`, or a
+ * half-token object fails) and total: `parseTokens`/`parseDocument` never
+ * throw, they return `{ ok: false, error }`.
  */
 import {
   type ParseResult,
@@ -17,6 +13,7 @@ import {
   type TokenType,
 } from "./types.ts";
 import { expandExtends } from "../extends.ts";
+import { MODES, type Mode } from "../modes.ts";
 
 const TYPE_SET: Record<TokenType, true> = Object.fromEntries(
   TOKEN_TYPES.map((type) => [type, true]),
@@ -34,8 +31,7 @@ const RESERVED: Record<string, true> = {
   $description: true,
   $extensions: true,
   $deprecated: true,
-  // Per-mode values, keyed by mode name. Metadata, not a child group: a token
-  // that varies by mode carries its variants beside its base value.
+  // Per-mode variants beside the base value; metadata, not a child group.
   $modes: true,
 };
 
@@ -52,209 +48,21 @@ function childKeys(node: Record<string, unknown>): string[] {
 function dotted(path: string[]): string {
   return path.join(".");
 }
-/**
- * The fields a `$type: "typography"` token carries, wherever it sits, and the
- * token type each expands to. A style under `font.style` states the tuple
- * once; a `.type` token elsewhere states it or aliases a whole style —
- * either way the parser fans it out to the five leaves the rules spend.
- */
-const STYLE_FIELD_TYPES: Record<string, TokenType> = {
-  family: "fontFamily",
-  size: "dimension",
-  weight: "fontWeight",
-  tracking: "dimension",
-  leading: "dimension",
-};
 
-/** The fields every composite typography tuple must carry, in order. */
-const STYLE_FIELDS: readonly string[] = [
-  "family",
-  "size",
-  "weight",
-  "tracking",
-  "leading",
-];
-
-/**
- * Expand one `$type: "typography"` token to the five-leaf group the rules
- * spend, whatever form authored it. A composite object states the five fields
- * outright; a whole-style alias fans out to the target's five fields, so
- * resolution, validation, and CSS emission downstream cannot tell an alias
- * from a restatement — each child is a standard leaf carrying a field alias.
- */
-function buildStyleTuple(
-  raw: Record<string, unknown>,
-  path: string[],
-  description: string | undefined,
-): Built {
-  const here = dotted(path);
-  const value = raw["$value"];
-  if (typeof value === "string") {
-    const match = /^\{([^{}]+)\}$/.exec(value.trim());
-    if (match === null) {
-      return {
-        ok: false,
-        error:
-          `token "${here}" declares $type "typography" with a $value that is neither a five-field object nor a whole-style alias like "{font.style.body}"`,
-      };
-    }
-    const target = (match[1] as string).trim();
-    const aliased: Record<string, unknown> = {};
-    for (const field of STYLE_FIELDS) aliased[field] = `{${target}.${field}}`;
-    return buildStyleGroup(raw, path, description, aliased);
+/** `JSON.stringify` that cannot throw on BigInt/cyclic declared `$type`s. */
+function show(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return typeof value;
   }
-  if (!isPlainObject(value)) {
-    return {
-      ok: false,
-      error:
-        `token "${here}" declares $type "typography" with a $value that is neither a five-field object nor a whole-style alias like "{font.style.body}"`,
-    };
-  }
-  const composite = value as Record<string, unknown>;
-  const keys = Object.keys(composite);
-  const complete = STYLE_FIELDS.every((field) =>
-    Object.hasOwn(composite, field)
-  ) && keys.every((key) => Object.hasOwn(STYLE_FIELD_TYPES, key));
-  if (!complete) {
-    return {
-      ok: false,
-      error:
-        `token "${here}" declares $type "typography" with an object $value that must hold exactly family, size, weight, tracking and leading`,
-    };
-  }
-  return buildStyleGroup(raw, path, description, composite);
 }
 
-function buildStyleGroup(
-  raw: Record<string, unknown>,
-  path: string[],
-  description: string | undefined,
-  composite: Record<string, unknown>,
-): Built {
-  const group: TokenGroup = {
-    kind: "group",
-    name: path[path.length - 1] as string,
-    path,
-    children: [],
-  };
-  group.type = "typography";
-  if (description !== undefined) group.description = description;
-  // A composite tuple varies as one: a `$modes` beside it belongs to every
-  // field, so each leaf carries it and the serializer keeps the group form.
-  const modes = isPlainObject(raw["$modes"])
-    ? raw["$modes"] as Record<string, unknown>
-    : undefined;
-  for (const field of STYLE_FIELDS) {
-    const leaf: TokenLeaf = {
-      kind: "token",
-      name: field,
-      path: [...path, field],
-      type: STYLE_FIELD_TYPES[field] as TokenType,
-      value: composite[field],
-    };
-    if (modes !== undefined) leaf.modes = modes;
-    group.children.push(leaf);
-  }
-  return { ok: true, node: group, leaves: group.children.length };
-}
-
-/**
- * The fields a `$type: "border"` token carries, wherever it sits, and the
- * token type each expands to. A border under `border.style` states the tuple
- * once; a token elsewhere aliases a whole border — either way the parser
- * fans it out to the three leaves the rules spend.
- */
-const BORDER_FIELD_TYPES: Record<string, TokenType> = {
-  width: "dimension",
-  style: "strokeStyle",
-  color: "color",
-};
-
-/** The fields every composite border tuple must carry, in order. */
-const BORDER_FIELDS: readonly string[] = ["width", "style", "color"];
-
-/**
- * Expand one `$type: "border"` token to the three-leaf group the rules
- * spend, whatever form authored it. A composite object states the three
- * fields outright; a whole-border alias fans out to the target's three
- * fields, so resolution, validation, and CSS emission downstream cannot
- * tell an alias from a restatement — each child is a standard leaf
- * carrying a field alias.
- */
-function buildBorderTuple(
-  raw: Record<string, unknown>,
-  path: string[],
-  description: string | undefined,
-): Built {
-  const here = dotted(path);
-  const value = raw["$value"];
-  if (typeof value === "string") {
-    const match = /^\{([^{}]+)\}$/.exec(value.trim());
-    if (match === null) {
-      return {
-        ok: false,
-        error:
-          `token "${here}" declares $type "border" with a $value that is neither a three-field object nor a whole-border alias like "{border.style.solid}"`,
-      };
-    }
-    const target = (match[1] as string).trim();
-    const aliased: Record<string, unknown> = {};
-    for (const field of BORDER_FIELDS) aliased[field] = `{${target}.${field}}`;
-    return buildBorderGroup(raw, path, description, aliased);
-  }
-  if (!isPlainObject(value)) {
-    return {
-      ok: false,
-      error:
-        `token "${here}" declares $type "border" with a $value that is neither a three-field object nor a whole-border alias like "{border.style.solid}"`,
-    };
-  }
-  const composite = value as Record<string, unknown>;
-  const keys = Object.keys(composite);
-  const complete = BORDER_FIELDS.every((field) =>
-    Object.hasOwn(composite, field)
-  ) && keys.every((key) => Object.hasOwn(BORDER_FIELD_TYPES, key));
-  if (!complete) {
-    return {
-      ok: false,
-      error:
-        `token "${here}" declares $type "border" with an object $value that must hold exactly width, style and color`,
-    };
-  }
-  return buildBorderGroup(raw, path, description, composite);
-}
-
-function buildBorderGroup(
-  raw: Record<string, unknown>,
-  path: string[],
-  description: string | undefined,
-  composite: Record<string, unknown>,
-): Built {
-  const group: TokenGroup = {
-    kind: "group",
-    name: path[path.length - 1] as string,
-    path,
-    children: [],
-  };
-  group.type = "border";
-  if (description !== undefined) group.description = description;
-  // A composite tuple varies as one: a `$modes` beside it belongs to every
-  // field, so each leaf carries it and the serializer keeps the group form.
-  const modes = isPlainObject(raw["$modes"])
-    ? raw["$modes"] as Record<string, unknown>
-    : undefined;
-  for (const field of BORDER_FIELDS) {
-    const leaf: TokenLeaf = {
-      kind: "token",
-      name: field,
-      path: [...path, field],
-      type: BORDER_FIELD_TYPES[field] as TokenType,
-      value: composite[field],
-    };
-    if (modes !== undefined) leaf.modes = modes;
-    group.children.push(leaf);
-  }
-  return { ok: true, node: group, leaves: group.children.length };
+/** The target of a whole-token alias (`"{font.style.body}"`), else null. */
+function aliasTarget(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^\{([^{}]+)\}$/.exec(value.trim());
+  return match === null ? null : (match[1] as string).trim();
 }
 
 type Built =
@@ -262,11 +70,133 @@ type Built =
   | { ok: false; error: string };
 
 /**
+ * A composite token type (`typography`, `border`): the leaf fields it fans
+ * out to, in order, and each field's token type.
+ */
+interface CompositeSpec {
+  readonly type: TokenType;
+  readonly fields: readonly string[];
+  readonly fieldTypes: Record<string, TokenType>;
+  /** Count word for errors: "five-field", "three-field". */
+  readonly countWord: string;
+  /** The alias-kind noun for errors: "whole-style", "whole-border". */
+  readonly aliasKind: string;
+  /** Example whole-token alias for errors, without braces. */
+  readonly aliasExample: string;
+}
+
+const STYLE_SPEC: CompositeSpec = {
+  type: "typography",
+  fields: ["family", "size", "weight", "tracking", "leading"],
+  fieldTypes: {
+    family: "fontFamily",
+    size: "dimension",
+    weight: "fontWeight",
+    tracking: "dimension",
+    leading: "dimension",
+  },
+  countWord: "five",
+  aliasKind: "whole-style",
+  aliasExample: "font.style.body",
+};
+
+const BORDER_SPEC: CompositeSpec = {
+  type: "border",
+  fields: ["width", "style", "color"],
+  fieldTypes: {
+    width: "dimension",
+    style: "strokeStyle",
+    color: "color",
+  },
+  countWord: "three",
+  aliasKind: "whole-border",
+  aliasExample: "border.style.solid",
+};
+
+/** `a, b and c` — the exact-field list in composite error messages. */
+function fieldList(fields: readonly string[]): string {
+  return `${fields.slice(0, -1).join(", ")} and ${fields[fields.length - 1]}`;
+}
+
+/**
+ * Expand one composite token to its leaf group, whatever form authored it:
+ * a composite object states the fields outright; a whole-token alias fans
+ * out to the target's fields, so downstream cannot tell the two apart.
+ */
+function buildCompositeTuple(
+  spec: CompositeSpec,
+  raw: Record<string, unknown>,
+  path: string[],
+  description: string | undefined,
+): Built {
+  const here = dotted(path);
+  const value = raw["$value"];
+  const malformed = () =>
+    `token "${here}" declares $type "${spec.type}" with a $value that is neither a ${spec.countWord}-field object nor a ${spec.aliasKind} alias like "{${spec.aliasExample}}"`;
+
+  let composite: Record<string, unknown>;
+  const target = aliasTarget(value);
+  if (target !== null) {
+    composite = {};
+    for (const field of spec.fields) composite[field] = `{${target}.${field}}`;
+  } else if (isPlainObject(value)) {
+    composite = value as Record<string, unknown>;
+    const complete = spec.fields.every((field) =>
+      Object.hasOwn(composite, field)
+    ) &&
+      Object.keys(composite).every((key) =>
+        Object.hasOwn(spec.fieldTypes, key)
+      );
+    if (!complete) {
+      return {
+        ok: false,
+        error:
+          `token "${here}" declares $type "${spec.type}" with an object $value that must hold exactly ${fieldList(spec.fields)}`,
+      };
+    }
+  } else {
+    return { ok: false, error: malformed() };
+  }
+  return buildCompositeGroup(spec, raw, path, description, composite);
+}
+
+function buildCompositeGroup(
+  spec: CompositeSpec,
+  raw: Record<string, unknown>,
+  path: string[],
+  description: string | undefined,
+  composite: Record<string, unknown>,
+): Built {
+  const group: TokenGroup = {
+    kind: "group",
+    name: path[path.length - 1] as string,
+    path,
+    children: [],
+  };
+  group.type = spec.type;
+  if (description !== undefined) group.description = description;
+  // A composite tuple varies as one: `$modes` beside it belongs to every field.
+  const modes = isPlainObject(raw["$modes"])
+    ? raw["$modes"] as Record<string, unknown>
+    : undefined;
+  for (const field of spec.fields) {
+    const leaf: TokenLeaf = {
+      kind: "token",
+      name: field,
+      path: [...path, field],
+      type: spec.fieldTypes[field] as TokenType,
+      value: composite[field],
+    };
+    if (modes !== undefined) leaf.modes = modes;
+    group.children.push(leaf);
+  }
+  return { ok: true, node: group, leaves: group.children.length };
+}
+
+/**
  * Classify one object as a leaf (`$value`) or a group (children) and build it.
- *
- * `inherited` is the type contributed by the closest ancestor group that
- * declared one. It is the fallback for a token that declares no `$type` of its
- * own, and a group that does declare one replaces it for its whole subtree.
+ * A token with no `$type` inherits the closest ancestor group's (DTCG 2025.10
+ * §6.7); a group that declares one replaces it for its subtree.
  */
 function buildNode(
   raw: unknown,
@@ -302,7 +232,7 @@ function buildNode(
     return {
       ok: false,
       error: `token "${here}" has unknown $type ${
-        JSON.stringify(declared)
+        show(declared)
       }; expected one of ${TOKEN_TYPES.join(", ")}`,
     };
   }
@@ -321,8 +251,6 @@ function buildNode(
     if (declared !== undefined) group.type = declared;
     if (description !== undefined) group.description = description;
 
-    // DTCG 2025.10 §6.7: the closest parent group holding a `$type` wins, and
-    // it keeps applying to tokens nested further down.
     const below = declared ?? inherited;
     let leaves = 0;
     for (const name of names) {
@@ -334,25 +262,18 @@ function buildNode(
     return { ok: true, node: group, leaves };
   }
 
-  // A `$type: "typography"` token is always the five-leaf group, whatever
-  // form authored it: the composite object, the five-child group, or a
-  // whole-style alias fanning out to the target's fields. The leaf path a
-  // caller reads says nothing about the form authored.
-  if (hasValue && declared === "typography") {
-    return buildStyleTuple(raw, path, description);
+  // A typography token is always its leaf group (object, group, or alias).
+  if (declared === "typography") {
+    return buildCompositeTuple(STYLE_SPEC, raw, path, description);
   }
 
-  // A `$type: "border"` token is always the three-leaf group, whatever form
-  // authored it: the composite object or a whole-border alias fanning out
-  // to the target's fields.
+  // A border token is its leaf group only as an object or whole alias; any
+  // other `$value` stays a plain leaf, as before.
   if (
-    hasValue &&
     declared === "border" &&
-    (isPlainObject(raw["$value"]) ||
-      (typeof raw["$value"] === "string" &&
-        /^\{([^{}]+)\}$/.test(raw["$value"].trim())))
+    (isPlainObject(raw["$value"]) || aliasTarget(raw["$value"]) !== null)
   ) {
-    return buildBorderTuple(raw, path, description);
+    return buildCompositeTuple(BORDER_SPEC, raw, path, description);
   }
 
   const type = declared ?? inherited;
@@ -379,18 +300,27 @@ function buildNode(
   return { ok: true, node: leaf, leaves: 1 };
 }
 
+/** Root document keys that are metadata, not tokens. */
+const DOCUMENT_KEYS: Record<string, true> = { modes: true, $extends: true };
+
 /**
- * Parse a DTCG document into a token forest.
- *
- * Accepts a JSON string or an already-decoded object. Returns `{ ok: false }`
- * for malformed JSON, a non-object root, a document with no token leaves, a
- * node that is neither a token nor a non-empty group, a node carrying both
- * `$value` and children, and any `$type` outside the closed vocabulary.
- *
- * A token that declares no `$type` inherits the `$type` of the closest
- * ancestor group that declares one (DTCG 2025.10 §6.7).
+ * Parse a DTCG document (JSON string or decoded object) into a token forest.
+ * Malformed JSON, a non-object root, no token leaves, `$value` beside
+ * children, or a `$type` outside the closed vocabulary all return
+ * `{ ok: false }`. Never throws.
  */
 export function parseTokens(input: string | unknown): ParseResult {
+  try {
+    return parseTokensInner(input);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+function parseTokensInner(input: string | unknown): ParseResult {
   let doc: unknown = input;
 
   if (typeof input === "string") {
@@ -411,10 +341,7 @@ export function parseTokens(input: string | unknown): ParseResult {
     };
   }
 
-  // A sparse document layers over its language before anything else reads it:
-  // expansion is total, so every stage below sees the document it would
-  // have read had the author vendored the language. An unknown language is a
-  // parse failure, not a throw — the studio reports what is wrong.
+  // Expansion is total: every stage below sees the vendored document.
   let document: Record<string, unknown> = doc;
   if (typeof document["$extends"] === "string") {
     try {
@@ -427,7 +354,9 @@ export function parseTokens(input: string | unknown): ParseResult {
     }
   }
 
-  const names = childKeys(document).filter((key) => !DOCUMENT_KEYS[key]);
+  const names = childKeys(document).filter((key) =>
+    !Object.hasOwn(DOCUMENT_KEYS, key)
+  );
   if (names.length === 0) {
     return { ok: false, error: "token document contains no tokens" };
   }
@@ -449,7 +378,7 @@ export function parseTokens(input: string | unknown): ParseResult {
   return { ok: true, tree };
 }
 
-/** The modes a document declares, as authored. */
+/** The modes a document declares, as authored: a non-empty canonical subset. */
 export type DocumentModes =
   | readonly ["light"]
   | readonly ["dark"]
@@ -465,34 +394,28 @@ export type DocumentResult =
     readonly tree: TokenTree;
     /** Whatever the document declared under `$extensions`. */
     readonly extensions: Record<string, unknown>;
-    /**
-     * The modes the document declares at its root. `undefined` means it
-     * declares none — so `themeModes()` can tell "declares one mode" from
-     * "declares nothing", which the `dark` group's presence alone could not.
-     */
+    /** Root `modes` when well-formed; `undefined` when undeclared/malformed. */
     readonly modes: DocumentModes | undefined;
   }
   | { readonly ok: false; readonly error: string };
 
-/**
- * Parse a document into everything a caller needs from it: the token tree and
- * the extensions beside it.
- *
- * `parseTokens` deliberately returns only tokens — extensions are not tokens,
- * and a pipeline that carried them would blur its own contract. The cost was
- * that a caller needing a font declaration had to keep the raw JSON alive and
- * re-read `$extensions` by hand. This is the one place that is not optional.
- */
-/** The root document keys that are metadata, not tokens. */
-const DOCUMENT_KEYS: Record<string, true> = { modes: true, $extends: true };
-
+/** Parse a document into its token tree, `$extensions`, and root `modes`. */
 export function parseDocument(input: string | unknown): DocumentResult {
+  try {
+    return parseDocumentInner(input);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+function parseDocumentInner(input: string | unknown): DocumentResult {
   const parsed = parseTokens(input);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const doc = typeof input === "string" ? safeParse(input) : input;
-  const extensions = isPlainObject(doc)
-    ? (doc as Record<string, unknown>)["$extensions"]
-    : undefined;
+  const extensions = isPlainObject(doc) ? doc["$extensions"] : undefined;
   return {
     ok: true,
     tree: parsed.tree,
@@ -504,32 +427,28 @@ export function parseDocument(input: string | unknown): DocumentResult {
 }
 
 /**
- * The modes a document declares at its root, when they are well-formed.
- *
- * `modes` is document metadata, not a token: no emitter reads it, and the
- * tree never carries it. Malformed metadata fails the document rather than
- * sailing through — a studio that thinks its theme has two modes when the
- * document states something else renders toggles for nothing.
+ * The modes a document declares at its root, canonicalized to `MODES` order
+ * with duplicates dropped; `undefined` when absent or malformed (any entry
+ * outside the closed set rejects the whole value).
  */
 function readModes(doc: unknown): DocumentModes | undefined {
   if (!isPlainObject(doc)) return undefined;
-  const raw = (doc as Record<string, unknown>)["modes"];
+  const raw = doc["modes"];
   if (raw === undefined) return undefined;
   if (
-    Array.isArray(raw) && raw.length > 0 &&
-    raw.every((entry) => entry === "light" || entry === "dark")
+    !Array.isArray(raw) || raw.length === 0 ||
+    !raw.every((entry): entry is Mode =>
+      typeof entry === "string" && (MODES as readonly string[]).includes(entry)
+    )
   ) {
-    return (raw as unknown) as DocumentModes;
+    return undefined;
   }
-  return undefined;
+  const modes = MODES.filter((mode) => raw.includes(mode));
+  if (modes.length === 2) return ["light", "dark"];
+  return modes[0] === "light" ? ["light"] : ["dark"];
 }
 
-/** Whether `parseDocument` would keep a root `modes` value. */
-export function isValidModes(value: unknown): value is DocumentModes {
-  return readModes({ modes: value }) !== undefined;
-}
-
-/** Decode without re-throwing; `parseTokens` has already reported the failure. */
+/** Decode without re-throwing; `parseTokens` has already reported failure. */
 function safeParse(input: string): unknown {
   try {
     return JSON.parse(input);
