@@ -74,10 +74,9 @@ export interface StrictTokenClassification {
  * Classify one build token.
  *
  * `known` mirrors the catalogued vocabulary. The `group`/`peer` markers
- * have no token to resolve but are
- * not dead: they are the system's own classes. The zone verdict is
- * only meaningful in a host template the project zoned as layout-only;
- * shortcut parts pass `hostZoned: false` and ignore it.
+ * have no token to resolve but are not dead: they are the system's own
+ * classes. The zone verdict is only meaningful in a host template the
+ * project zoned as layout-only; shortcut parts pass `hostZoned: false`.
  */
 export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassification {
   const { cls, prefixes, vocabulary, hostZoned, zoneVocab, utilitiesPolicy } = input;

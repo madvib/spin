@@ -1,17 +1,12 @@
 /**
- * The project's source: the files the rules read, and the edits that settle
- * what they find.
+ * The project's source: the findings over it, and the edits that settle them.
  *
- * A project is a directory with a claim on it, and its source is the part of
- * it that is written in classes. This module is the operations over that
- * part: the findings the rules have about it, and the edits that settle them.
- *
- * The rules are the diagnostics' own; this module asks them. The files are
- * the project's own; this module asks the project where they are. What
- * leaves here is data: a finding, and the edit that settles it.
+ * What leaves here is data: a finding, and the edit that settles it.
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import type { Dirent } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { applyFixes, type Diagnostic } from "./engine.ts";
 import { RULE_NAMES, type RuleName, RULES } from "./rules.ts";
@@ -51,9 +46,8 @@ export async function sourceFiles(root: string): Promise<string[]> {
   const stack = [resolve(root)];
   while (stack.length > 0) {
     const directory = stack.pop() as string;
-    let entries: { name: string; isDirectory(): boolean }[];
+    let entries: Dirent[];
     try {
-      const { readdir } = await import("node:fs/promises");
       entries = await readdir(directory, { withFileTypes: true });
     } catch {
       continue;
@@ -192,9 +186,8 @@ function groupsOf(findings: readonly ProjectFinding[]): RuleGroup[] {
  */
 function titleOf(ruleId: string): string {
   const name = ruleId.slice("spin/".length) as RuleName;
-  const rule = RULES[name];
-  if (rule === undefined) return ruleId;
-  return rule.meta.docs.description;
+  if (!Object.hasOwn(RULES, name)) return ruleId;
+  return RULES[name].meta?.docs?.description ?? ruleId;
 }
 
 /** Where a rule sits in the plugin's own order. */

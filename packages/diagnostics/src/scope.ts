@@ -1,15 +1,8 @@
 /**
  * The chain of elements above the one being read.
  *
- * A primitive's scope is a PLACE, and a place is a chain: an element is
- * inside a document column only if the column is above it. The three front
- * ends all carry the chain — oxlint's plugin API sets `parent` on every node
- * it walks, ESLint's own traverser does the same, and the CLI's walk sets it
- * as it goes — so the chain is read the same way everywhere.
- *
- * The shape of a node is written out rather than imported, so this file
- * depends on no linter and no adapter: it reads the tree, and the tree is
- * the same tree everywhere.
+ * The node shape is written out rather than imported, so this file
+ * depends on no linter and no adapter.
  */
 
 import type { AncestorFacts } from "./core.ts";
@@ -51,9 +44,11 @@ export interface ChainAttribute {
  */
 export function ancestorsOf(node: ChainNode): AncestorFacts[] {
   const out: AncestorFacts[] = [];
+  const seen = new Set<ChainNode>();
   let current = node.parent;
   let own = true;
-  while (current !== undefined && current !== null) {
+  while (current !== undefined && current !== null && !seen.has(current)) {
+    seen.add(current);
     const element = elementAt(current);
     if (element !== undefined) {
       if (own) {
@@ -85,15 +80,21 @@ function elementAt(node: ChainNode): ChainNode | undefined {
 
 /** The tag name an element link carries. */
 function tagName(element: ChainNode): string | undefined {
-  if (element.type === "VElement" || element.type === "Tag") {
-    return typeof element.name === "string" ? element.name : undefined;
-  }
-  const name = element.name;
-  if (typeof name === "string") return name;
-  if (typeof name === "object" && name !== null) return name.name;
-  if (element.type === "VStartTag" || element.type === "SvelteStartTag") {
-    const parent = element.parent;
-    if (parent !== undefined && parent !== null) return tagName(parent);
+  const seen = new Set<ChainNode>();
+  let current: ChainNode | undefined = element;
+  while (current !== undefined && current !== null && !seen.has(current)) {
+    seen.add(current);
+    if (current.type === "VElement" || current.type === "Tag") {
+      return typeof current.name === "string" ? current.name : undefined;
+    }
+    const name = current.name;
+    if (typeof name === "string") return name;
+    if (typeof name === "object" && name !== null) return name.name;
+    if (current.type === "VStartTag" || current.type === "SvelteStartTag") {
+      current = current.parent ?? undefined;
+      continue;
+    }
+    return undefined;
   }
   return undefined;
 }

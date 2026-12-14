@@ -17,6 +17,9 @@ import type { ClassFacts, TextEdit } from "./core.ts";
  * preset (`data-[…]:`, `aria-[…]:`, `group-*:`/`peer-*:`): the bracket
  * carries the selector, so any `data-`/`aria-` head is a prefix by shape.
  */
+const DATA_ARIA_HEAD = /^(data|aria)-/;
+const GROUP_PEER_HEAD = /^(group|peer)(-.+)?$/;
+
 export function coreName(
   cls: string,
   prefixes: ReadonlySet<string>,
@@ -24,8 +27,8 @@ export function coreName(
   const parts = cls.split(":");
   if (parts.length === 1) return cls;
   for (const part of parts.slice(0, -1)) {
-    if (/^(data|aria)-/.test(part)) continue;
-    if (/^(group|peer)(-.+)?$/.test(part)) continue;
+    if (DATA_ARIA_HEAD.test(part)) continue;
+    if (GROUP_PEER_HEAD.test(part)) continue;
     if (!prefixes.has(`${part}:`)) return cls;
   }
   return parts[parts.length - 1] as string;
