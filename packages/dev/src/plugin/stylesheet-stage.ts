@@ -2,7 +2,7 @@ import { type UnpluginOptions } from "unplugin";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/runtime/runtime";
@@ -59,6 +59,44 @@ export interface DevServer {
 const VIRTUAL_ID = "/__spin.css";
 
 const toPosix = (path: string): string => path.replace(/\\/g, "/");
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Add missing exports entries to a package manifest, preserving every
+ * existing entry and the file byte-for-byte when nothing is missing.
+ */
+export function mergePackageExports(
+  manifestText: string,
+  additions: Record<string, string>,
+): string {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(manifestText) as unknown;
+  } catch {
+    return manifestText;
+  }
+  if (!isPlainObject(manifest)) return manifestText;
+  const existing = isPlainObject(manifest["exports"]) ? manifest["exports"] : {};
+  let changed = false;
+  const stem = (path: string): string => path.replace(/\.(ts|tsx|js|mjs)$/, "");
+  for (const [key, value] of Object.entries(additions)) {
+    const held = existing[key];
+    if (held === undefined) {
+      existing[key] = value;
+      changed = true;
+    } else if (typeof held === "string" && held !== value && stem(held) === stem(value)) {
+      // Writer-owned entry moved extensions (e.g. .ts -> .js): follow it.
+      existing[key] = value;
+      changed = true;
+    }
+  }
+  if (!changed) return manifestText;
+  manifest["exports"] = existing;
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
 const relPosix = (root: string, path: string): string => toPosix(relative(root, path));
 
 /**
@@ -334,22 +372,25 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       return;
     }
     // dsRoot may be the themes dir itself or the package root containing it.
-    const dsRootAbs = moduleIntegration?.dsRoot === undefined
-      ? undefined
-      : isAbsolute(moduleIntegration.dsRoot)
-        ? moduleIntegration.dsRoot
-        : resolve(root, moduleIntegration.dsRoot);
-    const themesDirAbs = dsRootAbs === undefined
-      ? resolve(root, PROJECT_DIR)
-      : basename(dsRootAbs) === PROJECT_DIR
-        ? dsRootAbs
-        : join(dsRootAbs, PROJECT_DIR);
+    const dsRootAbs =
+      moduleIntegration?.dsRoot === undefined
+        ? undefined
+        : isAbsolute(moduleIntegration.dsRoot)
+          ? moduleIntegration.dsRoot
+          : resolve(root, moduleIntegration.dsRoot);
+    const themesDirAbs =
+      dsRootAbs === undefined
+        ? resolve(root, PROJECT_DIR)
+        : basename(dsRootAbs) === PROJECT_DIR
+          ? dsRootAbs
+          : join(dsRootAbs, PROJECT_DIR);
     const generated = generateTokens(tree);
     const head = generated.split("export const tokens")[0] ?? generated;
     const prefix = dsSpecifierPrefix();
-    const tokenModules = prefix === PROJECT_DIR
-      ? [`${PROJECT_DIR}/tokens`]
-      : [`${prefix}/tokens`, `${PROJECT_DIR}/tokens`];
+    const tokenModules =
+      prefix === PROJECT_DIR
+        ? [`${PROJECT_DIR}/tokens`]
+        : [`${prefix}/tokens`, `${PROJECT_DIR}/tokens`];
     const dts = tokenModules
       .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
       .join("");
@@ -374,6 +415,100 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     });
     cachedBrandIcons = icons;
     await writeBrandFile(themesDirAbs, "icons.d.ts", icons.dts);
+    await writePackageModeEntries();
+  }
+
+  /**
+   * Package mode (`specifierPrefix` naming the DS package itself): the
+   * tokens/icons/primitives specifiers are plugin virtuals, so bundlers
+   * and test runners without this plugin cannot resolve them. Write the
+   * same generated modules as physical entries in the DS package and
+   * declare them in its exports, so `@scope/ds/tokens` resolves anywhere.
+   * Dir mode (`spin/` subpackage) already carries real files.
+   */
+  /** DS package root + physical-entry dir in package mode; undefined otherwise. */
+  function packageModeDirs(): { dsRootAbs: string; entryDir: string } | undefined {
+    const prefix = dsSpecifierPrefix();
+    if (prefix === PROJECT_DIR) return undefined;
+    const dsRootRaw = cachedIntegration(root)?.integration.dsRoot;
+    if (dsRootRaw === undefined) return undefined;
+    const dsRootAbs = isAbsolute(dsRootRaw) ? dsRootRaw : resolve(root, dsRootRaw);
+    const manifestPath = join(dsRootAbs, "package.json");
+    if (!existsSync(manifestPath)) return undefined;
+    try {
+      const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+      if (!isPlainObject(manifest) || manifest["name"] !== prefix) return undefined;
+    } catch {
+      return undefined;
+    }
+    const srcDir = join(dsRootAbs, "src");
+    const entryDir = existsSync(srcDir) && statSync(srcDir).isDirectory() ? srcDir : dsRootAbs;
+    return { dsRootAbs, entryDir };
+  }
+
+  async function writePackageModeEntries(): Promise<void> {
+    try {
+      const dirs = packageModeDirs();
+      if (dirs === undefined) return;
+      const { dsRootAbs, entryDir } = dirs;
+      const manifestPath = join(dsRootAbs, "package.json");
+      const manifestText = readFileSync(manifestPath, "utf8");
+      const additions: Record<string, string> = {};
+      const writeEntry = (file: string, text: string): void => {
+        const target = join(entryDir, file);
+        const current = existsSync(target) ? readFileSync(target, "utf8") : undefined;
+        if (current !== text) {
+          mkdirSync(entryDir, { recursive: true });
+          writeFileSync(target, text, "utf8");
+        }
+        // Entry filenames are writer-owned in package mode: a stale .ts
+        // sibling from an older generation must not shadow the .js entry.
+        const staleTs = target.replace(/\.js$/, ".ts");
+        if (existsSync(staleTs)) unlinkSync(staleTs);
+        additions[`./${file.replace(/\.js$/, "")}`] = `./${toPosix(relative(dsRootAbs, target))}`;
+      };
+      // Entries are .js: types come from the ambient declarations the
+      // refresh already writes beside the themes, so generated internals
+      // (dynamic icon calls, the full token tree) stay out of typecheck
+      // and the file-size lint — hence the disable header.
+      if (cachedBrandTokens?.js !== undefined && cachedBrandTokens.js !== null) {
+        writeEntry("tokens.js", `/* eslint-disable */\n${cachedBrandTokens.js}`);
+      }
+      if (cachedBrandIcons?.js !== undefined && cachedBrandIcons.js !== null) {
+        writeEntry("icons.js", `/* eslint-disable */\n${cachedBrandIcons.js}`);
+      }
+      const primEntries = await projectPrimitiveExports(root);
+      const primLines: string[] = [];
+      let primPortable = true;
+      for (const { binding, exported, file } of primEntries) {
+        const named = binding === exported ? binding : `${exported} as ${binding}`;
+        if (file === undefined) {
+          primLines.push(`export { ${named} } from "@spinjs/runtime/primitives";`);
+        } else {
+          const abs = resolve(root, file);
+          if (!abs.startsWith(`${dsRootAbs}/`)) {
+            primPortable = false;
+            break;
+          }
+          const rel = `./${toPosix(relative(entryDir, abs))}`;
+          primLines.push(`export { ${named} } from ${JSON.stringify(rel)};`);
+        }
+      }
+      if (primPortable && primLines.length > 0) {
+        writeEntry(
+          "primitives.js",
+          `// Generated by spin. Do not edit.\n${primLines.join("\n")}\n`,
+        );
+      }
+      if (Object.keys(additions).length > 0) {
+        const merged = mergePackageExports(manifestText, additions);
+        if (merged !== manifestText) writeFileSync(manifestPath, merged, "utf8");
+      }
+    } catch (err) {
+      console.warn(
+        `[spin] package-mode entries not written: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   /** Make importers re-read the regenerated tokens module. */
@@ -489,7 +624,14 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       content.pipeline?.include && content.pipeline.include.length > 0
         ? [...content.pipeline.include, /\.spin($|\?)/, /\.html($|\?)/]
         : [];
+    // Package-mode generated entries are build output, not authored
+    // content: scanning them would recipe-proof their dynamic internals.
     const scanExclude = [...(content.pipeline?.exclude ?? []), ...configExclude];
+    const pkgDirs = packageModeDirs();
+    if (pkgDirs !== undefined) {
+      const entryPosix = toPosix(pkgDirs.entryDir).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      scanExclude.push(new RegExp(`^${entryPosix}/(tokens|icons|primitives)\\.(ts|js)$`));
+    }
     cachedFiles ??= await scanContent(
       {
         ...content,
@@ -608,9 +750,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   function invalidateStylesheet(): void {
     const server = devServer;
     if (server === undefined) return;
-    const modules = moduleNodes().filter(
-      (node) => moduleUrl(node)?.split("?")[0] === VIRTUAL_ID,
-    );
+    const modules = moduleNodes().filter((node) => moduleUrl(node)?.split("?")[0] === VIRTUAL_ID);
     for (const node of modules) server.moduleGraph.invalidateModule(node);
     if (modules.some((node) => moduleUrl(node) === VIRTUAL_ID)) {
       server.ws.send({
@@ -727,9 +867,14 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       const prefix = dsSpecifierPrefix();
       if (id === `${prefix}/tokens` || id === `${PROJECT_DIR}/tokens`) return VIRTUAL_TOKENS;
       if (id === `${prefix}/icons` || id === `${PROJECT_DIR}/icons`) return VIRTUAL_ICONS;
-      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`) return VIRTUAL_PRIMITIVES;
+      if (id === `${prefix}/primitives` || id === `${PROJECT_DIR}/primitives`)
+        return VIRTUAL_PRIMITIVES;
       if (id === "/__spin/preview-entry.ts") return VIRTUAL_PREVIEW;
-      if (id === "spin.css" || id === `${PROJECT_DIR}/styles.css` || id === `${prefix}/styles.css`) {
+      if (
+        id === "spin.css" ||
+        id === `${PROJECT_DIR}/styles.css` ||
+        id === `${prefix}/styles.css`
+      ) {
         return VIRTUAL_ID;
       }
       // A stale client may still ask for the bare URL: claim both shapes.

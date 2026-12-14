@@ -552,3 +552,35 @@ test("a declared specifierPrefix resolves the generated modules and types", asyn
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("mergePackageExports adds missing subpaths and preserves existing ones", async () => {
+  const { mergePackageExports } = await import("./stylesheet-stage.ts");
+  const manifest = `${JSON.stringify({ name: "@scope/ds", exports: { ".": "./src/spin.ts", "./tokens": "./elsewhere.ts" } }, null, 2)}\n`;
+  const merged = mergePackageExports(manifest, {
+    "./tokens": "./src/tokens.ts",
+    "./icons": "./src/icons.ts",
+  });
+  const parsed = JSON.parse(merged) as { exports: Record<string, string> };
+  assert.equal(parsed.exports["./tokens"], "./elsewhere.ts", "existing entry wins");
+  assert.equal(parsed.exports["./icons"], "./src/icons.ts", "missing entry added");
+  assert.equal(parsed.exports["."], "./src/spin.ts");
+  assert.equal(
+    mergePackageExports(manifest, { "./tokens": "./src/tokens.ts" }),
+    manifest,
+    "no missing entries: byte-identical",
+  );
+  assert.equal(mergePackageExports("{oops", { "./tokens": "./src/tokens.ts" }), "{oops");
+  const moved = mergePackageExports(manifest, { "./tokens": "./src/tokens.js" });
+  assert.equal(
+    (JSON.parse(moved) as { exports: Record<string, string> }).exports["./tokens"],
+    "./elsewhere.ts",
+    "different stem is a user entry, not overwritten",
+  );
+  const ownTs = `${JSON.stringify({ name: "@scope/ds", exports: { "./tokens": "./src/tokens.ts" } }, null, 2)}\n`;
+  const ownMoved = mergePackageExports(ownTs, { "./tokens": "./src/tokens.js" });
+  assert.equal(
+    (JSON.parse(ownMoved) as { exports: Record<string, string> }).exports["./tokens"],
+    "./src/tokens.js",
+    "same-stem entry follows the writer to .js",
+  );
+});
