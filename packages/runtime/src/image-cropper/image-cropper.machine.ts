@@ -30,7 +30,7 @@ import {
 } from "./image-cropper.state.ts";
 import type { ImageCropperEvents } from "./image-cropper.events.ts";
 
-/** Continuous crop geometry rides the bags' style objects; measurement arrives as events, never DOM reads by the machine. */
+/** Crop geometry rides the bags' style objects; measurement arrives as events. */
 
 export interface HandleSlotProps {
   readonly position: CropHandle;
@@ -62,8 +62,7 @@ type ScopeLike = ViewFor<
   ImageCropperEvents,
   ImageCropperState
 >;
-/** A numeric prop: numbers pass, numeric strings parse, everything else
- * absent. Named once; transport owns the grammar. */
+/** Numbers pass, numeric strings parse, everything else absent. */
 const countOf = (raw: unknown): number | null => {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -84,8 +83,7 @@ const HANDLES: readonly CropHandle[] = [
   "w",
 ];
 
-/** The resize cursor each grip promises: edges pull along their axis,
- * corners along their diagonal. */
+/** Edges pull along their axis, corners along their diagonal. */
 const HANDLE_CURSOR: Record<CropHandle, string> = {
   nw: "nwse-resize",
   n: "ns-resize",
@@ -109,54 +107,53 @@ const HANDLE_OFFSET: Record<CropHandle, { left: string; top: string }> = {
   w: { left: "0%", top: "50%" },
 };
 
-/** A pointer point relative to the viewport node, measured through the
- * framework — defs never query the DOM. */
+/** Pointer point relative to the viewport node, measured through the framework. */
 const viewportPoint = (
   scope: ScopeLike,
   clientX: number,
   clientY: number,
 ): CropPoint | null => {
   const rect = scope.measure("viewport");
-  if (rect === null) return null;
-  return { x: clientX - rect.left, y: clientY - rect.top };
+  if (!isRecord(rect)) return null;
+  const left: unknown = rect["left"];
+  const top: unknown = rect["top"];
+  if (typeof left !== "number" || typeof top !== "number") return null;
+  return { x: clientX - left, y: clientY - top };
 };
 
-/** A press inside the selection belongs to the drag, not the pan: the
- * selection's own press stops there. Duck-typed — the target may be a stub. */
+/** A press inside the selection belongs to the drag, not the pan. */
 const insideSelection = (
   scope: ScopeLike,
   target: EventTarget | null,
 ): boolean => {
-  if (!(target instanceof Element)) return false;
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return false;
+  }
   if (target.id === scope.id("selection")) return true;
   if (typeof target.closest !== "function") return false;
-  return target.closest(`[id="${scope.id("selection")}"]`) !== null;
+  try {
+    return target.closest(`[id="${scope.id("selection")}"]`) !== null;
+  } catch {
+    return false;
+  }
 };
 
-const HANDLE_NAMES: readonly string[] = [
-  "n",
-  "s",
-  "e",
-  "w",
-  "ne",
-  "nw",
-  "se",
-  "sw",
-];
-
 const isHandle = (raw: unknown): raw is CropHandle =>
-  typeof raw === "string" && (HANDLE_NAMES as readonly string[]).includes(raw);
+  typeof raw === "string" && (HANDLES as readonly string[]).includes(raw);
 
 
-/** The image's natural size off the load target: positive numbers
- * only. The constructor may not exist (linkedom) — read the shape. */
+/** Positive finite dimensions only; the constructor may not exist, so read the shape. */
 const naturalSizeOf = (
   target: EventTarget | null,
 ): { width: number; height: number } | null => {
   if (!isRecord(target)) return null;
   const width: unknown = target["naturalWidth"];
   const height: unknown = target["naturalHeight"];
-  if (typeof width !== "number" || typeof height !== "number" || width === 0) {
+  if (
+    typeof width !== "number" || typeof height !== "number" ||
+    !Number.isFinite(width) || !Number.isFinite(height) ||
+    width <= 0 || height <= 0
+  ) {
     return null;
   }
   return { width, height };
@@ -183,7 +180,22 @@ const gridOf = (arg: unknown): GridSlotProps => {
   return { axis: axis === "vertical" ? "vertical" : "horizontal" };
 };
 
-const nudgeStep = (event: KeyboardEvent): number => (event.shiftKey ? 10 : 1);
+const NUDGE_STEP = 1;
+const NUDGE_LARGE_STEP = 10;
+const DEFAULT_ZOOM_STEP = 0.1;
+
+const nudgeStep = (event: KeyboardEvent): number =>
+  event.shiftKey ? NUDGE_LARGE_STEP : NUDGE_STEP;
+
+/** A host-written step of zero, negative, or NaN zooms nowhere — or backwards. */
+const zoomStepOf = (ctx: ImageCropperContext): number => {
+  const step = countOf(ctx.zoomStep);
+  return step !== null && step > 0 ? step : DEFAULT_ZOOM_STEP;
+};
+
+/** Attribute grammar for the fractional props: `int` would parse "0.1" to 0. */
+const floatAttr = (value: string | null): number | undefined =>
+  countOf(value) ?? undefined;
 
 const onSelectionKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
   if (event.defaultPrevented) return;
@@ -195,12 +207,12 @@ const onSelectionKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
     case "+":
     case "=":
       event.preventDefault();
-      scope.send({ type: "ZOOM", delta: scope.context.zoomStep ?? 0.1 });
+      scope.send({ type: "ZOOM", delta: zoomStepOf(ctx) });
       return;
     case "-":
     case "_":
       event.preventDefault();
-      scope.send({ type: "ZOOM", delta: -(scope.context.zoomStep ?? 0.1) });
+      scope.send({ type: "ZOOM", delta: -zoomStepOf(ctx) });
       return;
     case "ArrowUp":
     case "ArrowDown":
@@ -256,8 +268,8 @@ export const def = {
     minWidth: coerceAttrValue,
     rotation: attrParsers.int,
     src: coerceAttrValue,
-    zoom: attrParsers.int,
-    zoomStep: attrParsers.int,
+    zoom: floatAttr,
+    zoomStep: floatAttr,
   },
   machine: (args: ImageCropperArgs, authored) =>
     imageCropperMachine(args, authored),
@@ -313,9 +325,7 @@ export const def = {
               : "grab",
           },
           "data-measured": dataAttr(measured),
-          // Mount measurement: the guards refuse every gesture without a
-          // rect, and nothing presses before the user does. The resize
-          // report fires on observe, which is mount, and on every reflow.
+          // Zero sizes never seed; gestures refuse without a rect.
           "use:resize-observer": {
             onResize: (size: { width: number; height: number }): void => {
               if (size.width === 0 || size.height === 0) return;
@@ -346,17 +356,11 @@ export const def = {
               });
             },
           },
-          // The pan is the viewport's own gesture: the runtime's drag
-          // action owns the press, the capture and the moves, and the
-          // machine keeps the geometry.
           "use:drag": {
             enabled: !disabled,
             preventDefault: false,
             cancelOnEscape: false,
             onStart: (press: DragPress): void => {
-              // A press inside the selection belongs to the crop drag, not
-              // to the pan. The selection's gesture normally swallows it;
-              // this guard covers the presses it refuses.
               if (insideSelection(scope, press.target)) return;
               const point = viewportPoint(scope, press.x, press.y);
               if (point === null) return;
@@ -404,7 +408,7 @@ export const def = {
           onWheel: (event: WheelEvent): void => {
             if (disabled) return;
             event.preventDefault();
-            const step = scope.context.zoomStep ?? 0.1;
+            const step = zoomStepOf(scope.context);
             const delta = event.deltaY > 0 ? -step : step;
             scope.send({ type: "ZOOM", delta });
           },
@@ -427,12 +431,11 @@ export const def = {
         const alt = scope.context.alt;
         return {
           role: "presentation",
-          alt: alt.length > 0 ? alt : "",
+          alt: typeof alt === "string" && alt.length > 0 ? alt : "",
           ...ariaHidden("true"),
-          // Boolean false, not the string: the bag applies `draggable` as
-          // the reflected property, where "false" reads as present/true.
+          // Boolean: "false" would read as present through the reflected property.
           draggable: false,
-          src: src.length > 0 ? src : undefined,
+          src: typeof src === "string" && src.length > 0 ? src : undefined,
           style: {
             transform:
               `scale(${crop.zoom}) rotate(${crop.rotation}deg) translate(${crop.offset.x}px, ${crop.offset.y}px) scaleX(${
@@ -485,16 +488,14 @@ export const def = {
           ),
 
           style: {
-            // The crop rect is the machine's own geometry: the bag carries
-            // it as concrete properties, and the markup names no var.
+            // Machine geometry as concrete style properties.
             left: `${ctx.crop.x}px`,
             top: `${ctx.crop.y}px`,
             width: `${ctx.crop.width}px`,
             height: `${ctx.crop.height}px`,
             cursor: ctx.fixedCropArea ? "default" : "move",
           },
-          // The crop drag is the selection's own gesture: the press stops
-          // there, so the viewport's pan never arms behind it.
+          // stopPropagation: the press belongs to the crop drag, not the pan.
           "use:drag": {
             enabled: !ctx.fixedCropArea,
             preventDefault: false,
@@ -551,23 +552,15 @@ export const def = {
           ...ariaHidden("true"),
           "data-position": slots.position,
           "data-disabled": dataAttr(fixed),
-          // A grip is a pointer resize, never a native drag: `draggable`
-          // stays false (boolean — see the image part) so the platform's
-          // drag ghost cannot steal the press.
+          // Boolean false so the platform drag ghost cannot steal the press.
           draggable: false,
           style: {
-            // The grip sits on its edge point: the offset centers the
-            // 12px box on the selection's border, the way the selection
-            // carries its own rect as concrete properties.
             left: at.left,
             top: at.top,
             translate: "-50% -50%",
             cursor: fixed ? "default" : HANDLE_CURSOR[slots.position],
           },
-          // The resize is the handle's own gesture: the press stops there,
-          // so the selection's drag never arms behind it — and the moves
-          // the resize needs come from this gesture, not from the
-          // selection's.
+          // stopPropagation: the resize owns this press.
           "use:drag": {
             enabled: !fixed,
             preventDefault: false,
@@ -649,8 +642,7 @@ export const def = {
       },
     },
     flipHorizontal: {
-      // A same-value write is a harmless no-op assign: the watch sees no
-      // diff and reports nothing, exactly as the early return did.
+      // Same-value write: watch sees no diff, reports nothing.
       event: (args, context: ImageCropperContext) => {
         const next = args[0];
         return {
@@ -671,14 +663,10 @@ export const def = {
       },
     },
     resize: {
-      // A fixed area refuses in the machine's `canResize` guard; the
-      // refused send lands nowhere and reports nothing.
+      // A fixed area refuses in the machine's `canResize` guard.
       event: (args) => {
         const handlePosition = handleOf(args[0]).position;
-        const rawDelta = args[1];
-        const delta = typeof rawDelta === "number"
-          ? rawDelta
-          : countOf(rawDelta) ?? 0;
+        const delta = countOf(args[1]) ?? 0;
         const dx = handlePosition.includes("w")
           ? -delta
           : handlePosition.includes("e")

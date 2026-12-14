@@ -7,6 +7,7 @@ import {
   type ComponentDef,
   dataAttr,
   defineComponent,
+  isComposing,
   isRecord,
   type ViewFor,
   type SlotViewFor,
@@ -49,71 +50,79 @@ type SlotLike<R> = SlotViewFor<
   FileUploadState
 >;
 
-/** Opening the hidden input is a view reflex, not a machine move — the
- * press that opened it must not be re-read by the input's own click
- * handling, so the click waits a frame. The node is read through the
- * framework id path, never held. */
+/** rAF so the opening press is not re-read as the input's own click. */
 const openPicker = (
   id: (part: string, slot?: unknown) => string,
   root: () => Element,
 ): void => {
   if (typeof document === "undefined") return;
-  // The id carries a colon, so it is not a CSS selector: the node is
-  // found by the attribute.
-  const node = root().querySelector(`[id="${id("hiddenInput")}"]`);
-  if (!(node instanceof HTMLInputElement)) return;
+  const host = root();
+  if (host === null || typeof host.querySelector !== "function") return;
+  let node: Element | null;
+  try {
+    node = host.querySelector(`[id="${id("hiddenInput")}"]`);
+  } catch {
+    return;
+  }
+  if (node === null || !isRecord(node)) return;
+  const click: unknown = node["click"];
+  if (typeof click !== "function") return;
+  // Capability-checked node; invoke its own click.
+  const invokeClick = click as () => void;
   const request = typeof requestAnimationFrame === "function"
     ? requestAnimationFrame
     : (fn: () => void): number => {
       fn();
       return 0;
     };
-  request(() => node.click());
+  request(() => invokeClick.call(node));
 };
 
-const isDirectoryFile = (
-  file: File,
-): file is File & { readonly webkitRelativePath: unknown } =>
-  "webkitRelativePath" in file;
-
-/** A directory pick carries a folder-relative path; flat picks do not. */
-const relativePath = (file: File): string => {
-  if (!isDirectoryFile(file)) return "";
-  const path: unknown = file.webkitRelativePath;
-  return typeof path === "string" ? path : "";
-};
-
-/** The `FileList` is read once at the event; it is live afterwards. */
-const toRecords = (list: FileList | null): readonly FileRecord[] => {
-  if (list === null) return [];
+/** The file list is live; read it once, at the event. Entries are
+ * duck-typed so a stub or foreign-realm list reads the same way. */
+const toRecords = (list: unknown): readonly FileRecord[] => {
+  if (list === null || typeof list !== "object") return [];
+  // FileList and stub arrays share the array-like shape: length + numeric keys.
+  const indexed = list as Record<string, unknown>;
+  const length: unknown = indexed["length"];
+  if (typeof length !== "number" || !Number.isFinite(length) || length <= 0) {
+    return [];
+  }
   const files: FileRecord[] = [];
-  for (let at = 0; at < list.length; at++) {
-    const file = list[at];
-    if (file === undefined) continue;
+  for (let at = 0; at < length; at++) {
+    const file: unknown = indexed[String(at)];
+    if (!isRecord(file)) continue;
+    const name: unknown = file["name"];
+    const size: unknown = file["size"];
+    const type: unknown = file["type"];
+    const path: unknown = file["webkitRelativePath"];
     files.push({
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      path: relativePath(file),
+      name: typeof name === "string" ? name : "",
+      size: typeof size === "number" && Number.isFinite(size) ? size : 0,
+      type: typeof type === "string" ? type : "",
+      path: typeof path === "string" ? path : "",
     });
   }
   return files;
 };
 
+const UNIT_BYTES = 1024;
+const DECIMAL_BELOW = 10;
+
 const formatBytes = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) {
-    return `${kb < 10 ? kb.toFixed(1).replace(/\.0$/, "") : Math.round(kb)} KB`;
+  const safe = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  if (safe < UNIT_BYTES) return `${safe} B`;
+  const kb = safe / UNIT_BYTES;
+  if (kb < UNIT_BYTES) {
+    return `${kb < DECIMAL_BELOW ? kb.toFixed(1).replace(/\.0$/, "") : Math.round(kb)} KB`;
   }
-  const mb = kb / 1024;
-  return `${mb < 10 ? mb.toFixed(1).replace(/\.0$/, "") : Math.round(mb)} MB`;
+  const mb = kb / UNIT_BYTES;
+  return `${mb < DECIMAL_BELOW ? mb.toFixed(1).replace(/\.0$/, "") : Math.round(mb)} MB`;
 };
 
 type IdFn = (part: string, slot?: unknown) => string;
 
-/** Row delete handlers, cached per bridge: the scope reads live through
- * proxies, so a cached closure never goes stale. */
+/** Cached per bridge; scope reads live, so a cached closure never goes stale. */
 const deleteHandlersByBridge = new WeakMap<
   IdFn,
   Map<string, { readonly onClick: () => void }>
@@ -190,6 +199,14 @@ export const def = {
             if (disabled) return;
             openPicker(scope.id, scope.root);
           },
+          onKeydown: (event: KeyboardEvent): void => {
+            if (disabled || event.defaultPrevented || isComposing(event)) {
+              return;
+            }
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            openPicker(scope.id, scope.root);
+          },
           onFocus: (): void => scope.send({ type: "DROPZONE.FOCUS" }),
           onBlur: (): void => scope.send({ type: "DROPZONE.BLUR" }),
           onDragOver: (event: DragEvent): void => {
@@ -207,10 +224,10 @@ export const def = {
             });
           },
           onPaste: (event: ClipboardEvent): void => {
+            if (disabled) return;
             const files = event.clipboardData?.files ?? null;
             if (files === null || files.length === 0) return;
             event.preventDefault();
-            if (disabled) return;
             scope.send({ type: "DROP", files: toRecords(files) });
           },
         };
@@ -225,13 +242,20 @@ export const def = {
           type: "file",
           multiple: ctx.multiple,
           webkitdirectory: ctx.directory ? true : undefined,
-          accept: ctx.accept.length > 0 ? ctx.accept : undefined,
+          accept: typeof ctx.accept === "string" && ctx.accept.length > 0
+            ? ctx.accept
+            : undefined,
           disabled: scope.context.disabled,
           hidden: true,
           onChange: (event: Event): void => {
-            const node = event.target;
-            if (!(node instanceof HTMLInputElement)) return;
-            scope.send({ type: "INPUT.CHANGE", files: toRecords(node.files) });
+            const node: unknown = event.target;
+            if (!isRecord(node)) return;
+            scope.send({
+              type: "INPUT.CHANGE",
+              files: toRecords(node["files"]),
+            });
+            // Clearing lets the same file be picked again after removal.
+            if (typeof node["value"] === "string") node["value"] = "";
           },
         };
       },
