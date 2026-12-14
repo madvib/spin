@@ -1,29 +1,30 @@
 /**
  * Auto-discovered project integration (`spin.ts` or embedded `spin/`).
- *
- * A project's semantic contract comes from one place:
- * 1. An explicit integration object or module path passed by the caller.
- * 2. Auto-discovered `spin.{ts,mts,js,mjs}` at the project root.
- * 3. Embedded `spin/` conventions when no integration module is present.
- *
- * Loaded integrations are cached per root in memory so synchronous consumers
- * (oxlint/ESLint visitors warmed at plugin load) read the exact same object
- * without disk snapshots or bundler-config regex parsing.
+ * Loaded integrations are cached per root so synchronous consumers read
+ * the exact same object the async loader produced.
  */
 
 import { existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { ThemeDocument } from "@spinjs/theme";
 import { loadProjectBrand } from "./brand.ts";
 import {
   COMPONENTS_DIR,
+  DESIGN_SYSTEM_ENTRY_FILES,
   INTEGRATION_FILES,
   PRIMITIVES_DIR,
-  MANIFEST_GEN_FILENAME,
   PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
+
+const NODE_MODULES_SEGMENT = "/node_modules/";
+const STRICTNESS_VALUES = ["strict", "balanced", "lenient"] as const;
+
+function posix(path: string): string {
+  return path.replace(/\\/g, "/");
+}
 
 /** A bare or scoped package name: the only shape an import prefix may take. */
 const SPECIFIER_PREFIX_RE = /^(@[A-Za-z0-9][\w.-]*\/)?[A-Za-z0-9][\w.-]*$/;
@@ -88,6 +89,47 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
+function optionalString(
+  value: Record<string, unknown>,
+  label: string,
+  field: string,
+  displayField: string = field,
+): string | undefined {
+  const fieldValue = value[field];
+  if (fieldValue === undefined) return undefined;
+  if (typeof fieldValue !== "string") {
+    throw new Error(`[spin] ${label}: "${displayField}" must be a string`);
+  }
+  return fieldValue;
+}
+
+function optionalStringArray(
+  value: Record<string, unknown>,
+  label: string,
+  field: string,
+  expectation: string,
+): string[] | undefined {
+  const fieldValue = value[field];
+  if (fieldValue === undefined) return undefined;
+  if (!isStringArray(fieldValue)) {
+    throw new Error(`[spin] ${label}: "${field}" must be ${expectation}`);
+  }
+  return fieldValue;
+}
+
+function optionalThemeMap(
+  value: Record<string, unknown>,
+  label: string,
+  field: string,
+): Record<string, ThemeDocument> | undefined {
+  const fieldValue = value[field];
+  if (fieldValue === undefined) return undefined;
+  if (!isThemeDocumentMap(fieldValue)) {
+    throw new Error(`[spin] ${label}: "${field}" must be a record of theme documents`);
+  }
+  return fieldValue;
+}
+
 /** Validate a loaded integration value, throwing a clear error on malformed shape. */
 export function validateSpinIntegration(value: unknown, label: string): SpinIntegration {
   if (!isPlainRecord(value)) {
@@ -109,18 +151,9 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
       );
     }
   }
-  const palettes = value["palettes"];
-  if (palettes !== undefined && !isThemeDocumentMap(palettes)) {
-    throw new Error(`[spin] ${label}: "palettes" must be a record of theme documents`);
-  }
-  const spacings = value["spacings"];
-  if (spacings !== undefined && !isThemeDocumentMap(spacings)) {
-    throw new Error(`[spin] ${label}: "spacings" must be a record of theme documents`);
-  }
-  const prefix = value["prefix"];
-  if (prefix !== undefined && typeof prefix !== "string") {
-    throw new Error(`[spin] ${label}: "prefix" must be a string`);
-  }
+  const palettes = optionalThemeMap(value, label, "palettes");
+  const spacings = optionalThemeMap(value, label, "spacings");
+  const prefix = optionalString(value, label, "prefix");
   const specifierPrefix = value["specifierPrefix"];
   if (specifierPrefix !== undefined) {
     if (typeof specifierPrefix !== "string" || !isSpecifierPrefix(specifierPrefix)) {
@@ -129,58 +162,37 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
       );
     }
   }
-  const dsRoot = value["dsRoot"];
-  if (dsRoot !== undefined && typeof dsRoot !== "string") {
-    throw new Error(`[spin] ${label}: "dsRoot" must be a string`);
-  }
-  const componentsDir = value["componentsDir"];
-  if (componentsDir !== undefined && typeof componentsDir !== "string") {
-    throw new Error(`[spin] ${label}: "componentsDir" must be a string`);
-  }
-  const componentsDirs = value["componentsDirs"];
-  if (componentsDirs !== undefined && !isStringArray(componentsDirs)) {
-    throw new Error(`[spin] ${label}: "componentsDirs" must be an array of strings`);
-  }
-  const primitivesDir = value["primitivesDir"];
-  if (primitivesDir !== undefined && typeof primitivesDir !== "string") {
-    throw new Error(`[spin] ${label}: "primitivesDir" must be a string`);
-  }
-  const primitivesDirs = value["primitivesDirs"];
-  if (primitivesDirs !== undefined && !isStringArray(primitivesDirs)) {
-    throw new Error(`[spin] ${label}: "primitivesDirs" must be an array of strings`);
-  }
-  const stylesFile = value["stylesFile"];
-  if (stylesFile !== undefined && typeof stylesFile !== "string") {
-    throw new Error(`[spin] ${label}: "stylesFile" must be a string`);
-  }
+  const dsRoot = optionalString(value, label, "dsRoot");
+  const componentsDir = optionalString(value, label, "componentsDir");
+  const componentsDirs = optionalStringArray(value, label, "componentsDirs", "an array of strings");
+  const primitivesDir = optionalString(value, label, "primitivesDir");
+  const primitivesDirs = optionalStringArray(value, label, "primitivesDirs", "an array of strings");
+  const stylesFile = optionalString(value, label, "stylesFile");
   const icons = value["icons"];
   if (icons !== undefined) {
     if (!isPlainRecord(icons)) {
       throw new Error(`[spin] ${label}: "icons" must be an object`);
     }
-    if (icons["collection"] !== undefined && typeof icons["collection"] !== "string") {
-      throw new Error(`[spin] ${label}: "icons.collection" must be a string`);
-    }
+    optionalString(icons, label, "collection", "icons.collection");
   }
   const utilities = value["utilities"];
   if (utilities !== undefined && utilities !== "*" && !isStringArray(utilities)) {
     throw new Error(`[spin] ${label}: "utilities" must be "*" or an array of utility tier names`);
   }
-  const strictness = value["strictness"];
-  if (
-    strictness !== undefined &&
-    strictness !== "strict" &&
-    strictness !== "balanced" &&
-    strictness !== "lenient"
-  ) {
-    throw new Error(
-      `[spin] ${label}: "strictness" must be "strict", "balanced", or "lenient"`,
-    );
+  const strictnessRaw = value["strictness"];
+  let strictness: (typeof STRICTNESS_VALUES)[number] | undefined;
+  if (strictnessRaw !== undefined) {
+    if (
+      typeof strictnessRaw !== "string" ||
+      !(STRICTNESS_VALUES as readonly string[]).includes(strictnessRaw)
+    ) {
+      throw new Error(
+        `[spin] ${label}: "strictness" must be ${STRICTNESS_VALUES.map((v) => `"${v}"`).join(", ")}`,
+      );
+    }
+    strictness = strictnessRaw as (typeof STRICTNESS_VALUES)[number];
   }
-  const include = value["include"];
-  if (include !== undefined && !isStringArray(include)) {
-    throw new Error(`[spin] ${label}: "include" must be an array of glob strings`);
-  }
+  const include = optionalStringArray(value, label, "include", "an array of glob strings");
 
   return {
     themes,
@@ -223,10 +235,10 @@ function inDir(dir: string, file: string): boolean {
 }
 
 function localDsDirs(absRoot: string, dsRoot: string | undefined): string[] {
-  const dirs = [join(absRoot, PROJECT_DIR).replace(/\\/g, "/")];
+  const dirs = [posix(join(absRoot, PROJECT_DIR))];
   if (dsRoot !== undefined) {
-    const dir = (isAbsolute(dsRoot) ? dsRoot : resolve(absRoot, dsRoot)).replace(/\\/g, "/");
-    if (!dir.includes("/node_modules/")) dirs.push(dir);
+    const dir = posix(isAbsolute(dsRoot) ? dsRoot : resolve(absRoot, dsRoot));
+    if (!dir.includes(NODE_MODULES_SEGMENT)) dirs.push(dir);
   }
   return [...new Set(dirs)];
 }
@@ -234,7 +246,7 @@ function localDsDirs(absRoot: string, dsRoot: string | undefined): string[] {
 function moduleStamp(absRoot: string, moduleFile: string, dsRoot: string | undefined): string {
   const files = [moduleFile];
   for (const dir of localDsDirs(absRoot, dsRoot)) {
-    files.push(join(dir, MANIFEST_GEN_FILENAME), join(dir, "index.ts"));
+    for (const entry of DESIGN_SYSTEM_ENTRY_FILES) files.push(join(dir, entry));
   }
   return `module:${files.map((file) => `${file}:${mtimeOf(file)}`).join("|")}`;
 }
@@ -247,10 +259,10 @@ function clearTransitiveModuleCache(
   const cache = createRequire(import.meta.url).cache;
   if (cache === undefined) return;
   const dirs = localDsDirs(absRoot, dsRoot);
-  const target = moduleFile.replace(/\\/g, "/");
+  const target = posix(moduleFile);
   for (const key of Object.keys(cache)) {
-    const file = (key.split("?")[0] ?? key).replace(/\\/g, "/");
-    if (file === target || (dirs.some((dir) => inDir(dir, file)) && !file.includes("/node_modules/"))) {
+    const file = posix(key.split("?")[0] ?? key);
+    if (file === target || (dirs.some((dir) => inDir(dir, file)) && !file.includes(NODE_MODULES_SEGMENT))) {
       delete cache[key];
     }
   }
@@ -273,12 +285,7 @@ export function clearIntegrationCache(root?: string): void {
   }
 }
 
-/**
- * Load and cache a project's `SpinIntegration`:
- * 1. Explicit object or module path (bundler escape hatch).
- * 2. Auto-discovered `spin.{ts,mts,js,mjs}` at `root`.
- * 3. Embedded `spin/` directory conventions.
- */
+/** Load and cache a project's `SpinIntegration` (explicit, module, or embedded). */
 export async function loadSpinIntegration(
   root: string,
   explicit?: string | SpinIntegration,
@@ -311,7 +318,6 @@ export async function loadSpinIntegration(
       throw new Error(`[spin] integration file not found: ${moduleFile}`);
     }
     clearTransitiveModuleCache(absRoot, moduleFile, dsRoot);
-    const { pathToFileURL } = await import("node:url");
     const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}`;
     let mod: Record<string, unknown> | null = null;
     try {

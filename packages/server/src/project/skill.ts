@@ -3,9 +3,11 @@
  * generating `<brand>-brand/SKILL.md` from the project's live brand files.
  */
 
+import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
 import { COMPONENTS_DIR, PROJECT_DIR } from "./facts.ts";
 import { loadSpinIntegration } from "./integration.ts";
-import { createRequire } from "node:module";
 import { projectComponentFiles } from "./components.ts";
 import {
   aliasTarget,
@@ -24,7 +26,40 @@ export const KNOWN_SKILL_DIRS = [
   ".cursor/skills",
 ] as const;
 
-export function projectSkillText(brandDir: string, template: string): string {
+const SKILL_FILENAME = "SKILL.md";
+const REFERENCES_DIR = "references";
+const MAX_ALIAS_DEPTH = 10;
+
+function posix(path: string): string {
+  return path.replace(/\\/g, "/");
+}
+
+/** Read and parse a JSON file, or undefined when missing or unparseable. */
+async function readJsonFile(path: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(path, "utf8")) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Write via a sibling temp file + rename, so a failure mid-write never
+ * leaves a truncated SKILL.md; the temp file is removed on error.
+ */
+let tempCounter = 0;
+async function writeFileAtomic(path: string, content: string): Promise<void> {
+  const temp = `${path}.tmp-${process.pid}-${tempCounter++}`;
+  try {
+    await writeFile(temp, content, "utf8");
+    await rename(temp, path);
+  } catch (error) {
+    await rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+function projectSkillText(brandDir: string, template: string): string {
   return template.replace(
     "## Start with the project",
     `## Start with the project\n\nThe project's brand lives in \`${brandDir}/\`.`,
@@ -35,7 +70,6 @@ export async function resolveSkillDir(
   root: string,
   skillDir: string,
 ): Promise<{ path: string; relative: string } | { error: string }> {
-  const { isAbsolute, normalize, relative, resolve } = await import("node:path");
   const trimmed = skillDir.trim();
   if (trimmed === "") {
     return { error: "skill directory must not be empty" };
@@ -43,7 +77,7 @@ export async function resolveSkillDir(
   if (isAbsolute(trimmed)) {
     return { error: `skill directory must be relative to the project root: ${trimmed}` };
   }
-  const normalized = normalize(trimmed).replace(/\\/g, "/");
+  const normalized = posix(normalize(trimmed));
   if (normalized === ".." || normalized.startsWith("../")) {
     return { error: `skill directory escapes the project root: ${trimmed}` };
   }
@@ -53,7 +87,7 @@ export async function resolveSkillDir(
   if (rel === "" || rel.startsWith("..")) {
     return { error: `skill directory escapes the project root: ${trimmed}` };
   }
-  return { path: absTarget, relative: rel.replace(/\\/g, "/") };
+  return { path: absTarget, relative: posix(rel) };
 }
 
 /** A token value compressed to one card entry: raw strings, JSON otherwise. */
@@ -64,13 +98,12 @@ function formatSpentValue(value: unknown): string {
 }
 
 /**
- * An alias chased to its concrete value for display. Alias resolution
- * inlines base values but leaves per-mode values raw, so the card chases
- * both itself; a dangling reference reads back as written.
+ * An alias chased to its concrete value for display; a dangling reference
+ * reads back as written.
  */
 function chaseAlias(index: TokenIndex, value: unknown): unknown {
   let current = value;
-  for (let depth = 0; depth < 10; depth++) {
+  for (let depth = 0; depth < MAX_ALIAS_DEPTH; depth++) {
     if (!isAliasValue(current)) return current;
     const target = aliasTarget(current);
     const node = target === null ? null : lookupNode(index, target);
@@ -81,10 +114,8 @@ function chaseAlias(index: TokenIndex, value: unknown): unknown {
 }
 
 /**
- * The brand's spendable values, one line per token group, resolved through
- * the `$extends` chain with aliases inlined. A leaf whose dark mode differs
- * carries both values. Unresolvable documents yield no card rather than a
- * failing install: the pointers above are still true without it.
+ * The brand's spendable values, one line per token group. Unresolvable
+ * documents yield no card rather than a failing install.
  */
 function spentValues(tokensDoc: unknown): string[] {
   let tree: TokenTree;
@@ -145,8 +176,6 @@ export async function renderBrandSkill(
   root: string,
   brandDir?: string,
 ): Promise<{ brand: string; text: string } | null> {
-  const { readdir, readFile } = await import("node:fs/promises");
-  const { basename, isAbsolute, join, relative } = await import("node:path");
   const facts = await declaredProjectFacts(root);
   const resolvedBrandDir = brandDir ?? (facts.brand ? `${PROJECT_DIR}/${facts.brand}` : undefined);
   let brand = brandDir ? basename(brandDir) : facts.brand ?? (resolvedBrandDir ? basename(resolvedBrandDir) : undefined);
@@ -166,34 +195,27 @@ export async function renderBrandSkill(
   let collection: string | undefined;
   let stroke: string | undefined;
 
-  try {
-    const brandDoc = JSON.parse(await readFile(join(dir, "brand.json"), "utf8")) as {
-      icons?: { collection?: string; stroke?: string };
-    };
-    if (typeof brandDoc.icons?.collection === "string") collection = brandDoc.icons.collection;
-    if (typeof brandDoc.icons?.stroke === "string") stroke = brandDoc.icons.stroke;
-  } catch {
-    // brand.json is optional when tokens.json sits alone.
-  }
+  // brand.json is optional when tokens.json sits alone.
+  const brandDoc = (await readJsonFile(join(dir, "brand.json"))) as
+    | { icons?: { collection?: string; stroke?: string } }
+    | undefined;
+  if (typeof brandDoc?.icons?.collection === "string") collection = brandDoc.icons.collection;
+  if (typeof brandDoc?.icons?.stroke === "string") stroke = brandDoc.icons.stroke;
 
-  let tokensDoc: unknown;
-  try {
-    tokensDoc = JSON.parse(await readFile(join(dir, "tokens.json"), "utf8"));
-    const doc = tokensDoc as { $extends?: unknown; modes?: unknown };
-    if (typeof doc.$extends === "string") language = doc.$extends;
-    if (Array.isArray(doc.modes)) {
-      const validModes = doc.modes.filter((m): m is string => typeof m === "string");
-      if (validModes.length > 0) modes = validModes;
-    }
-  } catch {
-    return null;
+  const tokensDoc = await readJsonFile(join(dir, "tokens.json"));
+  if (tokensDoc === undefined) return null;
+  const doc = tokensDoc as { $extends?: unknown; modes?: unknown };
+  if (typeof doc.$extends === "string") language = doc.$extends;
+  if (Array.isArray(doc.modes)) {
+    const validModes = doc.modes.filter((m): m is string => typeof m === "string");
+    if (validModes.length > 0) modes = validModes;
   }
 
   const componentsDir = facts.componentsDir ?? COMPONENTS_DIR;
   const componentsPath = isAbsolute(componentsDir) ? componentsDir : join(root, componentsDir);
-  const relDir = relative(root, componentsPath).replace(/\\/g, "/");
+  const relDir = posix(relative(root, componentsPath));
   const componentFiles = (await projectComponentFiles(root, componentsDir))
-    .map((file) => relative(componentsPath, join(root, file)).replace(/\\/g, "/").replace(/\.spin$/, ""));
+    .map((file) => posix(relative(componentsPath, join(root, file))).replace(/\.spin$/, ""));
 
   const lines = [
     `---`,
@@ -203,7 +225,7 @@ export async function renderBrandSkill(
     ``,
     `# ${brand} Brand Contract`,
     ``,
-    `- **Brand directory:** \`${relative(root, dir).replace(/\\/g, "/")}/\``,
+    `- **Brand directory:** \`${posix(relative(root, dir))}/\``,
     `- **Design language:** ${language ? `\`${language}\`` : "not declared in brand files"}`,
     `- **Modes:** ${modes?.join(", ") ?? "not declared in brand files"}`,
     `- **Icons:** ${collection ? `\`${collection}\`${stroke ? ` (${stroke})` : ""}` : "not declared in brand files"}`,
@@ -234,8 +256,6 @@ export async function installProjectSkills(options: {
   brandSkill?: boolean;
   brandDir?: string;
 }): Promise<{ written: string[]; error: string | null }> {
-  const { mkdir, readFile, readdir, writeFile } = await import("node:fs/promises");
-  const { dirname, join } = await import("node:path");
   const resolved = await resolveSkillDir(options.root, options.skillDir);
   if ("error" in resolved) {
     return { written: [], error: resolved.error };
@@ -250,7 +270,7 @@ export async function installProjectSkills(options: {
   if (options.general !== false) {
     const packageRoot = dirname(createRequire(import.meta.url).resolve("@spinjs/dev/package.json"));
     const source = join(packageRoot, "skill");
-    const template = await readFile(join(source, "SKILL.md"), "utf8");
+    const template = await readFile(join(source, SKILL_FILENAME), "utf8");
     const names = (await readdir(join(source, "references"), { withFileTypes: true }))
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
@@ -258,16 +278,16 @@ export async function installProjectSkills(options: {
     const references = await Promise.all(
       names.map(async (name) => ({
         name,
-        content: await readFile(join(source, "references", name), "utf8"),
+        content: await readFile(join(source, REFERENCES_DIR, name), "utf8"),
       })),
     );
     const dir = join(resolved.path, "spin");
-    await mkdir(join(dir, "references"), { recursive: true });
-    await writeFile(join(dir, "SKILL.md"), projectSkillText(brandDir, template), "utf8");
-    written.push(`${resolved.relative}/spin/SKILL.md`);
+    await mkdir(join(dir, REFERENCES_DIR), { recursive: true });
+    await writeFileAtomic(join(dir, SKILL_FILENAME), projectSkillText(brandDir, template));
+    written.push(`${resolved.relative}/spin/${SKILL_FILENAME}`);
     for (const reference of references) {
-      await writeFile(join(dir, "references", reference.name), reference.content, "utf8");
-      written.push(`${resolved.relative}/spin/references/${reference.name}`);
+      await writeFileAtomic(join(dir, REFERENCES_DIR, reference.name), reference.content);
+      written.push(`${resolved.relative}/spin/${REFERENCES_DIR}/${reference.name}`);
     }
   }
 
@@ -276,8 +296,8 @@ export async function installProjectSkills(options: {
     if (rendered !== null) {
       const dir = join(resolved.path, `${rendered.brand}-brand`);
       await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, "SKILL.md"), rendered.text, "utf8");
-      written.push(`${resolved.relative}/${rendered.brand}-brand/SKILL.md`);
+      await writeFileAtomic(join(dir, SKILL_FILENAME), rendered.text);
+      written.push(`${resolved.relative}/${rendered.brand}-brand/${SKILL_FILENAME}`);
     }
   }
 
@@ -290,8 +310,6 @@ export async function projectSkillStatus(
 ): Promise<{
   dirs: Array<{ dir: string; general: boolean; brandSkill: string | null }>;
 }> {
-  const { access, readdir } = await import("node:fs/promises");
-  const { join } = await import("node:path");
   const candidates = new Set<string>(KNOWN_SKILL_DIRS);
   if (customDir !== undefined && customDir.trim() !== "") {
     const resolved = await resolveSkillDir(root, customDir);
@@ -303,7 +321,7 @@ export async function projectSkillStatus(
     const base = join(root, dir);
     let general = false;
     try {
-      await access(join(base, "spin", "SKILL.md"));
+      await access(join(base, "spin", SKILL_FILENAME));
       general = true;
     } catch {
       general = false;
@@ -313,7 +331,7 @@ export async function projectSkillStatus(
     for (const entry of entries) {
       if (!entry.isDirectory() || !entry.name.endsWith("-brand")) continue;
       try {
-        await access(join(base, entry.name, "SKILL.md"));
+        await access(join(base, entry.name, SKILL_FILENAME));
         brandSkill = entry.name;
         break;
       } catch {
