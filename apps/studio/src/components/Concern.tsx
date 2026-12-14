@@ -40,6 +40,31 @@ const hintChip = ui({
 });
 export { Marker, Section } from "@spinjs/kit";
 
+const TRUNCATED = ui({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+const STATUS_WRAP = cx(
+  "group",
+  ui({ position: "relative", display: "inline-flex", alignItems: "center" }),
+);
+const STATUS_CHIP_BASE = ui({
+  borderRadius: tokens.radius.sm,
+  backgroundColor: tokens.color.surface_sunken,
+  paddingInline: tokens.spacing[1],
+  paddingBlock: tokens.spacing[1],
+});
+const STATUS_TONE = {
+  muted: ui({ color: tokens.color.text_muted }),
+  accent: ui({ color: tokens.color.accent }),
+  primary: ui({ color: tokens.color.primary }),
+} as const;
+const STATUS_TEXT = {
+  code: ui({ textStyle: "code" }),
+  caption: ui({ textStyle: "caption" }),
+} as const;
+
 /** Scroll rail, centred column, project surface. */
 export function ConcernPage(props: {
   title: string;
@@ -115,27 +140,15 @@ function StatusChip(props: {
   title?: () => string | undefined;
 }) {
   return (
-    <span class={ui({ display: "inline-flex", alignItems: "center" })}>
+    <span class={STATUS_WRAP}>
       <span
         tabindex="0"
         title={props.title?.()}
-        class={ui({
-          borderRadius: tokens.radius.sm,
-          backgroundColor: tokens.color.surface_sunken,
-          paddingInline: tokens.spacing[1],
-          paddingBlock: tokens.spacing[1],
-          textStyle: props.textStyle === "caption" ? "caption" : "code",
-          color:
-            props.tone === "accent"
-              ? tokens.color.accent
-              : props.tone === "primary"
-                ? tokens.color.primary
-                : tokens.color.text_muted,
-        })}
+        class={cx(STATUS_CHIP_BASE, STATUS_TONE[props.tone], STATUS_TEXT[props.textStyle])}
       >
         {props.label()}
       </span>
-      <span class={cx(hintChip, ui({ translate: "none" }))}>{props.hint()}</span>
+      <span class={hintChip}>{props.hint()}</span>
     </span>
   );
 }
@@ -186,9 +199,7 @@ export function TokenLine(props: {
           flexWrap: "wrap",
         })}
       >
-        <code class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
-          {props.path}
-        </code>
+        <code class={TRUNCATED}>{props.path}</code>
         <Show when={status().aliasOf}>
           {(target) => (
             <StatusChip
@@ -232,13 +243,7 @@ export function TokenLine(props: {
       </div>
       <Show when={props.utility}>
         <code
-          class={ui({
-            width: rem(7),
-            flexShrink: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          })}
+          class={cx(TRUNCATED, ui({ width: rem(7), flexShrink: 0 }))}
         >
           {props.utility}
         </code>
@@ -270,7 +275,6 @@ export function TokenLine(props: {
   );
 }
 
-/** Status pill, via the badge primitive. */
 const TONE_CLASSES = {
   primary: "primary",
   accent: "accent",
@@ -306,13 +310,10 @@ export function TokenChip(props: { path: string; value: string }) {
       })}
     >
       <span
-        class={ui({
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          textStyle: "code",
-          color: tokens.color.text_muted,
-        })}
+        class={cx(
+          TRUNCATED,
+          ui({ textStyle: "code", color: tokens.color.text_muted }),
+        )}
       >
         {props.path}
       </span>

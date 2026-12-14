@@ -2,6 +2,7 @@
 
 import { icon } from "spin/icons";
 import { createSignal, For, on, Show, untrack } from "solid-js";
+import type { JSX } from "solid-js";
 import {
   activeName,
   approveAgentDraft,
@@ -146,20 +147,43 @@ const DIVIDER_SM = ui({
 });
 const MUTED = ui({ color: tokens.color.text_muted });
 
+function IconVerb(props: {
+  group: string;
+  iconClass: string;
+  label: string;
+  hint: () => JSX.Element;
+  testId?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <span class={props.group}>
+      <button
+        type="button"
+        data-testid={props.testId}
+        class={ICON_BUTTON}
+        aria-label={props.label}
+        disabled={props.disabled}
+        onClick={() => props.onClick()}
+      >
+        <span class={cx(props.iconClass, ICON_MD)} aria-hidden="true" />
+      </button>
+      <span class={hintChip}>{props.hint()}</span>
+    </span>
+  );
+}
+
 export default function TopBar() {
   const theme = () => activeName();
   const dirty = () => isDirty(theme());
-  /** Whether the file moved under the studio. */
   const diverged = () => divergedFromDisk(theme());
-  /** The agent draft awaiting review on the edited theme, if one arrived. */
   const draft = () => pendingAgentDrafts()[theme()];
-  /** Design-system name shown on the consumer badge. */
   const dsName = () => project()?.topology?.designSystem?.name ?? "design system";
   const [reviewOpen, setReviewOpen] = createSignal(false);
   const [copyName, setCopyName] = createSignal("");
   const [copyProblem, setCopyProblem] = createSignal<string | null>(null);
 
-  // Suggest the copy name when the dialog opens for a source; the registry read is untracked so later registry changes don't overwrite typed input.
+  // Untracked registry read: later changes must not overwrite typed input.
   on(pendingSaveCopy, (source) => {
     if (source === null) return;
     const existing = new Set((untrack(registry) ?? []).map((t) => t.name));
@@ -182,7 +206,6 @@ export default function TopBar() {
     }
     refetchProjectThemes();
   }
-  /** Reload the edited theme from disk, dropping unsaved edits. */
   async function reload(): Promise<void> {
     const name = theme();
     try {
@@ -197,7 +220,6 @@ export default function TopBar() {
     }
   }
 
-  /** Drops the edits that have not been written. */
   function discard(): void {
     const name = theme();
     revertToSaved(name);
@@ -377,82 +399,58 @@ export default function TopBar() {
           <Show when={activeThemeWritable()}>
             <div data-testid="edit-pill" class={EDIT_PILL}>
               <Show when={diverged()}>
-                <span class={GROUP}>
-                  <button
-                    type="button"
-                    class={ICON_BUTTON}
-                    aria-label="Reload from disk"
-                    onClick={() => {
-                      void reload();
-                    }}
-                  >
-                    <span class={cx(icon("refresh-cw"), ICON_MD)} aria-hidden="true" />
-                  </button>
-                  <span class={hintChip}>Re-read this theme from disk</span>
-                </span>
+                <IconVerb
+                  group={GROUP}
+                  iconClass={icon("refresh-cw")}
+                  label="Reload from disk"
+                  hint={() => "Re-read this theme from disk"}
+                  onClick={() => void reload()}
+                />
                 <span class={DIVIDER} aria-hidden="true" />
               </Show>
               <Show when={dirty() && !diverged()}>
-                <span class={GROUP}>
-                  <button
-                    type="button"
-                    class={ICON_BUTTON}
-                    aria-label="Discard changes"
-                    onClick={discard}
-                  >
-                    <span class={cx(icon("eraser"), ICON_MD)} aria-hidden="true" />
-                  </button>
-                  <span class={hintChip}>Drop the edits that have not been saved</span>
-                </span>
+                <IconVerb
+                  group={GROUP}
+                  iconClass={icon("eraser")}
+                  label="Discard changes"
+                  hint={() => "Drop the edits that have not been saved"}
+                  onClick={discard}
+                />
                 <span class={DIVIDER} aria-hidden="true" />
               </Show>
-              <span class={GROUP_SM}>
-                <button
-                  type="button"
-                  class={ICON_BUTTON}
-                  aria-label="Undo"
-                  disabled={!canUndo()}
-                  onClick={() => undo()}
-                >
-                  <span class={cx(icon("undo-2"), ICON_MD)} aria-hidden="true" />
-                </button>
-                <span class={hintChip}>Undo</span>
-              </span>
+              <IconVerb
+                group={GROUP_SM}
+                iconClass={icon("undo-2")}
+                label="Undo"
+                hint={() => "Undo"}
+                disabled={!canUndo()}
+                onClick={() => undo()}
+              />
               <span class={DIVIDER_SM} aria-hidden="true" />
-              <span class={GROUP_SM}>
-                <button
-                  type="button"
-                  class={ICON_BUTTON}
-                  aria-label="Redo"
-                  disabled={!canRedo()}
-                  onClick={() => redo()}
-                >
-                  <span class={cx(icon("redo-2"), ICON_MD)} aria-hidden="true" />
-                </button>
-                <span class={hintChip}>Redo</span>
-              </span>
+              <IconVerb
+                group={GROUP_SM}
+                iconClass={icon("redo-2")}
+                label="Redo"
+                hint={() => "Redo"}
+                disabled={!canRedo()}
+                onClick={() => redo()}
+              />
               <span class={DIVIDER_SM} aria-hidden="true" />
-              <span class={GROUP}>
-                <button
-                  type="button"
-                  data-testid="save"
-                  class={ICON_BUTTON}
-                  aria-label={dirty() || diverged() ? "Save to disk" : "Saved"}
-                  disabled={!dirty()}
-                  onClick={() => {
-                    void saveThemeToDisk(theme());
-                  }}
-                >
-                  <span class={cx(icon("save"), ICON_MD)} aria-hidden="true" />
-                </button>
-                <span class={hintChip}>
-                  {diverged()
+              <IconVerb
+                group={GROUP}
+                iconClass={icon("save")}
+                testId="save"
+                label={dirty() || diverged() ? "Save to disk" : "Saved"}
+                hint={() =>
+                  diverged()
                     ? "The file changed on disk — reload from disk first"
                     : dirty()
                       ? "Save to disk"
-                      : "Saved"}
-                </span>
-              </span>
+                      : "Saved"
+                }
+                disabled={!dirty()}
+                onClick={() => void saveThemeToDisk(theme())}
+              />
             </div>
           </Show>
           <SeatPill />

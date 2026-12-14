@@ -26,6 +26,87 @@ const SELECTED_BORDER = ui({
 
 const DISABLED_FADE = ui({ states: { disabled: { opacity: tokens.opacity[50] } } });
 
+const PALETTE_STEP = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+  paddingTop: tokens.spacing[2],
+});
+const ROLE_GROUP = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
+const ROLE_BUTTON = ui({
+  display: "flex",
+  minWidth: 0,
+  flex: 1,
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  padding: tokens.spacing[2],
+  textAlign: "left",
+});
+const SWATCH = ui({
+  height: tokens.spacing[8],
+  width: tokens.spacing[8],
+  flexShrink: 0,
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: v("--swatch", "transparent"),
+});
+const ROLE_LABEL_BLOCK = ui({
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textStyle: "label",
+});
+const COLUMN = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[6],
+  minWidth: 0,
+});
+const ROOT_GRID = ui({
+  display: "grid",
+  gridTemplateColumns: { base: 1, md: 2 },
+  gap: tokens.spacing[6],
+});
+const STEP_DOT_BASE = ui({
+  display: "grid",
+  height: tokens.spacing[8],
+  width: tokens.spacing[8],
+  flexShrink: 0,
+  placeItems: "center",
+  borderRadius: tokens.radius.full,
+  borderWidth: tokens.border.width_2,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  textStyle: "body-emphasized",
+});
+const STEP_DOT_ON = ui({
+  borderColor: tokens.color.primary,
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+});
+const STEP_DOT_OFF = ui({
+  backgroundColor: tokens.color.surface_raised,
+  color: tokens.color.text_muted,
+});
+const SOURCE_BUTTON = ui({
+  minWidth: 0,
+  overflow: "hidden",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  padding: tokens.spacing[1],
+  textAlign: "left",
+});
+const PREVIEW_STICKY = ui({ position: "sticky", top: 0, minWidth: 0 });
+
 function defaultSource(): string {
   const all = registry() ?? [];
   for (const theme of all) {
@@ -109,68 +190,26 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
     const seed = createMemo(() => toHex(shown()) ?? shown());
 
     return (
-      <div
-        class={ui({
-          display: "flex",
-          flexDirection: "column",
-          gap: tokens.spacing[4],
-          paddingTop: tokens.spacing[2],
-        })}
-      >
-        <div
-          class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
-          role="group"
-          aria-label="Roles"
-        >
+      <div class={PALETTE_STEP}>
+        <div class={ROLE_GROUP} role="group" aria-label="Roles">
           <For each={ROLES}>
             {(entry) => (
               <button
                 type="button"
                 class={cx(
                   button({ tone: "bare" }),
-                  ui({
-                    display: "flex",
-                    minWidth: 0,
-                    flex: 1,
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    borderRadius: tokens.radius.md,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    padding: tokens.spacing[2],
-                    textAlign: "left",
-                  }),
+                  ROLE_BUTTON,
                   role() === entry.role ? SELECTED_BORDER : undefined,
                 )}
                 aria-pressed={role() === entry.role}
                 onClick={() => setRole(entry.role)}
               >
                 <span
-                  class={ui({
-                    height: tokens.spacing[8],
-                    width: tokens.spacing[8],
-                    flexShrink: 0,
-                    borderRadius: tokens.radius.md,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: v("--swatch", "transparent"),
-                  })}
+                  class={SWATCH}
                   style={{ "--swatch": toHex(roleValue(entry.role)) ?? roleValue(entry.role) }}
                 />
                 <span class={ui({ minWidth: 0 })}>
-                  <span
-                    class={ui({
-                      display: "block",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      textStyle: "label",
-                    })}
-                  >
-                    {entry.label}
-                  </span>
+                  <span class={ROLE_LABEL_BLOCK}>{entry.label}</span>
                 </span>
               </button>
             )}
@@ -193,21 +232,8 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
   }
 
   return (
-    <div
-      class={ui({
-        display: "grid",
-        gridTemplateColumns: { base: 1, md: 2 },
-        gap: tokens.spacing[6],
-      })}
-    >
-      <div
-        class={ui({
-          display: "flex",
-          flexDirection: "column",
-          gap: tokens.spacing[6],
-          minWidth: 0,
-        })}
-      >
+    <div class={ROOT_GRID}>
+      <div class={COLUMN}>
         <ol
           class={ui({
             display: "flex",
@@ -228,30 +254,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                 })}
               >
                 <span
-                  class={cx(
-                    ui({
-                      display: "grid",
-                      height: tokens.spacing[8],
-                      width: tokens.spacing[8],
-                      flexShrink: 0,
-                      placeItems: "center",
-                      borderRadius: tokens.radius.full,
-                      borderWidth: tokens.border.width_2,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      textStyle: "body-emphasized",
-                    }),
-                    index() <= step()
-                      ? ui({
-                          borderColor: tokens.color.primary,
-                          backgroundColor: tokens.color.primary,
-                          color: tokens.color.on_primary,
-                        })
-                      : ui({
-                          backgroundColor: tokens.color.surface_raised,
-                          color: tokens.color.text_muted,
-                        }),
-                  )}
+                  class={cx(STEP_DOT_BASE, index() <= step() ? STEP_DOT_ON : STEP_DOT_OFF)}
                   aria-current={index() === step() ? "step" : undefined}
                 >
                   {index() + 1}
@@ -282,16 +285,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
                     type="button"
                     class={cx(
                       button({ tone: "bare" }),
-                      ui({
-                        minWidth: 0,
-                        overflow: "hidden",
-                        borderRadius: tokens.radius.md,
-                        borderWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        padding: tokens.spacing[1],
-                        textAlign: "left",
-                      }),
+                      SOURCE_BUTTON,
                       sourceName() === theme.name ? SELECTED_BORDER : undefined,
                     )}
                     aria-pressed={sourceName() === theme.name}
@@ -375,7 +369,7 @@ export function GenerateTheme(props: { onDone: () => void; onCancel: () => void 
         </div>
       </div>
 
-      <div class={ui({ position: "sticky", top: 0, minWidth: 0 })}>
+      <div class={PREVIEW_STICKY}>
         <ThemePreview text={sourceText()} name={previewName()} />
       </div>
     </div>

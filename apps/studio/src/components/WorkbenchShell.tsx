@@ -122,63 +122,121 @@ const PILL_ICON_UI = ui({
 const PILL_LEFT_ICON = cx(icon("panel-left", { size: "sm" }), PILL_ICON_UI);
 const PILL_RIGHT_ICON = cx(icon("panel-right", { size: "sm" }), PILL_ICON_UI);
 
-function desktopPaneClass(side: "left" | "right"): string {
-  return side === "left"
-    ? ui({
-        display: { base: "none", lg: "flex" },
-        width: tokens.spacing[64],
-        flexShrink: 0,
-        flexDirection: "column",
-        borderInlineEndWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        minHeight: 0,
-      })
-    : ui({
-        display: { base: "none", lg: "flex" },
-        width: tokens.spacing[64],
-        flexShrink: 0,
-        flexDirection: "column",
-        borderInlineStartWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        minHeight: 0,
-      });
-}
+const DESKTOP_LEFT = ui({
+  display: { base: "none", lg: "flex" },
+  width: tokens.spacing[64],
+  flexShrink: 0,
+  flexDirection: "column",
+  borderInlineEndWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  minHeight: 0,
+});
+const DESKTOP_RIGHT = ui({
+  display: { base: "none", lg: "flex" },
+  width: tokens.spacing[64],
+  flexShrink: 0,
+  flexDirection: "column",
+  borderInlineStartWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  minHeight: 0,
+});
+const SHEET_LEFT = ui({
+  position: "relative",
+  display: "flex",
+  height: "full",
+  width: tokens.spacing[64],
+  maxWidth: "full",
+  flexDirection: "column",
+  borderInlineEndWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[2],
+  boxShadow: tokens.shadow.lg,
+});
+const SHEET_RIGHT = ui({
+  position: "relative",
+  marginInlineStart: "auto",
+  display: "flex",
+  height: "full",
+  width: tokens.spacing[64],
+  maxWidth: "full",
+  flexDirection: "column",
+  borderInlineStartWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[2],
+  boxShadow: tokens.shadow.lg,
+});
+const ROOT_CLASS = ui({ display: "flex", minHeight: 0, minWidth: 0, flex: 1, overflow: "hidden" });
+const CENTER_CLASS = ui({
+  position: "relative",
+  display: "flex",
+  minHeight: 0,
+  minWidth: 0,
+  flex: 1,
+  flexDirection: "column",
+  overflow: "hidden",
+});
+const PILL_POS_CLASS = ui({
+  pointerEvents: "none",
+  position: "absolute",
+  insetInline: 0,
+  top: 0,
+  zIndex: tokens.z_index.dropdown,
+  display: "flex",
+  justifyContent: "center",
+  padding: tokens.spacing[3],
+});
+const PILL_BAR_CLASS = ui({
+  pointerEvents: "auto",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.full,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[1],
+  boxShadow: tokens.shadow.lg,
+});
+const SHEET_OVERLAY_CLASS = ui({
+  position: "fixed",
+  inset: 0,
+  zIndex: tokens.z_index.modal,
+  display: { base: "flex", lg: "none" },
+});
+const SHEET_BACKDROP_CLASS = ui({
+  position: "absolute",
+  inset: 0,
+  backgroundColor: mix(tokens.color.surface, "transparent", 60),
+});
 
-function sheetPaneClass(side: "left" | "right"): string {
-  return side === "left"
-    ? ui({
-        position: "relative",
-        display: "flex",
-        height: "full",
-        width: tokens.spacing[64],
-        maxWidth: "full",
-        flexDirection: "column",
-        borderInlineEndWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        padding: tokens.spacing[2],
-        boxShadow: tokens.shadow.lg,
-      })
-    : ui({
-        position: "relative",
-        marginInlineStart: "auto",
-        display: "flex",
-        height: "full",
-        width: tokens.spacing[64],
-        maxWidth: "full",
-        flexDirection: "column",
-        borderInlineStartWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        padding: tokens.spacing[2],
-        boxShadow: tokens.shadow.lg,
-      });
+function PaneHeader(props: {
+  title: string;
+  closeLabel: string;
+  closeGlyph: string;
+  onClose: () => void;
+}) {
+  return (
+    <div class={HEADER_CLASS}>
+      <span class={HEADER_TITLE_CLASS}>{props.title}</span>
+      <button
+        type="button"
+        class={CLOSE_BUTTON}
+        aria-label={props.closeLabel}
+        onClick={() => props.onClose()}
+      >
+        {props.closeGlyph}
+      </button>
+    </div>
+  );
 }
 
 function typing(target: EventTarget | null): boolean {
@@ -236,59 +294,21 @@ export function WorkbenchShell(props: {
   onCleanup(() => globalThis.removeEventListener("keydown", onKey));
 
   const leftHeader = (): JSX.Element => (
-    <div
-      class={HEADER_CLASS}
-    >
-      <span
-        class={HEADER_TITLE_CLASS}
-      >
-        {props.leftTitle ?? "Navigator"}
-      </span>
-      <button
-        type="button"
-        class={CLOSE_BUTTON}
-        aria-label="Collapse navigator"
-        onClick={toggleLeft}
-      >
-        [
-      </button>
-    </div>
+    <PaneHeader
+      title={props.leftTitle ?? "Navigator"}
+      closeLabel="Collapse navigator"
+      closeGlyph="["
+      onClose={toggleLeft}
+    />
   );
   const rightHeader = (): JSX.Element => (
     <>
-      <div
-        class={ui({
-          display: "flex",
-          height: tokens.spacing[10],
-          flexShrink: 0,
-          alignItems: "center",
-          justifyContent: "between",
-          gap: tokens.spacing[2],
-          borderBottomWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          paddingInline: tokens.spacing[3],
-        })}
-      >
-        <span
-          class={ui({
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            textStyle: "label",
-          })}
-        >
-          {props.rightTitle ?? activeTab()?.label ?? "Context"}
-        </span>
-        <button
-          type="button"
-          class={CLOSE_BUTTON}
-          aria-label="Collapse contextual dock"
-          onClick={toggleRight}
-        >
-          ]
-        </button>
-      </div>
+      <PaneHeader
+        title={props.rightTitle ?? activeTab()?.label ?? "Context"}
+        closeLabel="Collapse contextual dock"
+        closeGlyph="]"
+        onClose={toggleRight}
+      />
       <Show when={tabs().length > 1}>
         <div
           class={TABLIST_CLASS}
@@ -329,13 +349,13 @@ export function WorkbenchShell(props: {
   );
 
   return (
-    <div class={ui({ display: "flex", minHeight: 0, minWidth: 0, flex: 1, overflow: "hidden" })}>
+    <div class={ROOT_CLASS}>
       <Show when={props.left !== undefined && leftOpen()}>
         <aside
           data-studio-chrome=""
           data-theme="studio"
           data-mode={activeMode()}
-          class={desktopPaneClass("left")}
+          class={DESKTOP_LEFT}
           aria-label={props.leftTitle ?? "Navigator"}
         >
           {leftHeader()}
@@ -345,46 +365,13 @@ export function WorkbenchShell(props: {
         </aside>
       </Show>
 
-      <section
-        class={ui({
-          position: "relative",
-          display: "flex",
-          minHeight: 0,
-          minWidth: 0,
-          flex: 1,
-          flexDirection: "column",
-          overflow: "hidden",
-        })}
-      >
-        <div
-          class={ui({
-            pointerEvents: "none",
-            position: "absolute",
-            insetInline: 0,
-            top: 0,
-            zIndex: tokens.z_index.dropdown,
-            display: "flex",
-            justifyContent: "center",
-            padding: tokens.spacing[3],
-          })}
-        >
+      <section class={CENTER_CLASS}>
+        <div class={PILL_POS_CLASS}>
           <div
             data-studio-chrome=""
             data-theme="studio"
             data-mode={activeMode()}
-            class={ui({
-              pointerEvents: "auto",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: tokens.spacing[1],
-              borderRadius: tokens.radius.full,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface_raised,
-              padding: tokens.spacing[1],
-              boxShadow: tokens.shadow.lg,
-            })}
+            class={PILL_BAR_CLASS}
           >
             <Show when={props.left !== undefined}>
               <button
@@ -428,7 +415,7 @@ export function WorkbenchShell(props: {
           data-studio-chrome=""
           data-theme="studio"
           data-mode={activeMode()}
-          class={desktopPaneClass("right")}
+          class={DESKTOP_RIGHT}
           aria-label={props.rightTitle ?? "Contextual dock"}
         >
           {rightHeader()}
@@ -437,20 +424,9 @@ export function WorkbenchShell(props: {
       </Show>
 
       <Show when={sheet() !== null}>
-        <div
-          class={ui({
-            position: "fixed",
-            inset: 0,
-            zIndex: tokens.z_index.modal,
-            display: { base: "flex", lg: "none" },
-          })}
-        >
+        <div class={SHEET_OVERLAY_CLASS}>
           <div
-            class={ui({
-              position: "absolute",
-              inset: 0,
-              backgroundColor: mix(tokens.color.surface, "transparent", 60),
-            })}
+            class={SHEET_BACKDROP_CLASS}
             aria-hidden="true"
             onClick={() => setSheet(null)}
           />
@@ -459,7 +435,7 @@ export function WorkbenchShell(props: {
               data-studio-chrome=""
               data-theme="studio"
               data-mode={activeMode()}
-              class={sheetPaneClass("left")}
+              class={SHEET_LEFT}
               aria-label={props.leftTitle ?? "Navigator"}
             >
               {leftHeader()}
@@ -473,7 +449,7 @@ export function WorkbenchShell(props: {
               data-studio-chrome=""
               data-theme="studio"
               data-mode={activeMode()}
-              class={sheetPaneClass("right")}
+              class={SHEET_RIGHT}
               aria-label={props.rightTitle ?? "Contextual dock"}
             >
               {rightHeader()}

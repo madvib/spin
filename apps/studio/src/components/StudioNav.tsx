@@ -4,8 +4,9 @@
  */
 import { icon } from "spin/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import type { JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import { menu } from "@spinjs/runtime/menu";
+import "@spinjs/runtime/menu";
 import { Web } from "@spinjs/kit";
 import { CHILD_PATHS, CONCERNS, MARK, REDIRECTS, ROUTES } from "../lib/routes.ts";
 import type { StudioRoute } from "../lib/routes.ts";
@@ -477,6 +478,50 @@ export default function StudioNav() {
     closeMenu();
     setOpenCrumb(null);
   };
+  const enterMenu = (event: PointerEvent): void => {
+    if (event.pointerType === "touch") return;
+    cancelClose();
+    setOpenCrumb(null);
+    if (openTimer !== undefined) return;
+    openTimer = setTimeout(() => {
+      openTimer = undefined;
+      openMenu();
+    }, HOVER_OPEN_MS);
+  };
+  const leaveMenu = (): void => {
+    cancelOpen();
+    if (closeTimer !== undefined) return;
+    closeTimer = setTimeout(() => {
+      closeTimer = undefined;
+      closeMenu();
+    }, HOVER_CLOSE_MS);
+  };
+  const Crumb = (props: {
+    target: "area" | "section";
+    testId: string;
+    label: () => string;
+    panel: () => JSX.Element;
+  }) => (
+    <span
+      class={CRUMB_WRAP}
+      onPointerEnter={(e) => enterCrumb(props.target, e)}
+      onPointerLeave={() => leaveCrumb(props.target)}
+    >
+      <button
+        type="button"
+        data-testid={props.testId}
+        class={CRUMB_BUTTON}
+        aria-expanded={openCrumb() === props.target}
+        onClick={() => setOpenCrumb((c) => (c === props.target ? null : props.target))}
+      >
+        <span>{props.label()}</span>
+        <span class={CHEVRON_ICON} aria-hidden="true" />
+      </button>
+      <Show when={openCrumb() === props.target}>
+        <div class={CRUMB_DROPDOWN}>{props.panel()}</div>
+      </Show>
+    </span>
+  );
   return (
     <nav
       ref={(node) => {
@@ -500,24 +545,8 @@ export default function StudioNav() {
 
       <span
         class={MENU_WRAP}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "touch") return;
-          cancelClose();
-          setOpenCrumb(null);
-          if (openTimer !== undefined) return;
-          openTimer = setTimeout(() => {
-            openTimer = undefined;
-            openMenu();
-          }, HOVER_OPEN_MS);
-        }}
-        onPointerLeave={() => {
-          cancelOpen();
-          if (closeTimer !== undefined) return;
-          closeTimer = setTimeout(() => {
-            closeTimer = undefined;
-            closeMenu();
-          }, HOVER_CLOSE_MS);
-        }}
+        onPointerEnter={enterMenu}
+        onPointerLeave={leaveMenu}
       >
         <studio-nav ref={(el) => setMenuEl(el)} class={NAV_MENU}>
           <span slot="title" class={NAV_TITLE}>
@@ -535,46 +564,27 @@ export default function StudioNav() {
         {(group) => (
           <>
             <span class={CRUMB_SEP} aria-hidden="true">/</span>
-            <span
-              class={CRUMB_WRAP}
-              onPointerEnter={(e) => enterCrumb("area", e)}
-              onPointerLeave={() => leaveCrumb("area")}
-            >
-              <button
-                type="button"
-                data-testid="crumb-themes"
-                class={CRUMB_BUTTON}
-                aria-expanded={openCrumb() === "area"}
-                onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
-              >
-                <span>{group()[1]}</span>
-                <span class={CHEVRON_ICON} aria-hidden="true" />
-              </button>
-              <Show when={openCrumb() === "area"}>
-                <div
-                  class={CRUMB_DROPDOWN}
-                >
-                  <div
-                    class={CARD_PANEL}
-                    role="menu"
-                    aria-label="Tokens"
-                  >
-                    <For each={GROUPS}>
-                      {([path, label, icon, description]) => (
-                        <NavCard
-                          href={path}
-                          value={path}
-                          label={label}
-                          icon={icon}
-                          description={description}
-                          onFollow={close}
-                        />
-                      )}
-                    </For>
-                  </div>
-                </div>
-              </Show>
-            </span>
+            <Crumb
+              target="area"
+              testId="crumb-themes"
+              label={() => group()[1]}
+              panel={() => (
+              <div class={CARD_PANEL} role="menu" aria-label="Tokens">
+                <For each={GROUPS}>
+                  {([path, label, icon, description]) => (
+                    <NavCard
+                      href={path}
+                      value={path}
+                      label={label}
+                      icon={icon}
+                      description={description}
+                      onFollow={close}
+                    />
+                  )}
+                </For>
+              </div>
+              )}
+            />
           </>
         )}
       </Show>
@@ -583,43 +593,28 @@ export default function StudioNav() {
         {(leaf) => (
           <>
             <span class={CRUMB_SEP} aria-hidden="true">/</span>
-            <span
-              class={CRUMB_WRAP}
-              onPointerEnter={(e) => enterCrumb("section", e)}
-              onPointerLeave={() => leaveCrumb("section")}
-            >
-              <button
-                type="button"
-                data-testid="crumb-type"
-                class={CRUMB_BUTTON}
-                aria-expanded={openCrumb() === "section"}
-                onClick={() => setOpenCrumb((c) => (c === "section" ? null : "section"))}
-              >
-                <span>{leaf().label}</span>
-                <span class={CHEVRON_ICON} aria-hidden="true" />
-              </button>
-              <Show when={openCrumb() === "section"}>
-                <div
-                  class={CRUMB_DROPDOWN}
-                >
-                  <div class={TYPE_PANEL} role="menu" aria-label="Type">
-                    <For each={TYPE_TABS}>
-                      {(tab) => (
-                        <A
-                          href={hostPath(tab.path)}
-                          role="menuitem"
-                          data-value={tab.path}
-                          class={CARD_ROW}
-                          onClick={close}
-                        >
-                          <span class={TAB_LABEL}>{tab.label}</span>
-                        </A>
-                      )}
-                    </For>
-                  </div>
-                </div>
-              </Show>
-            </span>
+            <Crumb
+              target="section"
+              testId="crumb-type"
+              label={() => leaf().label}
+              panel={() => (
+              <div class={TYPE_PANEL} role="menu" aria-label="Type">
+                <For each={TYPE_TABS}>
+                  {(tab) => (
+                    <A
+                      href={hostPath(tab.path)}
+                      role="menuitem"
+                      data-value={tab.path}
+                      class={CARD_ROW}
+                      onClick={close}
+                    >
+                      <span class={TAB_LABEL}>{tab.label}</span>
+                    </A>
+                  )}
+                </For>
+              </div>
+              )}
+            />
           </>
         )}
       </Show>
@@ -629,37 +624,18 @@ export default function StudioNav() {
         <Show
           when={componentLeaf()}
           fallback={
-            <span
-              class={CRUMB_WRAP}
-              onPointerEnter={(e) => enterCrumb("area", e)}
-              onPointerLeave={() => leaveCrumb("area")}
-            >
-              <button
-                type="button"
-                data-testid="crumb-components"
-                class={CRUMB_BUTTON}
-                aria-expanded={openCrumb() === "area"}
-                onClick={() => setOpenCrumb((c) => (c === "area" ? null : "area"))}
-              >
-                <span>{componentKind()?.label ?? "All"}</span>
-                <span class={CHEVRON_ICON} aria-hidden="true" />
-              </button>
-              <Show when={openCrumb() === "area"}>
-                <div
-                  class={CRUMB_DROPDOWN}
-                >
-                  <div
-                    class={CARD_PANEL}
-                    role="menu"
-                    aria-label="Components"
-                  >
-                    <For each={COMPONENT_CARDS}>
-                      {(card) => <OwnedRouteCard card={card} onFollow={close} />}
-                    </For>
-                  </div>
+            <Crumb
+              target="area"
+              testId="crumb-components"
+              label={() => componentKind()?.label ?? "All"}
+              panel={() => (
+                <div class={CARD_PANEL} role="menu" aria-label="Components">
+                  <For each={COMPONENT_CARDS}>
+                    {(card) => <OwnedRouteCard card={card} onFollow={close} />}
+                  </For>
                 </div>
-              </Show>
-            </span>
+              )}
+            />
           }
         >
           {(title) => <span class={LEAF_TITLE}>{title()}</span>}
