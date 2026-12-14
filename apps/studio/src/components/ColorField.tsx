@@ -12,12 +12,8 @@ export function ColorField(props: {
   label?: string;
 }) {
   let pickerEl: HTMLElementTagNameMap["studio-color-picker"] | undefined;
-  // The trigger is stable across document changes: the panel's hex input
-  // is the machine's, and the props above own it, so no draft element is
-  // needed to drop stale panel state. The hidden input follows the
-  // document through an effect: its property holds the author's last
-  // keystroke, and an undo that moves the document without touching the
-  // property would leave the control showing the undone value.
+  // The hidden input's property holds the last keystroke; an undo moves
+  // the document without touching it, so an effect re-syncs it.
   function Trigger(props2: { current: string }) {
     let hidden: HTMLInputElement | undefined;
     createEffect(() => {
@@ -64,39 +60,30 @@ export function ColorField(props: {
       </>
     );
   }
-  // Bare is the trigger and the caller's actions, one row, nothing else:
-  // no spelling row — spellings are the picker's panel business. Inline
-  // keeps the compact either-or for token rows.
+  const noPicker = (
+    <span class={ui({ textStyle: "caption", opacity: 0.8 })}>
+      No picker for this spelling
+    </span>
+  );
+  // Hex string, not boolean: Show passes `when` to children, and `true`
+  // String()-ed into a colour input renders black.
+  function Spelling() {
+    return (
+      <Show when={toHex(props.value)} fallback={noPicker}>
+        {(current) => <Trigger current={String(current())} />}
+      </Show>
+    );
+  }
   return (
-    <Show
-      when={props.bare}
-      fallback={
-        <Show
-          // The hex itself, not a boolean: `<Show>` hands its children the `when`
-          // value, and a `!== undefined` test would hand them `true` — which
-          // `String()`-ed into a colour input and rendered black.
-          when={toHex(props.value)}
-          fallback={
-            <span class={ui({ textStyle: "caption", opacity: 0.8 })}>
-              No picker for this spelling
-            </span>
-          }
-        >
-          {(current) => <Trigger current={String(current())} />}
-        </Show>
-      }
-    >
-      <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-        <Show
-          when={toHex(props.value)}
-          fallback={
-            <span class={ui({ textStyle: "caption", opacity: 0.8 })}>
-              No picker for this spelling
-            </span>
-          }
-        >
-          {(current) => <Trigger current={String(current())} />}
-        </Show>
+    <Show when={props.bare} fallback={<Spelling />}>
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+        })}
+      >
+        <Spelling />
       </div>
     </Show>
   );

@@ -1,20 +1,7 @@
 /**
- * The colours page's facts: the families, the roles, and what a role is
- * worth in each mode.
- *
- * The theme module owns the roles a theme owes and the floors they must
- * clear, so this module asks it rather than keeping a second list: the
- * contract's declaration is the one authority on what a role is for, and a
- * role added to the contract lands on the page without the page learning
- * its name. What this module adds is the READING: which family a role
- * belongs to, whether its value is set or computed, and the hex the value
- * is worth.
- *
- * The hex is worth a word. A theme may write `oklch(…)`, and a value an
- * author cannot paste into a stylesheet is a value they convert by hand
- * every time. So every resolved colour is given as hex as well: the theme
- * module knows the colour spaces, and the page asks it rather than
- * guessing at a conversion of its own.
+ * The colours page's reading of a theme: families, roles, and each role's
+ * worth per mode. Roles and docs come from the theme contract
+ * (`BASE_ROLES`); hex comes from `toHex`, whatever spelling the value uses.
  */
 
 import {
@@ -44,29 +31,17 @@ export const FAMILY_TITLES: Readonly<Record<Family, string>> = {
 /** The contract's own words for a role, keyed by the path it declares. */
 const DOCS = new Map(BASE_ROLES.map((role) => [role.path, role.doc]));
 
-/**
- * The colours a theme PICKS.
- *
- * A theme chooses its brand colours the way it chooses a hue — they are
- * fills, not jobs — so they are named here, and the inks that sit on them
- * travel with them.
- */
-const PICKS = new Set(["primary", "secondary", "accent", "link"]);
+/** Fills a theme picks; their inks travel with them into the brand family. */
+const PICKS = ["primary", "secondary", "accent", "link"] as const;
+const BRAND_INKS = ["on-primary", "on-secondary", "on-accent"] as const;
 
-/** The inks that sit on a brand fill, and so belong to the brand. */
-const BRAND_INKS = new Set(["on-primary", "on-secondary", "on-accent"]);
+/** Fallback inks when a paint has no declared on-colour (cf. overview.ts). */
+const FALLBACK_WHITE = "#ffffff";
+const FALLBACK_TEXT = "#111111";
 
 /** The order each family reads in: what a palette is read by. */
 const ORDER: Readonly<Record<Family, readonly string[]>> = {
-  brand: [
-    "primary",
-    "secondary",
-    "accent",
-    "link",
-    "on-primary",
-    "on-secondary",
-    "on-accent",
-  ],
+  brand: [...PICKS, ...BRAND_INKS],
   neutral: [
     "surface",
     "surface-raised",
@@ -120,26 +95,18 @@ export interface Role {
   readonly light: RoleValue | null;
   /** The dark value, when the theme serves a dark mode. */
   readonly dark: RoleValue | null;
-  /** Which mode the token's own `$value` is written in. A dark-base theme
-   * writes dark in `$value` and restates light under `$modes`. */
+  /** The mode `$value` is written in (dark-base themes restate light). */
   readonly baseSlot: "light" | "dark";
-  /** Whether the theme restates this role for a mode other than the base. */
+  /** Whether the theme restates this role for a non-base mode. */
   readonly restated: boolean;
-  /** The base value: the slot the token's `$value` is written in. Kept so
-   * callers that read `role.base` keep reading the authored slot. */
+  /** The `$value` slot's value. */
   readonly base: RoleValue;
 }
 
 /**
- * Every role the theme declares, in the order the page shows them.
- *
- * The ramp is not a role: a numbered step of the grey scale is a step, and
- * the page shows the ramp as a ramp — under a disclosure — rather than as
- * twenty rows of "50" and "100" that a reader cannot act on.
- *
- * Slots follow the modes the theme declares, never the assumption that
- * `$value` is light: a dark-base theme writes dark in `$value`, and a
- * single-mode dark theme has no light slot at all.
+ * Every role the theme declares, in page order. Ramp steps are excluded
+ * (shown as the ramp); slots follow the theme's declared modes, never an
+ * assumed light base.
  */
 export function colorRoles(
   tree: TokenTree,
@@ -170,13 +137,7 @@ export function colorRoles(
   return roles.sort(byFamily);
 }
 
-/**
- * The mode a leaf's own `$value` is written in.
- *
- * A light restatement on a dark deck (`$modes.light`) means the base is dark;
- * a theme that serves dark alone is dark-based by declaration. Otherwise the
- * base is light — the system's own default.
- */
+/** Base mode: a `$modes.light` restatement, or dark-only modes, mean dark. */
 function baseSlotOf(
   leaf: TokenLeaf,
   modes: readonly ("light" | "dark")[],
@@ -206,13 +167,7 @@ export interface Target {
   readonly ramp: boolean;
 }
 
-/**
- * Every colour the theme declares: what a role can point at.
- *
- * A reference is a decision about the palette, so the choices are the
- * palette's own tokens — the roles, and the ramp's steps, because pointing
- * a surface at a step of the ramp is how a theme keeps its greys in step.
- */
+/** Every colour token a role can point at: roles plus ramp steps. */
 export function colorTargets(
   tree: TokenTree,
   mode: string,
@@ -232,13 +187,8 @@ export function colorTargets(
 }
 
 /**
- * A path as words: `color.on-primary` is `On Primary`, `color.semantic.error`
- * is `Error`.
- *
- * Paths are for linking and copying; what a reader sees is the name. Only
- * `color.*` paths are renamed — anything else passes through untouched.
- * `semantic` is the contract's filing and nobody's vocabulary, so it reads
- * as nothing: the leaf is the word.
+ * A path as words (`color.on-primary` → `On Primary`); `semantic` segments
+ * drop out. Non-`color.*` paths pass through untouched.
  */
 export function humanName(path: string): string {
   if (!path.startsWith("color.")) return path;
@@ -248,29 +198,22 @@ export function humanName(path: string): string {
     .filter((segment) => segment !== "semantic")
     .flatMap((segment) => segment.split("-"))
     .map((word) => word === "" ? word : word[0]!.toUpperCase() + word.slice(1));
-  // The flat `on-semantic-*` leaves read `On Semantic X`: the contract's
-  // filing again, in a hyphen. The leaf is still the word.
+  // `on-semantic-*` leaves: drop the filing word too.
   if (words.length >= 3 && words[0] === "On" && words[1] === "Semantic") {
     words.splice(1, 1);
   }
   return words.join(" ");
 }
-/**
- * The ink that reads on a paint: white or near-black, whichever contrasts
- * more. No paint means no say — the caller falls back to its chrome ink.
- */
+/** Whichever fallback ink contrasts more on `paint`; undefined if no paint. */
 export function contrastInk(paint: string | null): string | undefined {
   if (paint === null) return undefined;
-  return contrastRatio("#ffffff", paint) >= contrastRatio("#111111", paint)
-    ? "#ffffff"
-    : "#111111";
+  return contrastRatio(FALLBACK_WHITE, paint) >=
+      contrastRatio(FALLBACK_TEXT, paint)
+    ? FALLBACK_WHITE
+    : FALLBACK_TEXT;
 }
 
-/**
- * What a role is read on: an on-role sits on its fill, and everything
- * else wears its own colour — a fill's own ground is the card's whole
- * point.
- */
+/** An `on-*` role reads on its fill; every other role reads on itself. */
 export function pairGround(path: string, fill: string): string {
   const leaf = path.split(".").pop() ?? "";
   if (leaf.startsWith("on-")) return fill;
@@ -308,6 +251,16 @@ export function roleKind(path: string): RoleKind {
   return "fill";
 }
 
+/** Fills that carry a paired `on-*` ink. */
+const PAIRED_FILLS = [
+  "primary",
+  "secondary",
+  "accent",
+  "disabled",
+  "selected",
+  "contrast",
+] as const;
+
 /** The `on-*` ink token paired with a fill role, when the contract defines one. */
 export function pairedInkPath(path: string): string | null {
   if (!path.startsWith("color.")) return null;
@@ -315,14 +268,7 @@ export function pairedInkPath(path: string): string | null {
   if (rest.startsWith("semantic.")) {
     return `color.on-semantic-${rest.slice("semantic.".length)}`;
   }
-  if (
-    rest === "primary" ||
-    rest === "secondary" ||
-    rest === "accent" ||
-    rest === "disabled" ||
-    rest === "selected" ||
-    rest === "contrast"
-  ) {
+  if ((PAIRED_FILLS as readonly string[]).includes(rest)) {
     return `color.on-${rest}`;
   }
   return null;
@@ -345,12 +291,8 @@ export interface RoleCard {
 }
 
 /**
- * The cards a family renders.
- *
- * Paired `on-*` roles fold into their fill card so the card wears the
- * actual ink on the actual fill instead of repeating the fill twice. An
- * `on-*` role whose fill is absent from the theme still renders its own
- * card so no declared token disappears.
+ * Family cards: paired `on-*` roles fold into their fill's card; an
+ * `on-*` role whose fill is absent still renders its own card.
  */
 export function familyCards(
   roles: readonly Role[],
@@ -378,12 +320,8 @@ export function familyCards(
 }
 
 /**
- * Who each ramp step's value reaches: the roles resolving to it in the mode.
- *
- * A role pointing at a step by reference and a role holding the step's
- * value literally are the same fact — the step's colour is on the screen
- * because of them — so both count. A step nobody's value equals reads as
- * the empty array: an orphan, not an absence.
+ * Roles reaching each ramp step in `mode`, by reference or by equal value.
+ * An unreached step maps to `[]`.
  */
 export function stepConsumers(
   tree: TokenTree,
@@ -462,7 +400,12 @@ function familyOf(path: readonly string[]): Family {
   if (path[1] === "semantic" || leaf.startsWith("on-semantic-")) {
     return "status";
   }
-  if (PICKS.has(leaf) || BRAND_INKS.has(leaf)) return "brand";
+  if (
+    (PICKS as readonly string[]).includes(leaf) ||
+    (BRAND_INKS as readonly string[]).includes(leaf)
+  ) {
+    return "brand";
+  }
   return "neutral";
 }
 
@@ -473,21 +416,14 @@ function byFamily(a: Role, b: Role): number {
   const order = ORDER[a.family];
   const mine = order.indexOf(a.name);
   const theirs = order.indexOf(b.name);
-  // A role the page has no place for keeps the theme's own order, after the
-  // ones it does.
+  // Unlisted roles keep theme order, after listed ones.
   if (mine === -1 && theirs === -1) return 0;
   if (mine === -1) return 1;
   if (theirs === -1) return -1;
   return mine - theirs;
 }
 
-/**
- * What one slot holds for a role, references followed.
- *
- * Each slot resolves against that mode's values (`valuesInMode`), so a dark
- * reference points at the dark value of the token it names — which is what
- * a theme means when it restates a surface as `{color.neutral.200}`.
- */
+/** One slot's value, resolved against that mode's values. */
 function slotValue(
   tree: TokenTree,
   leaf: TokenLeaf,
