@@ -31,13 +31,10 @@ const dividerClass = ui({
   borderStyle: "solid",
   borderColor: tokens.color.border,
 });
-const responsiveDividerClass = ui({
-  display: { base: "none", sm: "inline-block" },
-  height: tokens.spacing[5],
-  borderInlineStartWidth: tokens.border.width,
-  borderStyle: "solid",
-  borderColor: tokens.color.border,
-});
+const responsiveDividerClass = cx(
+  dividerClass,
+  ui({ display: { base: "none", sm: "inline-block" } }),
+);
 const mutedClass = ui({ color: tokens.color.text_muted });
 const badgeIconClass = ui({
   display: "inline-block",

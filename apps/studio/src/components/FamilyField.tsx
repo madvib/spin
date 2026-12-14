@@ -1,5 +1,4 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import { combobox } from "@spinjs/runtime/combobox";
 import {
   fontDeclarationFor,
   injectFontFaces,
@@ -108,8 +107,8 @@ export function FamilyField(props: {
       const clean = unquote(typed);
       props.onCommit(`"${clean}", ${SANS_FALLBACK}`);
     };
-    const onKeyDown = (event: Event) => {
-      if ((event as KeyboardEvent).key === "Enter") commit(true);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Enter") commit(true);
     };
     const onFocusOut = () => commit(false);
     host.addEventListener("keydown", onKeyDown);

@@ -70,6 +70,11 @@ export default function Checks() {
 
   const [checksOpen, setChecksOpen] = createSignal(false);
 
+  const severityInk = (): string => {
+    const current = severity();
+    return current === undefined ? "" : INK[current];
+  };
+
   /** Write the remedy into its token, in the mode it was measured in; the studio gate may refuse the edit. */
   function apply(remedy: Remedy): void {
     // Into the slot the finding was measured in: a dark restatement's fix
@@ -86,7 +91,7 @@ export default function Checks() {
       <button
         type="button"
         data-testid="checks"
-        class={cx(BUTTON, severity() === undefined ? "" : INK[severity()!])}
+        class={cx(BUTTON, severityInk())}
         aria-expanded={checksOpen()}
         aria-haspopup="dialog"
         aria-label={
@@ -107,19 +112,21 @@ export default function Checks() {
           )}
           aria-hidden="true"
         />
-        <Show when={severity() !== undefined}>
-          <badge
-            class={cx(
-              badge({ tone: TONE[severity()!], size: "sm" }),
-              ui({
-                position: "absolute",
-                insetInlineEnd: tokens.spacing[1],
-                top: tokens.spacing[1],
-              }),
-            )}
-          >
-            {findings().length}
-          </badge>
+        <Show when={severity()}>
+          {(current) => (
+            <badge
+              class={cx(
+                badge({ tone: TONE[current()], size: "sm" }),
+                ui({
+                  position: "absolute",
+                  insetInlineEnd: tokens.spacing[1],
+                  top: tokens.spacing[1],
+                }),
+              )}
+            >
+              {findings().length}
+            </badge>
+          )}
         </Show>
       </button>
       <Show when={checksOpen()}>

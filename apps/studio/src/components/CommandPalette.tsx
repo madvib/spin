@@ -66,8 +66,6 @@ const TRIGGER_BUTTON = cx(
     gap: tokens.spacing[2],
     borderRadius: tokens.radius.full,
     borderWidth: 0,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
     paddingInline: tokens.spacing[3],
     color: tokens.color.text_muted,
     transitionProperty: "colors",
@@ -173,7 +171,7 @@ export default function CommandPalette() {
     for (const comp of library() ?? []) {
       const title = comp.name.replace(/^component-/, "")
         .split("-")
-        .map((word) => word ? word[0]!.toUpperCase() + word.slice(1) : word)
+        .map((word) => word ? word.charAt(0).toUpperCase() + word.slice(1) : word)
         .join(" ");
       out.push({
         value: `component:${comp.name}`,

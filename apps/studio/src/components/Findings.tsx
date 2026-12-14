@@ -1,30 +1,17 @@
 /**
- * The findings, as the studio draws them.
- *
- * The page is about what the lints say about the project's own source, so
- * the drawings are about reading a finding and acting on it:
- *
- *   - a group is one RULE's findings. The rule says what it is for, and
- *     the findings under it are its instances — the same problem, in five
- *     files, is one thing to read and one kind of edit to apply.
- *   - a finding reads as the rule's own sentence, then as what to do about
- *     it. A finding the rule can fix offers the fix; a finding it cannot
- *     says so, and says what to do instead, because a complaint with no
- *     way out is not an offer.
- * Nothing here decides anything. The rules own the findings, the service
- * owns the files, and this file draws what they say.
+ * The findings, as the studio draws them: grouped by rule, each finding
+ * with its remedy or the lack of one. This file only draws what the
+ * lints and the service say.
  */
 
-import { createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { Marker } from "./Concern.tsx";
 import type { Finding, RuleGroup } from "../lib/findings.ts";
-
-/**
- * The findings, grouped by the rule that said them.
- */
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+/** The findings, grouped by the rule that said them. */
 export function FindingGroups(props: {
   groups: readonly RuleGroup[];
   /** Applies one finding's edit. */
@@ -85,14 +72,7 @@ export function FindingGroups(props: {
   );
 }
 
-/**
- * One finding.
- *
- * The file and the place in it are a fact, and they are written as one
- * thing — `src/app.tsx:12:4` — because that is how a reader names a place
- * in a file. The message is the rule's own sentence, and the way out is
- * under it.
- */
+/** One finding: its place, the rule's sentence, and the way out under it. */
 export function FindingRow(props: { finding: Finding; busy: boolean; onFix: () => void }) {
   return (
     <li
@@ -105,7 +85,7 @@ export function FindingRow(props: { finding: Finding; busy: boolean; onFix: () =
         borderColor: tokens.color.border,
         paddingBlock: tokens.spacing[3],
         states: {
-          last: { borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border },
+          last: { borderBottomWidth: 0 },
         },
       })}
     >
