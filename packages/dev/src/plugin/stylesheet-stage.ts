@@ -2,6 +2,7 @@ import { type UnpluginOptions } from "unplugin";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
@@ -460,6 +461,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         if (current !== text) {
           mkdirSync(entryDir, { recursive: true });
           writeFileSync(target, text, "utf8");
+          // Generated entries must pass the host repo's format gate:
+          // format in place when oxfmt is available, silently skip else.
+          try {
+            spawnSync("bunx", ["oxfmt", target], { stdio: "ignore", timeout: 10_000 });
+          } catch {
+            // No formatter reachable; the entry still resolves.
+          }
         }
         // Entry filenames are writer-owned in package mode: a stale .ts
         // sibling from an older generation must not shadow the .js entry.
