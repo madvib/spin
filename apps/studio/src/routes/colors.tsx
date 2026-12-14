@@ -55,9 +55,19 @@ const JUMP_LINK = ui({
   states: { hover: { backgroundColor: tokens.color.surface_sunken } },
 });
 
+const ICON_INLINE = ui({
+  display: "inline-block",
+  verticalAlign: em(-0.125),
+  fontSize: tokens.icon.sm,
+});
+const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+
 /** Canvas extremes for a theme that omits surface/text: the contrast math needs hex. */
-const CANVAS = "#ffffff";
-const CANVAS_INK = "#111111";
+const FALLBACK_WHITE = "#ffffff";
+const FALLBACK_TEXT = "#111111";
+const FALLBACK_BLACK = "#000000";
+const FALLBACK_GREY = "#808080";
+const COPIED_MS = 1200;
 
 /** The shell owns its tab signal; use its own tab control to reach the inspector. */
 function showInspector(): void {
@@ -86,6 +96,10 @@ function opaqueHex(hex: string | null | undefined): string | null {
   return hex.length === 9 && hex.startsWith("#") ? hex.slice(0, 7) : hex;
 }
 
+function themeHex(mode: string, path: string): string | null {
+  return opaqueHex(toHex(tokenValue(activeTree(), mode, path)));
+}
+
 function safeInk(
   preferredHex: string | null | undefined,
   bgHex: string | null | undefined,
@@ -110,7 +124,6 @@ export default function ColorsPage() {
   const failing = createMemo(() => floors().filter((floor) => floor.ratio < floor.min).length);
   const upstream = () => projectTopology()?.designSystem?.name ?? "upstream";
 
-  /** The role the inspector holds: the one pressed, or the first the theme has. */
   const editingRole = createMemo(() => {
     const all = roles();
     return all.find((role) => role.path === editing()) ?? all[0];
@@ -287,7 +300,6 @@ export default function ColorsPage() {
   );
 }
 
-/** Every contract floor, measured in the mode on stage. */
 function ContrastTable(props: {
   floors: readonly MeasuredFloor[];
   onPick: (path: string) => void;
@@ -414,10 +426,6 @@ const PAIR_BUTTON = ui({
   textStyle: "caption-emphasized",
 });
 
-/**
- * The right-hand inspector: edits the selected role, lets paired Fill/Ink
- * roles flip in one click, and shows live contrast pairs with 1-click fixes.
- */
 function RolePicker(props: {
   role: Role | undefined;
   allRoles: readonly Role[];
@@ -508,7 +516,7 @@ function RolePicker(props: {
               })}
             >
               <h2
-                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                class={TRUNCATED}
                 title={role().path}
               >
                 {humanName(role().path)}
@@ -523,7 +531,7 @@ function RolePicker(props: {
                 })}
               >
                 <span
-                  class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                  class={TRUNCATED}
                 >
                   {role().path}
                 </span>
@@ -705,23 +713,17 @@ function RolePicker(props: {
   );
 }
 
-/**
- * Compact live specimen inside the inspector showing the selected role on its
- * actual ground without screaming giant hex text.
- */
 function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue | null }) {
   const kind = () => roleKind(props.role.path);
-  const hexOf = (path: string): string | null =>
-    opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
-  const surfaceHex = () => hexOf("color.surface") ?? CANVAS;
-  const textHex = () => hexOf("color.text") ?? CANVAS_INK;
+  const surfaceHex = () => themeHex(props.mode, "color.surface") ?? FALLBACK_WHITE;
+  const textHex = () => themeHex(props.mode, "color.text") ?? FALLBACK_TEXT;
 
   const bg = createMemo(() => {
     const k = kind();
     if (k === "ink" || k === "stroke") return surfaceHex();
     if (k === "on-ink") {
       const fill = pairedFillPath(props.role.path);
-      return (fill ? hexOf(fill) : null) ?? surfaceHex();
+      return (fill ? themeHex(props.mode, fill) : null) ?? surfaceHex();
     }
     return opaqueHex(props.current?.hex) ?? surfaceHex();
   });
@@ -732,7 +734,7 @@ function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue
       if (k === "ink" || k === "on-ink") return props.current?.hex ?? textHex();
       if (k === "stroke" || k === "surface") return textHex();
       const inkPath = pairedInkPath(props.role.path);
-      return (inkPath ? hexOf(inkPath) : null) ?? contrastInk(bg());
+      return (inkPath ? themeHex(props.mode, inkPath) : null) ?? contrastInk(bg());
     })();
     return safeInk(preferred, bg());
   });
@@ -814,7 +816,7 @@ function useCopied(): CopiedControl {
       }
       setCopied(true);
       clearTimeout(timer);
-      timer = setTimeout(() => setCopied(false), 1200);
+      timer = setTimeout(() => setCopied(false), COPIED_MS);
     },
   };
 }
@@ -846,7 +848,7 @@ function CopyButton(props: { text: string; label: string }) {
           <span
             class={cx(
               icon("copy", { size: "sm" }),
-              ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+              ICON_INLINE,
             )}
             aria-hidden="true"
           />
@@ -855,7 +857,7 @@ function CopyButton(props: { text: string; label: string }) {
         <span
           class={cx(
             icon("check", { size: "sm" }),
-            ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+            ICON_INLINE,
           )}
           aria-hidden="true"
         />
@@ -905,7 +907,7 @@ function SlotEditor(props: {
             bare
             id={`token-${props.role.path}-${slot()}`}
             label={`${props.role.path} value in ${slot()}`}
-            value={props.value.hex ?? "#000000"}
+            value={props.value.hex ?? FALLBACK_BLACK}
             onCommit={(v) => commit(v)}
           />
           <CopyValue
@@ -943,9 +945,6 @@ function SlotEditor(props: {
   );
 }
 
-/**
- * Single labeled hex copy control inside the inspector: quiet mono text + copy icon.
- */
 function CopyValue(props: { value: string; label: string }) {
   const { copied, copy } = useCopied();
   return (
@@ -976,22 +975,13 @@ function CopyValue(props: { value: string; label: string }) {
         <span>copied</span>
       </Show>
       <span
-        class={cx(
-          icon("copy", { size: "sm" }),
-          ui({
-            display: "inline-block",
-            verticalAlign: em(-0.125),
-            fontSize: tokens.icon.sm,
-            color: tokens.color.text_muted,
-          }),
-        )}
+        class={cx(icon("copy", { size: "sm" }), ICON_INLINE, ui({ color: tokens.color.text_muted }))}
         aria-hidden="true"
       />
     </button>
   );
 }
 
-/** A role card: fill cards wear their paired ink, surfaces wear Text, ink and stroke cards sit on Surface. */
 function RoleCardView(props: {
   card: RoleCard;
   mode: string;
@@ -1010,19 +1000,19 @@ function RoleCardView(props: {
   const selectedInk = () => inkRole() !== null && props.selectedPath === inkRole()!.path;
   const selectedAny = () => selectedFill() || selectedInk();
 
-  const hexOf = (path: string): string | null =>
-    opaqueHex(toHex(tokenValue(activeTree(), props.mode, path)));
-  const surfaceVal = createMemo(() => hexOf("color.surface") ?? CANVAS);
-  const surfaceRaisedVal = createMemo(() => hexOf("color.surface-raised") ?? surfaceVal());
-  const textVal = createMemo(() => hexOf("color.text") ?? CANVAS_INK);
-  const textMutedVal = createMemo(() => hexOf("color.text-muted") ?? textVal());
+  const surfaceVal = createMemo(() => themeHex(props.mode, "color.surface") ?? FALLBACK_WHITE);
+  const surfaceRaisedVal = createMemo(
+    () => themeHex(props.mode, "color.surface-raised") ?? surfaceVal(),
+  );
+  const textVal = createMemo(() => themeHex(props.mode, "color.text") ?? FALLBACK_TEXT);
+  const textMutedVal = createMemo(() => themeHex(props.mode, "color.text-muted") ?? textVal());
 
   const cardBg = createMemo(() => {
     const k = kind();
     if (k === "ink" || k === "stroke") return surfaceVal();
     if (k === "on-ink") {
       const fill = pairedFillPath(role().path);
-      return (fill ? hexOf(fill) : null) ?? surfaceVal();
+      return (fill ? themeHex(props.mode, fill) : null) ?? surfaceVal();
     }
     return opaqueHex(current()?.hex) ?? surfaceVal();
   });
@@ -1038,7 +1028,6 @@ function RoleCardView(props: {
     return safeInk(textVal(), cardBg());
   });
 
-  /** The primary contrast floor this card demonstrates. */
   const primaryFloor = createMemo<MeasuredFloor | null>(() => {
     const ink = inkRole();
     if (ink) {
@@ -1417,7 +1406,7 @@ function RoleCardView(props: {
           when={inkRole()}
           fallback={
             <span
-              class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+              class={TRUNCATED}
             >
               <Show
                 when={primaryFloor()}
@@ -1474,7 +1463,7 @@ function RoleCardView(props: {
                 aria-hidden="true"
               />
               <span
-                class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}
+                class={TRUNCATED}
               >
                 Ink: {humanName(ink().path)}
               </span>
@@ -1530,12 +1519,8 @@ function PairChip(props: {
 }) {
   const [numbers, setNumbers] = createSignal(false);
   const holds = () => props.floor.ratio >= props.floor.min;
-  const bg = createMemo(
-    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.bg))) ?? CANVAS,
-  );
-  const ink = createMemo(
-    () => opaqueHex(toHex(tokenValue(activeTree(), props.mode, props.floor.fg))) ?? CANVAS_INK,
-  );
+  const bg = createMemo(() => themeHex(props.mode, props.floor.bg) ?? FALLBACK_WHITE);
+  const ink = createMemo(() => themeHex(props.mode, props.floor.fg) ?? FALLBACK_TEXT);
   const ratio = () => `${props.floor.ratio.toFixed(1)} of ${props.floor.min}`;
   const label = () =>
     `${humanName(props.floor.fg)} on ${humanName(props.floor.bg)} · ${props.floor.ratio.toFixed(2)}:1 of ${props.floor.min}:1`;
@@ -1582,7 +1567,7 @@ function PairChip(props: {
         style={{ "--pair-foreground": safeInk(ink(), bg()) }}
       >
         <swatch class={swatch({ size: "sm" })} style={{ "--swatch": ink() }} aria-hidden="true" />
-        <span class={ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>
+        <span class={TRUNCATED}>
           {humanName(props.floor.fg)} on {humanName(props.floor.bg)}
         </span>
         <Show when={numbers()} fallback={<span>{props.floor.ratio.toFixed(1)}:1</span>}>
@@ -1644,7 +1629,7 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
           <span
             class={cx(
               icon("close", { size: "sm" }),
-              ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+              ICON_INLINE,
             )}
             aria-hidden="true"
           />
@@ -1708,7 +1693,7 @@ function Ramp() {
   const base = () =>
     custom() ??
     valueInMode(steps().find((step) => step.step === "500") ?? { light: null, dark: null }) ??
-    "#808080";
+    FALLBACK_GREY;
   const scale = createMemo<string[]>(() => {
     try {
       return generateScale(base(), steps().length);
