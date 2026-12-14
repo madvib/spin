@@ -1,11 +1,6 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, flex } from "@spinjs/spinnaret/runtime";
 
-// A metric, its context, and its movement. Each stat stacks a muted title
-// over the figure over a meta line: the delta (a signed change, toned by
-// what the movement means — down can be good) beside the description that
-// names the comparison window. The row lays stats out as equal-basis
-// columns that wrap, so a grid of metrics stays comparable at any width.
 export const stat = defineSlotPrimitive("stat", {
   slots: {
     root: {

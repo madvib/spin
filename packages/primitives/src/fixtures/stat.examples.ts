@@ -169,4 +169,21 @@ export const STAT_EXAMPLES: readonly StatExample[] = [
           </div>
         </div>`,
   },
+  {
+    name: "Stat · warning delta",
+    html: `        <div class="${ui({ width: "full", maxWidth: tokens.spacing[56] })}">
+          <div class="${stat().root}">
+            <div class="${stat().title}">Churn</div>
+            <div class="${stat().value}">2.4%</div>
+            ${meta(stat({ tone: "warning" }).delta, "+0.3%", "vs previous week")}
+          </div>
+        </div>`,
+    source: `        <div class={ui({ width: "full", maxWidth: tokens.spacing[56] })}>
+          <div class={stat().root}>
+            <div class={stat().title}>Churn</div>
+            <div class={stat().value}>2.4%</div>
+            ${metaSource('stat({ tone: "warning" }).delta', "+0.3%", "vs previous week")}
+          </div>
+        </div>`,
+  },
 ];

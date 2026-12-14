@@ -20,7 +20,7 @@ export const BADGE_CLASSES: readonly ClassDoc[] = [
     description: "Smallest surface; spends a tone for counts and states",
   },
   {
-    name: 'tone: "…"',
+    name: 'tone: "primary" | "secondary" | "neutral" | "accent" | "success" | "warning" | "danger" | "info"',
     kind: "Variant",
     description: "Tone fills the badge",
   },
@@ -39,6 +39,16 @@ export const BADGE_CLASSES: readonly ClassDoc[] = [
     kind: "Variant",
     description: "Roomy badge for standalone counts",
   },
+  {
+    name: 'dot: "true"',
+    kind: "Variant",
+    description: "Status dot before the label, in the badge's ink",
+  },
+  {
+    name: 'pill: "true"',
+    kind: "Variant",
+    description: "Fully rounded ends",
+  },
 
 ];
 
@@ -50,7 +60,7 @@ ${inner}
         </div>`;
 
 export const badgeFixtureNote =
-  "The smallest component: a tag that carries the base and spends a tone. Tones are variants or classes, `-muted` suffixes are quieter, sm and lg change the size.";
+  "The smallest component: a tag that carries the base and spends a tone. Tones are variants or classes, `-muted` suffixes are quieter, sm and lg change the size, dot adds a status dot and pill rounds the ends fully.";
 
 export const BADGE_EXAMPLES: readonly BadgeExample[] = [
   {
@@ -62,7 +72,8 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({ tone: "danger" })}">failing</badge>
           <badge class="${badge({ tone: "primary" })}">production</badge>
           <badge class="${badge({ tone: "secondary" })}">staging</badge>
-          <badge class="${badge({ tone: "neutral" })}">paused</badge>`,
+          <badge class="${badge({ tone: "neutral" })}">paused</badge>
+          <badge class="${badge({ tone: "info" })}">beta channel</badge>`,
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <badge class={badge({ tone: "accent" })}>beta</badge>
@@ -72,6 +83,7 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class={badge({ tone: "primary" })}>production</badge>
           <badge class={badge({ tone: "secondary" })}>staging</badge>
           <badge class={badge({ tone: "neutral" })}>paused</badge>
+          <badge class={badge({ tone: "info" })}>beta channel</badge>
         </div>`,
   },
   {
@@ -83,7 +95,8 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class="${badge({ tone: "danger", style: "muted" })}">failing</badge>
           <badge class="${badge({ tone: "primary", style: "muted" })}">production</badge>
           <badge class="${badge({ tone: "secondary", style: "muted" })}">staging</badge>
-          <badge class="${badge({ tone: "neutral", style: "muted" })}">paused</badge>`,
+          <badge class="${badge({ tone: "neutral", style: "muted" })}">paused</badge>
+          <badge class="${badge({ tone: "info", style: "muted" })}">beta channel</badge>`,
     ),
     source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
           <badge class={badge({ tone: "accent", style: "muted" })}>beta</badge>
@@ -93,6 +106,7 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
           <badge class={badge({ tone: "primary", style: "muted" })}>production</badge>
           <badge class={badge({ tone: "secondary", style: "muted" })}>staging</badge>
           <badge class={badge({ tone: "neutral", style: "muted" })}>paused</badge>
+          <badge class={badge({ tone: "info", style: "muted" })}>beta channel</badge>
         </div>`,
   },
   {
@@ -142,5 +156,29 @@ export const BADGE_EXAMPLES: readonly BadgeExample[] = [
     name: "In a button",
     html: `<button class="${button({})}">Alerts <badge class="${badge({ tone: "accent" })}">3</badge></button>`,
     source: `<button class={button({})}>Alerts <badge class={badge({ tone: "accent" })}>3</badge></button>`,
+  },
+  {
+    name: "With a dot",
+    html: row(
+      `          <badge class="${badge({ tone: "success", dot: "true" })}">passing</badge>
+          <badge class="${badge({ tone: "danger", dot: "true" })}">failing</badge>
+          <badge class="${badge({ tone: "neutral", dot: "true" })}">paused</badge>`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({ tone: "success", dot: "true" })}>passing</badge>
+          <badge class={badge({ tone: "danger", dot: "true" })}>failing</badge>
+          <badge class={badge({ tone: "neutral", dot: "true" })}>paused</badge>
+        </div>`,
+  },
+  {
+    name: "Pill",
+    html: row(
+      `          <badge class="${badge({ tone: "primary", pill: "true" })}">production</badge>
+          <badge class="${badge({ tone: "accent", style: "muted", pill: "true" })}">beta</badge>`,
+    ),
+    source: `<div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: tokens.spacing[2] })}>
+          <badge class={badge({ tone: "primary", pill: "true" })}>production</badge>
+          <badge class={badge({ tone: "accent", style: "muted", pill: "true" })}>beta</badge>
+        </div>`,
   },
 ];
