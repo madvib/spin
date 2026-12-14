@@ -1,17 +1,100 @@
-/**
- * Standard header for `/docs/*` pages: subgroup eyebrow, h1, lede, and
- * Markdown-for-Agents controls (`Copy Markdown` and `View .md`).
- */
+/** Standard header for `/docs/*` pages, with Markdown-for-Agents controls. */
 import { icon } from "spin/icons";
 import { A, useLocation } from "@solidjs/router";
 import { createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { docsPageContext } from "../shell/nav.ts";
 import { mode, Section as SharedSection, theme } from "@spinjs/kit";
-import { designLanguages, isDesignLanguage } from "@spinjs/theme";
-import { ch, cx, definePrimitive, em, ui } from "@spinjs/spinnaret/runtime";
+import { designLanguages, isDesignLanguage, type ThemeDocument } from "@spinjs/theme";
+import { cx, definePrimitive, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
+
+export type { ThemeDocument } from "@spinjs/theme";
+
+const COPIED_MS = 1400;
+const HEADER_CLASS = ui({
+  marginBottom: tokens.spacing[8],
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[3],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  paddingBottom: tokens.spacing[6],
+});
+const WRAP_ROW_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const TOP_ROW_CLASS = cx(WRAP_ROW_CLASS, ui({ justifyContent: "between" }));
+const LEDE_CLASS = ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted });
+const H1_CLASS = ui({ textStyle: "display" });
+const GROUP_CLASS = ui({
+  textStyle: "overline",
+  textTransform: "uppercase",
+  color: tokens.color.primary,
+});
+const PLAYGROUND_LINK_CLASS = ui({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "code",
+  textDecorationLine: "none",
+  transitionProperty: "colors",
+  transitionDuration: tokens.motion.duration.fast,
+  states: {
+    hover: { borderColor: tokens.color.primary, color: tokens.color.primary },
+  },
+});
+const PLAY_ICON_CLASS = cx(
+  icon("play", { size: "sm" }),
+  ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
+);
+const COPY_BUTTON_CLASS = cx(
+  button({ tone: "subtle", size: "xs" }),
+  ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[1],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.fast,
+  }),
+);
+const CHECKED_ICON_CLASS = cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }));
+const MD_LINK_CLASS = ui({
+  color: tokens.color.link,
+  textDecorationLine: "underline",
+  textDecorationThickness: tokens.link.underline,
+  textUnderlineOffset: tokens.link.offset,
+});
+const CHIP_CLASS = ui({
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
+const PROBE_CLASS = ui({
+  borderRadius: tokens.radius.sm,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[3],
+});
 
 export function serializeMainToMarkdown(
   main: HTMLElement,
@@ -27,12 +110,9 @@ export function serializeMainToMarkdown(
     for (const child of Array.from(root.children)) {
       const tag = child.tagName.toLowerCase();
       if (child.getAttribute("data-md-ignore") === "true") continue;
-      if (tag === "h1") {
-        lines.push(`# ${(child.textContent ?? "").trim()}`, "");
-      } else if (tag === "h2") {
-        lines.push(`## ${(child.textContent ?? "").trim()}`, "");
-      } else if (tag === "h3") {
-        lines.push(`### ${(child.textContent ?? "").trim()}`, "");
+      const heading = /^h([1-3])$/.exec(tag);
+      if (heading) {
+        lines.push(`${"#".repeat(Number(heading[1]))} ${(child.textContent ?? "").trim()}`, "");
       } else if (tag === "p") {
         const text = (child.textContent ?? "").trim();
         if (text) lines.push(text, "");
@@ -96,87 +176,21 @@ export function PageHeader(props: {
       }
       setCopiedMd(true);
       clearTimeout(timer);
-      timer = setTimeout(() => setCopiedMd(false), 1400);
+      timer = setTimeout(() => setCopiedMd(false), COPIED_MS);
     } catch {
       // Clipboard unavailable.
     }
   };
 
   return (
-    <header
-      class={ui({
-        marginBottom: tokens.spacing[8],
-        display: "flex",
-        flexDirection: "column",
-        gap: tokens.spacing[3],
-        borderBottomWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        paddingBottom: tokens.spacing[6],
-      })}
-    >
-      <div
-        data-md-ignore="true"
-        class={ui({
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "between",
-          gap: tokens.spacing[2],
-        })}
-      >
-        <span
-          class={ui({
-            textStyle: "overline",
-            textTransform: "uppercase",
-            color: tokens.color.primary,
-          })}
-        >
-          {groupLabel()}
-        </span>
-        <div
-          class={ui({
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: tokens.spacing[2],
-          })}
-        >
+    <header class={HEADER_CLASS}>
+      <div data-md-ignore="true" class={TOP_ROW_CLASS}>
+        <span class={GROUP_CLASS}>{groupLabel()}</span>
+        <div class={WRAP_ROW_CLASS}>
           <Show when={props.playgroundExample}>
             {(ex) => (
-              <A
-                href={`/playground?example=${ex()}`}
-                class={ui({
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: tokens.spacing[1],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  paddingInline: tokens.spacing[2],
-                  paddingBlock: tokens.spacing[1],
-                  textStyle: "code",
-                  textDecorationLine: "none",
-                  transitionProperty: "colors",
-                  transitionDuration: tokens.motion.duration.fast,
-                  states: {
-                    hover: { borderColor: tokens.color.primary, color: tokens.color.primary },
-                  },
-                })}
-              >
-                <span
-                  class={cx(
-                    icon("play", { size: "sm" }),
-                    ui({
-                      display: "inline-block",
-                      verticalAlign: em(-0.125),
-                      fontSize: tokens.icon.sm,
-                    }),
-                  )}
-                  aria-hidden="true"
-                />
+              <A href={`/playground?example=${ex()}`} class={PLAYGROUND_LINK_CLASS}>
+                <span class={PLAY_ICON_CLASS} aria-hidden="true" />
                 <span>Playground</span>
               </A>
             )}
@@ -184,37 +198,22 @@ export function PageHeader(props: {
           <button
             type="button"
             onClick={onCopyMarkdown}
-            class={cx(
-              button({ tone: "subtle", size: "xs" }),
-              ui({
-                display: "inline-flex",
-                alignItems: "center",
-                gap: tokens.spacing[1],
-                textStyle: "code",
-                color: tokens.color.text_muted,
-                transitionProperty: "colors",
-                transitionDuration: tokens.motion.duration.fast,
-              }),
-            )}
+            class={COPY_BUTTON_CLASS}
           >
             <span
-              class={
-                copiedMd()
-                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }))
-                  : icon("file-text", { size: "sm" })
-              }
+              class={copiedMd() ? CHECKED_ICON_CLASS : icon("file-text", { size: "sm" })}
               aria-hidden="true"
             />
             <span>{copiedMd() ? "Copied .md" : "Copy Markdown"}</span>
           </button>
-          <a href={mdHref()} target="_blank" rel="noreferrer" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>
+          <a href={mdHref()} target="_blank" rel="noreferrer" class={MD_LINK_CLASS}>
             View .md
           </a>
         </div>
       </div>
-      <h1 class={ui({ textStyle: "display" })}>{props.title}</h1>
+      <h1 class={H1_CLASS}>{props.title}</h1>
       <Show when={props.lede}>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{props.lede}</p>
+        <p class={LEDE_CLASS}>{props.lede}</p>
       </Show>
     </header>
   );
@@ -227,6 +226,14 @@ const sectionInk = definePrimitive("page-section", {
     },
   },
 });
+const SECTION_CLASS = cx(
+  sectionInk(),
+  ui({
+    marginBottom: tokens.spacing[10],
+    width: "full",
+    scrollMarginTop: tokens.spacing[20],
+  }),
+);
 
 export function Section(props: {
   title: string;
@@ -241,14 +248,7 @@ export function Section(props: {
       id={props.id}
       fact={props.fact}
       note={props.note}
-      class={cx(
-        sectionInk(),
-        ui({
-          marginBottom: tokens.spacing[10],
-          width: "full",
-          scrollMarginTop: tokens.spacing[20],
-        }),
-      )}
+      class={SECTION_CLASS}
       muted
     >
       {props.children}
@@ -257,49 +257,18 @@ export function Section(props: {
 }
 
 export function Chip(props: { children: JSX.Element }): JSX.Element {
-  return (
-    <span
-      class={ui({
-        borderRadius: tokens.radius.sm,
-        borderWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        paddingInline: tokens.spacing[2],
-        paddingBlock: tokens.spacing[1],
-        textStyle: "code",
-        color: tokens.color.text_muted,
-      })}
-    >
-      {props.children}
-    </span>
-  );
+  return <span class={CHIP_CLASS}>{props.children}</span>;
 }
 
 export function Probe(props: { children: JSX.Element }): JSX.Element {
   return (
-    <div
-      class={ui({
-        borderRadius: tokens.radius.sm,
-        backgroundColor: tokens.color.surface,
-        padding: tokens.spacing[3],
-      })}
-      data-theme={theme()}
-      data-mode={mode() === "dark" ? "light" : "dark"}
-    >
+    <div class={PROBE_CLASS} data-theme={theme()} data-mode={mode() === "dark" ? "light" : "dark"}>
       {props.children}
     </div>
   );
 }
 
-export interface ThemeDocument {
-  color?: Record<string, unknown>;
-  [key: string]: unknown;
-}
-
 export function languageDoc(): ThemeDocument {
   const name = theme();
-  return (
-    isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal
-  ) as ThemeDocument;
+  return isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
 }

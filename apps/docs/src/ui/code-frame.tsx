@@ -1,7 +1,4 @@
-/**
- * Syntax-highlighted code block with a header bar (filename or language tag)
- * and an always-available copy control.
- */
+/** Syntax-highlighted code block with header bar and copy control. */
 import { icon } from "spin/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -11,6 +8,56 @@ import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
 const COPIED_MS = 1400;
+
+const FRAME_CLASS = ui({
+  maxWidth: "full",
+  overflow: "hidden",
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  boxShadow: tokens.shadow.sm,
+});
+const HEADER_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[1],
+});
+const LABEL_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const COPY_CLASS = cx(
+  button({ tone: "subtle", size: "xs" }),
+  ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[1],
+    textStyle: "code",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.fast,
+  }),
+);
+const CHECKED_ICON_CLASS = cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }));
+const PRE_CLASS = ui({
+  maxWidth: "full",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "break-word",
+  borderRadius: 0,
+  borderWidth: 0,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+  textStyle: "code",
+});
+const CODE_CLASS = ui({ textStyle: "code" });
 
 export function CodeFrame(props: {
   readonly code: string;
@@ -52,83 +99,26 @@ export function CodeFrame(props: {
   const headerLabel = () => props.title ?? effectiveLang();
 
   return (
-    <div
-      class={cx(
-        ui({
-          maxWidth: "full",
-          overflow: "hidden",
-          borderRadius: tokens.radius.lg,
-          borderWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          backgroundColor: tokens.color.surface,
-          boxShadow: tokens.shadow.sm,
-        }),
-        props.class,
-      )}
-    >
-      <div
-        class={ui({
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "between",
-          gap: tokens.spacing[2],
-          borderBottomWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          backgroundColor: tokens.color.surface_raised,
-          paddingInline: tokens.spacing[3],
-          paddingBlock: tokens.spacing[1],
-        })}
-      >
-        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-          {headerLabel()}
-        </span>
+    <div class={cx(FRAME_CLASS, props.class)}>
+      <div class={HEADER_CLASS}>
+        <span class={LABEL_CLASS}>{headerLabel()}</span>
         <Show when={showCopy()}>
           <button
             type="button"
             onClick={onCopy}
             aria-label={props.title ? `Copy ${props.title}` : "Copy code snippet"}
-            class={cx(
-              button({ tone: "subtle", size: "xs" }),
-              ui({
-                display: "inline-flex",
-                alignItems: "center",
-                gap: tokens.spacing[1],
-                textStyle: "code",
-                color: tokens.color.text_muted,
-                transitionProperty: "colors",
-                transitionDuration: tokens.motion.duration.fast,
-              }),
-            )}
+            class={COPY_CLASS}
           >
             <span
-              class={
-                copied()
-                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }))
-                  : icon("copy", { size: "sm" })
-              }
+              class={copied() ? CHECKED_ICON_CLASS : icon("copy", { size: "sm" })}
               aria-hidden="true"
             />
             <span>{copied() ? "Copied" : "Copy"}</span>
           </button>
         </Show>
       </div>
-      <pre
-        class={ui({
-          maxWidth: "full",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "break-word",
-          borderRadius: 0,
-          borderWidth: 0,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          backgroundColor: tokens.color.surface,
-          padding: tokens.spacing[4],
-          textStyle: "code",
-        })}
-      >
-        <code class={ui({ textStyle: "code" })}>
+      <pre class={PRE_CLASS}>
+        <code class={CODE_CLASS}>
           <For each={codeTokens()}>
             {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
           </For>

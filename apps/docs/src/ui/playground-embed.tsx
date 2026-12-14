@@ -1,9 +1,4 @@
-/**
- * Inline and full-page Playground embed wrapper:
- * - On `/docs/*` pages (`compact`): renders `<ExamplePreview>` immediately with
- *   an "Edit in Jibe" button that mounts `<SpinEmbed>` (`createJibeEmbed`) in place.
- * - On `/playground`: mounts `<SpinEmbed>` directly.
- */
+/** Playground embed: compact preview on docs pages, full embed elsewhere. */
 import { A } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -25,12 +20,46 @@ export interface PlaygroundRecipe {
   readonly subject: Subject;
 }
 
+const ROOT_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const COMPACT_HEADER_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+});
+const TITLE_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const ACTIONS_CLASS = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] });
+const TOGGLE_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    paddingInline: tokens.spacing[2],
+    paddingBlock: tokens.spacing[1],
+    textStyle: "code",
+    states: { hover: { borderColor: tokens.color.border_strong } },
+  }),
+);
+const PLAYGROUND_LINK_CLASS = ui({
+  color: tokens.color.primary,
+  textDecorationLine: "none",
+  states: { hover: { textDecorationLine: "underline" } },
+});
+const EMBED_HEIGHT_CLASS = ui({ height: rem(26) });
+const PREVIEW_HEIGHT_CLASS = ui({ height: rem(22) });
+
+const DEFAULT_RECIPE: PlaygroundRecipe = {
+  id: "elements-form",
+  title: "Invite Form",
+  subject: "fieldset",
+};
+
 export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
-  {
-    id: "elements-form",
-    title: "Invite Form",
-    subject: "fieldset",
-  },
+  DEFAULT_RECIPE,
   {
     id: "utilities-layout",
     title: "Theme Token Inspector",
@@ -51,11 +80,10 @@ export function PlaygroundEmbed(props: {
   readonly height?: string;
 }): JSX.Element {
   const [showCode, setShowCode] = createSignal(false);
-  const recipe = () =>
-    PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ?? PLAYGROUND_RECIPES[0]!;
+  const recipe = () => PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ?? DEFAULT_RECIPE;
 
   return (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+    <div class={ROOT_CLASS}>
       <Show
         when={props.compact}
         fallback={
@@ -66,51 +94,21 @@ export function PlaygroundEmbed(props: {
             activeFile={activeFileForFramework(props.framework ?? "solid")}
             chrome="studio"
             view="split"
-            height={props.height ?? ui({ height: rem(26) })}
+            height={props.height ?? EMBED_HEIGHT_CLASS}
           />
         }
       >
-        <div
-          class={ui({
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "between",
-            gap: tokens.spacing[2],
-          })}
-        >
-          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-            {props.title ?? recipe().title}
-          </span>
-          <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
+        <div class={COMPACT_HEADER_CLASS}>
+          <span class={TITLE_CLASS}>{props.title ?? recipe().title}</span>
+          <div class={ACTIONS_CLASS}>
             <button
               type="button"
               onClick={() => setShowCode((v) => !v)}
-              class={cx(
-                button({ tone: "bare" }),
-                ui({
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  paddingInline: tokens.spacing[2],
-                  paddingBlock: tokens.spacing[1],
-                  textStyle: "code",
-                  states: { hover: { borderColor: tokens.color.border_strong } },
-                }),
-              )}
+              class={TOGGLE_CLASS}
             >
               {showCode() ? "Hide markup" : "Show markup"}
             </button>
-            <A
-              href="/playground"
-              class={ui({
-                color: tokens.color.primary,
-                textDecorationLine: "none",
-                states: { hover: { textDecorationLine: "underline" } },
-              })}
-            >
+            <A href="/playground" class={PLAYGROUND_LINK_CLASS}>
               Open in Playground →
             </A>
           </div>
@@ -119,7 +117,7 @@ export function PlaygroundEmbed(props: {
           kind="module"
           url={`/examples/${props.framework ?? "solid"}/index.js`}
           subject={recipe().subject}
-          height={props.height ?? ui({ height: rem(22) })}
+          height={props.height ?? PREVIEW_HEIGHT_CLASS}
         />
         <Show when={showCode()}>
           <CodeFrame code={SUBJECT_HTML[recipe().subject].trim()} lang="html" title="Markup" />
