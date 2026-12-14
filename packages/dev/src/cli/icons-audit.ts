@@ -22,31 +22,15 @@ export interface IconsAuditReport {
   readonly styles: Readonly<Record<string, readonly string[]>>;
 }
 
-function starterMap(): BrandIconMap {
-  try {
-    const doc = starterDoc as {
-      library?: unknown;
-      style?: unknown;
-      icons?: unknown;
-    };
-    return {
-      library: typeof doc.library === "string" ? doc.library : "tabler",
-      style: typeof doc.style === "string" ? doc.style : "outline",
-      icons:
-        typeof doc.icons === "object" && doc.icons !== null && !Array.isArray(doc.icons)
-          ? (doc.icons as Record<string, string>)
-          : {},
-    };
-  } catch {
-    return { library: "tabler", style: "outline", icons: {} };
-  }
-}
+/** Files over this size are not scanned for icon uses. */
+const MAX_SOURCE_BYTES = 256 * 1024;
 
 function sourceFiles(root: string): string[] {
   const out: string[] = [];
   const stack = [join(root, "src"), join(root, "app"), join(root, "lib")];
   while (stack.length > 0) {
-    const dir = stack.pop() as string;
+    const dir = stack.pop();
+    if (dir === undefined) break;
     let entries: { name: string; isDirectory(): boolean }[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
@@ -68,7 +52,7 @@ function sourceFiles(root: string): string[] {
 
 /** Audit a project's brand icons: usage against maps, styles per mapping. */
 export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
-  const starter = starterMap();
+  const starter: BrandIconMap = starterDoc;
   let brands: string[] = [];
   try {
     brands = readdirSync(join(root, PROJECT_DIR), { withFileTypes: true })
@@ -82,12 +66,8 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
   for (const file of sourceFiles(root)) {
     let text: string;
     try {
+      if (statSync(file).size > MAX_SOURCE_BYTES) continue;
       text = readFileSync(file, "utf8");
-    } catch {
-      continue;
-    }
-    try {
-      if (statSync(file).size > 262144) continue;
     } catch {
       continue;
     }
@@ -98,6 +78,7 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
       used.get(name)?.add(file);
     }
   }
+  const starterNames = new Set(Object.keys(starter.icons));
   const styles: Record<string, readonly string[]> = {};
   const tabler = parseLibraryMapping(TABLER_ICONS);
   if (tabler.set !== "") styles[tabler.set] = tabler.styles;
@@ -110,10 +91,11 @@ export async function auditBrandIcons(root: string): Promise<IconsAuditReport> {
       continue;
     }
     const served = Object.keys(map.icons).sort();
+    const servedSet = new Set(served);
     const spent = served.filter((name) => used.has(name));
     const dead = served.filter((name) => !used.has(name));
     const unmapped = [...used.keys()].filter(
-      (name) => !served.includes(name) && !Object.keys(starter.icons).includes(name),
+      (name) => !servedSet.has(name) && !starterNames.has(name),
     );
     out.push({ name: brand, library: map.library, style: map.style, served, used: spent, dead, unmapped });
   }
