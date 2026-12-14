@@ -1,48 +1,20 @@
-/**
- * The client the studio talks to.
- *
- * One address, decided once: the dev server that serves the studio also
- * mounts the API, so the studio dials a relative path on its own origin.
- * No ports, no discovery document, no `?rpc=` override — the split that
- * needed all three (studio on one port, daemon on another) is gone. The
- * studio never imports the domain for theme documents — `theme.text`
- * arrives over RPC, gets edited as text, and goes back over RPC. Tokens,
- * preview CSS, and validation all stay on the server side of this file.
- */
-
 import { createSpinClient, type SpinClient } from "@spinjs/dev/api/client";
 import { studioRpc } from "./mount.ts";
 
-/**
- * The host app the studio was pointed at, read once.
- *
- * `?app=` names another project's mount, and the studio's own links carry
- * paths, not queries — a rail click would otherwise drop the param and move
- * every later write to the studio's own checkout without saying so. Read at
- * load, the choice lasts the session; a reload without the param is a
- * different mode, the studio's own project, and starts over.
- */
+/** Query param naming the host app mount; must survive rail navigation. */
+const HOST_APP_PARAM = "app";
+
+/** The host app the studio was pointed at (`?app=`), read once at load. */
 export const hostApp = typeof location === "undefined"
   ? null
-  : new URLSearchParams(location.search).get("app");
+  : new URLSearchParams(location.search).get(HOST_APP_PARAM);
 
-/**
- * The API base, absolute against the page's own origin so it follows
- * whatever port the dev server took. Built at call time, not module scope:
- * the studio is a static bundle with no server, and the address follows
- * the page that loaded it.
- */
+/** RPC URL: the host app's mount when `?app=` named one, else this origin. */
 function rpcUrl(): string {
-  // The studio is a UI; the project it edits is a host. Mounted, that host is
-  // this origin. Loaded on its own dev server — which is how you work on the
-  // studio with a host app — it is named by `?app=`, and every call goes
-  // there, not just the overlay write. Without this the studio would edit
-  // whatever project its own checkout happens to mount.
   if (hostApp !== null) {
-    return new URL("/__spin/rpc", new URL(hostApp)).toString();
+    return new URL(studioRpc("/"), new URL(hostApp)).toString();
   }
-  // A `file://` preview or an opaque origin reports `"null"`: fall back
-  // to the page URL rather than a dead origin.
+  // An opaque origin reports "null"; fall back to the page URL.
   const origin = location.origin === "null" ? location.href : location.origin;
   return new URL(studioRpc(location.pathname), origin).toString();
 }
@@ -55,24 +27,14 @@ export async function spinClient(): Promise<SpinClient> {
   return instance;
 }
 
-/**
- * One of the studio's own paths, still naming the host app.
- *
- * The rail's links carry paths, not queries, and a click that dropped
- * `?app=` would leave the address bar — and any reload — pointed at the
- * studio's own checkout. The param rides on the links so the URL keeps
- * saying which project is being edited.
- */
+/** `path` with `?app=` preserved, so navigation keeps naming the host app. */
 export function hostPath(path: string): string {
   if (hostApp === null) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}app=${encodeURIComponent(hostApp)}`;
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}${HOST_APP_PARAM}=${encodeURIComponent(hostApp)}`;
 }
 
-/**
- * A client for another origin's mount — the app the studio previews
- * against when the two are separate servers. Uncached: the address comes
- * from the page URL and a second server is the exception, not the rule.
- */
+/** A client for another origin's mount. Uncached: the URL varies per call. */
 export async function spinClientAt(url: string): Promise<SpinClient> {
   return createSpinClient(url);
 }

@@ -2,12 +2,13 @@ import {
   aliasTarget,
   cssVarName,
   indexTree,
+  MODES,
   ownedStyleFields,
   ownedStyleNames,
   valuesInMode,
 } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
-import { scaleValue } from "./scale.ts";
+import { measure, scaleValue } from "./scale.ts";
 import { ROUTES } from "./routes.ts";
 
 export interface TokenRow {
@@ -18,21 +19,7 @@ export interface TokenRow {
   type: string;
 }
 
-/**
- * The composite types: a value that is more than one thing.
- *
- * A colour is one thing and a dimension is one thing, so a text field can
- * serve them. A border is a width, a style and a colour; a transition is a
- * duration and an easing; a gradient is a direction and a list of stops.
- * (TYPE-c: the `typography` composite is gone — one path, `font.style`.)
- * One string carries all of them, so one string cannot be edited part by
- * part — and a text box that takes the whole string is how a border ends up
- * with a colour that is not one.
- *
- * The three are the types the studio gives a control of their own. The
- * others — a shadow, a curve, a duration on its own — are already served by
- * the controls the studio has.
- */
+/** Types whose value is several parts, edited part by part — not one text field. */
 export const COMPOSITE_TYPES = [
   "border",
   "transition",
@@ -47,20 +34,13 @@ export function isCompositeType(type: string): type is CompositeType {
   return (COMPOSITE_TYPES as readonly string[]).includes(type);
 }
 
-/**
- * One stop of a gradient: a colour and where it sits.
- */
+/** One stop of a gradient: a colour and where it sits. */
 export interface GradientStop {
   readonly color: string;
   readonly position: string;
 }
 
-/**
- * A composite's parts, as the theme spells them.
- *
- * The parts are the theme's own decisions, so each one names what it is:
- * a border's three are the edge a control draws with.
- */
+/** A composite's parts, as the theme spells them. */
 export type Composite =
   | {
     readonly type: "border";
@@ -97,27 +77,36 @@ export const STROKE_STYLES = [
 ] as const;
 
 /**
- * A value's parts, split on the whitespace that separates them.
- *
- * A part may hold a function with spaces in it — `cubic-bezier(0.4, 0, 0.2,
- * 1)` — so the split counts parentheses rather than cutting at every space.
+ * Split on separator characters at paren depth 0, so a function part like
+ * `cubic-bezier(0.4, 0, 0.2, 1)` is never cut at its inner spaces/commas.
+ * Always returns at least one (possibly empty) segment.
  */
-function parts(value: string): string[] {
+function splitTopLevel(
+  value: string,
+  isSeparator: (ch: string) => boolean,
+): string[] {
   const out: string[] = [];
   let depth = 0;
   let current = "";
   for (const ch of value) {
     if (ch === "(") depth += 1;
     if (ch === ")") depth -= 1;
-    if (depth === 0 && /\s/.test(ch)) {
-      if (current !== "") out.push(current);
+    if (depth === 0 && isSeparator(ch)) {
+      out.push(current);
       current = "";
       continue;
     }
     current += ch;
   }
-  if (current !== "") out.push(current);
+  out.push(current);
   return out;
+}
+
+/** A value's parts, split on top-level whitespace. */
+function parts(value: string): string[] {
+  return splitTopLevel(value, (ch) => /\s/.test(ch)).filter((part) =>
+    part !== ""
+  );
 }
 
 /** A length: a number with a unit, or a bare zero. */
@@ -133,23 +122,20 @@ function isTime(token: string): boolean {
 }
 
 /** A timing function: a keyword, or a function. */
+const EASING_KEYWORDS: Record<string, true> = {
+  linear: true,
+  ease: true,
+  "ease-in": true,
+  "ease-out": true,
+  "ease-in-out": true,
+  "step-start": true,
+  "step-end": true,
+};
 function isEasing(token: string): boolean {
-  return token === "linear" || token === "ease" || token === "ease-in" ||
-    token === "ease-out" || token === "ease-in-out" || token === "step-start" ||
-    token === "step-end" || token.includes("(");
+  return EASING_KEYWORDS[token] === true || token.includes("(");
 }
 
-/**
- * A border's parts: the CSS `border` shorthand — a width, a style and a
- * colour, in that order, which is the order the theme's own diagnostics
- * reads a border in.
- */
-
-/**
- * A border's parts: the CSS `border` shorthand — a width, a style and a
- * colour, in that order, which is the order the theme's own diagnostics
- * reads a border in.
- */
+/** A border's parts: CSS `border` shorthand — width, style, colour, in that order. */
 function parseBorder(value: string): Composite {
   const tokens = parts(value);
   const width = tokens[0] ?? "";
@@ -161,11 +147,7 @@ function parseBorder(value: string): Composite {
   return { type: "border", width, style, color };
 }
 
-/**
- * A transition's parts: the CSS `transition` shorthand — a property, a
- * duration, a timing function and a delay, of which a theme writes the
- * first two and the last two are optional.
- */
+/** A transition's parts: CSS `transition` shorthand — property, duration, easing, delay. */
 function parseTransition(value: string): Composite {
   const tokens = parts(value);
   let property = "";
@@ -190,25 +172,6 @@ function parseTransition(value: string): Composite {
   return { type: "transition", property, duration, easing, delay };
 }
 
-/** A gradient's stops, split on the commas that separate them. */
-function argumentsOf(value: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (const ch of value) {
-    if (ch === "(") depth += 1;
-    if (ch === ")") depth -= 1;
-    if (ch === "," && depth === 0) {
-      out.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += ch;
-  }
-  out.push(current.trim());
-  return out;
-}
-
 /** One stop: a colour, and where it sits. */
 function parseStop(value: string): GradientStop {
   const tokens = parts(value);
@@ -219,19 +182,15 @@ function parseStop(value: string): GradientStop {
   return { color: value.trim(), position: "" };
 }
 
-/**
- * A gradient's parts: the direction, and the stops.
- *
- * The direction is what CSS calls the first argument, and the stops are
- * the rest — a colour and where it sits, which is what a gradient is.
- */
+/** A gradient's parts: first argument is the direction, the rest are stops. */
 function parseGradient(value: string): Composite {
   const open = value.indexOf("(");
   const close = value.lastIndexOf(")");
   if (open === -1 || close === -1) {
     return { type: "gradient", direction: "", stops: [] };
   }
-  const args = argumentsOf(value.slice(open + 1, close));
+  const args = splitTopLevel(value.slice(open + 1, close), (ch) => ch === ",")
+    .map((arg) => arg.trim());
   return {
     type: "gradient",
     direction: args[0] ?? "",
@@ -239,14 +198,7 @@ function parseGradient(value: string): Composite {
   };
 }
 
-/**
- * A composite's parts, read out of the value the theme holds.
- *
- * The type decides the parts: a border is three edge decisions, a
- * transition is two motion decisions, and a gradient is a direction and a
- * list of stops. A value that cannot be read as the type's parts is
- * answered with nothing, and the editor says so rather than guessing.
- */
+/** A composite's parts, read out of the theme's value; unknown types read as nothing. */
 export function parseComposite(
   type: string,
   value: string,
@@ -263,13 +215,7 @@ export function parseComposite(
   }
 }
 
-/**
- * A composite's parts, written back the way the theme spells them.
- *
- * The same shape the value was read in, so a document that is edited and
- * read again says the same thing: a part that was not touched is written
- * exactly as it was read.
- */
+/** A composite's parts, written back in the shape they were read in. */
 export function formatComposite(composite: Composite): string {
   switch (composite.type) {
     case "border":
@@ -308,14 +254,7 @@ export interface LadderStep {
   readonly value: string;
 }
 
-/**
- * The steps a group holds, one level under it.
- *
- * The theme's ladders are groups of tokens — `font.size` holds the sizes,
- * `motion.duration` the durations — and a step is one of them. The value is
- * the one the theme holds in the mode being shown, so the control offers
- * the theme's own answer rather than the document's base.
- */
+/** Steps one level under `group`, valued in `mode`. */
 function stepsUnder(
   tree: TokenTree,
   mode: string,
@@ -338,40 +277,34 @@ function stepsUnder(
   return out;
 }
 
-/**
- * The theme's own ladders, as the composite editors read them.
- *
- * Every part of a composite is a decision the theme has made somewhere
- * else — a size is a step of the type scale, a width a step of the border
- * ladder, a colour a role of the palette — so the editors offer those
- * steps rather than free numbers. A theme that declares none offers none,
- * and the editor falls back to a field that takes the value.
- */
+/** The theme's ladders the composite editors offer for each part. */
 export interface CompositeLadders {
   readonly widths: readonly LadderStep[];
   readonly durations: readonly LadderStep[];
   readonly easings: readonly LadderStep[];
-  /** The palette's roles — the colours the theme names. */
+  /** The palette's roles. */
   readonly colors: readonly LadderStep[];
 }
 
-/**
- * The ladders a theme offers its composites, read from the document.
- */
+/** The widest border step name is `width`; stepped widths are `width-N`. */
+const BORDER_WIDTH_STEP = "width";
+function isBorderWidthStep(name: string): boolean {
+  return name === BORDER_WIDTH_STEP || name.startsWith(`${BORDER_WIDTH_STEP}-`);
+}
+
 export function compositeLadders(
   tree: TokenTree,
   mode: string,
 ): CompositeLadders {
   return {
     widths: stepsUnder(tree, mode, "border").filter((step) =>
-      step.name === "width" || step.name.startsWith("width-")
+      isBorderWidthStep(step.name)
     ),
     durations: stepsUnder(tree, mode, "motion.duration"),
     easings: stepsUnder(tree, mode, "motion.easing"),
     colors: stepsUnder(tree, mode, "color"),
   };
 }
-
 
 function formatValue(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") {
@@ -380,23 +313,22 @@ function formatValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** A length in px at the 16px root; undefined for a value that is not a length. */
+/** Px per rem at the root font size. */
+const ROOT_PX = 16;
+
+/** A length in px; undefined for a value that is not a px/rem/em length. */
 export function toPx(value: string): number | undefined {
   if (value.trim() === "0") return 0;
-  const rem = value.trim().match(/^(-?[\d.]+)rem$/);
-  if (rem) return Number(rem[1]) * 16;
-  const px = value.trim().match(/^(-?[\d.]+)px$/);
-  if (px) return Number(px[1]);
+  const m = measure(value);
+  if (m === undefined || m.kind !== "length") return undefined;
+  if (m.unit === "px") return m.n;
+  if (m.unit === "rem" || m.unit === "em") return m.n * ROOT_PX;
   return undefined;
 }
 
 /**
- * One ramp scaled by one factor: every step the factor can mean moves in its
- * own unit, and a step it cannot mean keeps the document's word.
- *
- * A factor of one or a ramp the grid rounds back to unchanged is no edit at
- * all, so the caller's undo stack stays quiet. Anything at or below zero is
- * refused: it scales the group out of existence rather than anywhere.
+ * One ramp scaled by one factor. Unscalable or unchanged steps are no edit;
+ * a non-positive factor throws.
  */
 export function scaleRampEdits(
   steps: readonly { path: string; value: string }[],
@@ -414,25 +346,23 @@ export function scaleRampEdits(
   return out;
 }
 
-/**
- * The border utility whose value the token carries. `border.width` is the
- * bare hairline; `border.width-N` is the step. Anything else does not usefully
- * name a border utility at all, and fails the oracle rather than guessing.
- */
+/** `border.width` is the bare hairline utility; `border.width-N` is `border-N`. */
 export function borderUtilityOf(path: string | { path: string }): string {
   const p = typeof path === "string" ? path : path.path;
   const leaf = p.split(".").pop() ?? "";
-  return leaf === "width" ? "border" : `border-${leaf.replace(/^width-/, "")}`;
+  const step = leaf.startsWith(`${BORDER_WIDTH_STEP}-`)
+    ? leaf.slice(BORDER_WIDTH_STEP.length + 1)
+    : leaf;
+  return leaf === BORDER_WIDTH_STEP ? "border" : `border-${step}`;
 }
 
 export function groupTokens(
   tree: TokenTree,
   prefixes: string[][],
-  mode: string = "light",
+  mode: string = MODES[0] as string,
 ): TokenRow[] {
   if (prefixes.length === 0) return [];
   const index = indexTree(tree);
-  // The theme answers what a token is worth in the active mode.
   const effective = valuesInMode(tree, mode);
   return Object.values(index.leaves)
     .filter((leaf) =>
@@ -446,8 +376,6 @@ export function groupTokens(
         path,
         variable: cssVarName(leaf.path),
         value: formatValue(effective.get(path) ?? leaf.value),
-        // The declared type picks the control: a color gets a picker, a
-        // dimension a step control.
         type: (leaf.type as string | undefined) ?? "",
       };
     });
@@ -464,13 +392,7 @@ export function tokenPathsByVar(
   return out;
 }
 
-/**
- * The theme's own row for one exact path, in the mode asked for.
- *
- * Exact, because creation is the other half of its job: `color.neutral` is
- * a group, and reading the leaf BENEATH it as if the path itself were a
- * token would offer to scaffold a namespace the theme already has.
- */
+/** The row for one exact leaf path in `mode`; a group path reads as nothing. */
 export function tokenRowAt(
   tree: TokenTree,
   path: string,
@@ -481,27 +403,19 @@ export function tokenRowAt(
   );
 }
 
-/** Which editor route owns a token path; a group no editor owns answers `/`. */
+/** Which editor route owns a token path; unowned paths answer the home route. */
 export function editorRouteFor(path: string): string {
   const segments = path.split(".");
   const owned = ROUTES.find((route) =>
-    // `in`, because the table is a tuple of literals: an entry with no
-    // `owns` has no such field at all.
     "owns" in route &&
     route.owns.some((prefix) =>
       prefix.every((segment, i) => segments[i] === segment)
     )
   );
-  return owned?.path ?? "/";
+  return owned?.path ?? ROUTES[0].path;
 }
 
-/**
- * One named style the theme declares, with the fields the document holds.
- *
- * The owned set is the contract's list, in the contract's order; the user
- * extension follows in the document's order. A field row carries the path the
- * tuple leaf lives at, so the page edits leaves and never the group.
- */
+/** One named style; owned styles first, in contract order, then document order. */
 export interface StyleGroup {
   /** The style's name, as `type-<name>` spends it. */
   readonly name: string;
@@ -509,6 +423,16 @@ export interface StyleGroup {
   readonly owned: boolean;
   /** The tuple leaves the document holds, by field. */
   readonly fields: readonly TokenRow[];
+}
+
+/** The `font.style` group of a parsed document, when it is an object. */
+function fontStyleOf(doc: Record<string, unknown>): Record<string, unknown> | undefined {
+  const font = doc["font"];
+  if (typeof font !== "object" || font === null) return undefined;
+  const style = (font as Record<string, unknown>)["style"];
+  return typeof style === "object" && style !== null
+    ? style as Record<string, unknown>
+    : undefined;
 }
 
 /** The style names the document holds under `font.style`, in order. */
@@ -519,19 +443,12 @@ export function declaredStyles(text: string): readonly string[] {
   } catch {
     return [];
   }
-  const font = doc["font"];
-  if (typeof font !== "object" || font === null) return [];
-  const style = (font as Record<string, unknown>)["style"];
-  if (typeof style !== "object" || style === null) return [];
+  const style = fontStyleOf(doc);
+  if (style === undefined) return [];
   return Object.keys(style).filter((key) => !key.startsWith("$"));
 }
 
-/**
- * The styles a document holds, owned first.
- *
- * Rows come from the tree so the values are the mode's, but membership is
- * the document's: a style is what the document declares, not what resolves.
- */
+/** The styles a document holds, owned first. Membership is the document's, not the tree's. */
 export function styleGroups(tree: TokenTree): StyleGroup[] {
   const owned = new Set(ownedStyleNames());
   const names = new Set<string>();
@@ -562,13 +479,7 @@ export function styleGroups(tree: TokenTree): StyleGroup[] {
   }));
 }
 
-
-/**
- * Why a style may not be trimmed, when it may not be.
- *
- * An owned name is stable API — trimming it fails completeness — so the trim
- * is refused here, in words, before the document moves. Anything else trims.
- */
+/** Why a style may not be trimmed, when it may not be. */
 export function trimRefusal(text: string, name: string): string | undefined {
   if (ownedStyleNames().includes(name)) {
     return `“${name}” is an owned style every theme keeps — re-point the elements that read it, or restyle its tuple, but the name stays.`;
@@ -579,16 +490,10 @@ export function trimRefusal(text: string, name: string): string | undefined {
   return undefined;
 }
 
-/**
- * Trim a custom style from the document.
- *
- * The group goes whole: a half-trimmed tuple is a style the rules cannot
- * spend. The owned set is refused by `trimRefusal`, never here.
- */
+/** Trim a custom style from the document, whole. */
 export function trimStyle(text: string, name: string): string {
   const doc = JSON.parse(text) as Record<string, unknown>;
-  const font = doc["font"] as Record<string, unknown> | undefined;
-  const style = font?.["style"] as Record<string, unknown> | undefined;
+  const style = fontStyleOf(doc);
   if (style !== undefined) delete style[name];
   return JSON.stringify(doc, null, 2);
 }
@@ -600,13 +505,7 @@ function tupleFieldType(field: string): string {
   return "dimension";
 }
 
-/**
- * A document with a custom style added, scaffolded from the body voice.
- *
- * The tuple starts as the body's: a new style reads like body until the
- * author edits it, so it is spendable the moment it lands. The name must be
- * new — an existing name is the caller's mistake, said as a throw.
- */
+/** A document with a custom style added, scaffolded from the body voice. */
 export function styleEdits(text: string, name: string): string {
   if (name.trim().length === 0) {
     throw new Error("a style needs a name before it can be added");
@@ -615,8 +514,7 @@ export function styleEdits(text: string, name: string): string {
     throw new Error(`“${name}” is already a style this theme declares`);
   }
   const doc = JSON.parse(text) as Record<string, unknown>;
-  const font = doc["font"] as Record<string, unknown> | undefined;
-  const style = font?.["style"] as Record<string, unknown> | undefined;
+  const style = fontStyleOf(doc);
   const body = style?.["body"] as Record<string, unknown> | undefined;
   const added: Record<string, unknown> = {
     $description: `The ${name} voice.`,
@@ -635,25 +533,14 @@ export function styleEdits(text: string, name: string): string {
         : "1rem",
     };
   }
-  if (
-    typeof font !== "object" || font === null ||
-    typeof style !== "object" || style === null
-  ) {
+  if (style === undefined) {
     throw new Error("this theme declares no font.style group to add to");
   }
   style[name] = added;
   return JSON.stringify(doc, null, 2);
 }
 
-/**
- * The style an element reads: the alias target of `element.<element>.type`.
- *
- * A `.type` token is the five-leaf tuple the parser fans out from one
- * whole-style alias, so the `family` leaf carries the target outright:
- * `element.p.type.family = "{font.style.body.family}"` reads as `body`.
- * Absent, or not a `font.style` alias, reads as nothing — the route says
- * so, not a default.
- */
+/** The style `element.<element>.type` aliases; absent or non-`font.style` reads as nothing. */
 export function attachedStyle(
   tree: TokenTree,
   element: string,
@@ -661,16 +548,7 @@ export function attachedStyle(
   return typeTarget(tree, `element.${element}.type`);
 }
 
-/**
- * The alias style one `.type` group points at, by dotted group path.
- *
- * The parser fans a whole-style alias out to five field aliases, so the
- * `family` leaf carries the target: `<path>.family =
- * "{font.style.<name>.family}"` reads as `<name>`. Anything else — absent,
- * not an alias, outside `font.style` — is not a style target, and reads as
- * nothing.
- */
-
+/** The style one `.type` group aliases (its `family` leaf carries the target). */
 export function typeTarget(tree: TokenTree, path: string): string | undefined {
   const leaf = indexTree(tree).leaves[`${path}.family`];
   if (leaf === undefined) return undefined;
@@ -684,14 +562,7 @@ export function typeTarget(tree: TokenTree, path: string): string | undefined {
   return name;
 }
 
-/**
- * The element names that carry a `.type` tuple, in tree order.
- *
- * `element.p.type` is the five-leaf group the parser fans out from one
- * whole-style alias; the `family` leaf is the witness, because every tuple
- * carries one and only tuples carry one. First-seen order is the document's
- * own, so the picker lists elements the way the theme states them.
- */
+/** Element names carrying a `.type` tuple (`family` leaf is the witness), in tree order. */
 export function elementTargets(tree: TokenTree): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -709,16 +580,7 @@ export function elementTargets(tree: TokenTree): string[] {
   return out;
 }
 
-/**
- * The dotted `.type` group paths outside `element` and `font.style`, in
- * tree order.
- *
- * `button.type` or `button.s-sm.type` is the same five-leaf tuple an
- * element carries — the `family` leaf is the witness — but the row it
- * feeds names the group, not the leaf. `font.style` tuples are the aliases'
- * targets, not references, so they stay out; `element` rows belong to the
- * element picker.
- */
+/** Dotted `.type` group paths outside `element`/`font.style`, in tree order. */
 export function referenceTargets(tree: TokenTree): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
