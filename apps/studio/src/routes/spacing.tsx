@@ -1,4 +1,3 @@
-/** Spacing — the scale as one ramp, and each step as padding and gap. */
 import { icon } from "spin/icons";
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { cx, pct, ui, v } from "@spinjs/spinnaret/runtime";
@@ -16,7 +15,6 @@ import { activeMode, activeTree, projectTopology, activeThemeWritable } from "..
 import { TokenGroupNav } from "./themes.tsx";
 import { createLockstep } from "../lib/lockstep.ts";
 
-/** `spacing.4` → `4`, the suffix every spacing utility spends. */
 function stepOf(path: string): string {
   return path.split(".").slice(1).join("-");
 }
@@ -114,6 +112,10 @@ export default function SpacingPage() {
       rows[0]
     );
   });
+  const selectedFact = () => {
+    const entry = selected();
+    return entry === undefined ? "" : `Step ${stepOf(entry.row.path)}`;
+  };
 
   const ratioAt = (index: number): string => {
     const rows = ramp();
@@ -312,6 +314,10 @@ export default function SpacingPage() {
                   {(entry, index) => {
                     const shownVal = () => steps.shown(entry.row.path, entry.row.value);
                     const shownPx = () => toPx(shownVal()) ?? entry.px;
+                    const shownPxLabel = () => {
+                      const px = shownPx();
+                      return px === undefined ? "" : `${Math.round(px)}px`;
+                    };
                     return (
                       <li class={index() === 0 ? LI_FIRST_CLASS : LI_DIVIDER_CLASS}>
                         <button
@@ -378,7 +384,7 @@ export default function SpacingPage() {
                               {shownVal()}
                             </code>
                             <span data-studio-chrome="" class={ROW_VALUE_CLASS}>
-                              {shownPx() !== undefined ? `${Math.round(shownPx()!)}px` : ""}
+                              {shownPxLabel()}
                             </span>
                             <span data-studio-chrome="" class={ROW_VALUE_CLASS}>
                               {ratioAt(index())}
@@ -396,7 +402,7 @@ export default function SpacingPage() {
 
         <Section
           title="Applied specimens"
-          fact={selected() ? `Step ${stepOf(selected()!.row.path)}` : ""}
+          fact={selectedFact()}
           note="The selected step as a container's padding and a stack's gap."
         >
           <Show when={selected()}>

@@ -26,24 +26,25 @@ import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, table } from "spin/primitives";
 
-const SPECIMEN_TEXT = ui({
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  fontFamily: v("--specimen-font-family", tokens.font.family.body),
-  fontSize: v("--specimen-font-size", tokens.font.size.md),
-  fontWeight: v("--specimen-font-weight", tokens.font.weight.regular),
-  letterSpacing: v("--specimen-letter-spacing", tokens.font.tracking.normal),
-  lineHeight: v("--specimen-line-height", tokens.font.leading.normal),
-});
-const ELEMENT_SPECIMEN_TEXT = ui({
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  fontFamily: v("--element-specimen-font-family", tokens.font.family.body),
-  fontSize: v("--element-specimen-font-size", tokens.font.size.md),
-  fontWeight: v("--element-specimen-font-weight", tokens.font.weight.regular),
-});
+const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+const SPECIMEN_TEXT = cx(
+  TRUNCATED,
+  ui({
+    fontFamily: v("--specimen-font-family", tokens.font.family.body),
+    fontSize: v("--specimen-font-size", tokens.font.size.md),
+    fontWeight: v("--specimen-font-weight", tokens.font.weight.regular),
+    letterSpacing: v("--specimen-letter-spacing", tokens.font.tracking.normal),
+    lineHeight: v("--specimen-line-height", tokens.font.leading.normal),
+  }),
+);
+const ELEMENT_SPECIMEN_TEXT = cx(
+  TRUNCATED,
+  ui({
+    fontFamily: v("--element-specimen-font-family", tokens.font.family.body),
+    fontSize: v("--element-specimen-font-size", tokens.font.size.md),
+    fontWeight: v("--element-specimen-font-weight", tokens.font.weight.regular),
+  }),
+);
 
 function specimenVars(group: StyleGroup): Record<string, string> {
   const out: Record<string, string> = {};

@@ -1,9 +1,3 @@
-/**
- * Part editors for composite token values (border, transition, gradient):
- * parse into parts, edit one part, write the whole value back with
- * `formatComposite` so untouched parts keep their spelling.
- */
-
 import {
   createEffect,
   createMemo,
@@ -29,7 +23,6 @@ import { button } from "spin/primitives";
 const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
 const FIELD = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
 
-/** A colour swatch: the value is runtime data, so it arrives via `--swatch`. */
 const swatch = (wide: boolean): string =>
   ui({
     display: "block",
@@ -42,6 +35,13 @@ const swatch = (wide: boolean): string =>
     borderColor: tokens.color.border,
     backgroundColor: v("--swatch", "transparent"),
   });
+
+/** A colour swatch: the value is runtime data, so it arrives via `--swatch`. */
+function SwatchSpan(props: { value: string; wide: boolean }) {
+  return (
+    <span class={swatch(props.wide)} style={{ "--swatch": props.value }} aria-hidden="true" />
+  );
+}
 
 const row = (selected: boolean): string =>
   cx(
@@ -119,7 +119,7 @@ function Panel(props: {
 
   onMount(() => {
     const onPointer = (event: MouseEvent) => {
-      if (open() && !root?.contains(event.target as Node)) hide();
+      if (open() && !(event.target instanceof Node && root?.contains(event.target))) hide();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && open()) dismiss();
@@ -129,6 +129,7 @@ function Panel(props: {
     onCleanup(() => {
       document.removeEventListener("click", onPointer, true);
       document.removeEventListener("keydown", onKey);
+      if (openPanel() === id) setOpenPanel(undefined);
     });
   });
 
@@ -219,7 +220,6 @@ function StepList(props: {
   );
 }
 
-/** Panel + step list shared by StepPicker and StepField. */
 function StepPanel(props: {
   label: string;
   shown: string;
@@ -315,7 +315,6 @@ export function StepField(props: {
   );
 }
 
-/** One selectable row in a colour/choice panel. */
 function OptionRow(props: { selected: boolean; onPick: () => void; children: JSX.Element }) {
   return (
     <button
@@ -352,13 +351,7 @@ export function ColourField(props: {
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <Panel
           label={`${props.label}: ${props.value}`}
-          trigger={
-            <span
-              class={swatch(true)}
-              style={{ "--swatch": props.value }}
-              aria-hidden="true"
-            />
-          }
+          trigger={<SwatchSpan value={props.value} wide={true} />}
         >
           {(close) => (
             <For each={props.steps}>
@@ -370,11 +363,7 @@ export function ColourField(props: {
                     close();
                   }}
                 >
-                  <span
-                    class={swatch(false)}
-                    style={{ "--swatch": step.value }}
-                    aria-hidden="true"
-                  />
+                  <SwatchSpan value={step.value} wide={false} />
                   <span class={TRUNCATED}>{step.name}</span>
                 </OptionRow>
               )}

@@ -1,5 +1,3 @@
-/** One component: live specimens in the stage, its contract and tokens in the dock. */
-
 import { icon } from "spin/icons";
 import {
   createEffect,
@@ -54,6 +52,7 @@ const COLUMN = ui({ display: "flex", flexDirection: "column", gap: tokens.spacin
 const COLUMN_SM = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
 const CHIP_ROW = ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[1] });
 const CAPTION_MUTED = ui({ textStyle: "caption", color: tokens.color.text_muted });
+const MUTED_TEXT = ui({ color: tokens.color.text_muted });
 const SECTION_LABEL = ui({ textStyle: "caption-emphasized" });
 const MUTED_LABEL = ui({ textStyle: "caption", textTransform: "capitalize", color: tokens.color.text_muted });
 const NOTICE_BOX = ui({
@@ -123,7 +122,6 @@ function StageFrame(props: { readonly url: string; readonly tag: string }) {
   );
 }
 
-/** One specimen, or the markup that produced it. */
 function ExampleSection(props: {
   readonly row: RpcExample;
   readonly onLoad?: string;
@@ -190,6 +188,42 @@ function ExampleSection(props: {
       setCopiedFile(`<${result.tag}>`);
     }
   };
+  const preview = () => {
+    const url = stageUrl();
+    const tag = hostTag();
+    if (url !== undefined && tag !== undefined) {
+      return <StageFrame url={url} tag={tag} />;
+    }
+    if (unmountedProject()) {
+      return (
+        <div
+          data-spin-preview=""
+          class={ui({
+            display: "flex",
+            flexDirection: "column",
+            gap: tokens.spacing[1],
+            width: "full",
+            padding: tokens.spacing[2],
+            textAlign: "center",
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
+          <div>
+            Project component host <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>
+          </div>
+          <div>
+            No live project stage in this session: the element is not registered here.
+            Inspect its source in Code view, or open the studio from the project app.
+          </div>
+        </div>
+      );
+    }
+    if (projectPrimitive() && projectCss() === undefined) {
+      return <p role="status" class={CAPTION_MUTED}>{issue()}</p>;
+    }
+    return undefined;
+  };
   return (
     <Specimen
       name={props.row.name}
@@ -199,35 +233,7 @@ function ExampleSection(props: {
       isolatedCss={projectCss()}
       stage={cx(stageMeasure(), overlayClass())}
       stagePreview={!unmountedProject()}
-      preview={
-        stageUrl() !== undefined && hostTag() !== undefined ? (
-          <StageFrame url={stageUrl()!} tag={hostTag()!} />
-        ) : unmountedProject() ? (
-          <div
-            data-spin-preview=""
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[1],
-              width: "full",
-              padding: tokens.spacing[2],
-              textAlign: "center",
-              textStyle: "caption",
-              color: tokens.color.text_muted,
-            })}
-          >
-            <div>
-              Project component host <code class={ui({ textStyle: "code" })}>&lt;{hostTag()}&gt;</code>
-            </div>
-            <div>
-              No live project stage in this session: the element is not registered here.
-              Inspect its source in Code view, or open the studio from the project app.
-            </div>
-          </div>
-        ) : projectPrimitive() && projectCss() === undefined ? (
-          <p role="status" class={CAPTION_MUTED}>{issue()}</p>
-        ) : undefined
-      }
+      preview={preview()}
       overlay={isOverlay()}
       panelClass={ui({ width: "full" })}
       actions={
@@ -356,7 +362,7 @@ export default function ComponentPage() {
       <Show
         when={declaredTokens().length > 0}
         fallback={
-          <p class={ui({ color: tokens.color.text_muted })}>
+          <p class={MUTED_TEXT}>
             Inherits shared theme tokens — edit Color, Type, Spacing, or Style to restyle.
           </p>
         }
@@ -453,7 +459,7 @@ export default function ComponentPage() {
     <Show
       when={found()}
       keyed
-      fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading…</p>}
+      fallback={<p class={MUTED_TEXT}>Loading…</p>}
     >
       {(component) => (
         <div class={COLUMN}>
@@ -464,7 +470,7 @@ export default function ComponentPage() {
                 aria-label="Machine contract"
               >
                 <span class={SECTION_LABEL}>Machine API</span>
-                <For each={Object.entries(manifest()) as [string, readonly string[]][]}>
+                <For each={Object.entries(manifest())}>
                   {([tier, names]) => (
                     <Show when={names.length > 0}>
                       <div
@@ -565,7 +571,7 @@ export default function ComponentPage() {
                           >
                             {item.kind}
                           </td>
-                          <td class={ui({ color: tokens.color.text_muted })}>{item.description}</td>
+                          <td class={MUTED_TEXT}>{item.description}</td>
                         </tr>
                       )}
                     </For>
@@ -583,17 +589,17 @@ export default function ComponentPage() {
     <Show
       when={found()}
       keyed
-      fallback={<p class={ui({ color: tokens.color.text_muted })}>Loading…</p>}
+      fallback={<p class={MUTED_TEXT}>Loading…</p>}
     >
       {(component) => (
         <div class={COLUMN}>
           <div class={COLUMN_SM}>
             <div class={KEY_VALUE_ROW}>
-              <span class={ui({ color: tokens.color.text_muted })}>Kind</span>
+              <span class={MUTED_TEXT}>Kind</span>
               <span>{component.kind === "spin" ? ".spin Component" : "CSS Primitive"}</span>
             </div>
             <div class={KEY_VALUE_ROW}>
-              <span class={ui({ color: tokens.color.text_muted })}>Origin</span>
+              <span class={MUTED_TEXT}>Origin</span>
               <span>{originText(component)}</span>
             </div>
             <Show when={component.tags.length > 0}>
@@ -680,7 +686,7 @@ export default function ComponentPage() {
         fallback={
           <div class={COLUMN}>
             <h1 class={ui({ textTransform: "capitalize" })}>{params.name}</h1>
-            <p class={ui({ color: tokens.color.text_muted })}>
+            <p class={MUTED_TEXT}>
               <Show when={inventory() !== undefined} fallback="Loading…">
                 No component named {params.name}.
               </Show>

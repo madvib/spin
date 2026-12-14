@@ -1,4 +1,3 @@
-// One token row: name, optional swatch (the token's own variable), and its control.
 import { createMemo, Show } from "solid-js";
 import type { TokenRow } from "../../lib/tokens";
 import { tokenStatus } from "../../lib/live-edit.ts";
@@ -145,7 +144,7 @@ export default function TokenRow_(props: {
             onPreview={
               props.onPreview === undefined
                 ? undefined
-                : (value) => props.onPreview!(props.row.path, value)
+                : (value) => props.onPreview?.(props.row.path, value)
             }
             onCancel={props.onCancel}
             proposed={props.proposed}

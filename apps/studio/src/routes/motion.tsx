@@ -23,7 +23,6 @@ import { cx, rem, ui, mul, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
-/** Durations raced under one shared easing; easings over one shared duration. */
 const CHART = 128;
 const MARGIN = 12;
 const MIN_PERIOD_MS = 50;
@@ -85,7 +84,6 @@ const LOOP_SHELL = ui({
   textStyle: "caption",
 });
 
-/** Clamped to the unit square: x is time, y is progress, both 0…1. */
 function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }
@@ -174,24 +172,27 @@ function Stage(props: {
     <studio-motion-stage prop:lanes={motionLanes()}>
       <For each={props.lanes.map((lane) => lane.path)}>
         {(path, index) => {
-          const lane = () => props.lanes.find((row) => row.path === path) ?? props.lanes[index()]!;
           return (
             <div slot={`${props.id}-${index()}`}>
-              <ValueInput
-                value={lane().value}
-                type={lane().type}
-                onCommit={(value) => props.onEdit(lane().path, value)}
-                group={props.lanes.map((other) => other.value)}
-                variable={lane().variable}
-                label={lane().path}
-                onPreview={
-                  props.onPreview === undefined
-                    ? undefined
-                    : (value) => props.onPreview?.(lane().path, value)
-                }
-                onCancel={props.onCancel}
-                proposed={props.shown?.(lane().path, lane().value)}
-              />
+              <Show when={props.lanes.find((row) => row.path === path) ?? props.lanes[index()]}>
+                {(current) => (
+                  <ValueInput
+                    value={current().value}
+                    type={current().type}
+                    onCommit={(value) => props.onEdit(current().path, value)}
+                    group={props.lanes.map((other) => other.value)}
+                    variable={current().variable}
+                    label={current().path}
+                    onPreview={
+                      props.onPreview === undefined
+                        ? undefined
+                        : (value) => props.onPreview?.(current().path, value)
+                    }
+                    onCancel={props.onCancel}
+                    proposed={props.shown?.(current().path, current().value)}
+                  />
+                )}
+              </Show>
             </div>
           );
         }}
@@ -224,7 +225,6 @@ function EasingChart(props: {
     { path: string; points: [number, number, number, number] } | undefined
   >(undefined);
   const [grabbed, setGrabbed] = createSignal<1 | 2 | undefined>(undefined);
-  /** A lane's points as they stand: mid-drag, the dragged curve's proposal. */
   const pointsOf = (lane: Lane): [number, number, number, number] | undefined => {
     const current = drag();
     return current?.path === lane.path ? current.points : lane.points;

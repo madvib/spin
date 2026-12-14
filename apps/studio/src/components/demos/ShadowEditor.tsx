@@ -62,6 +62,19 @@ export default function ShadowEditor(props: {
 
   const isNone = () => props.value.trim() === "none";
 
+  const field = (label: string, key: "x" | "y" | "blur" | "spread") => (
+    <label class={FIELD_LABEL}>
+      <span>{label}</span>
+      <input
+        type="text"
+        class={FIELD_INPUT}
+        value={draft()[key]}
+        onKeyDown={(e) => stepKey(e, key)}
+        onChange={(e) => commit({ ...draft(), [key]: e.currentTarget.value })}
+      />
+    </label>
+  );
+
   return (
     <div
       class={ui({
@@ -105,46 +118,10 @@ export default function ShadowEditor(props: {
           </>
         }
       >
-        <label class={FIELD_LABEL}>
-          <span>x</span>
-          <input
-            type="text"
-            class={FIELD_INPUT}
-            value={draft().x}
-            onKeyDown={(e) => stepKey(e, "x")}
-            onChange={(e) => commit({ ...draft(), x: e.currentTarget.value })}
-          />
-        </label>
-        <label class={FIELD_LABEL}>
-          <span>y</span>
-          <input
-            type="text"
-            class={FIELD_INPUT}
-            value={draft().y}
-            onKeyDown={(e) => stepKey(e, "y")}
-            onChange={(e) => commit({ ...draft(), y: e.currentTarget.value })}
-          />
-        </label>
-        <label class={FIELD_LABEL}>
-          <span>blur</span>
-          <input
-            type="text"
-            class={FIELD_INPUT}
-            value={draft().blur}
-            onKeyDown={(e) => stepKey(e, "blur")}
-            onChange={(e) => commit({ ...draft(), blur: e.currentTarget.value })}
-          />
-        </label>
-        <label class={FIELD_LABEL}>
-          <span>spread</span>
-          <input
-            type="text"
-            class={FIELD_INPUT}
-            value={draft().spread}
-            onKeyDown={(e) => stepKey(e, "spread")}
-            onChange={(e) => commit({ ...draft(), spread: e.currentTarget.value })}
-          />
-        </label>
+        {field("x", "x")}
+        {field("y", "y")}
+        {field("blur", "blur")}
+        {field("spread", "spread")}
         <ShadowColorSwatch value={draft().hex} onCommit={(hex) => commit({ ...draft(), hex })} />
         <label class={FIELD_LABEL}>
           <span>α</span>
@@ -260,11 +237,22 @@ function parse(value: string): ShadowParts {
       alpha: 10,
     };
   }
-  const { hex, alpha } = parseShadowColor(match[5]!.trim());
+  const color = match[5];
+  if (color === undefined) {
+    return {
+      x: "0",
+      y: "4px",
+      blur: "8px",
+      spread: "0",
+      hex: FALLBACK_HEX,
+      alpha: 10,
+    };
+  }
+  const { hex, alpha } = parseShadowColor(color.trim());
   return {
-    x: match[1]!,
-    y: match[2]!,
-    blur: match[3]!,
+    x: match[1] ?? "0",
+    y: match[2] ?? "0",
+    blur: match[3] ?? "0",
     spread: match[4] ?? "0",
     hex,
     alpha,

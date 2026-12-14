@@ -159,10 +159,8 @@ function asHex(value: string): string | undefined {
   }
 }
 
-/** What the editor's control is, chosen by the value the theme holds. */
 type Control = "color" | "range" | "boolean" | "text";
 
-/** Control follows the value's shape: colour/boolean/number get structured controls, rest is text. */
 function controlFor(type: string, value: string): Control {
   if (type === "boolean") return "boolean";
   if (type === "color") return "color";
@@ -291,7 +289,6 @@ function ResetButton(props: {
     </button>
   );
 }
-/** The spin picker as a swatch: a press opens the panel, a committed move writes the token. */
 function ColorSwatch(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   let pickerEl: HTMLElementTagNameMap["studio-color-picker"] | undefined;
   return (
@@ -310,7 +307,6 @@ function ColorSwatch(props: { value: string; onCommit: (value: string) => boolea
   );
 }
 
-/** A color: the picker is the path, the text is for values it cannot express. */
 function ColorControl(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const hex = () => asHex(props.value);
   const [draft, setDraft] = createSignal(props.value);
@@ -354,7 +350,6 @@ function ColorControl(props: { value: string; onCommit: (value: string) => boole
   );
 }
 
-/** A boolean: one box, two answers. */
 function CheckControl(props: {
   value: string;
   onCommit: (value: string) => boolean;
@@ -447,11 +442,6 @@ function TextTransformControl(props: {
   );
 }
 
-/**
- * Track bounded by its group; drag paints a preview, release commits once.
- * Shown value is draft > sibling proposal > document; readout width is fixed
- * so the track never shifts under the pointer.
- */
 function RangeControl(props: {
   value: string;
   type?: string;
@@ -511,6 +501,23 @@ function RangeControl(props: {
     if (next === props.value) return;
     props.onCommit(next);
   };
+
+  const stepButton = (dir: -1 | 1, symbol: string) => (
+    <button
+      id={props.id === undefined ? undefined : `${props.id}-${dir === -1 ? "dec" : "inc"}`}
+      type="button"
+      class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))}
+      aria-label={`${dir === -1 ? "Decrease" : "Increase"} ${props.label ?? "value"}`}
+      disabled={
+        dir === -1
+          ? (shownNumber() ?? range().min) <= range().min
+          : (shownNumber() ?? range().max) >= range().max
+      }
+      onClick={() => stepBy(dir)}
+    >
+      {symbol}
+    </button>
+  );
 
   return (
     <Show
@@ -574,16 +581,7 @@ function RangeControl(props: {
             minWidth: 0,
           })}
         >
-          <button
-            id={props.id === undefined ? undefined : `${props.id}-dec`}
-            type="button"
-            class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))}
-            aria-label={`Decrease ${props.label ?? "value"}`}
-            disabled={(shownNumber() ?? range().min) <= range().min}
-            onClick={() => stepBy(-1)}
-          >
-            −
-          </button>
+          {stepButton(-1, "−")}
           <input
             ref={textInput}
             id={
@@ -609,16 +607,7 @@ function RangeControl(props: {
             }}
             onChange={(event) => commitText(event.currentTarget)}
           />
-          <button
-            id={props.id === undefined ? undefined : `${props.id}-inc`}
-            type="button"
-            class={cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))}
-            aria-label={`Increase ${props.label ?? "value"}`}
-            disabled={(shownNumber() ?? range().max) >= range().max}
-            onClick={() => stepBy(1)}
-          >
-            +
-          </button>
+          {stepButton(1, "+")}
         </div>
         <code hidden title={shown()} class={ui({ textStyle: "code" })}>
           {shown()}
@@ -628,7 +617,6 @@ function RangeControl(props: {
   );
 }
 
-/** Free text, for values with nothing structured to control. */
 function TextControl(props: { value: string; onCommit: (value: string) => boolean; id?: string }) {
   const multiline = () =>
     props.value.includes("(") || props.value.includes(",") || props.value.length > 24;
@@ -690,7 +678,6 @@ function TextControl(props: { value: string; onCommit: (value: string) => boolea
   );
 }
 
-/** Reference combobox; literals the list does not offer commit on Enter/blur. */
 function ReferenceField(props: {
   value: string;
   paths: readonly string[];
