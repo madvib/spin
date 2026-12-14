@@ -1,8 +1,6 @@
 /**
- * Implements {@link themeContract}. Each handler is a thin wrapper over the
- * pure pipeline in this package: parse the text, run the op, serialise the
- * result. No fs, no cwd, no env — project access lives in the daemon around
- * this router, never inside it.
+ * Implements {@link themeContract}: parse text, run the pure pipeline op,
+ * serialise. No fs, cwd, or env — project access lives in the daemon.
  */
 
 import { implement } from "@orpc/server";
@@ -22,14 +20,8 @@ import { themeGates } from "./battery.ts";
 const os = implement(themeContract);
 
 /**
- * The daemon's answer to "what is wrong with this theme?".
- *
- * The judgement is the module's: `validateTheme` owns the required roles, the
- * value rules and the contrast floors, so the daemon and the studio that
- * asks it in the browser cannot answer differently. What the handler adds is
- * the claim: the modes the document serves are its own (the root `modes`
- * field), a caller may state them instead, and a caller that says nothing
- * gets the document's answer.
+ * `validateTheme` owns the judgement; the handler only supplies caller-stated
+ * `required`/`modes` overrides, defaulting to the document's own.
  */
 function analyze(
   text: string,
@@ -55,9 +47,7 @@ function mutate(
   const parsed = parseTokens(text);
   if (!parsed.ok) return { error: parsed.error, code: null, text: null };
   const result = op(parsed.tree);
-  // The refusal carries its code, path and detail; the wire keeps all three
-  // now — an agent branches on the code, and `error` stays the sentence a
-  // studio renders.
+  // Wire keeps code (for branching) beside `error` (the rendered sentence).
   if (!result.ok) {
     return {
       error: result.path ? `${result.path}: ${result.detail}` : result.detail,
@@ -91,15 +81,7 @@ const renameTokenValue = os.theme.tokens.rename.handler(({ input }) =>
   mutate(input.text, (tree) => renameToken(tree, input.from, input.to))
 );
 
-/**
- * The project root a daemon was started with. Set once, by the host that
- * owns the filesystem — `Deno.serve` in the standalone daemon, the embedding
- * app in vent. Text→text handlers never read it; `project.themes.*` handlers
- * refuse without it. A module-level cell looks like a global, but it is the
- * opposite of one: it is set by exactly one caller, read by exactly the
- * filesystem procedures, and a test that never sets it gets the refusal it
- * deserves rather than a cwd it never asked for.
- */
+/** Text→text only: no filesystem procedures live in this router. */
 export const themeRouter = os.router({
   theme: {
     analyze: analyzeTheme,
