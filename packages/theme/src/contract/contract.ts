@@ -1,20 +1,7 @@
 /**
- * @spinjs/dev/theme procedures — the typed theme interface, owned by the module
- * that implements it.
- *
- * Contract-first oRPC: this file describes every procedure (input, output, no
- * logic) with `oc` from `@orpc/contract`. `procedures.ts` implements it. The
- * api package re-exports both and adds transport; a client needs only this
- * file, so no server code can leak into a bundle.
- *
- * - Validation runs against a required-role list the caller supplies. The
- *   composition layer (preset/api) computes that list via `requiredPaths`
- *   and passes it in as `required`; theme stays generic and never imports
- *   preset or primitives. Absent `required` means the base surface
- *   (`BASE_ROLES`): the palette and contrast floors, not the component
- *   tokens. A theme that is not complete is reported, not rejected — the
- *   studio's job is to show what is wrong, and a theme it refuses to load is
- *   one it cannot help fix.
+ * @spinjs/dev/theme procedures — typed oRPC contract only; `procedures.ts`
+ * implements it. Invariant: validation reports incompleteness, never
+ * rejects the document. Absent `required` means the base surface.
  */
 
 import { oc } from "@orpc/contract";
@@ -42,26 +29,13 @@ const Analysis = v.object({
   /** Null when the text is not a parseable, well-formed token document. */
   error: v.nullable(v.string()),
   issues: v.array(ValidationIssue),
-  /**
-   * The parsed tree, when there is one.
-   *
-   * The daemon has already parsed to reach the verdict, so handing the tree
-   * back costs nothing and saves a consumer a second parse. The studio does
-   * not read it yet — its analysis is synchronous and would have to become
-   * async across eight call sites to move behind RPC — so this is a contract
-   * answer waiting for its consumer rather than an unused one.
-   */
+  /** The parsed tree, when there is one; null with `error`. */
   tree: v.nullable(v.unknown()),
 });
 
 const MutationOutput = v.object({
   error: v.nullable(v.string()),
-  /**
-   * The refusal's code from the closed {@link MUTATION_ERROR_CODES} set, for
-   * a client that branches — `required-token` reads differently from
-   * `type-mismatch`. Null on success. The studio renders `error`; an agent
-   * branches here.
-   */
+  /** Refusal code from {@link MUTATION_ERROR_CODES}; null on success. */
   code: v.nullable(v.picklist(MUTATION_ERROR_CODES)),
   /** The mutated document as JSON text. Null when the mutation was refused. */
   text: v.nullable(v.string()),
@@ -70,28 +44,22 @@ const MutationOutput = v.object({
 /** The closed `$type` vocabulary, derived from the pipeline's single list. */
 const TokenType = v.picklist(TOKEN_TYPES);
 
+/** Shared route shape for every procedure here. */
+const route = (path: `/${string}`, summary: string) =>
+  ({ method: "POST" as const, path, summary });
+
 /** Parse + validate + legibility in one round-trip. The studio overview page. */
 export const analyzeTheme = oc
   .input(
     v.object({
       text: ThemeText,
       required: v.optional(v.array(v.string())),
-      /**
-       * The modes the document serves, e.g. `["dark"]`. A mode the theme
-       * serves but does not override falls back to the base values, so
-       * serving one costs nothing; the check that follows is the other
-       * direction — a value written for a mode the theme does not serve is
-       * never shown. Absent, the document's own root `modes` field is read.
-       */
+      /** Modes served. Absent: the document's root `modes` field. */
       modes: v.optional(v.array(v.picklist(MODES))),
     }),
   )
   .output(Analysis)
-  .route({
-    method: "POST",
-    path: "/theme/analyze",
-    summary: "Parse and validate a theme document",
-  });
+  .route(route("/theme/analyze", "Parse and validate a theme document"));
 
 /** Set a token's base `$value` (or a mode override), creating it when absent. */
 export const setToken = oc
@@ -109,21 +77,13 @@ export const setToken = oc
     }),
   )
   .output(MutationOutput)
-  .route({
-    method: "POST",
-    path: "/theme/tokens/set",
-    summary: "Set a token value",
-  });
+  .route(route("/theme/tokens/set", "Set a token value"));
 
 /** Remove the token at `path`. Groups are refused. */
 export const removeToken = oc
   .input(v.object({ text: ThemeText, path: DottedPath }))
   .output(MutationOutput)
-  .route({
-    method: "POST",
-    path: "/theme/tokens/remove",
-    summary: "Remove a token",
-  });
+  .route(route("/theme/tokens/remove", "Remove a token"));
 
 /** Move or rename the token at `from` to `to`, preserving `$type`. */
 export const renameToken = oc
@@ -135,11 +95,7 @@ export const renameToken = oc
     }),
   )
   .output(MutationOutput)
-  .route({
-    method: "POST",
-    path: "/theme/tokens/rename",
-    summary: "Rename a token",
-  });
+  .route(route("/theme/tokens/rename", "Rename a token"));
 
 export const themeContract = {
   theme: {
