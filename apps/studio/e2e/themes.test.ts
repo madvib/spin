@@ -67,11 +67,7 @@ async function overlayPrimary(
   mode: string | null,
 ): Promise<string | null> {
   const state = await page.overlay(studioUrl());
-  return valueAt(
-    state.themes[theme],
-    ["color", "primary"],
-    mode === "dark" ? "dark" : undefined,
-  );
+  return valueAt(state.themes[theme], ["color", "primary"], mode === "dark" ? "dark" : undefined);
 }
 
 /** Whether a file is there. */
@@ -144,9 +140,7 @@ async function createThroughStudio(
   const made = await createTheme(page, name, { source });
   assert(
     made.accepted,
-    `the studio did not take the name "${name}": ${
-      made.problem ?? "no message"
-    }`,
+    `the studio did not take the name "${name}": ${made.problem ?? "no message"}`,
   );
   const line = await waitForEditing(page, name);
   assert(
@@ -169,9 +163,9 @@ test("a theme created from the studio lands on disk, in the registry, and seated
       const created = listed.find((theme) => theme.name === name);
       assert(
         created !== undefined,
-        `the registry does not list the theme the studio created: ${
-          listed.map((theme) => theme.name).join(", ")
-        }`,
+        `the registry does not list the theme the studio created: ${listed
+          .map((theme) => theme.name)
+          .join(", ")}`,
       );
       assert(
         created.file === `spin/${name}/tokens.json`,
@@ -223,9 +217,9 @@ test("a copy is independent of the theme it was copied from", async () => {
       // edit the origin and save it
       await page.followRail("/themes/colors");
       await page.settle(1200);
-      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
+      assert((await page.chooseMode("light")) === "pressed", "light mode was not selected");
       assert(
-        await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
+        (await writeToken(page, await primaryFor(page), "#b91c1c")) === "written",
         "the colour control took no value",
       );
       assert.equal(
@@ -234,7 +228,7 @@ test("a copy is independent of the theme it was copied from", async () => {
         "the origin edit did not reach the preview",
       );
       assert(
-        await pressRail(page, "Save to disk") === "pressed",
+        (await pressRail(page, "Save to disk")) === "pressed",
         "the save control was not available for the edit",
       );
       await page.settle(1200);
@@ -250,9 +244,9 @@ test("a copy is independent of the theme it was copied from", async () => {
       await createThroughStudio(page, derived, origin);
       await page.followRail("/themes/colors");
       await page.settle(1200);
-      assert(await page.chooseMode("light") === "pressed", "light mode was not selected");
+      assert((await page.chooseMode("light")) === "pressed", "light mode was not selected");
       assert(
-        await writeToken(page, await primaryFor(page), "#166534") === "written",
+        (await writeToken(page, await primaryFor(page), "#166534")) === "written",
         "the colour control took no value",
       );
       assert.equal(
@@ -261,7 +255,7 @@ test("a copy is independent of the theme it was copied from", async () => {
         "the copy edit did not reach the preview",
       );
       assert(
-        await pressRail(page, "Save to disk") === "pressed",
+        (await pressRail(page, "Save to disk")) === "pressed",
         "the save control was not available for the edit",
       );
       await page.settle(1200);
@@ -294,7 +288,7 @@ test("an edit is dirty until it is saved, and the save reaches the disk", async 
       await page.followRail("/themes/colors");
       await page.settle(1200);
       assert(
-        await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
+        (await writeToken(page, await primaryFor(page), "#b91c1c")) === "written",
         "the colour control took no value",
       );
 
@@ -302,16 +296,13 @@ test("an edit is dirty until it is saved, and the save reaches the disk", async 
       await page.followRail("/");
       await page.settle(800);
       const dirty = await badgeLabel(page);
-      assert(
-        dirty.endsWith("unsaved changes"),
-        `the badge says "${dirty}" about an unsaved edit`,
-      );
+      assert(dirty.endsWith("unsaved changes"), `the badge says "${dirty}" about an unsaved edit`);
       const card = await cardText(page, name);
       assert(card.includes("unsaved"), `the card says "${card}"`);
 
       // saving writes the file and clears the badge
       assert(
-        await pressRail(page, "Save to disk") === "pressed",
+        (await pressRail(page, "Save to disk")) === "pressed",
         "the save control was not available for the edit",
       );
       await page.settle(1200);
@@ -343,42 +334,42 @@ test("an edit undone and redone ends where the edit left it", async () => {
       const original = await tokenValue(page, await primaryFor(page));
       assert(original !== null, "the colour control is not on the page");
       assert(
-        await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
+        (await writeToken(page, await primaryFor(page), "#b91c1c")) === "written",
         "the colour control took no value",
       );
       await page.settle(1500);
       assert(
-        await previewVar(page, "--color-primary") === "#b91c1c",
+        (await previewVar(page, "--color-primary")) === "#b91c1c",
         "the preview did not repaint with the edit",
       );
 
       // undo takes the document back, and the preview with it
       assert(
-        await pressRail(page, "Undo") === "pressed",
+        (await pressRail(page, "Undo")) === "pressed",
         "the undo control was not available for the edit",
       );
       await page.settle(1500);
       assert(
-        await tokenValue(page, await primaryFor(page)) === original,
+        (await tokenValue(page, await primaryFor(page))) === original,
         "the document is not where it was before the edit",
       );
       assert(
-        await previewVar(page, "--color-primary") === original,
+        (await previewVar(page, "--color-primary")) === original,
         "the preview did not follow the undo",
       );
 
       // redo puts the edit back
       assert(
-        await pressRail(page, "Redo") === "pressed",
+        (await pressRail(page, "Redo")) === "pressed",
         "the redo control was not available after the undo",
       );
       await page.settle(1500);
       assert(
-        await tokenValue(page, await primaryFor(page)) === "#b91c1c",
+        (await tokenValue(page, await primaryFor(page))) === "#b91c1c",
         "the document is not where the edit left it",
       );
       assert(
-        await previewVar(page, "--color-primary") === "#b91c1c",
+        (await previewVar(page, "--color-primary")) === "#b91c1c",
         "the preview did not follow the redo",
       );
     } finally {
@@ -401,45 +392,29 @@ test("undo reaches an edit made on another route", async () => {
       const original = await tokenValue(page, await primaryFor(page));
       assert(original !== null, "the colour control is not on the page");
       assert(
-        await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
+        (await writeToken(page, await primaryFor(page), "#b91c1c")) === "written",
         "the colour control took no value",
       );
       // The edit's push to the overlay is queued behind the control's
       // commit. Wait for the document the preview reads, and for the pane
       // painted from it, before walking away from the route that made it.
       assert(
-        await waitForValue(
-          page,
-          () => overlayPrimary(page, name, worn),
-          "#b91c1c",
-        ) === "#b91c1c",
+        (await waitForValue(page, () => overlayPrimary(page, name, worn), "#b91c1c")) === "#b91c1c",
         "the preview's source never took the edit",
       );
-      await waitForValue(
-        page,
-        () => previewVar(page, "--color-primary"),
-        "#b91c1c",
-      );
+      await waitForValue(page, () => previewVar(page, "--color-primary"), "#b91c1c");
 
       // the walk to another route keeps the edit
       await page.followRail("/themes/spacing");
-      await waitForValue(
-        page,
-        () => previewVar(page, "--color-primary"),
-        "#b91c1c",
-      );
+      await waitForValue(page, () => previewVar(page, "--color-primary"), "#b91c1c");
       assert(
-        await previewVar(page, "--color-primary") === "#b91c1c",
+        (await previewVar(page, "--color-primary")) === "#b91c1c",
         "the preview lost the edit on the way to another route",
       );
       // The bar's history follows the document, not the route. Wait for the
       // undo the edit recorded before pressing it: a control that is merely
       // on the page says nothing about whether the commit reached history.
-      await waitForValue(
-        page,
-        async () => (await railState(page)).undo,
-        true,
-      );
+      await waitForValue(page, async () => (await railState(page)).undo, true);
       // The commit and the route remount race under load, so the control is
       // polled: the first enabled press consumes the edit's own undo.
       let undone = "absent";
@@ -447,27 +422,16 @@ test("undo reaches an edit made on another route", async () => {
         undone = await pressRail(page, "Undo");
         if (undone !== "pressed") await page.settle(500);
       }
-      assert(
-        undone === "pressed",
-        "the undo control was not available on another route",
-      );
+      assert(undone === "pressed", "the undo control was not available on another route");
       // Undo moves the document first, then pushes it to the overlay; the
       // pane repaints from that document. Wait for both hooks — the redo
       // control is the bar's word that a step was consumed — before taking
       // the pane's value as a verdict on the gesture.
       await waitForValue(page, async () => (await railState(page)).redo, true);
-      await waitForValue(
-        page,
-        () => overlayPrimary(page, name, worn),
-        original,
-      );
-      await waitForValue(
-        page,
-        () => previewVar(page, "--color-primary"),
-        original,
-      );
+      await waitForValue(page, () => overlayPrimary(page, name, worn), original);
+      await waitForValue(page, () => previewVar(page, "--color-primary"), original);
       assert(
-        await previewVar(page, "--color-primary") === original,
+        (await previewVar(page, "--color-primary")) === original,
         "the undo on another route did not take the edit back",
       );
     } finally {
@@ -489,7 +453,7 @@ test("undo is the seated theme's history, and leaves the other theme alone", asy
       const original = await tokenValue(page, await primaryFor(page));
       assert(original !== null, "the colour control is not on the page");
       assert(
-        await writeToken(page, await primaryFor(page), "#b91c1c") === "written",
+        (await writeToken(page, await primaryFor(page), "#b91c1c")) === "written",
         "the colour control took no value",
       );
       await page.settle(1500);
@@ -498,15 +462,10 @@ test("undo is the seated theme's history, and leaves the other theme alone", asy
       await page.followRail("/");
       await page.settle(800);
       const seated = await seatTheme(page, "neobrutalist");
-      assert(
-        seated === "seated",
-        `the studio did not seat the other theme: ${seated}`,
-      );
+      assert(seated === "seated", `the studio did not seat the other theme: ${seated}`);
       await page.settle(1500);
       const other = await previewVar(page, "--color-primary");
-      const declared = (await listedThemes(page)).find((theme) =>
-        theme.name === "neobrutalist"
-      );
+      const declared = (await listedThemes(page)).find((theme) => theme.name === "neobrutalist");
       assert(declared !== undefined, "the registry lists no neobrutalist");
       assert(
         other === declaredValue(declared.text, ["color", "primary"]),
@@ -515,24 +474,21 @@ test("undo is the seated theme's history, and leaves the other theme alone", asy
       await pressRail(page, "Undo");
       await page.settle(1500);
       assert(
-        await previewVar(page, "--color-primary") === other,
+        (await previewVar(page, "--color-primary")) === other,
         "the undo reached a theme it does not belong to",
       );
 
       // and the theme it does belong to still has its edit to undo
       const reseated = await seatTheme(page, name);
-      assert(
-        reseated === "seated",
-        `the studio did not seat the edited theme again: ${reseated}`,
-      );
+      assert(reseated === "seated", `the studio did not seat the edited theme again: ${reseated}`);
       await page.settle(1500);
       assert(
-        await pressRail(page, "Undo") === "pressed",
+        (await pressRail(page, "Undo")) === "pressed",
         "the undo control was not available for the edited theme",
       );
       await page.settle(1500);
       assert(
-        await previewVar(page, "--color-primary") === original,
+        (await previewVar(page, "--color-primary")) === original,
         "the undo did not take the theme's own edit back",
       );
     } finally {
@@ -556,10 +512,7 @@ test("seating a theme repaints the preview and leaves the studio's chrome alone"
     );
 
     const seated = await seatTheme(page, "neobrutalist");
-    assert(
-      seated === "seated",
-      `the studio did not seat the theme: ${seated}`,
-    );
+    assert(seated === "seated", `the studio did not seat the theme: ${seated}`);
     await page.settle(1500);
     const after = await previewVar(page, "--color-primary");
     assert(
@@ -594,98 +547,38 @@ test("a theme with two modes renders the mode the control names", async () => {
     const minimal = listed.find((theme) => theme.name === "minimal");
     assert(minimal !== undefined, "the registry lists no minimal");
     const seated = await seatTheme(page, "minimal");
-    assert(
-      seated === "seated",
-      `the studio did not seat the theme: ${seated}`,
-    );
+    assert(seated === "seated", `the studio did not seat the theme: ${seated}`);
     await page.settle(1200);
 
     // light
-    assert(
-      await page.chooseMode("light") === "pressed",
-      "the light control is absent",
-    );
+    assert((await page.chooseMode("light")) === "pressed", "the light control is absent");
     await page.settle(1200);
     assert(
-      await previewMode(page) === "light",
+      (await previewMode(page)) === "light",
       `the preview is in ${await previewMode(page)} mode`,
     );
     assert(
-      await previewVar(page, "--color-primary") ===
+      (await previewVar(page, "--color-primary")) ===
         declaredValue(minimal.text, ["color", "primary"]),
       "the preview does not render the theme's own light value",
     );
 
     // dark
-    assert(
-      await page.chooseMode("dark") === "pressed",
-      "the dark control is absent",
-    );
+    assert((await page.chooseMode("dark")) === "pressed", "the dark control is absent");
     await page.settle(1200);
     assert(
-      await previewMode(page) === "dark",
+      (await previewMode(page)) === "dark",
       `the preview is in ${await previewMode(page)} mode`,
     );
     assert(
-      await previewVar(page, "--color-primary") ===
+      (await previewVar(page, "--color-primary")) ===
         declaredValue(minimal.text, ["color", "primary"], "dark"),
       "the preview does not render the theme's own dark value",
     );
 
     // and the studio is left in the light, where it was found
-    assert(
-      await page.chooseMode("light") === "pressed",
-      "the light control is absent",
-    );
+    assert((await page.chooseMode("light")) === "pressed", "the light control is absent");
     await page.settle(800);
-  });
-});
-
-// The Blank template was removed when factory.ts deleted scaffoldTheme():
-// creation starts from a registry theme, never from required roles. This
-// test waits on the Blank template coming back, or on being rewritten to
-// assert the copy-from-language flow instead.
-test.skip("a theme scaffolded from the required roles lands on disk and builds", async () => {
-  await withPage(async (page) => {
-    const name = "e2e-scaffold";
-    const root = await openProject(page);
-    const file = themeFile(root, name);
-    await take(file);
-    try {
-      const made = await createTheme(page, name, { scaffold: true });
-      assert(
-        made.accepted,
-        `the studio did not take the name "${name}": ${
-          made.problem ?? "no message"
-        }`,
-      );
-      const line = await waitForEditing(page, name);
-      assert(
-        line === name || line.endsWith(` · ${name}`),
-        `the studio is editing "${line}" after scaffolding "${name}"`,
-      );
-
-      // the file holds the roles every theme must declare
-      const written = await readFile(file, "utf8");
-      assert(
-        declaredValue(written, ["color", "text"]) !== null,
-        "the scaffold does not declare the text role",
-      );
-      assert(
-        declaredValue(written, ["color", "primary"]) !== null,
-        "the scaffold does not declare the primary role",
-      );
-
-      // and the studio renders what it wrote
-      await page.settle(1500);
-      const primary = await previewVar(page, "--color-primary");
-      assert(
-        primary === declaredValue(written, ["color", "primary"]),
-        `the preview renders ${primary}`,
-      );
-    } finally {
-      await take(file);
-    }
   });
 });
 
@@ -701,13 +594,10 @@ test("a theme deleted from the registry leaves the disk", async () => {
 
       // the card offers the delete for a theme that is not being edited
       const seated = await seatTheme(page, "minimal");
-      assert(
-        seated === "seated",
-        `the studio did not seat another theme: ${seated}`,
-      );
+      assert(seated === "seated", `the studio did not seat another theme: ${seated}`);
       await page.settle(1200);
       assert(
-        await deleteFromCard(page, name) === "pressed",
+        (await deleteFromCard(page, name)) === "pressed",
         "the card offered no delete for the theme",
       );
       await page.settle(1200);
@@ -741,10 +631,7 @@ test("a theme file that is not valid JSON is reported, not swallowed", async () 
       await page.reload();
       await page.settle(1500);
       const seated = await seatTheme(page, name);
-      assert(
-        seated === "seated",
-        `the studio did not seat the theme on disk: ${seated}`,
-      );
+      assert(seated === "seated", `the studio did not seat the theme on disk: ${seated}`);
       await page.settle(1500);
 
       // The checks are a verdict in the bar; the detail is a panel.
@@ -758,10 +645,7 @@ test("a theme file that is not valid JSON is reported, not swallowed", async () 
           return (panel?.innerText ?? "").trim();
         })()`,
       );
-      assert(
-        reported.includes("invalid JSON"),
-        `the overview reports "${reported}"`,
-      );
+      assert(reported.includes("invalid JSON"), `the overview reports "${reported}"`);
       const card = await cardText(page, name);
       assert(card.includes("issue"), `the card says "${card}"`);
     } finally {
@@ -788,9 +672,7 @@ test("saving an un-forked language opens Save as project theme instead of overwr
         "failed to edit minimal primary color",
       );
       await page.settle(800);
-      await page.eval<void>(
-        `document.querySelector('[data-testid="save"]')?.click()`,
-      );
+      await page.eval<void>(`document.querySelector('[data-testid="save"]')?.click()`);
       await page.settle(400);
       const dialogOpen = await page.eval<boolean>(
         `document.querySelector('dialog[aria-label="Save as project theme"]') !== null`,
@@ -812,14 +694,8 @@ test("saving an un-forked language opens Save as project theme instead of overwr
         })()`,
       );
       await page.settle(1800);
-      assert(
-        await there(copyFile),
-        "Save copy did not write spin/e2e-minimal-saved.json",
-      );
-      assert(
-        !(await there(minimalFile)),
-        "Save copy unexpectedly created spin/minimal.json",
-      );
+      assert(await there(copyFile), "Save copy did not write spin/e2e-minimal-saved.json");
+      assert(!(await there(minimalFile)), "Save copy unexpectedly created spin/minimal.json");
       const line = await waitForEditing(page, copyName);
       assert(
         line === copyName || line.endsWith(` · ${copyName}`),
