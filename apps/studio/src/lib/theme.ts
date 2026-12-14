@@ -1,41 +1,52 @@
 import { validateTheme } from "@spinjs/theme";
 import type { Mode, ThemeReport } from "@spinjs/theme";
 
-/**
- * What the studio knows about a theme's document.
- *
- * The theme module's own answer under the studio's name: the tree, the
- * problems, and the verdict. The studio does not parse a theme, does not
- * judge one, and does not decide whether one is valid — it asks the module
- * that owns those facts and reads the answer back.
- */
-export type ThemeState = ThemeReport;
+/** Serialize a document as edited. */
+function stringify(doc: unknown): string {
+  return JSON.stringify(doc, null, 2);
+}
 
-/**
- * Ask the theme module what is wrong with this document.
- *
- * The judgement is the module's: it owns the token language, the roles a
- * theme owes, the values a browser will take and the contrast floors those
- * roles must meet. The studio asks it here, in the browser, because the
- * analysis runs on every commit and an edit that waited on a round trip
- * would lag behind the author.
- *
- * The words are the module's, so the panel and the daemon — which asks the
- * same operation over RPC — cannot say different things about one document.
- */
-export function analyzeTheme(text: string): ThemeState {
+/** Visit every record in a parsed document, depth-capped. */
+function walkJson(
+  node: unknown,
+  visit: (record: Record<string, unknown>) => void,
+  maxDepth: number,
+  depth = 0,
+): void {
+  if (depth > maxDepth || typeof node !== "object" || node === null) return;
+  if (Array.isArray(node)) {
+    for (const item of node) walkJson(item, visit, maxDepth, depth + 1);
+    return;
+  }
+  const record = node as Record<string, unknown>;
+  visit(record);
+  for (const key of Object.keys(record)) {
+    if (key.startsWith("$")) continue;
+    walkJson(record[key], visit, maxDepth, depth + 1);
+  }
+}
+
+/** Coerce a control's string to the JSON type `type` names. */
+function coerceByType(type: string, value: string): unknown {
+  if (type === "boolean") {
+    if (value.trim() === "true") return true;
+    if (value.trim() === "false") return false;
+  }
+  if (
+    type === "number" && value.trim() !== "" &&
+    !Number.isNaN(Number(value))
+  ) {
+    return Number(value);
+  }
+  return value;
+}
+
+/** Ask the theme module what is wrong with this document. */
+export function analyzeTheme(text: string): ThemeReport {
   return validateTheme(text);
 }
 
-/**
- * How many tokens a document authors, before the parse expands anything.
- *
- * A document's `$value` nodes are the tokens its author wrote; the indexed
- * leaves are what the build emits after composites fan out. The studio
- * shows both, because one without the other is a lie in either direction:
- * the authored count alone hides the expansion, the composed count alone
- * hides the author.
- */
+/** Count `$value` nodes — the tokens the author wrote, before expansion. */
 export function authoredLeafCount(text: string): number {
   let doc: unknown;
   try {
@@ -44,31 +55,15 @@ export function authoredLeafCount(text: string): number {
     return 0;
   }
   let count = 0;
-  const walk = (node: unknown, depth: number): void => {
-    if (depth > 64 || typeof node !== "object" || node === null) return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1);
-      return;
-    }
-    const record = node as Record<string, unknown>;
+  walkJson(doc, (record) => {
     if ("$value" in record) count += 1;
-    for (const key of Object.keys(record)) {
-      if (key.startsWith("$") && key !== "$value") continue;
-      if (key === "$value") continue;
-      walk(record[key], depth + 1);
-    }
-  };
-  walk(doc, 0);
+  }, 64);
   return count;
 }
 
 /**
- * The modes a document declares.
- *
- * `modes` is metadata at the document's root: the modes the theme serves.
- * A document that declares none serves both — the pair is the system's own
- * default — and a document that cannot be read at all is caught by the
- * parse, not by the mode list.
+ * Modes the document declares: its root `modes`, else both if any token
+ * carries a `$modes.dark` override, else light only.
  */
 export function declaredModes(text: string): Mode[] {
   let doc: Record<string, unknown>;
@@ -85,17 +80,8 @@ export function declaredModes(text: string): Mode[] {
   ) {
     return modes as Mode[];
   }
-  // A document that declares no `modes` array is not necessarily single-mode:
-  // it may still carry dark overrides on individual tokens. Infer from
-  // content so a sparse document (no modes, no overrides) reports one mode.
   let hasDark = false;
-  const walk = (node: unknown, depth: number): void => {
-    if (depth > 24 || typeof node !== "object" || node === null) return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1);
-      return;
-    }
-    const record = node as Record<string, unknown>;
+  walkJson(doc, (record) => {
     const modesNode = record["$modes"];
     if (
       typeof modesNode === "object" &&
@@ -105,11 +91,7 @@ export function declaredModes(text: string): Mode[] {
     ) {
       hasDark = true;
     }
-    for (const key of Object.keys(record)) {
-      walk(record[key], depth + 1);
-    }
-  };
-  walk(doc, 0);
+  }, 24);
   return hasDark ? ["light", "dark"] : ["light"];
 }
 
@@ -118,7 +100,7 @@ export function addMode(text: string, mode: "light" | "dark"): string {
   const current = declaredModes(text);
   const next = current.includes(mode) ? current : [...current, mode];
   doc["modes"] = next;
-  return JSON.stringify(doc, null, 2);
+  return stringify(doc);
 }
 
 export function removeMode(text: string, mode: "light" | "dark"): string {
@@ -127,13 +109,7 @@ export function removeMode(text: string, mode: "light" | "dark"): string {
   const next = current.filter((m) => m !== mode);
   if (next.length === 0) throw new Error("cannot remove the last mode");
   doc["modes"] = next;
-  const strip = (node: unknown, depth: number): void => {
-    if (depth > 24 || typeof node !== "object" || node === null) return;
-    if (Array.isArray(node)) {
-      for (const item of node) strip(item, depth + 1);
-      return;
-    }
-    const record = node as Record<string, unknown>;
+  walkJson(doc, (record) => {
     const modesNode = record["$modes"];
     if (
       typeof modesNode === "object" &&
@@ -145,23 +121,11 @@ export function removeMode(text: string, mode: "light" | "dark"): string {
         delete record["$modes"];
       }
     }
-    for (const key of Object.keys(record)) {
-      strip(record[key], depth + 1);
-    }
-  };
-  strip(doc, 0);
-  return JSON.stringify(doc, null, 2);
+  }, 24);
+  return stringify(doc);
 }
 
-/**
- * The mode a theme can be shown in.
- *
- * The theme's constraint and the author's choice, in that order: a theme
- * that serves the chosen mode wears it, and a theme that does not wears its
- * own first mode. The choice itself is not spent by the clamp — it is the
- * mode the studio comes back to when a theme that serves it is seated
- * again, so a theme that serves one mode cannot cost the author the other.
- */
+/** Wanted mode if served, else the theme's first mode. */
 export function resolveMode(
   modes: readonly Mode[],
   wanted: Mode,
@@ -170,61 +134,25 @@ export function resolveMode(
   return modes[0] ?? "light";
 }
 
-/**
- * What the studio knows about a theme's file.
- *
- * Three texts, three answers. `unsaved` is the author's own: the editor
- * holds edits the file does not. `changed` is the world's: the file holds
- * something the studio did not write. `saved` is the only state where the
- * editor, the studio's last write and the file all say the same thing — so
- * it is the only state in which the studio may claim to be saved.
- *
- * The world's answer comes first, because the world's is the one that
- * bites: a file that moved under the studio refuses the save that would
- * overwrite it, and that refusal has to be visible even while the author
- * holds edits of their own.
- */
 export type FileState = "saved" | "unsaved" | "changed";
 
 /**
- * What the studio knows about a theme's file, from three texts.
- *
- * The edited text, the last written text, and the text the file holds.
- * Pure, so the rule can be read — and tested — without a browser: the
- * studio's own state is the input, and the answer is the same wherever it
- * is asked.
+ * File moved under the studio (`changed`) outranks unsaved edits: the save
+ * that would overwrite it is refused either way.
  */
 export function fileState(
   edited: string | undefined,
   written: string | undefined,
   onDisk: string | undefined,
 ): FileState {
-  // The world's fact first. The file holds something the studio did not
-  // write — another tool saved it, a branch was checked out, a second tab
-  // wrote it — and the save that would overwrite it is refused. The
-  // author's own edits are beside that question: they can hold at the same
-  // time, and they do not make the file less moved.
   if (onDisk !== undefined && written !== undefined && onDisk !== written) {
     return "changed";
   }
-  // The author's own: the editor holds edits the file does not.
   if (edited !== written) return "unsaved";
   return "saved";
 }
 
-/**
- * Whether the file moved under the studio.
- *
- * The file holds something the studio did not write: another tool saved it,
- * a branch was checked out, a second tab wrote it. The two texts are the
- * studio's last write and the file's current one, and they differ exactly
- * when the world moved underneath.
- *
- * A file the studio has never written, or one it cannot see, has not moved:
- * there is nothing for it to have moved away from. That is why the answer
- * needs both texts — one of them alone cannot tell a moved file from a file
- * the studio has no claim on.
- */
+/** True when the file holds something other than the studio's last write. */
 export function fileMoved(
   written: string | undefined,
   onDisk: string | undefined,
@@ -240,46 +168,12 @@ export function stateLabel(state: FileState): string {
   return "saved";
 }
 
-/**
- * A value string as the JSON the token's own slot says it is.
- *
- * A control speaks strings — a track, a field, a switch all hand back text —
- * but the document's JSON type is what every reader asks first: a boolean
- * written as `"true"` is a string to the tree, the validator and every rule,
- * and a number written as `"500"` quietly stops comparing like one. Where the
- * token's own type can say, the value lands as that type; where it cannot,
- * the string passes through and the theme's validation is the judge.
- */
-function coerceValue(current: unknown, value: string): unknown {
-  if (typeof current === "boolean") {
-    if (value.trim() === "true") return true;
-    if (value.trim() === "false") return false;
-  }
-  if (
-    typeof current === "number" && value.trim() !== "" &&
-    !Number.isNaN(Number(value))
-  ) {
-    return Number(value);
-  }
-  return value;
-}
-
-/**
- * Where a value can live on a token.
- *
- * `"base"` is the token's own `$value` — the value the document's first
- * served mode wears — and a mode name is that mode's restatement in
- * `$modes`, now that the modes live on the token rather than in a group
- * beside it. The two are the only places a value can live.
- */
+/** Where a value can live on a token: its `$value`, or a mode's `$modes` entry. */
 export type EditSlot = "base" | "light" | "dark";
 
 /**
- * Set one token's value, in one slot.
- *
- * A mode value that equals the base is dropped rather than stored: a mode
- * that restates the base value says nothing changed, and the reader should
- * have to say something did.
+ * Set one token's value in one slot. A mode value equal to the base is
+ * dropped rather than stored.
  */
 export function setToken(
   text: string,
@@ -299,13 +193,11 @@ export function setToken(
     throw new Error(`token ${path.join(".")} has no editable value`);
   }
   const leaf = node as Record<string, unknown>;
-  const next = coerceValue(leaf["$value"], value);
+  const next = coerceByType(typeof leaf["$value"], value);
 
   if (mode === "base") {
-    // The base moves and the dark value stays: a mode is an override of
-    // whatever the base is, so it survives the base changing.
     leaf["$value"] = next;
-    return JSON.stringify(doc, null, 2);
+    return stringify(doc);
   }
 
   const modes = (leaf["$modes"] ?? {}) as Record<string, unknown>;
@@ -319,17 +211,11 @@ export function setToken(
   } else {
     leaf["$modes"] = modes;
   }
-  return JSON.stringify(doc, null, 2);
+  return stringify(doc);
 }
 
 /**
- * Apply several token edits to one document, or none of them.
- *
- * A group moved by one factor is ONE edit as far as the author is
- * concerned: six snapshots for six steps would make a single gesture six
- * presses of undo. And the batch is refused as a whole when any path
- * fails, because a scale that half-landed leaves a group whose ratios the
- * factor never actually set.
+ * Apply several edits as one document; a failing path refuses the batch.
  */
 export function applyEdits(
   text: string,
@@ -343,34 +229,9 @@ export function applyEdits(
   return doc;
 }
 
-/** The scaffold a creation lands, as the JSON type the declared type means. */
-function coerceScaffold(type: string, value: string): unknown {
-  if (type === "boolean") {
-    if (value.trim() === "true") return true;
-    if (value.trim() === "false") return false;
-  }
-  if (
-    type === "number" && value.trim() !== "" && !Number.isNaN(Number(value))
-  ) {
-    return Number(value);
-  }
-  return value;
-}
-
 /**
- * Insert a token at a path the document does not have yet, with its type.
- *
- * Creation, not editing: the path may stand on groups nobody wrote — a
- * component token belongs to the manifest's vocabulary, and the theme only has
- * to spell it once an author decides the default is not theirs. The groups a
- * missing path needs are built on the way down.
- *
- * An existing token under the path is refused rather than rewritten: the
- * scaffold is what a token STARTS at, never what it is reset to. The
- * refusal is a throw, the same word `setToken` gives a path that does not
- * resolve — a caller only asks to create what the theme is missing, so
- * anything else arriving here is the caller's mistake, and saying so beats
- * handing back a document that silently kept the old value.
+ * Insert a token at a missing path, building groups on the way down.
+ * Refuses (throws) when a token already stands at or across the path.
  */
 export function createToken(
   text: string,
@@ -405,20 +266,11 @@ export function createToken(
   if (node[last] !== undefined) {
     throw new Error(`token ${path.join(".")} already exists`);
   }
-  node[last] = { $type: type, $value: coerceScaffold(type, value) };
-  return JSON.stringify(doc, null, 2);
+  node[last] = { $type: type, $value: coerceByType(type, value) };
+  return stringify(doc);
 }
 
-/**
- * Remove a token leaf from a document, and any group along its path that now
- * holds nothing.
- *
- * A theme that creates a style leaf (`font.style.body.size`) or a component
- * token (`card.radius`) during an editing session must be able to return
- * that decision to the style or shared scale by removing the leaf rather
- * than leaving an empty group in the JSON. (TYPE-c: per-field per-element
- * overrides are gone — re-point the element's style or declare a new one.)
- */
+/** Remove a token leaf, and any group along its path that now holds nothing. */
 export function deleteToken(
   text: string,
   path: readonly string[],
@@ -447,26 +299,5 @@ export function deleteToken(
     return true;
   }
   removeAt(doc, path);
-  return JSON.stringify(doc, null, 2);
-}
-
-export function rootDescription(text: string): string {
-  try {
-    const doc = JSON.parse(text) as Record<string, unknown>;
-    return typeof doc["$description"] === "string"
-      ? (doc["$description"] as string)
-      : "";
-  } catch {
-    return "";
-  }
-}
-
-export function setRootDescription(text: string, value: string): string {
-  const doc = JSON.parse(text) as Record<string, unknown>;
-  if (value.trim() === "") {
-    delete doc["$description"];
-  } else {
-    doc["$description"] = value;
-  }
-  return JSON.stringify(doc, null, 2);
+  return stringify(doc);
 }

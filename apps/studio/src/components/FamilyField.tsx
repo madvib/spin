@@ -8,25 +8,31 @@ import {
 } from "../lib/fonts.ts";
 import { spinClient } from "../lib/client.ts";
 
+const SANS_FALLBACK = "ui-sans-serif, system-ui, sans-serif";
+
+/** Remove surrounding quotes from a family name. */
+function unquote(name: string): string {
+  return name.replace(/^["']|["']$/g, "");
+}
+
 /** The first family in a stack, without its quotes. */
-import { ui } from "@spinjs/spinnaret/runtime";
 export function firstFamily(stack: string): string {
   const first = stack.split(",")[0]?.trim() ?? "";
-  return first.replace(/^["']|["']$/g, "");
+  return unquote(first);
 }
 
 /** The stack a catalogue family resolves to. */
-export function stackFor(font: CatalogFont): string {
+function stackFor(font: CatalogFont): string {
   const category = font.category.toLowerCase();
   const fallback = category.includes("mono")
     ? "ui-monospace, monospace"
     : category === "serif" || category === "slab-serif"
       ? "Georgia, serif"
-      : "ui-sans-serif, system-ui, sans-serif";
+      : SANS_FALLBACK;
   return `"${font.family}", ${fallback}`;
 }
 
-export function ensureCatalogPreviewStyles(fonts: readonly CatalogFont[]): void {
+function ensureCatalogPreviewStyles(fonts: readonly CatalogFont[]): void {
   if (typeof document === "undefined") return;
   for (const font of fonts) {
     injectFontFaces([fontDeclarationFor(font)]);
@@ -99,8 +105,8 @@ export function FamilyField(props: {
         props.onCommit(typed);
         return;
       }
-      const clean = typed.replace(/^["']|["']$/g, "");
-      props.onCommit(`"${clean}", ui-sans-serif, system-ui, sans-serif`);
+      const clean = unquote(typed);
+      props.onCommit(`"${clean}", ${SANS_FALLBACK}`);
     };
     const onKeyDown = (event: Event) => {
       if ((event as KeyboardEvent).key === "Enter") commit(true);
