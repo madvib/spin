@@ -1,34 +1,39 @@
 /**
- * The project's facts, read at once and synchronously.
- *
- * The daemon's client is bundled for the browser, and a `node:` import at
- * the top of the index would follow it into a bundle that must never touch a
- * disk. So the synchronous half lives here, behind its own entry: a linter
- * reads a project's facts while it walks a file, and a linter cannot wait
- * for a promise — the visitor it runs is called on the node it is looking
- * at, and the answer has to be there.
- *
- * The questions here are the ones the asynchronous service answers. What
- * differs is only how they are asked: one call, one answer, no waiting.
+ * The project's facts, read synchronously: a linter visitor cannot await.
+ * Invariant: unreadable/half-written files are skipped, never thrown on —
+ * one bad file must not cost the reader the rest of the project.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import * as v from "valibot";
+import { existsSync, readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import {
+  COMPONENTS_DIR,
   CONFIG_FILES,
   DESIGN_SYSTEM_ENTRY_FILES,
   ICONS_DIR,
   INTEGRATION_FILES,
   PRIMITIVES_DIR,
-    PROJECT_DIR,
+  PROJECT_DIR,
   STYLES_FILENAME,
 } from "./facts.ts";
 import { expandBraces } from "@spinjs/build/content-map";
 
 export { expandBraces };
 
-/** Whether a path is a directory. */
+const TOKENS_FILE = "tokens.json";
+const BRAND_FILE = "brand.json";
+const REFERENCE_FILE = "reference.json";
+const REFERENCE_NAME = "reference";
+const CONFIG_FILE = "config.json";
+const JSON_SUFFIX = ".json";
+const MACHINES_DIR = "machines";
+/** `COMPONENTS_DIR` relative to the themes directory (`spin/components` → `components`). */
+const COMPONENTS_SUBDIR = COMPONENTS_DIR.startsWith(`${PROJECT_DIR}/`)
+  ? COMPONENTS_DIR.slice(PROJECT_DIR.length + 1)
+  : COMPONENTS_DIR;
+const GENERATED_DTS: Record<string, true> = { "tokens.d.ts": true, "icons.d.ts": true };
+const SKIP_WALK_DIRS: Record<string, true> = { ".git": true, node_modules: true };
+
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -37,36 +42,66 @@ function isDirectory(path: string): boolean {
   }
 }
 
+/** Directory entries, or undefined when the directory cannot be read (distinct from empty). */
+function readEntries(path: string): Dirent[] | undefined {
+  try {
+    return readdirSync(path, { withFileTypes: true });
+  } catch {
+    return undefined;
+  }
+}
+
+/** File text, or undefined when it cannot be read. */
+function readText(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Parsed JSON, or undefined when the file cannot be read or parsed. */
+function readJson(path: string): unknown {
+  const text = readText(path);
+  if (text === undefined) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** `value[outer][inner]` when both levels are records and the leaf is a non-empty string. */
+function nestedString(value: unknown, outer: string, inner: string): string | undefined {
+  if (value === null || typeof value !== "object") return undefined;
+  const mid = (value as Record<string, unknown>)[outer];
+  if (mid === null || typeof mid !== "object") return undefined;
+  const leaf = (mid as Record<string, unknown>)[inner];
+  return typeof leaf === "string" && leaf !== "" ? leaf : undefined;
+}
+
 const SPIN_DIR_MARKERS = new Set([
-  "config.json",
+  CONFIG_FILE,
   STYLES_FILENAME,
-    "reference.json",
+  REFERENCE_FILE,
   ICONS_DIR,
   PRIMITIVES_DIR,
-  "components",
+  COMPONENTS_SUBDIR,
   ...DESIGN_SYSTEM_ENTRY_FILES,
 ]);
 
-/**
- * Whether a `spin/` directory is a Spin project root rather than an unrelated
- * application helper folder (such as `src/lib/spin/`). An empty directory still
- * counts so freshly created project folders match before their first file lands.
- */
+/** Invariant: an empty `spin/` counts, so a fresh project matches before its first file lands. */
 function isSpinProjectDir(spinDir: string): boolean {
   if (!isDirectory(spinDir)) return false;
-  let entries: { name: string; isDirectory(): boolean }[];
-  try {
-    entries = readdirSync(spinDir, { withFileTypes: true });
-  } catch {
-    return false;
-  }
+  const entries = readEntries(spinDir);
+  if (entries === undefined) return false;
   if (entries.length === 0) return true;
   for (const entry of entries) {
     if (SPIN_DIR_MARKERS.has(entry.name)) return true;
     if (
       entry.isDirectory() &&
-      (existsSync(join(spinDir, entry.name, "tokens.json")) ||
-        existsSync(join(spinDir, entry.name, "brand.json")))
+      (existsSync(join(spinDir, entry.name, TOKENS_FILE)) ||
+        existsSync(join(spinDir, entry.name, BRAND_FILE)))
     ) {
       return true;
     }
@@ -74,41 +109,15 @@ function isSpinProjectDir(spinDir: string): boolean {
   return false;
 }
 
-/**
- * The project root a file belongs to, if there is one.
- *
- * The nearest ancestor holding a Spin project marker wins: a `spin.ts`
- * integration module, or a `spin/` directory that carries project files
- * (brand tokens, config, shortcuts, styles, components). A bare `spin/`
- * folder with none of those is an app helper directory, not a project.
- * A file outside any project has no root, and the vocabulary falls back
- * to the design languages.
- */
-export function findProjectRoot(from: string): string | undefined {
-  return findProjectRootIn(dirname(from));
-}
-
-/**
- * The project root a directory belongs to, if there is one.
- *
- * The directory itself counts: the tool's root is a project when it holds
- * a `spin/` directory, and the ancestors above it are tried in turn. A
- * ceiling bounds the walk: the tool's own root must never be above the
- * tree it runs in, or a checkout named `spin` reads its own parent as a
- * project.
- */
-export function findProjectRootIn(
-  directory: string,
-  ceiling?: string,
+/** Nearest ancestor (inclusive) matching `matches`; stops at `ceiling` and at the filesystem root. */
+function nearestAncestor(
+  start: string,
+  ceiling: string | undefined,
+  matches: (dir: string) => boolean,
 ): string | undefined {
-  let dir = directory;
+  let dir = start;
   for (;;) {
-    if (
-      isSpinProjectDir(join(dir, PROJECT_DIR)) ||
-      INTEGRATION_FILES.some((name) => existsSync(join(dir, name)))
-    ) {
-      return dir;
-    }
+    if (matches(dir)) return dir;
     if (ceiling !== undefined && dir === ceiling) return undefined;
     const parent = dirname(dir);
     if (parent === dir) return undefined;
@@ -116,179 +125,109 @@ export function findProjectRootIn(
   }
 }
 
-/**
- * The root whose build configuration declares a file's project, if there is
- * one.
- *
- * The nearest ancestor holding a configuration, the way a project's root is
- * the nearest ancestor holding a `spin/` directory. A file outside every
- * project has no configuration, and so declares no shortcuts.
- */
-export function findConfigRoot(from: string): string | undefined {
-  let dir = dirname(from);
-  for (;;) {
-    for (const name of CONFIG_FILES) {
-      if (existsSync(join(dir, name))) return dir;
-    }
-    const parent = dirname(dir);
-    if (parent === dir) return undefined;
-    dir = parent;
-  }
+/** The project root a file belongs to: nearest ancestor with a Spin marker. */
+export function findProjectRoot(from: string): string | undefined {
+  return findProjectRootIn(dirname(from));
 }
 
 /**
- * The project's own themes, by name: the text of each brand's tokens.
- *
- * One brand directory each: `spin/<brand>/tokens.json` reads as the brand
- * name, and the global `spin/reference.json` reads beside them when the
- * project holds one. The design languages are not here: a project inherits
- * them rather than restating them, and the set they come from is the theme
- * package's. A file that cannot be read is skipped rather than thrown on —
- * a half written theme in an editor must not cost the reader the themes
- * the project has.
- *
- * The texts are the sparse layers, not the composed documents: the reader
- * merges them over the languages itself, so a half written brand degrades
- * to its readable tokens rather than vanishing behind a composition the
- * build would refuse.
+ * The project root a directory belongs to. Invariant: `ceiling` bounds the
+ * walk so a tool rooted in a checkout named `spin` never reads its parent
+ * as a project.
  */
+export function findProjectRootIn(
+  directory: string,
+  ceiling?: string,
+): string | undefined {
+  return nearestAncestor(directory, ceiling, (dir) =>
+    isSpinProjectDir(join(dir, PROJECT_DIR)) ||
+    INTEGRATION_FILES.some((name) => existsSync(join(dir, name)))
+  );
+}
+
+/** The root whose build configuration declares a file's project, if any. */
+export function findConfigRoot(from: string): string | undefined {
+  return nearestAncestor(
+    dirname(from),
+    undefined,
+    (dir) => CONFIG_FILES.some((name) => existsSync(join(dir, name))),
+  );
+}
+
+/** The project's own themes, by name: each brand's tokens, beside the global reference. */
 export function themeTextsIn(root: string): Record<string, string> {
   return themeTextsInAt(join(root, PROJECT_DIR));
 }
 
-/**
- * The themes a themes directory holds, by name: the text of each brand's
- * tokens, beside the global reference.
- *
- * The directory itself, not the project around it: a custom `themesDir`
- * reads from where the configuration points, and the default reads from
- * `spin/`. Same skips as the project form — an unreadable file costs
- * nothing.
- */
+/** The themes a themes directory holds, by name. Unreadable files are skipped (file invariant). */
 export function themeTextsInAt(themesPath: string): Record<string, string> {
   const out: Record<string, string> = {};
-  let entries: { name: string; isDirectory(): boolean }[];
-  try {
-    entries = readdirSync(themesPath, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-  for (const entry of entries) {
+  for (const entry of readEntries(themesPath) ?? []) {
     if (!entry.isDirectory()) {
-      if (entry.name !== "reference.json") continue;
-      try {
-        out["reference"] = readFileSync(join(themesPath, entry.name), "utf8");
-      } catch {
-        // Skipped: see above.
-      }
+      if (entry.name !== REFERENCE_FILE) continue;
+      const text = readText(join(themesPath, entry.name));
+      if (text !== undefined) out[REFERENCE_NAME] = text;
       continue;
     }
-    try {
-      out[entry.name] = readFileSync(join(themesPath, entry.name, "tokens.json"), "utf8");
-    } catch {
-      // Skipped: see above.
-    }
+    const text = readText(join(themesPath, entry.name, TOKENS_FILE));
+    if (text !== undefined) out[entry.name] = text;
   }
   return out;
 }
 
-/**
- * The icon collections a themes directory declares, by brand.
- *
- * Each brand's `brand.json` may name its icon set under `icons.collection`;
- * the union is the project's declared set. A brand without one, or a
- * definition that does not parse, contributes nothing — an undeclared set
- * is not an error, it is an unenforced lint.
- */
+/** Declared icon collections: each brand's `icons.collection`. Undeclared/unparseable contributes nothing. */
 export function brandIconCollections(themesPath: string): ReadonlySet<string> {
   const out = new Set<string>();
-  let entries: { name: string; isDirectory(): boolean }[];
-  try {
-    entries = readdirSync(themesPath, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-  for (const entry of entries) {
+  for (const entry of readEntries(themesPath) ?? []) {
     if (!entry.isDirectory()) continue;
-    try {
-      const definition: unknown = JSON.parse(
-        readFileSync(join(themesPath, entry.name, "brand.json"), "utf8"),
-      );
-      const icons = (definition as { icons?: unknown } | null)?.icons;
-      const collection = (icons as { collection?: unknown } | null)?.collection;
-      if (typeof collection === "string" && collection !== "") out.add(collection);
-    } catch {
-      // Skipped: see above.
-    }
+    const collection = nestedString(
+      readJson(join(themesPath, entry.name, BRAND_FILE)),
+      "icons",
+      "collection",
+    );
+    if (collection !== undefined) out.add(collection);
   }
   return out;
 }
 
-/**
- * The saved glyphs a themes directory holds, as the classes that name them.
- *
- * Each `icons/*.json` document carries its attribution: a glyph saved from
- * a collection passes as `i-<collection>-<name>`, whatever the brand
- * declares — a glyph the project explicitly saved is intentional.
- */
+/** Saved glyphs as classes: `i-<collection>-<name>` from each `icons/*.json` attribution. */
 export function savedIconGlyphs(themesPath: string): ReadonlySet<string> {
   const out = new Set<string>();
-  let entries: string[];
-  try {
-    entries = readdirSync(join(themesPath, ICONS_DIR));
-  } catch {
-    return out;
-  }
+  const entries = (readEntries(join(themesPath, ICONS_DIR)) ?? []).map((e) => e.name);
   for (const entry of entries.sort()) {
-    if (!entry.endsWith(".json")) continue;
-    try {
-      const document: unknown = JSON.parse(
-        readFileSync(join(themesPath, ICONS_DIR, entry), "utf8"),
-      );
-      const attribution = (document as { attribution?: unknown } | null)?.attribution;
-      const collection = (attribution as { collection?: unknown } | null)?.collection;
-      if (typeof collection !== "string" || collection === "") continue;
-      out.add(`i-${collection}-${entry.slice(0, -".json".length)}`);
-    } catch {
-      // Skipped: a half written glyph is not one the project holds.
-    }
+    if (!entry.endsWith(JSON_SUFFIX)) continue;
+    const collection = nestedString(
+      readJson(join(themesPath, ICONS_DIR, entry)),
+      "attribution",
+      "collection",
+    );
+    if (collection === undefined) continue;
+    out.add(`i-${collection}-${entry.slice(0, -JSON_SUFFIX.length)}`);
   }
   return out;
 }
 
-/**
- * The code files inside a themes directory, relative to it.
- *
- * A themes directory holds DTCG JSON and `icons/` — a
- * `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a project file in the
- * wrong place, said aloud so it can move out.
- */
+/** Code files inside a themes directory, relative to it (themes dirs hold JSON/icons, not code). */
 export function foreignFiles(themesPath: string): readonly string[] {
   const out: string[] = [];
   const stack: string[] = [themesPath];
   while (stack.length > 0) {
     const dir = stack.pop() as string;
-    let entries: { name: string; isDirectory(): boolean }[];
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
+    for (const entry of readEntries(dir) ?? []) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (entry.name === ".git" || entry.name === "node_modules") continue;
+        if (SKIP_WALK_DIRS[entry.name] === true) continue;
         stack.push(full);
         continue;
       }
-      const rel = full.slice(themesPath.length + 1).replace(/\\/g, "/");
+      const rel = relative(themesPath, full).replace(/\\/g, "/");
       if (DESIGN_SYSTEM_ENTRY_FILES.includes(rel)) continue;
-      if (rel === "tokens.d.ts" || rel === "icons.d.ts") continue;
-      if (rel.startsWith("components/") && /\.(?:spin|ts)$/.test(entry.name)) continue;
-      if (rel.startsWith("machines/") && /\.tsx?$/.test(entry.name)) continue;
+      if (GENERATED_DTS[rel] === true) continue;
+      if (rel.startsWith(`${COMPONENTS_SUBDIR}/`) && /\.(?:spin|ts)$/.test(entry.name)) continue;
+      if (rel.startsWith(`${MACHINES_DIR}/`) && /\.tsx?$/.test(entry.name)) continue;
       if (
-        rel.startsWith("primitives/") &&
-        (entry.name.endsWith(".primitive.ts") || rel === "primitives/index.ts")
+        rel.startsWith(`${PRIMITIVES_DIR}/`) &&
+        (entry.name.endsWith(".primitive.ts") || rel === `${PRIMITIVES_DIR}/index.ts`)
       )
         continue;
       if (/\.(?:tsx?|mjs|js)$/.test(entry.name)) {

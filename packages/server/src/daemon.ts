@@ -1,16 +1,8 @@
 /**
  * The spin daemon: the standalone entry for consumers without a bundler.
- *
- * One Hono app, every host: this mounts the same `createSpinApp` the dev
- * server mounts, so standalone and dev never drift. The daemon binds
- * loopback by default, because it writes to disk and a socket open to the
- * network is a remote write to a developer's project for anyone who can
- * reach the port.
- *
- * There is intentionally no CORS, no discovery file, and no port
- * negotiation. Same-origin in dev made all three dead: the client dials a
- * relative `/__spin/rpc`, fixed at config time, and a consumer that needs
- * the address reads it from the process that started it.
+ * Invariant: loopback by default — the daemon writes to disk, so a public
+ * bind is an explicit decision, never the default. No CORS/discovery/port
+ * negotiation: the client dials a relative `/__spin/rpc`.
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -19,12 +11,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 export interface DaemonOptions {
   /** The project root. All theme reads and writes resolve under it. */
   readonly root: string;
-  /**
-   * The address to bind. Defaults to loopback, because the daemon writes to
-   * disk and a socket open to the network is a remote write to a developer's
-   * project for anyone who can reach the port. Widening this is an explicit
-   * decision, not a default.
-   */
+  /** Address to bind; defaults to loopback (see file invariant). */
   readonly hostname?: string;
 }
 
@@ -49,13 +36,7 @@ async function bodyOf(request: IncomingMessage): Promise<Buffer | undefined> {
   return parts.length === 0 ? undefined : Buffer.concat(parts);
 }
 
-/**
- * Serve one Node request through the fetch-style app.
- *
- * The daemon's surface is a Hono app, and Hono speaks `Request`/`Response`;
- * the adapter is deliberately literal — collect the body, call `fetch`, write
- * the response back — so a new procedure needs nothing here.
- */
+/** Serve one Node request through the fetch-style app: collect body, call `fetch`, write back. */
 async function serveNode(
   app: { fetch(request: Request): Response | Promise<Response> },
   bind: { port: number },
@@ -77,37 +58,37 @@ async function serveNode(
       ...(bytes === undefined ? {} : { body: bytes }),
     });
     const result = await app.fetch(outgoing);
+    if (response.destroyed) return;
     response.statusCode = result.status;
     result.headers.forEach((value, name) => response.setHeader(name, value));
     response.end(Buffer.from(await result.arrayBuffer()));
   } catch (error: unknown) {
+    if (response.destroyed || response.writableEnded) return;
     response.statusCode = 500;
     response.end(error instanceof Error ? error.message : String(error));
   }
 }
 
-/**
- * Start the daemon: bind a port and serve the app it is given.
- *
- * Binding comes before advertising because `port: 0` asks the OS for a free
- * port and the advertised number must be the one that was actually bound.
- *
- * Bun is the dev runtime, Node is the published one: the same dist entry runs
- * under both, so the server is chosen at runtime rather than by the package's
- * shebang. The app arrives as a parameter — the composition owns what the
- * daemon serves, and the daemon owns only the socket.
- */
 /** The app the daemon serves: anything with a fetch entry. */
 export interface ServableApp {
   fetch(request: Request): Response | Promise<Response>;
 }
 
+/** Loopback by default: the daemon writes to disk (see file invariant). */
+const DEFAULT_DAEMON_HOSTNAME = "127.0.0.1";
+/** Single source for the default port; `serve.ts` defers to it. */
+const DEFAULT_DAEMON_PORT = 7463;
+
+/**
+ * Start the daemon. Invariant: bind before advertising — with `port: 0` the
+ * OS picks the port, and the advertised number must be the bound one.
+ */
 export async function startDaemon(
   options: DaemonOptions & { readonly port?: number; readonly app: ServableApp },
 ): Promise<Daemon> {
   const app = options.app;
-  const hostname = options.hostname ?? "127.0.0.1";
-  const port = options.port ?? 7463;
+  const hostname = options.hostname ?? DEFAULT_DAEMON_HOSTNAME;
+  const port = options.port ?? DEFAULT_DAEMON_PORT;
   const bun = (globalThis as { Bun?: { serve?: (options: {
     hostname: string;
     port: number;
@@ -119,9 +100,12 @@ export async function startDaemon(
       port,
       fetch: (request) => app.fetch(request),
     });
+    let bunClosed = false;
     return {
       url: `http://localhost:${server.port}/rpc`,
       close() {
+        if (bunClosed) return;
+        bunClosed = true;
         server.stop();
       },
     };
@@ -130,16 +114,24 @@ export async function startDaemon(
     void serveNode(app, { port }, request, response);
   });
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, hostname, () => resolve());
+    const onError = (error: Error) => reject(error);
+    server.once("error", onError);
+    server.listen(port, hostname, () => {
+      server.removeListener("error", onError);
+      resolve();
+    });
   });
   const address = server.address();
   const bound = typeof address === "object" && address !== null
     ? address.port
     : port;
+  let nodeClosed = false;
   return {
     url: `http://localhost:${bound}/rpc`,
     close() {
+      if (nodeClosed) return;
+      nodeClosed = true;
+      server.closeAllConnections();
       server.close();
     },
   };
