@@ -8,30 +8,7 @@ import {
 } from "@spinjs/runtime/runtime";
 import type { AnchorGeometry, AnchorPlacement } from "@spinjs/runtime";
 
-/**
- * Hover-card on the platform: the browser owns open/closed, the top layer,
- * light-dismiss, and Escape. There is no machine here — `attach` wires the
- * native popover behavior to the declared commands and events, and the
- * panel is a card surface from utilities.
- *
- * The delays the upstream holds as opening/closing states are one
- * `hover-delay` action on the root bag: the trigger and the panel are both
- * inside the root, so moving between them never leaves it, and a single clock
- * pair owns the open/absence handoff with no cross-instance race. Focus opens
- * at once and blur closes — keyboard users never wait out a hover clock.
- * Touch never opens: a card that opens on tap steals the tap the trigger
- * wanted.
- *
- * Delays and disabled are attach-time attribute reads (`open-delay`,
- * `close-delay`, `disabled`): the declarative case works, and post-build
- * writes do not reconfigure — the same staleness class as the popover's
- * frozen data-state.
- *
- * The panel positions against the trigger through the `anchor` action,
- * which reports geometry the bag carries as style properties. Placement
- * is a suggestion the viewport can veto; the flip reports alongside the
- * geometry so the origin utility can follow.
- */
+/** Native popover owns open state, top layer, light-dismiss, and Escape; one `hover-delay` on the root times the trigger/panel handoff, focus opens at once. Delays and disabled are attach-time attribute reads. */
 
 export interface HoverCardOpenChange {
   readonly open: boolean;
@@ -50,8 +27,30 @@ export interface HoverCardApi {
   setPlacement(next: "top" | "bottom" | "left" | "right"): void;
 }
 
+const SCOPE = "hover-card";
+/** Gap between trigger and panel, in pixels (the `anchor` action's unit). */
+const ANCHOR_OFFSET_PX = 8;
+const DEFAULT_OPEN_DELAY_MS = 600;
+const DEFAULT_CLOSE_DELAY_MS = 300;
+
 function panelOf(el: Element): HTMLElement | null {
   return el.querySelector("[popover]") as HTMLElement | null;
+}
+
+function panelOpen(panel: HTMLElement | null): boolean {
+  return panel?.matches(":popover-open") ?? false;
+}
+
+function triggerOf(el: Element): Element | null {
+  return el.querySelector('[data-part="trigger"]');
+}
+
+function placementOf(el: Element): AnchorPlacement {
+  const raw = el.getAttribute("placement");
+  return raw === "top" || raw === "bottom" || raw === "left" ||
+      raw === "right"
+    ? raw
+    : "bottom";
 }
 
 function intAttr(el: Element, name: string, fallback: number): number {
@@ -64,43 +63,47 @@ function intAttr(el: Element, name: string, fallback: number): number {
 let instanceCounter = 0;
 
 export function attachHoverCard(el: Element): HoverCardApi {
-  const readOpen = (): boolean =>
-    panelOf(el)?.matches(":popover-open") ?? false;
-  const openState = signal(false);
+  const readOpen = (): boolean => panelOpen(panelOf(el));
+  const openState = signal(readOpen());
+  let reported: boolean | undefined;
   const disabled = el.hasAttribute("disabled");
-  const openDelay = intAttr(el, "open-delay", 600);
-  const closeDelay = intAttr(el, "close-delay", 300);
-  let placement: AnchorPlacement = ((): AnchorPlacement => {
-    const raw = el.getAttribute("placement");
-    return raw === "top" || raw === "bottom" || raw === "left" ||
-        raw === "right"
-      ? raw
-      : "bottom";
-  })();
+  const openDelay = intAttr(el, "open-delay", DEFAULT_OPEN_DELAY_MS);
+  const closeDelay = intAttr(el, "close-delay", DEFAULT_CLOSE_DELAY_MS);
+  const placement = signal(placementOf(el));
   const emit = (open: boolean): void => {
     el.dispatchEvent(
       new CustomEvent("open-change", { detail: { open }, bubbles: true }),
     );
   };
 
-  // The `toggle` event does not bubble, but a capture listener on the
-  // element still sees it on the way down — the popover proof's shape.
-  el.addEventListener("toggle", (event) => {
-    const next = (event as ToggleEvent).newState === "open";
+  const updateOpen = (next: boolean): void => {
     openState(next);
+    if (reported === next) return;
+    reported = next;
     emit(next);
+  };
+
+  // `beforetoggle` updates synchronously; `toggle` covers engines that only report after the change.
+  el.addEventListener("beforetoggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
+    queueMicrotask(() => {
+      if (event.defaultPrevented) updateOpen(readOpen());
+    });
+  }, true);
+  el.addEventListener("toggle", (event) => {
+    updateOpen((event as ToggleEvent).newState === "open");
   }, true);
 
-  const isOpen = (): boolean => (openState() ? true : readOpen());
+  const isOpen = (): boolean => openState();
   const show = (): void => {
     if (disabled) return;
     const panel = panelOf(el);
-    if (panel === null || panel.matches(":popover-open")) return;
+    if (panel === null || panelOpen(panel)) return;
     panel.showPopover();
   };
   const hide = (): void => {
     const panel = panelOf(el);
-    if (panel === null || !panel.matches(":popover-open")) return;
+    if (panel === null || !panelOpen(panel)) return;
     panel.hidePopover();
   };
 
@@ -109,12 +112,10 @@ export function attachHoverCard(el: Element): HoverCardApi {
     y: 0,
     w: 0,
     h: 0,
-    placement: "bottom",
+    placement: placement(),
   });
 
-  const instance = el.id !== ""
-    ? el.id
-    : `${"hover-card-"}${++instanceCounter}`;
+  const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
 
@@ -122,7 +123,7 @@ export function attachHoverCard(el: Element): HoverCardApi {
     const open = isOpen();
     return attachPartClass(
       {
-        "data-scope": "hover-card",
+        "data-scope": SCOPE,
         "data-part": "root",
         "data-state": open ? "open" : "closed",
         ...(disabled ? {} : {
@@ -143,7 +144,7 @@ export function attachHoverCard(el: Element): HoverCardApi {
     return attachPartClass(
       {
         id: triggerId,
-        "data-scope": "hover-card",
+        "data-scope": SCOPE,
         "data-part": "trigger",
         "aria-expanded": open,
         "aria-details": panelId,
@@ -162,7 +163,7 @@ export function attachHoverCard(el: Element): HoverCardApi {
     return attachPartClass(
       {
         id: panelId,
-        "data-scope": "hover-card",
+        "data-scope": SCOPE,
         "data-part": "content",
         popover: "",
         role: "dialog",
@@ -170,17 +171,15 @@ export function attachHoverCard(el: Element): HoverCardApi {
         get ["data-placement"](): AnchorPlacement {
           return geometry().placement;
         },
-        // The measured geometry rides the bag's style object: the anchor
-        // action measures, the bag carries the position, and the markup
-        // names no property.
         style: {
           left: `${geometry().x}px`,
           top: `${geometry().y}px`,
           minWidth: `${geometry().w}px`,
         },
-        // positioning owned by use:anchor (direct writes)
         "use:anchor": {
-          placement,
+          placement: placement(),
+          offset: ANCHOR_OFFSET_PX,
+          anchor: () => triggerOf(el),
           onGeometry: (next: AnchorGeometry) => geometry(next),
         },
       },
@@ -193,7 +192,7 @@ export function attachHoverCard(el: Element): HoverCardApi {
       return isOpen();
     },
     setPlacement(next: "top" | "bottom" | "left" | "right"): void {
-      placement = next;
+      placement(next);
     },
     show,
     hide,

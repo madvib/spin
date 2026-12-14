@@ -132,10 +132,10 @@ export function attachTooltip(el: Element): TooltipApi {
         "data-part": "content",
         popover: "",
         role: "tooltip",
+        "data-state": open ? "open" : "closed",
         get ["data-placement"](): AnchorPlacement {
           return geometry().placement;
         },
-        // Anchor measures; the bag carries the measured position.
         style: {
           left: `${geometry().x}px`,
           top: `${geometry().y}px`,
