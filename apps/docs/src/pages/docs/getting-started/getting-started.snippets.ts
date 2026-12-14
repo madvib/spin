@@ -26,7 +26,7 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );`,
-  reactScreen: `import { ui } from "@spinjs/spinnaret/runtime";
+  reactScreen: `import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -62,7 +62,7 @@ badge({ tone: "danger" });`,
   classPrimitiveMarkup: `<button type="button" className={button({ tone: "primary" })}>
   Save change
 </button>`,
-  sharedPatterns: `import { Row, Stack } from "@spinjs/spinnaret/runtime";
+  sharedPatterns: `import { Row, Stack } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 
 const stack = Stack({ gap: tokens.spacing[4] });
@@ -71,7 +71,7 @@ const split = Row({ align: "center", justify: "between", gap: tokens.spacing[4] 
   copyComponent: `npx spin component copy combobox basic`,
   initAcme: `npx spin init --prefix acme`,
   vanillaScreen: `import "spin/styles.css";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -94,7 +94,7 @@ document.querySelector("#app")!.innerHTML = \`
   </main>\`;`,
   vanillaSelectScreen: `import "spin/styles.css";
 import "spin/components";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -136,7 +136,7 @@ select.addEventListener("value-change", (event) => {
   componentsEntry: `import "spin/components";`,
   selectCopy: `npx spin component copy select basic`,
   selectScreen: `import { useState } from "react";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 

@@ -202,7 +202,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Element API",
         href: "/docs/components/element-api",
-        summary: "Call a component's commands and follow its events from your app.",
+        summary: "Call a component's commands and follow its events from React, Vue, Svelte, or vanilla.",
       },
       {
         title: "Actions",

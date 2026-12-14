@@ -16,9 +16,10 @@ import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
 const PORT = Number(process.env.DOCS_PORT ?? "5221");
 const URL = `http://localhost:${PORT}`;
 const PREVIEW = process.env.DOCS_PREVIEW === "1";
-const FIREFOX =
-  process.env.SPIN_FIREFOX ??
-  `${process.env.HOME}/.cache/ms-playwright/firefox-1572/firefox/firefox`;
+// No hardcoded build path: playwright-core resolves the build matching
+// its own version from its registry. A stale pinned binary (1572 against
+// playwright 1.66) dies in Juggler before the first assertion.
+const FIREFOX = process.env.SPIN_FIREFOX;
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
 let browser: Browser | undefined;
@@ -56,7 +57,7 @@ beforeAll(async () => {
     },
   );
   await waitForServer(URL, 90000);
-  browser = await firefox.launch({ executablePath: FIREFOX });
+  browser = await firefox.launch(FIREFOX === undefined ? {} : { executablePath: FIREFOX });
   if (!PREVIEW) {
     // Vite serves the shell before its dep optimizer finishes the jibe SDK:
     // the first navigation can fail the dynamic import while the transform
@@ -874,7 +875,8 @@ describe("guide demos", () => {
     await demo.waitFor({ state: "attached" });
     await page.getByRole("button", { name: "setOpen(true)" }).click();
     const body = await page.locator("main").first().innerText();
-    expect(body).toContain("state.value");
+    expect(body).toContain("Open: true");
+    expect(body).toContain("open-change → true");
     await page.close();
   }, 60000);
 

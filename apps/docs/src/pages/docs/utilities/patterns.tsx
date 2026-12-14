@@ -9,7 +9,7 @@ import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
-import { Row, Stack } from "@spinjs/spinnaret/runtime";
+import { Row, Stack } from "@spinjs/runtime";
 
 const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4] })}>
