@@ -1,15 +1,11 @@
 /**
- * The surface a specimen is rendered on.
- *
- * The preview owns its theme variables, the chrome outside it owns its own:
- * nesting one inside the other keeps a broken project theme from restyling
- * the tool that is showing it. The viewport presets are the seam a live app
- * reaches through in 0.4.0 — the same slot, a different child.
+ * The preview owns its theme variables, the chrome outside it its own:
+ * nesting keeps a broken project theme from restyling the tool.
  */
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { activeMode, activeName } from "../lib/store.ts";
-import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
@@ -21,25 +17,71 @@ const VIEWPORTS: readonly { readonly value: CanvasViewport; readonly label: stri
   { value: "mobile", label: "Mobile" },
 ];
 
-const framed = ui({
-  borderRadius: tokens.radius.lg,
+const BORDER = ui({
   borderWidth: tokens.border.width,
   borderStyle: "solid",
   borderColor: tokens.color.border,
-  boxShadow: tokens.shadow.sm,
 });
+
+const framed = cx(
+  ui({ borderRadius: tokens.radius.lg, boxShadow: tokens.shadow.sm }),
+  BORDER,
+);
 
 const SURFACE: Record<CanvasViewport, string> = {
   full: ui({ width: "full" }),
-  tablet: cx(
-    ui({ width: "full", maxWidth: rem(48), marginInline: "auto" }),
-    framed,
-  ),
-  mobile: cx(
-    ui({ width: "full", maxWidth: rem(24), marginInline: "auto" }),
-    framed,
-  ),
+  tablet: cx(ui({ width: "full", maxWidth: rem(48), marginInline: "auto" }), framed),
+  mobile: cx(ui({ width: "full", maxWidth: rem(24), marginInline: "auto" }), framed),
 };
+
+const ROOT = ui({
+  position: "relative",
+  display: "flex",
+  minHeight: 0,
+  minWidth: 0,
+  flex: 1,
+  flexDirection: "column",
+  overflow: "hidden",
+  backgroundColor: tokens.color.surface_sunken,
+});
+
+const SCROLLER = ui({
+  minHeight: 0,
+  minWidth: 0,
+  flex: 1,
+  display: "flex",
+  justifyContent: "center",
+  overflow: "auto",
+  padding: tokens.spacing[4],
+});
+
+const PREVIEW = ui({ minHeight: pct(100), backgroundColor: tokens.color.surface });
+
+const PADDED = ui({ padding: tokens.spacing[4] });
+
+const BAR_WRAP = ui({
+  pointerEvents: "none",
+  position: "absolute",
+  insetInline: 0,
+  bottom: tokens.spacing[4],
+  zIndex: tokens.z_index.dropdown,
+  display: "flex",
+  justifyContent: "center",
+});
+
+const BAR = cx(
+  ui({
+    pointerEvents: "auto",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[1],
+    borderRadius: tokens.radius.full,
+    padding: tokens.spacing[1],
+    backgroundColor: tokens.color.surface_raised,
+    boxShadow: tokens.shadow.lg,
+  }),
+  BORDER,
+);
 
 const PILL_BUTTON = cx(
   button({ tone: "bare" }),
@@ -76,78 +118,20 @@ export function CanvasStage(props: {
   };
 
   return (
-    <div
-      class={cx(
-        ui({
-          position: "relative",
-          display: "flex",
-          minHeight: 0,
-          minWidth: 0,
-          flex: 1,
-          flexDirection: "column",
-          overflow: "hidden",
-          backgroundColor: tokens.color.surface_sunken,
-        }),
-        props.class,
-      )}
-    >
-      <div
-        class={ui({
-          minHeight: 0,
-          minWidth: 0,
-          flex: 1,
-          display: "flex",
-          justifyContent: "center",
-          overflow: "auto",
-          padding: tokens.spacing[4],
-        })}
-      >
+    <div class={cx(ROOT, props.class)}>
+      <div class={SCROLLER}>
         <div
           data-theme={activeName()}
           data-mode={activeMode()}
           data-spin-preview=""
-          class={cx(
-            ui({
-              minHeight: "100%",
-              backgroundColor: tokens.color.surface,
-            }),
-            SURFACE[viewport()],
-            props.padded === false ? null : ui({ padding: tokens.spacing[4] }),
-          )}
+          class={cx(PREVIEW, SURFACE[viewport()], props.padded === false ? null : PADDED)}
         >
           {props.children}
         </div>
       </div>
       <Show when={props.showViewportBar}>
-        <div
-          data-studio-chrome=""
-          data-theme="studio"
-          data-mode={activeMode()}
-          class={ui({
-            pointerEvents: "none",
-            position: "absolute",
-            insetInline: 0,
-            bottom: tokens.spacing[4],
-            zIndex: tokens.z_index.dropdown,
-            display: "flex",
-            justifyContent: "center",
-          })}
-        >
-          <div
-            class={ui({
-              pointerEvents: "auto",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: tokens.spacing[1],
-              borderRadius: tokens.radius.full,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface_raised,
-              padding: tokens.spacing[1],
-              boxShadow: tokens.shadow.lg,
-            })}
-          >
+        <div data-studio-chrome="" data-theme="studio" data-mode={activeMode()} class={BAR_WRAP}>
+          <div class={BAR}>
             <For each={VIEWPORTS}>
               {(entry) => (
                 <button

@@ -1,17 +1,11 @@
 /**
- * The studio's command palette: one search over routes, themes, modes,
- * components, and tokens.
- *
- * A `studio-command-palette` element driven by the combobox machine. The
- * studio feeds it grouped rows; the pick it reports navigates, seats, or
- * switches — the machine owns open/highlight/select, the studio owns what
- * the rows mean.
+ * One search over routes, themes, modes, components, and tokens. The
+ * machine owns open/highlight/select; the studio owns what rows mean.
  */
 
 import { icon } from "spin/icons";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { combobox } from "@spinjs/runtime/combobox";
 import {
   activeModes,
   activeTree,
@@ -43,10 +37,80 @@ const MODES: readonly { mode: ModeChoice; label: string }[] = [
   { mode: "system", label: "System mode" },
 ];
 
-/** Whether the palette answers to the keypress. */
+const TYPE_GROUPS: readonly { path: string; label: string }[] = [
+  { path: "/tokens/type/styles", label: "Type: Styles — named typography tuples & HTML element map" },
+  { path: "/tokens/type/faces", label: "Type: Faces — Font families and curated pairings" },
+  { path: "/tokens/type/ramps", label: "Type: Ramps — Size, weight, tracking, and leading scales" },
+];
+
+const MAX_FILTERED_ROWS = 48;
+
+const TRIGGER_SHELL = ui({
+  display: "inline-flex",
+  alignItems: "center",
+  borderRadius: tokens.radius.full,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
+
+const TRIGGER_BUTTON = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex",
+    height: tokens.spacing[8],
+    width: { base: tokens.spacing[8], md: tokens.spacing[56], lg: tokens.spacing[64] },
+    alignItems: "center",
+    justifyContent: { base: "center", md: "start" },
+    gap: tokens.spacing[2],
+    borderRadius: tokens.radius.full,
+    borderWidth: 0,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    paddingInline: tokens.spacing[3],
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+  }),
+);
+
+const TRIGGER_ICON = cx(
+  icon("search"),
+  ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0 }),
+);
+
+const TRIGGER_LABEL = ui({
+  display: { base: "none", md: "inline" },
+  flex: 1,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  textAlign: "left",
+  textStyle: "caption",
+});
+
+const TRIGGER_KBD = ui({ display: { base: "none", md: "inline" } });
+
+const OVERLAY = ui({
+  position: "fixed",
+  inset: 0,
+  zIndex: tokens.z_index.modal,
+  display: "flex",
+  alignItems: "start",
+  justifyContent: "center",
+  backgroundColor: mix(tokens.color.surface, "transparent", 60),
+  paddingTop: tokens.spacing[16],
+});
+
+const PANEL = cx(
+  panel({}).root,
+  ui({ width: rem(32), maxWidth: sub(vw(100), rem(2)), overflow: "hidden" }),
+);
+
 function paletteSignal(open: () => boolean, setOpen: (open: boolean) => void): void {
   const onKey = (event: KeyboardEvent): void => {
-    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+    if (event.repeat || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
     event.preventDefault();
     setOpen(!open());
   };
@@ -78,26 +142,14 @@ export default function CommandPalette() {
         run: () => navigate(path),
       });
     }
-    out.push(
-      {
-        value: "token-group:/tokens/type/styles",
-        label: "Type: Styles — named typography tuples & HTML element map",
+    for (const { path, label } of TYPE_GROUPS) {
+      out.push({
+        value: `token-group:${path}`,
+        label,
         group: "Token Groups",
-        run: () => navigate("/tokens/type/styles"),
-      },
-      {
-        value: "token-group:/tokens/type/faces",
-        label: "Type: Faces — Font families and curated pairings",
-        group: "Token Groups",
-        run: () => navigate("/tokens/type/faces"),
-      },
-      {
-        value: "token-group:/tokens/type/ramps",
-        label: "Type: Ramps — Size, weight, tracking, and leading scales",
-        group: "Token Groups",
-        run: () => navigate("/tokens/type/ramps"),
-      },
-    );
+        run: () => navigate(path),
+      });
+    }
     const allThemes = registry() ?? [];
     const localThemes = allThemes.filter((t) => t.file !== null || !(t.name in designLanguages));
     const shownThemes = localThemes.length > 0 ? localThemes : allThemes;
@@ -171,7 +223,7 @@ export default function CommandPalette() {
           row.group.toLowerCase().includes(query) ||
           row.value.toLowerCase().includes(query),
       )
-      .slice(0, 48);
+      .slice(0, MAX_FILTERED_ROWS);
   });
 
   createEffect(() => {
@@ -181,85 +233,28 @@ export default function CommandPalette() {
     }
     const el = element();
     if (el === undefined) return;
-    // The list renders inside the open dialog: open the machine and focus
-    // the input so typing filters immediately.
     el.setOpen(true);
     el.focus();
   });
   return (
     <>
-      <span
-        class={ui({
-          display: "inline-flex",
-          alignItems: "center",
-          borderRadius: tokens.radius.full,
-          borderWidth: tokens.border.width,
-          borderStyle: "solid",
-          borderColor: tokens.color.border,
-          backgroundColor: tokens.color.surface,
-        })}
-      >
+      <span class={TRIGGER_SHELL}>
         <button
           type="button"
           data-testid="command-palette-trigger"
-          class={cx(
-            button({ tone: "bare" }),
-            ui({
-              display: "inline-flex",
-              height: tokens.spacing[8],
-              width: { base: tokens.spacing[8], md: tokens.spacing[56], lg: tokens.spacing[64] },
-              alignItems: "center",
-              justifyContent: { base: "center", md: "start" },
-              gap: tokens.spacing[2],
-              borderRadius: tokens.radius.full,
-              borderWidth: 0,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              paddingInline: tokens.spacing[3],
-              color: tokens.color.text_muted,
-              transitionProperty: "colors",
-              states: { hover: { backgroundColor: tokens.color.surface_sunken } },
-            }),
-          )}
+          class={TRIGGER_BUTTON}
           aria-label="Command palette"
           title="Search Brand, Tokens, Components, Diagnostics (Cmd+K)"
           onClick={() => setOpen(true)}
         >
-          <span
-            class={cx(
-              icon("search"),
-              ui({ height: tokens.spacing[4], width: tokens.spacing[4], flexShrink: 0 }),
-            )}
-            aria-hidden="true"
-          />
-          <span
-            class={ui({
-              display: { base: "none", md: "inline" },
-              flex: 1,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textAlign: "left",
-              textStyle: "caption",
-            })}
-          >
-            Search…
-          </span>
-          <kbd class={ui({ display: { base: "none", md: "inline" } })}>⌘K</kbd>
+          <span class={TRIGGER_ICON} aria-hidden="true" />
+          <span class={TRIGGER_LABEL}>Search…</span>
+          <kbd class={TRIGGER_KBD}>⌘K</kbd>
         </button>
       </span>
       <Show when={open()}>
         <div
-          class={ui({
-            position: "fixed",
-            inset: 0,
-            zIndex: tokens.z_index.modal,
-            display: "flex",
-            alignItems: "start",
-            justifyContent: "center",
-            backgroundColor: mix(tokens.color.surface, "transparent", 60),
-            paddingTop: tokens.spacing[16],
-          })}
+          class={OVERLAY}
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
@@ -271,10 +266,7 @@ export default function CommandPalette() {
             open
             data-testid="command-palette"
             aria-label="Command palette"
-            class={cx(
-              panel({}).root,
-              ui({ width: rem(32), maxWidth: sub(vw(100), rem(2)), overflow: "hidden" }),
-            )}
+            class={PANEL}
             onClose={() => setOpen(false)}
           >
             <studio-command-palette
