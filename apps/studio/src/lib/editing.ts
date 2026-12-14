@@ -5,6 +5,7 @@ import {
 } from "./theme";
 import type { EditSlot } from "./theme";
 import { activeMode, activeThemeWritable, noteRefusal, projectTopology, setThemeText, themeText } from "./store";
+import { facesOf } from "./fonts";
 import type { SpinFontDeclaration } from "./fonts";
 /** A consumer app inspects upstream tokens; writes belong in the design system. */
 function refuseUpstream(): boolean {
@@ -15,49 +16,41 @@ function refuseUpstream(): boolean {
   return true;
 }
 
+function activeSlot(): EditSlot {
+  return activeMode() === "dark" ? "dark" : "base";
+}
+
+/** Run a document write; a refusal is reported and yields no document. */
+function attempt(write: () => string): string | undefined {
+  try {
+    return write();
+  } catch (err) {
+    noteRefusal(err instanceof Error ? err.message : String(err));
+    return undefined;
+  }
+}
+
+/** Commit a document as the named token edits; true iff the document moved. */
+function commit(next: string, paths: readonly (readonly string[])[]): boolean {
+  const before = themeText();
+  setThemeText(next, paths.map((path) => path.join(".")));
+  return themeText() !== before;
+}
+
 /** One edit, as the controls spell it: a DTCG path and the value to write. */
 export interface TokenEdit {
   path: string[];
   value: string;
 }
 
-/**
- * Apply token edits to the working document, as one edit.
- *
- * The mode picks where the values land: the tokens' own `$value`, or their
- * `$modes.dark`. A caller that knows which slot it is writing — a page that
- * shows both slots at once, each with its own control — says so; a caller
- * that follows the preview follows the active mode. Validation is a
- * property of the control that produces the value — a colour field emits
- * colours, a scale emits steps — so a bad edit cannot reach the document in
- * the first place. The batch is all or nothing, because a group scaled by
- * one factor that half-landed is a group whose ratios the factor never set.
- *
- * The paths are handed to the gate with the edit: the gate refuses a value
- * that would not build, and it says so about the TOKEN the value belongs
- * to, so the refusal can be read where the value is shown.
- */
+/** Apply token edits as one batch (all or nothing); slot defaults to the active mode. */
 export function editTokens(
   edits: readonly TokenEdit[],
   mode?: EditSlot,
 ): boolean {
   if (refuseUpstream()) return false;
-  const slot = mode ?? (activeMode() === "dark" ? "dark" : "base");
-  const next = (() => {
-    try {
-      return applyEdits(themeText(), edits, slot);
-    } catch (err) {
-      noteRefusal(err instanceof Error ? err.message : String(err));
-      return undefined;
-    }
-  })();
-  if (next === undefined) return false;
-  // The gate refuses a document the theme's own rules fail and says why;
-  // the answer is whether the DOCUMENT moved, which is what the control
-  // needs in order to revert.
-  const before = themeText();
-  setThemeText(next, edits.map((edit) => edit.path.join(".")));
-  return themeText() !== before;
+  const next = attempt(() => applyEdits(themeText(), edits, mode ?? activeSlot()));
+  return next === undefined ? false : commit(next, edits.map((edit) => edit.path));
 }
 
 /** Apply one token edit, into `mode`'s slot when the caller names one. */
@@ -69,61 +62,27 @@ export function editToken(
   return editTokens([{ path, value }], mode);
 }
 
-/**
- * Create a token at a path the document does not have yet, with its type.
- *
- * The one write that may ADD to the document rather than move something in
- * it: a component token belongs to the manifest's vocabulary, and an author
- * meets it on a component page whose theme has never had to spell
- * `button.shadow`. The scaffold is the manifest's own value, so the token is
- * spendable the moment it lands.
- *
- * A refusal — the path exists, a segment stands where a token stands — is
- * a false, the same word `editTokens` gives a document that will not take
- * the edit; the document never moves on a failed creation.
- */
+/** Create a token at a new path; fails without moving the document if the path is taken. */
 export function createToken(
   path: string[],
   type: string,
   value: string,
 ): boolean {
   if (refuseUpstream()) return false;
-  const before = themeText();
-  let next: string;
-  try {
-    next = insertToken(before, path, type, value);
-  } catch (err) {
-    noteRefusal(err instanceof Error ? err.message : String(err));
-    return false;
-  }
-  // The token is named with the edit, so a value that would not build is
-  // refused against the token it would have landed in.
-  setThemeText(next, [path.join(".")]);
-  return themeText() !== before;
+  const next = attempt(() => insertToken(themeText(), path, type, value));
+  return next === undefined ? false : commit(next, [path]);
 }
 
-/**
- * Create the token, or edit it if it already exists.
- *
- * The compact form a mint-on-choice needs: the element table writes leaves
- * by setting a field, without knowing whether the theme has ever carried
- * that element before. A straight edit fails on a missing path, which is the
- * expected and silent word; a straight create fails on an existing path,
- * also expected. Doing one then the other lands exactly one edit or a
- * legibility refusal, never both, and never a clobber.
- */
+/** Create the token, or edit it if it already exists. */
 export function upsertToken(
   path: string[],
   type: string,
   value: string,
   mode?: EditSlot,
 ): boolean {
-  const before = themeText();
-  if (pathExists(before, path)) {
-    if (editToken(path, value, mode)) return true;
-    return false;
-  }
-  return createToken(path, type, value);
+  return pathExists(themeText(), path)
+    ? editToken(path, value, mode)
+    : createToken(path, type, value);
 }
 
 /**
@@ -134,19 +93,17 @@ export function removeToken(path: readonly string[]): boolean {
   if (refuseUpstream()) return false;
   const before = themeText();
   if (!pathExists(before, path)) return false;
-  let next: string;
-  try {
-    next = dropToken(before, path);
-  } catch (err) {
-    noteRefusal(err instanceof Error ? err.message : String(err));
-    return false;
-  }
-  setThemeText(next, [path.join(".")]);
-  return themeText() !== before;
+  const next = attempt(() => dropToken(before, path));
+  return next === undefined ? false : commit(next, [path]);
 }
 
 function pathExists(text: string, path: readonly string[]): boolean {
-  let node: unknown = JSON.parse(text);
+  let node: unknown;
+  try {
+    node = JSON.parse(text);
+  } catch {
+    return false;
+  }
   for (const segment of path) {
     if (typeof node !== "object" || node === null) return false;
     node = (node as Record<string, unknown>)[segment];
@@ -160,28 +117,21 @@ export function editFontFamily(
   font?: SpinFontDeclaration,
 ): boolean {
   if (refuseUpstream()) return false;
-  const slot = activeMode() === "dark" ? "dark" : "base";
-  let next: string;
-  try {
-    next = applyEdits(themeText(), [{ path: [...path], value: stack }], slot);
+  const next = attempt(() => {
+    let text = applyEdits(themeText(), [{ path: [...path], value: stack }], activeSlot());
     if (font !== undefined) {
-      const doc = JSON.parse(next) as Record<string, unknown>;
+      const doc = JSON.parse(text) as Record<string, unknown>;
       const ext = ((doc["$extensions"] ?? {}) as Record<string, unknown>);
       const spin = ((ext["spin"] ?? {}) as Record<string, unknown>);
-      const existing = Array.isArray(spin["fonts"])
-        ? (spin["fonts"] as Record<string, unknown>[])
-        : [];
-      const filtered = existing.filter((entry) => entry["family"] !== font.family);
-      spin["fonts"] = [...filtered, { ...font }];
+      spin["fonts"] = [
+        ...facesOf(text).filter((entry) => entry.family !== font.family),
+        { ...font },
+      ];
       ext["spin"] = spin;
       doc["$extensions"] = ext;
-      next = `${JSON.stringify(doc, null, 2)}\n`;
+      text = `${JSON.stringify(doc, null, 2)}\n`;
     }
-  } catch (err) {
-    noteRefusal(err instanceof Error ? err.message : String(err));
-    return false;
-  }
-  const before = themeText();
-  setThemeText(next, [path.join(".")]);
-  return themeText() !== before;
+    return text;
+  });
+  return next === undefined ? false : commit(next, [path]);
 }
