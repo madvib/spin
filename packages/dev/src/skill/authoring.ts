@@ -1,30 +1,14 @@
 /**
- * The authoring skill's reference, emitted from the recipes catalog and
- * the languages' named text styles.
- *
- * `references/primitives.md` is the exact closed vocabulary an agent spends:
- * every primitive's call, its slots, its closed selections, and every
- * `textStyle` value the theme declares. The file is generated —
- * `renderAuthoringSkill` rebuilds it from `describeRecipeCatalog` and
- * `authoringStyles` — so the reference and the definitions cannot disagree;
- * the hand-written `references/components.md` beside it shows the machine
- * workflow those primitives plug into.
+ * `references/primitives.md`, generated from the recipes catalog and the
+ * languages' named text styles so the reference cannot drift from the
+ * definitions.
  */
 
-import {
-  designLanguages,
-  type ThemeDocument,
-} from "@spinjs/theme";
-import {
-  describeRecipeCatalog,
-  type RecipePrimitiveSummary,
-} from "@spinjs/spinnaret";
+import { designLanguages, type ThemeDocument } from "@spinjs/theme";
+import { describeRecipeCatalog, type RecipePrimitiveSummary } from "@spinjs/spinnaret";
 import { PRIMITIVES } from "@spinjs/primitives/definitions";
 
-/**
- * The named text styles the languages declare, in the order the documents
- * read them.
- */
+/** Named text styles across the languages, first-seen order, deduplicated. */
 export function authoringStyles(): readonly string[] {
   const out: string[] = [];
   for (const document of Object.values(designLanguages)) {
@@ -35,26 +19,30 @@ export function authoringStyles(): readonly string[] {
   return out;
 }
 
+/** The plain-object record at `value`, or undefined for anything else. */
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+/** The `font.style` entries one theme document declares. */
+function styleEntries(document: ThemeDocument): Record<string, unknown> | undefined {
+  const font = asRecord(asRecord(document)?.["font"]);
+  return asRecord(font?.["style"]);
+}
+
 /** The style names one theme document declares under `font.style`. */
 function documentStyles(document: ThemeDocument): readonly string[] {
-  const font = (document as Record<string, unknown>)["font"] as
-    | Record<string, unknown>
-    | undefined;
-  const styles = font?.["style"] as Record<string, unknown> | undefined;
-  if (styles === undefined || typeof styles !== "object") return [];
-  return Object.keys(styles).filter((name) => !name.startsWith("$"));
+  const styles = styleEntries(document);
+  return styles === undefined ? [] : Object.keys(styles).filter((name) => !name.startsWith("$"));
 }
 
 /** One style's declared tuple, as the theme document states it. */
 export function authoringStyleTuple(name: string): Record<string, string> | undefined {
   for (const document of Object.values(designLanguages)) {
-    const font = (document as Record<string, unknown>)["font"] as
-      | Record<string, unknown>
-      | undefined;
-    const styles = font?.["style"] as Record<string, unknown> | undefined;
-    const body = styles?.[name] as Record<string, unknown> | undefined;
-    const value = body?.["$value"] as Record<string, unknown> | undefined;
-    if (value !== undefined && typeof value === "object") {
+    const value = asRecord(asRecord(asRecord(styleEntries(document))?.[name])?.["$value"]);
+    if (value !== undefined) {
       const tuple: Record<string, string> = {};
       for (const [key, member] of Object.entries(value)) {
         if (typeof member === "string") tuple[key] = member;
@@ -65,20 +53,9 @@ export function authoringStyleTuple(name: string): Record<string, string> | unde
   return undefined;
 }
 
-/**
- * The primitives reference, generated from the catalog and the languages.
- *
- * A deterministic rendering: every primitive the definitions declare, each
- * naming its call, its slots, its closed selections, and the component
- * tokens a brand states for it — then every `textStyle` value with its
- * declared tuple. An agent reading the file gets the exact closed
- * vocabulary, and a primitive added to the definitions appears without
- * prose edits.
- */
+/** The primitives reference: every catalog primitive, then every named text style. The template argument is ignored. */
 export function renderAuthoringSkill(_template: string): string {
-  const catalog = describeRecipeCatalog(
-    designLanguages as unknown as Record<string, unknown>,
-  );
+  const catalog = describeRecipeCatalog(designLanguages as unknown as Record<string, unknown>);
   const lines: string[] = [
     "# Spin primitives reference",
     "",
@@ -103,8 +80,7 @@ function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   // The call name is the export name, which is not always the primitive
   // name (`switch` the primitive is called as `switchInput()`).
   const callName =
-    PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ??
-    primitive.name;
+    PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ?? primitive.name;
   lines.push(
     `Call \`${callName}()\` from \`spin/primitives\` — the project's design-system surface; a direct \`@spinjs/runtime/primitives\` import is a build error by design.`,
     "",

@@ -1,10 +1,30 @@
 /**
- * Mount glue a static file cannot carry: property functions.
- *
- * Keyed by `machine/stem`. The loading example's `loadChildren` is what a
- * consumer writes in their own code. One map, shared: the reference app and
- * the docs both read it from here — never copy it into an app.
+ * Mount glue a static file cannot carry. Keyed by `machine/stem`; the
+ * loading example's `loadChildren` is what a consumer writes in their own
+ * code. Shared by the reference app and the docs — never copy it into an app.
  */
+
+/**
+ * Poll until `selector` exists (inner content renders on upgrade, racing
+ * this glue), then run `wireBody` once as `wire(root)`.
+ */
+function pollGlue(selector: string, wireBody: string): string {
+  return `
+      let tries = 0;
+      const wait = () => {
+        if (host.querySelector("${selector}") !== null) {
+          wire(host);
+          return;
+        }
+        if (tries < 120) {
+          tries += 1;
+          requestAnimationFrame(wait);
+        }
+      };
+      const wire = (root) => {${wireBody}
+      };
+      wait();`;
+}
 export const EXAMPLE_ONLOAD: Record<string, string> = {
   "tags-input/with-combobox": `
     document.querySelectorAll("tags-input-with-combobox").forEach((host) => {
@@ -118,35 +138,27 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
     document.querySelectorAll("pagination-dropdown").forEach((pg) => {
       pg.querySelectorAll("[data-size]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          pg.setPageSize(Number(btn.getAttribute("data-size")));
+          if (typeof pg.setPageSize === "function") pg.setPageSize(Number(btn.getAttribute("data-size")));
         });
       });
     });`,
   "tour/basic": `
     document.querySelectorAll("tour-basic").forEach((tour) => {
       tour.querySelector("[data-start]")?.addEventListener("click", () => {
-        tour.start();
+        if (typeof tour.start === "function") tour.start();
       });
     });`,
   "floating-panel/chat": `
     document.querySelectorAll("floating-panel-chat").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-chat-input]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-chat-input]",
+        `
         const list = root.querySelector("[data-messages]");
         const input = root.querySelector("[data-chat-input]");
         const sendBtn = root.querySelector("[data-send]");
+        if (!list || !input || !sendBtn) return;
         let n = 0;
         const bubble = (text, mine) => {
           const wrap = document.createElement("div");
@@ -158,15 +170,7 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
             : "rounded-lg rounded-tl-sm bg-surface px-3 py-2 text-muted";
           inner.textContent = text;
           wrap.appendChild(inner);
-          if (mine) {
-            const row = document.createElement("div");
-            row.className = "justify-self-end";
-            row.style.maxWidth = "80%";
-            row.appendChild(inner);
-            list.appendChild(row);
-          } else {
-            list.appendChild(wrap);
-          }
+          list.appendChild(wrap);
           list.scrollTop = list.scrollHeight;
         };
         const send = () => {
@@ -187,30 +191,22 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
         input.addEventListener("keydown", (event) => {
           if (event.key === "Enter") send();
         });
-      };
-      wait();
+      `,
+      )}
     });`,
   "floating-panel/media-player": `
     document.querySelectorAll("floating-panel-media-player").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-play]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-play]",
+        `
         const play = root.querySelector("[data-play]");
         const icon = play.querySelector("span");
         const bar = root.querySelector("[data-progress]");
         const elapsed = root.querySelector("[data-elapsed]");
         const fav = root.querySelector("[data-fav]");
+        if (!play || !icon || !bar || !elapsed || !fav) return;
         let playing = false;
         let seconds = 72;
         let timer = 0;
@@ -242,25 +238,16 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
           liked = !liked;
           fav.style.opacity = liked ? "1" : "0.4";
         });
-      };
-      wait();
+      `,
+      )}
     });`,
   "floating-panel/notes": `
     document.querySelectorAll("floating-panel-notes").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-note]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-note]",
+        `
         const notes = [
           { title: "Meeting Notes", body: "Discussed project timeline and deliverables…", date: "Today" },
           { title: "Ideas", body: "New feature ideas for the dashboard…", date: "Yesterday" },
@@ -270,6 +257,7 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
         const title = root.querySelector("[data-title]");
         const body = root.querySelector("[data-body]");
         const edited = root.querySelector("[data-edited]");
+        if (!title || !body || !edited) return;
         const previewOf = (index) => {
           const card = root.querySelector('[data-note="' + index + '"]');
           if (!card) return;
@@ -308,6 +296,7 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
           const index = notes.length;
           notes.push({ title: "Untitled Note", body: "", date: "Just now" });
           const list = root.querySelector("[data-notes]");
+          if (!list) return;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.setAttribute("data-note", String(index));
@@ -327,25 +316,16 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
           select(index);
           title.focus();
         });
-      };
-      wait();
+      `,
+      )}
     });`,
   "floating-panel/settings": `
     document.querySelectorAll("floating-panel-settings").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-toggle]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-toggle]",
+        `
         root.querySelectorAll("[data-toggle]").forEach((sw) => {
           sw.addEventListener("change", () => {
             sw.setAttribute("aria-checked", sw.checked ? "true" : "false");
@@ -360,8 +340,8 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
           if (storage) storage.textContent = "0 MB";
           clear.setAttribute("disabled", "true");
         });
-      };
-      wait();
+      `,
+      )}
     });`,
   "rating-group/product-review": `
     document.querySelectorAll("rating-group-product-review").forEach((host) => {
@@ -398,18 +378,9 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
     document.querySelectorAll("floating-panel-video-call").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-mute]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-mute]",
+        `
         const swap = (btn, onIcon, offIcon) => {
           const icon = btn.querySelector("span");
           const pressed = btn.getAttribute("aria-pressed") === "true";
@@ -440,28 +411,18 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
             timer.textContent = pad(parts[0]) + ":" + pad(parts[1]) + ":" + pad(parts[2]);
           }, 1000);
         }
-      };
-      wait();
+      `,
+      )}
     });`,
   "floating-panel/calculator": `
     document.querySelectorAll("floating-panel-calculator").forEach((host) => {
       if (host.getAttribute("data-wired") === "true") return;
       host.setAttribute("data-wired", "true");
-      // The inner content renders on element upgrade, which races this
-      // glue: poll until the display exists, then wire exactly once.
-      let tries = 0;
-      const wait = () => {
-        if (host.querySelector("[data-display]") !== null) {
-          wire(host);
-          return;
-        }
-        if (tries < 120) {
-          tries += 1;
-          requestAnimationFrame(wait);
-        }
-      };
-      const wire = (root) => {
+      ${pollGlue(
+        "[data-display]",
+        `
         const display = root.querySelector("[data-display]");
+        if (!display) return;
         let shown = "0";
         let previous = null;
         let operation = null;
@@ -538,8 +499,8 @@ export const EXAMPLE_ONLOAD: Record<string, string> = {
             }
           });
         });
-      };
-      wait();
+      `,
+      )}
     });`,
   "tree-view/loading": `
     document.querySelectorAll("tree-view-loading").forEach((tree) => {

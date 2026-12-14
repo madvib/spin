@@ -1,9 +1,4 @@
-/**
- * The bundler surface: the composed plugin over the build stages.
- *
- * The stages themselves live in `@spinjs/build`; this index is the
- * composer's, naming the plugin and re-exporting the stages it stands on.
- */
+/** The composed bundler plugin plus the `@spinjs/build` stages it re-exports. */
 export {
   SPIN_COMPONENTS_ID,
   type SpinComponentsOptions,
