@@ -1,10 +1,12 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive, div, mul, pct, side, text } from "@spinjs/spinnaret/runtime";
 
-// Disclosure on the native element: root carries the surface and summary
-// styling; content is the animated grid-row wrapper (0fr closed, 1fr
-// open) so space is asserted every frame in every engine; inner clips
-// and pads. The `open` attribute is the state.
+// The `open` attribute is the state; content animates grid-template-rows 0fr→1fr.
+const chevronSize = div(mul(tokens.icon.md, 3), 8);
+const fastTiming = {
+  transitionDuration: tokens.motion.duration.fast,
+  transitionTimingFunction: tokens.motion.easing.standard,
+};
 export const details = defineSlotPrimitive("details", {
   slots: {
     root: {
@@ -27,10 +29,8 @@ export const details = defineSlotPrimitive("details", {
             padding: tokens.spacing[3],
             borderRadius: tokens.radius.surface,
             cursor: "pointer",
+            ...fastTiming,
             transitionProperty: "colors",
-            transitionDuration: tokens.motion.duration.fast,
-            transitionTimingFunction: tokens.motion.easing.standard,
-            fontWeight: tokens.font.style.body_emphasized.weight,
             listStyleType: "none",
             color: tokens.color.text,
           },
@@ -51,13 +51,12 @@ export const details = defineSlotPrimitive("details", {
           "summary::after": {
             content: text(""),
             display: "block",
-            transitionDuration: tokens.motion.duration.fast,
-            transitionTimingFunction: tokens.motion.easing.standard,
+            ...fastTiming,
             borderColor: tokens.color.text_muted,
             flex: "none",
             marginInlineStart: "auto",
-            width: div(mul(tokens.icon.md, 3), 8),
-            height: div(mul(tokens.icon.md, 3), 8),
+            width: chevronSize,
+            height: chevronSize,
             borderInlineEnd: side(tokens.border.width, "solid"),
             borderBlockEnd: side(tokens.border.width, "solid"),
             rotate: -45,

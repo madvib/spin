@@ -2,6 +2,12 @@ import { tokens } from "@spinjs/theme/tokens";
 import { add, definePrimitive, side } from "@spinjs/spinnaret/runtime";
 
 // Selections match by class; tags appear only in nested refinements.
+const focusRing = {
+  borderColor: tokens.color.focus_ring,
+  outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+  outlineOffset: tokens.focus.offset,
+};
+const textareaMinHeight = add(tokens.spacing[16], tokens.spacing[4]);
 export const field = definePrimitive("field", {
   base: {
     width: "full",
@@ -39,7 +45,7 @@ export const field = definePrimitive("field", {
         display: "block",
         borderRadius: tokens.radius.surface,
         resize: "vertical",
-        minHeight: add(tokens.spacing[16], tokens.spacing[4]),
+        minHeight: textareaMinHeight,
       },
       "&::placeholder": { color: tokens.color.text_muted, opacity: tokens.opacity[100] },
       '&[aria-invalid]:not([aria-invalid="true"]):not([aria-invalid="false"])': {
@@ -48,11 +54,7 @@ export const field = definePrimitive("field", {
       '&[aria-invalid="false"]': { borderColor: tokens.color.semantic.success },
       '&[aria-invalid="true"]': { borderColor: tokens.color.semantic.error },
       "&:focus:not(:focus-visible)": { outline: "none" },
-      "&:focus": {
-        borderColor: tokens.color.focus_ring,
-        outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-        outlineOffset: tokens.focus.offset,
-      },
+      "&:focus": { ...focusRing },
       "&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
         WebkitAppearance: "none",
         margin: 0,
@@ -79,11 +81,9 @@ export const field = definePrimitive("field", {
       },
       lg: {
         textStyle: "lead",
-        padding: tokens.spacing[4],
+        paddingInline: tokens.spacing[4],
+        paddingBlock: tokens.spacing[4],
         minHeight: tokens.height.control_lg,
-        nest: {
-          "textarea&": { minHeight: add(tokens.spacing[16], tokens.spacing[4]) },
-        },
       },
     },
     bare: {
@@ -121,10 +121,6 @@ export const field = definePrimitive("field", {
       borderColor: tokens.color.on_disabled,
       cursor: "not-allowed",
     },
-    focusVisible: {
-      borderColor: tokens.color.focus_ring,
-      outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-      outlineOffset: tokens.focus.offset,
-    },
+    focusVisible: { ...focusRing },
   },
 });
