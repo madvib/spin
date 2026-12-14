@@ -3,11 +3,7 @@
 // key — never guessed.
 import { isValueObject } from "./values.ts";
 
-/**
- * The oxc parser, injected by the host entry: native `oxc-parser` in Node,
- * the wasm build in browser realms (vent). This module stays free of the
- * native binding so browser module graphs never load it.
- */
+/** Injected oxc parser; this module never loads the native binding. */
 export type ParseSyncImpl = (filename: string, source: string) => unknown;
 
 let parseImpl: ParseSyncImpl | undefined;
@@ -118,6 +114,10 @@ const isAbsentMarker = (value: unknown): value is { absent: true } =>
   value !== null &&
   (value as Record<string, unknown>)["absent"] === true;
 
+/** A non-array object value: the record shape call arguments must have. */
+const isRecordValue = (value: unknown): value is Record<string, CallValue> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /** Every callee readCall expands: a bare use of one is a missing import, not a dynamic. */
 const HELPER_NAMES: ReadonlySet<string> = new Set([
   "pct",
@@ -212,6 +212,8 @@ export function readValue(
   tokens?: (segments: string[]) => string | null,
   helpers?: HelperEnv,
 ): CallValue | null {
+  // Missing nodes (sparse holes, absent arguments) read as unreadable.
+  if (typeof node !== "object" || node === null) return null;
   if (
     node.type === "Literal" &&
     (typeof node.value === "string" || typeof node.value === "number")
@@ -290,13 +292,7 @@ export function readValue(
       if (property.type === "SpreadElement") {
         const spread = readValue(property.argument as Oxc, scope, seen, tokens, helpers);
         if (isAbsentMarker(spread)) continue;
-        if (
-          typeof spread !== "object" ||
-          spread === null ||
-          Array.isArray(spread) ||
-          isOneOfMarker(spread)
-        )
-          return null;
+        if (!isRecordValue(spread) || isOneOfMarker(spread)) return null;
         Object.assign(out, spread);
         continue;
       }
@@ -412,8 +408,6 @@ function readTokenChain(
     return null;
   }
   if (scope.has("tokens")) return null;
-  // Shortcuts resolve through the app tree; anything else joins raw and
-  // lets the compiler report it unknown with a suggestion.
   return { token: tokens?.(segments) ?? segments.join(".") };
 }
 
@@ -445,6 +439,15 @@ function readCall(
     return arg === undefined ? null : readValue(arg, scope, seen, tokens, helpers);
   };
   const literal = (index: number): string | number | null => asLiteral(args[index]);
+  const allValues = (from = 0): CallValue[] | null => {
+    const parts: CallValue[] = [];
+    for (let i = from; i < args.length; i++) {
+      const part = value(i);
+      if (part === null) return null;
+      parts.push(part);
+    }
+    return parts;
+  };
   switch (effective) {
     case "pct":
     case "rem":
@@ -474,13 +477,8 @@ function readCall(
       return axis("y", value(0));
     case "scale": {
       if (args.length < 1 || args.length > 2) return null;
-      const parts: (number | CallValue)[] = [];
-      for (let i = 0; i < args.length; i++) {
-        const part = value(i);
-        if (part === null) return null;
-        parts.push(part as number | CallValue);
-      }
-      return { scaleFn: parts };
+      const parts = allValues();
+      return parts === null ? null : { scaleFn: parts };
     }
     case "side": {
       const width = value(0);
@@ -496,26 +494,16 @@ function readCall(
     case "div":
     case "min":
     case "max": {
-      const parts: CallValue[] = [];
-      for (let i = 0; i < args.length; i++) {
-        const part = value(i);
-        if (part === null) return null;
-        parts.push(part);
-      }
-      return { calc: [effective, ...parts] };
+      const parts = allValues();
+      return parts === null ? null : { calc: [effective, ...parts] };
     }
     case "polygon": {
       const points = value(0);
       return points === null ? null : { clip: { kind: "polygon", points } };
     }
     case "inset": {
-      const parts: CallValue[] = [];
-      for (let i = 0; i < args.length; i++) {
-        const part = value(i);
-        if (part === null) return null;
-        parts.push(part);
-      }
-      return { clip: { kind: "inset", args: parts } };
+      const parts = allValues();
+      return parts === null ? null : { clip: { kind: "inset", args: parts } };
     }
     case "text": {
       const s = literal(0);
@@ -556,22 +544,12 @@ function readCall(
     case "linearGradient": {
       const angle = literal(0);
       if (typeof angle !== "number" && typeof angle !== "string") return null;
-      const stops: CallValue[] = [];
-      for (let i = 1; i < args.length; i++) {
-        const stop = value(i);
-        if (stop === null) return null;
-        stops.push(stop);
-      }
-      return { gradient: { angle, stops } };
+      const stops = allValues(1);
+      return stops === null ? null : { gradient: { angle, stops } };
     }
     case "radialGradient": {
-      const stops: CallValue[] = [];
-      for (let i = 0; i < args.length; i++) {
-        const stop = value(i);
-        if (stop === null) return null;
-        stops.push(stop);
-      }
-      return stops.length === 0 ? null : { radialGradient: { stops } };
+      const stops = allValues();
+      return stops === null || stops.length === 0 ? null : { radialGradient: { stops } };
     }
     case "dotGrid": {
       const color = value(0);
@@ -630,13 +608,16 @@ export function parseSource(source: string, filename = "source.ts"): ParsedSourc
   return { ast: parse(filename, source), source, filename };
 }
 
+/** Export-unwrapped statement: the declaration inside an export, else itself. */
+const unwrapExport = (statement: Oxc): Oxc =>
+  statement.type === "ExportNamedDeclaration" ? (statement.declaration as Oxc) : statement;
+
 /** Top-level const initializers in a file, for identifier resolution. */
 export function scopeOf(parsed: ParsedSource): Scope {
   const out = new Map<string, Oxc>();
   const program = (parsed.ast as Oxc).program as Oxc;
   for (const statement of program.body as Oxc[]) {
-    const inner =
-      statement.type === "ExportNamedDeclaration" ? (statement.declaration as Oxc) : statement;
+    const inner = unwrapExport(statement);
     if (inner?.type !== "VariableDeclaration") continue;
     for (const declarator of inner.declarations as Oxc[]) {
       const id = declarator.id as Oxc;
@@ -683,8 +664,7 @@ export function primitiveBindings(source: string, filename = "bindings.ts"): Map
   const ast = parse(filename, source);
   const program = ast.program as Oxc;
   for (const statement of program.body as Oxc[]) {
-    const inner =
-      statement.type === "ExportNamedDeclaration" ? (statement.declaration as Oxc) : statement;
+    const inner = unwrapExport(statement);
     if (inner?.type !== "VariableDeclaration") continue;
     for (const declarator of inner.declarations as Oxc[]) {
       const id = declarator.id as Oxc;
@@ -719,8 +699,7 @@ export function localsOf(parsed: ParsedSource): FileLocals {
   const sources = new Set<string>();
   const program = (parsed.ast as Oxc).program as Oxc;
   for (const statement of program.body as Oxc[]) {
-    const inner =
-      statement.type === "ExportNamedDeclaration" ? (statement.declaration as Oxc) : statement;
+    const inner = unwrapExport(statement);
     if (inner?.type === "VariableDeclaration") {
       for (const declarator of inner.declarations as Oxc[]) {
         const id = declarator.id as Oxc;
@@ -856,7 +835,7 @@ function resolveBinding(name: string, resolve: CallResolution): string | null {
 }
 
 /** An import specifier to its file key: relative paths walked, packages matched by stem. */
-export function resolveModule(
+function resolveModule(
   fromFile: string,
   spec: string,
   files: readonly string[],
@@ -878,6 +857,32 @@ export function resolveModule(
   return files.find((f) => f === `${last}.ts` || f.endsWith(`/${last}.ts`)) ?? null;
 }
 
+/** File context as a helper env: locals shadow, aliases resolve. */
+const helpersOf = (resolve: CallResolution | undefined): HelperEnv | undefined =>
+  resolve === undefined
+    ? undefined
+    : { shadowed: resolve.locals, aliases: resolve.aliases };
+
+/** 1-based line of a byte offset in `source`. */
+const lineAt = (source: string, offset: number): number =>
+  source.slice(0, offset).split("\n").length;
+
+/**
+ * Depth-first AST walk: `visit` runs before children; a cleanup it returns
+ * runs after them.
+ */
+function walkAst(node: unknown, visit: (n: Oxc) => void | (() => void)): void {
+  if (Array.isArray(node)) {
+    for (const child of node) walkAst(child, visit);
+    return;
+  }
+  if (typeof node !== "object" || node === null) return;
+  const n = node as Oxc;
+  const cleanup = visit(n);
+  for (const value of Object.values(n)) walkAst(value, visit);
+  if (typeof cleanup === "function") cleanup();
+}
+
 /** Call sites with statically readable object arguments, over a parsed file. */
 function callSitesIn(
   parsed: ParsedSource,
@@ -886,48 +891,27 @@ function callSitesIn(
   resolve?: CallResolution,
 ): CallSite[] {
   const out: CallSite[] = [];
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    if (typeof node !== "object" || node === null) return;
-    const n = node as Oxc;
+  const visit = (n: Oxc): void => {
     if (n.type === "CallExpression") {
       const raw = calleeName(n.callee as Oxc);
       const fn = raw === null ? null : matchCall(raw, fns, resolve);
       if (fn !== null) {
         const arg = (n.arguments as Oxc[])[0];
         if (arg !== undefined) {
-          const parsed = readValue(
-            arg,
-            scope,
-            new Set(),
-            resolve?.tokens,
-            resolve === undefined
-              ? undefined
-              : { shadowed: resolve.locals, aliases: resolve.aliases },
-          );
-          if (
-            parsed !== null &&
-            typeof parsed === "object" &&
-            !Array.isArray(parsed) &&
-            !isAbsentMarker(parsed)
-          ) {
-            if (isOneOfMarker(parsed)) {
-              for (const outcome of parsed.oneOf) {
+          const value = readValue(arg, scope, new Set(), resolve?.tokens, helpersOf(resolve));
+          if (isRecordValue(value) && !isAbsentMarker(value)) {
+            if (isOneOfMarker(value)) {
+              for (const outcome of value.oneOf) {
                 if (
-                  typeof outcome === "object" &&
-                  outcome !== null &&
-                  !Array.isArray(outcome) &&
+                  isRecordValue(outcome) &&
                   !isOneOfMarker(outcome) &&
                   !isAbsentMarker(outcome)
                 ) {
-                  out.push({ fn, arg: outcome as Record<string, CallValue> });
+                  out.push({ fn, arg: outcome });
                 }
               }
             } else {
-              out.push({ fn, arg: parsed as Record<string, CallValue> });
+              out.push({ fn, arg: value });
             }
           }
         } else {
@@ -935,9 +919,8 @@ function callSitesIn(
         }
       }
     }
-    for (const value of Object.values(n)) walk(value);
   };
-  walk((parsed.ast as Oxc).program);
+  walkAst((parsed.ast as Oxc).program, visit);
   return out;
 }
 
@@ -960,42 +943,26 @@ function dynamicCallsIn(
   resolve?: CallResolution,
 ): { fn: string; callee: string; line: number }[] {
   const out: { fn: string; callee: string; line: number }[] = [];
-  const lineAt = (offset: number): number => parsed.source.slice(0, offset).split("\n").length;
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    if (typeof node !== "object" || node === null) return;
-    const n = node as Oxc;
+  const visit = (n: Oxc): void => {
     if (n.type === "CallExpression") {
       const raw = calleeName(n.callee as Oxc);
       const fn = raw === null ? null : matchCall(raw, fns, resolve);
       if (fn !== null) {
         const arg = (n.arguments as Oxc[])[0];
         if (arg !== undefined) {
-          const parsed = readValue(
-            arg,
-            scope,
-            new Set(),
-            resolve?.tokens,
-            resolve === undefined
-              ? undefined
-              : { shadowed: resolve.locals, aliases: resolve.aliases },
-          );
-          if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+          const value = readValue(arg, scope, new Set(), resolve?.tokens, helpersOf(resolve));
+          if (!isRecordValue(value)) {
             out.push({
               fn,
               callee: raw ?? fn,
-              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+              line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
             });
           }
         }
       }
     }
-    for (const value of Object.values(n)) walk(value);
   };
-  walk((parsed.ast as Oxc).program);
+  walkAst((parsed.ast as Oxc).program, visit);
   return out;
 }
 
@@ -1027,9 +994,8 @@ export interface ScannedFile {
 }
 
 /**
- * One pass over a file for every call group: primitives, patterns, `ui()`.
- * Resolution and value reads run once per call; unreadable calls report
- * at the authored call, markers expand or drop downstream.
+ * One pass over a file for every call group: primitives, patterns, `ui()`, `icon()`.
+ * Resolution and value reads run once per call.
  */
 export function scanFile(
   parsed: ParsedSource,
@@ -1048,7 +1014,6 @@ export function scanFile(
     iconCalls: [],
     iconDynamics: [],
   };
-  const lineAt = (offset: number): number => parsed.source.slice(0, offset).split("\n").length;
   // Patterns resolve without primitive bindings: a shadowed Stack is still
   // a Stack, never a primitive by another file's naming.
   const patternResolve: CallResolution | undefined =
@@ -1065,40 +1030,34 @@ export function scanFile(
       return "pushed";
     }
     const value = readValue(arg, scope, new Set(), resolve?.tokens, helpers);
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      return "failed";
-    }
+    if (!isRecordValue(value)) return "failed";
     // Static `undefined` drops the selection silently; dynamic markers
     // ride through for `expandArg` to report downstream.
     if (isAbsentMarker(value)) return "dropped";
     if (isOneOfMarker(value)) {
       for (const outcome of value.oneOf) {
-        if (
-          typeof outcome === "object" &&
-          outcome !== null &&
-          !Array.isArray(outcome) &&
-          !isOneOfMarker(outcome) &&
-          !isAbsentMarker(outcome)
-        ) {
-          into.push({ fn, arg: outcome as Record<string, CallValue> });
+        if (isRecordValue(outcome) && !isOneOfMarker(outcome) && !isAbsentMarker(outcome)) {
+          into.push({ fn, arg: outcome });
         }
       }
       return "pushed";
     }
-    into.push({ fn, arg: value as Record<string, CallValue> });
+    into.push({ fn, arg: value });
     return "pushed";
   };
   // Bindings enclosing the walk's current node, innermost last. Function
   // granularity, over-approximated: a sibling block's `const` shadows too,
   // downgrading a would-be import error to a dynamic — safe, never false.
   const shadowStack: Set<string>[] = [];
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    if (typeof node !== "object" || node === null) return;
-    const n = node as Oxc;
+  const helperEnv = (): HelperEnv | undefined =>
+    resolve === undefined
+      ? undefined
+      : {
+          shadowed: unionShadows(resolve.locals, shadowStack),
+          aliases: resolve.aliases,
+          prefix: resolve.prefix,
+        };
+  const visit = (n: Oxc): (() => void) | undefined => {
     let pushed = false;
     if (isFunctionNode(n)) {
       const bound = functionBindings(n);
@@ -1132,7 +1091,7 @@ export function scanFile(
             out.unknownPrimitives.push({
               name: alias.name,
               source: alias.source,
-              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+              line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
             });
           }
         }
@@ -1145,45 +1104,31 @@ export function scanFile(
                 ? [uiFn, out.uiCalls, out.uiDynamics]
                 : null;
         if (matched !== null) {
-          const helpers: HelperEnv | undefined =
-            resolve === undefined
-              ? undefined
-              : {
-                  shadowed: unionShadows(resolve.locals, shadowStack),
-                  aliases: resolve.aliases,
-                  prefix: resolve.prefix,
-                };
+          const helpers = helperEnv();
           const arg = (n.arguments as Oxc[])[0];
           const [fn, into, dynamics] = matched;
           if (readSites(arg, fn, into, helpers) === "failed") {
             dynamics.push({
               fn,
               callee: raw,
-              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+              line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
             });
           }
         }
         // `icon()` takes its name positionally; the options object merges beside it.
         if (iconFn !== null) {
-          const helpers: HelperEnv | undefined =
-            resolve === undefined
-              ? undefined
-              : {
-                  shadowed: unionShadows(resolve.locals, shadowStack),
-                  aliases: resolve.aliases,
-                  prefix: resolve.prefix,
-                };
+          const helpers = helperEnv();
           const args = n.arguments as Oxc[];
           const name = readValue(args[0], scope, new Set(), resolve?.tokens, helpers);
           const opts = args[1] === undefined
             ? {}
             : readValue(args[1], scope, new Set(), resolve?.tokens, helpers);
-          const optsOk = opts !== null && typeof opts === "object" && !Array.isArray(opts);
+          const optsOk = isRecordValue(opts);
           if (typeof name !== "string" || !optsOk) {
             out.iconDynamics.push({
               fn: iconFn,
               callee: raw,
-              line: typeof n.start === "number" ? lineAt(n.start) : 0,
+              line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
             });
           } else {
             out.iconCalls.push({
@@ -1194,10 +1139,13 @@ export function scanFile(
         }
       }
     }
-    for (const value of Object.values(n)) walk(value);
-    if (pushed) shadowStack.pop();
+    return pushed
+      ? () => {
+          shadowStack.pop();
+        }
+      : undefined;
   };
-  walk((parsed.ast as Oxc).program);
+  walkAst((parsed.ast as Oxc).program, visit);
   return out;
 }
 

@@ -10,14 +10,11 @@ import {
   scanFile,
   scopeOf,
   type CallValue,
-  type CallResolution,
   type ExpandedArg,
   type FileLocals,
   type MixValue,
   type Oxc,
-  type ParsedSource,
   type ScannedFile,
-  type Scope,
 } from "./usage.ts";
 import { compilePattern, resolveProps } from "./patterns.ts";
 import { primitiveDefinitions } from "@spinjs/primitives/definitions";
@@ -56,14 +53,18 @@ export interface ProjectOut {
 /** A parsed call value to the compiler's style value, or null when unshaped. */
 export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => {
   if (typeof value === "string" || typeof value === "number") return value;
-  if (Array.isArray(value)) {
+  const convertAll = (values: readonly CallValue[]): StyleValue[] | null => {
     const out: StyleValue[] = [];
-    for (const element of value) {
+    for (const element of values) {
       const converted = toStyleValue(element);
       if (converted === null) return null;
       out.push(converted);
     }
-    return out as StyleValue;
+    return out;
+  };
+  if (Array.isArray(value)) {
+    const out = convertAll(value);
+    return out === null ? null : (out as StyleValue);
   }
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, CallValue>;
@@ -77,6 +78,7 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
   }
   if (typeof record["text"] === "string") return { text: record["text"] } as StyleValue;
   if ("mix" in record) {
+    if (!Array.isArray(record["mix"])) return null;
     const [a, b, percent] = record["mix"] as unknown as MixValue["mix"];
     const endpoint = (
       side: { token: string } | { varRef: string } | "transparent" | "currentColor" | undefined,
@@ -105,44 +107,34 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
     }
   }
   if (record["translate"] !== undefined) {
+    if (!Array.isArray(record["translate"])) return null;
     const [x, y] = record["translate"] as unknown as [CallValue, CallValue];
     const cx = toStyleValue(x);
     const cy = toStyleValue(y);
     return cx === null || cy === null ? null : ({ translate: [cx, cy] } as StyleValue);
   }
   if (record["axisFn"] !== undefined) {
+    if (!Array.isArray(record["axisFn"])) return null;
     const [which, v] = record["axisFn"] as unknown as [string, CallValue];
     const converted = toStyleValue(v);
     return converted === null ? null : ({ axisFn: [which, converted] } as StyleValue);
   }
   if (record["scaleFn"] !== undefined) {
-    const parts: StyleValue[] = [];
-    for (const part of record["scaleFn"] as unknown as CallValue[]) {
-      const c = toStyleValue(part);
-      if (c === null) return null;
-      parts.push(c);
-    }
-    return { scaleFn: parts } as unknown as StyleValue;
+    if (!Array.isArray(record["scaleFn"])) return null;
+    const parts = convertAll(record["scaleFn"] as CallValue[]);
+    return parts === null ? null : ({ scaleFn: parts } as unknown as StyleValue);
   }
   if (record["side"] !== undefined) {
-    const parts = record["side"] as unknown as CallValue[];
-    const converted: StyleValue[] = [];
-    for (const part of parts) {
-      const c = toStyleValue(part);
-      if (c === null) return null;
-      converted.push(c);
-    }
-    return { side: converted } as unknown as StyleValue;
+    if (!Array.isArray(record["side"])) return null;
+    const converted = convertAll(record["side"] as CallValue[]);
+    return converted === null ? null : ({ side: converted } as unknown as StyleValue);
   }
   if (record["calc"] !== undefined) {
+    if (!Array.isArray(record["calc"])) return null;
     const [op, ...args] = record["calc"] as unknown as [string, ...CallValue[]];
-    const converted: StyleValue[] = [];
-    for (const arg of args) {
-      const c = toStyleValue(arg);
-      if (c === null) return null;
-      converted.push(c);
-    }
-    return { calc: [op, ...converted] } as StyleValue;
+    if (typeof op !== "string") return null;
+    const converted = convertAll(args);
+    return converted === null ? null : ({ calc: [op, ...converted] } as StyleValue);
   }
   if (record["varRef"] !== undefined) {
     if (typeof record["varRef"] !== "string") return null;
@@ -269,9 +261,9 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   const variants: Record<string, Record<string, StyleDecls>> = {};
   const rawVariants = parsed["variants"];
   if (rawVariants !== undefined) {
-    if (typeof rawVariants !== "object" || rawVariants === null || "token" in (rawVariants as object)) return null;
+    if (typeof rawVariants !== "object" || rawVariants === null || Array.isArray(rawVariants) || "token" in (rawVariants as object)) return null;
     for (const [axis, values] of Object.entries(rawVariants as Record<string, CallValue>)) {
-      if (typeof values !== "object" || values === null || "token" in values) return null;
+      if (typeof values !== "object" || values === null || Array.isArray(values) || "token" in values) return null;
       variants[axis] = {};
       for (const [value, decls] of Object.entries(values as Record<string, CallValue>)) {
         const converted = toDecls(decls);
@@ -324,7 +316,7 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   }
   const states = parsed["states"];
   if (states !== undefined) {
-    if (typeof states !== "object" || states === null || "token" in (states as object)) return null;
+    if (typeof states !== "object" || states === null || Array.isArray(states) || "token" in (states as object)) return null;
     const convertedStates: Record<string, StyleDecls> = {};
     for (const [state, decls] of Object.entries(states as Record<string, CallValue>)) {
       const body = toDecls(decls);
@@ -375,7 +367,7 @@ export function parseDefinitions(
       return;
     }
     const parsed = readValue(defNode as Oxc, scope, new Set(), tokens);
-    if (parsed === null || typeof parsed !== "object" || "token" in parsed) {
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed) || "token" in parsed) {
       dynamic = true;
       return;
     }
@@ -387,7 +379,7 @@ export function parseDefinitions(
       } else {
         const slots: Record<string, Primitive> = {};
         for (const [slot, body] of Object.entries(rawSlots as Record<string, CallValue>)) {
-          if (typeof body !== "object" || body === null || "token" in body) {
+          if (typeof body !== "object" || body === null || Array.isArray(body) || "token" in body) {
             dynamic = true;
             return;
           }
@@ -484,6 +476,9 @@ export function compileProject(
   options: ProjectOptions = {},
   cache?: ProjectCache,
 ): ProjectOut {
+  files ??= {};
+  themes ??= {};
+  options ??= {};
   const loaded = Object.entries(themes).map(([name, doc]) => ({ name, theme: loadTheme(doc) }));
   const accessors = loaded.map(({ theme }) => accessorMap(theme.tree));
   const resolveTokens = (segments: string[]): string | null => {
@@ -506,6 +501,7 @@ export function compileProject(
     const varToPath = new Map<string, string>();
     for (const { theme } of loaded) {
       for (const leaf of Object.values(indexTree(theme.tree).leaves)) {
+        if (!Array.isArray(leaf.path)) continue;
         varToPath.set(cssVarName(leaf.path), leaf.path.join("."));
       }
     }
@@ -661,6 +657,20 @@ export function compileProject(
   let patternCss = "";
   const selected = new Set<string>();
   const callsByName = new Map<string, { file: string; arg: Record<string, CallValue> }[]>();
+  const reportDynamicCall = (
+    file: string,
+    dynamic: { readonly line: number; readonly callee: string },
+    what: string,
+    unproven: string,
+    fix: string,
+  ): void => {
+    diagnostics.push({
+      code: "dynamic-selection",
+      severity: "error",
+      message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic ${what} — the compiler cannot prove which ${unproven} to emit.`,
+      fix,
+    });
+  };
   for (const entry of states) {
     const file = entry.file;
     for (const call of entry.scanned.primitiveCalls) {
@@ -678,12 +688,13 @@ export function compileProject(
       });
     }
     for (const dynamic of entry.scanned.primitiveDynamics) {
-      diagnostics.push({
-        code: "dynamic-selection",
-        severity: "error",
-        message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic selection — the compiler cannot prove which variants to emit.`,
-        fix: `Call ${dynamic.callee} once per variant with literal selections so every used value is proven.`,
-      });
+      reportDynamicCall(
+        file,
+        dynamic,
+        "selection",
+        "variants",
+        `Call ${dynamic.callee} once per variant with literal selections so every used value is proven.`,
+      );
     }
   }
   const reportBareHelpers = (
@@ -803,12 +814,13 @@ export function compileProject(
       }
     }
     for (const dynamic of entry.scanned.patternDynamics) {
-      diagnostics.push({
-        code: "dynamic-selection",
-        severity: "error",
-        message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic argument — the compiler cannot prove which styles to emit.`,
-        fix: `Call ${dynamic.callee} with a literal object, a ternary of literal objects, or a module-local const so every value is proven.`,
-      });
+      reportDynamicCall(
+        file,
+        dynamic,
+        "argument",
+        "styles",
+        `Call ${dynamic.callee} with a literal object, a ternary of literal objects, or a module-local const so every value is proven.`,
+      );
     }
   }
   let utilityCss = "";
@@ -836,12 +848,7 @@ export function compileProject(
         }
       }
       for (const dynamic of entry.scanned.uiDynamics) {
-        diagnostics.push({
-          code: "dynamic-selection",
-          severity: "error",
-          message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic argument — the compiler cannot prove which utilities to emit.`,
-          fix: `Call ui() with a literal object so every declaration is proven.`,
-        });
+        reportDynamicCall(file, dynamic, "argument", "utilities", "Call ui() with a literal object so every declaration is proven.");
       }
     }
     utilityCss = compileUtilities(
@@ -885,12 +892,7 @@ export function compileProject(
         }
       }
       for (const dynamic of entry.scanned.iconDynamics) {
-        diagnostics.push({
-          code: "dynamic-selection",
-          severity: "error",
-          message: `${file}:${dynamic.line}: ${dynamic.callee}() called with a dynamic argument — the compiler cannot prove which glyph to emit.`,
-          fix: `Call icon() with a literal name so the glyph is proven.`,
-        });
+        reportDynamicCall(file, dynamic, "argument", "glyph", "Call icon() with a literal name so the glyph is proven.");
       }
     }
   }

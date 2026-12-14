@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { compileProject, createProjectCache } from "../src/project.ts";
+import { compileProject, createProjectCache, parseDefinitions, toStyleValue } from "../src/project.ts";
 import { installNativeOxcParser } from "../src/node-parser.ts";
 
 installNativeOxcParser();
@@ -1014,5 +1014,67 @@ test("a theme accessor remapping re-resolves under a warm scan", () => {
   assert.ok(
     warm.css.includes("color:var(--color-text_muted)"),
     "remapped path emits under the warm cache",
+  );
+});
+
+test("toStyleValue abstains on non-array bundle values instead of throwing", () => {
+  for (const value of [
+    { mix: 5 },
+    { mix: { a: 1 } },
+    { translate: 5 },
+    { translate: {} },
+    { axisFn: 5 },
+    { scaleFn: 5 },
+    { scaleFn: "ab" },
+    { side: 5 },
+    { calc: 5 },
+    { calc: "++" },
+    { calc: [5, "1px"] },
+  ]) {
+    deepStrictEqual(toStyleValue(value as never), null, JSON.stringify(value));
+  }
+  deepStrictEqual(toStyleValue({ translate: ["1px", "2px"] } as never), {
+    translate: ["1px", "2px"],
+  });
+  deepStrictEqual(toStyleValue({ scaleFn: [2] } as never), { scaleFn: [2] });
+  deepStrictEqual(
+    toStyleValue({
+      mix: [{ token: "color.primary" }, { token: "color.text" }, 50],
+    } as never),
+    { mix: [{ token: "color.primary" }, { token: "color.text" }, 50] },
+  );
+});
+
+test("a malformed primitive definition reports dynamic instead of throwing", () => {
+  const bad = parseDefinitions(`definePrimitive("x", { base: { color: { mix: 5 } } })`);
+  deepStrictEqual(bad, { defs: [], dynamic: true });
+  const arrayDef = parseDefinitions(`definePrimitive("x", [])`);
+  deepStrictEqual(arrayDef, { defs: [], dynamic: true });
+  const out = compileProject(
+    {
+      "x.primitive.ts": `definePrimitive("x", { base: { color: { mix: 5 } } })`,
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ color: { mix: 5 } });`,
+    },
+    {},
+    "migration",
+  );
+  assert.equal(out.fail, true);
+  assert.ok(
+    out.diagnostics.some((d) => d.code === "not-analyzable"),
+    "malformed definition is reported, not thrown",
+  );
+  assert.ok(
+    out.diagnostics.some((d) => d.code === "unknown-value"),
+    "malformed ui value is rejected, not thrown",
+  );
+});
+
+test("compileProject treats null project records as an empty project", () => {
+  const out = compileProject(null as never, null as never, "migration");
+  deepStrictEqual(out.diagnostics, []);
+  assert.equal(out.fail, false);
+  assert.ok(
+    out.css.startsWith("@layer reset,theme,primitives,patterns,utilities;"),
+    "empty project still states the layer order",
   );
 });

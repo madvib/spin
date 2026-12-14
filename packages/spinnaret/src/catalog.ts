@@ -3,7 +3,6 @@
 // a generatable vocabulary, because recipes has no string utilities to name.
 // Node-side: imports every shipped definition.
 import { GROUP_STATE_PREFIX, STATE_PSEUDO } from "./compiler.ts";
-import { closest } from "./diagnostics.ts";
 import { KEYFRAME_NAMES } from "./keyframes.ts";
 import type { CssProp, Primitive, StateKey } from "./schema.ts";
 import type { SlotPrimitiveDef } from "./slots.ts";
@@ -16,8 +15,6 @@ import {
   parseTokens,
   resolveAliases,
 } from "@spinjs/theme";
-
-export { closest };
 
 /** What a property does to an element: placement, paint, or type scale. Zones gate on it. */
 export type PropTier = "layout" | "skin" | "structure";
@@ -370,17 +367,7 @@ export function tierOfProp(prop: string): PropTier | undefined {
   return PROP_TIERS.get(prop);
 }
 
-
-
-/**
- * The properties whose values the theme owns: every property of the
- * token-value families (spacing, typography, color, borders, radius,
- * backgrounds, effects), minus runtime geometry (inset positioning is
- * state, legal inline anywhere) and keyword-valued members (font style,
- * opacity, filters, background composition) whose values are not tokens.
- * Diagnostics imports this set for the handwritten-token lint; the
- * catalog is the only place the classification lives.
- */
+/** Theme-owned properties: token-value families minus runtime geometry (state, legal inline anywhere) and keyword-valued members. */
 const THEME_VALUE_FAMILIES: ReadonlySet<string> = new Set([
   "spacing",
   "typography",
@@ -450,7 +437,7 @@ function defaultLeaves(): Map<string, { type: string; value: string }> {
       for (
         const leaf of Object.values(indexTree(resolveAliases(parsed.tree).tree).leaves)
       ) {
-        if (leaf.value === undefined || leaf.value === null) continue;
+        if (!Array.isArray(leaf.path) || leaf.value === undefined || leaf.value === null) continue;
         minimalByPath.set(leaf.path.join("."), {
           type: String(leaf.type),
           value: String(leaf.value),
@@ -524,7 +511,7 @@ export function describeRecipeCatalog(
   themeDocuments: Record<string, unknown>,
 ): RecipeCatalog {
   const breakpoints: Record<string, string> = {};
-  for (const doc of Object.values(themeDocuments)) {
+  for (const doc of Object.values(themeDocuments ?? {})) {
     for (const [key, value] of Object.entries(loadTheme(doc).breakpoints())) {
       breakpoints[key] ??= value;
     }

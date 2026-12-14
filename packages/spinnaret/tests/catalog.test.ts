@@ -122,3 +122,9 @@ test("variants are selectable axis-value entries", () => {
   assert.ok(button.variants.includes("tone: bare"), "tone: bare selectable");
   assert.ok(button.variants.includes("size: lg"), "size: lg selectable");
 });
+
+test("a null theme record abstains like an empty one", () => {
+  const out = describeRecipeCatalog(null as never);
+  deepStrictEqual(out.breakpoints, {});
+  deepStrictEqual(out.primitives, describeRecipeCatalog({}).primitives);
+});

@@ -15,9 +15,7 @@ import type {
   AxisFn,
   Calc,
   CalcArg,
-  Ch,
   ClipShape,
-  Em,
   FlexTriple,
   Gradient,
   GradientStop,
@@ -34,9 +32,6 @@ import type {
   Translate,
   VarFallback,
   VarRef,
-  Dvh,
-  Vh,
-  Vw,
 } from "./values.ts";
 
 /** camelCase prop to CSS name; a leading capital (vendor) takes the dash. */
@@ -88,12 +83,8 @@ export const GROUP_STATE_PREFIX: Record<string, string> = {
   groupFocus: ".group:focus-visible ",
 };
 
-/**
- * Longhand wins over shorthand, regardless of schema position. Absent means
- * level 0 (shorthands and unrelated properties); directional and aspectual
- * longhands sort later so same-specificity conflicts resolve by CSS
- * semantics instead of file order.
- */
+/** Longhands (level 1-2) sort after shorthands (level 0), so CSS
+ * semantics resolve same-specificity conflicts, not file order. */
 export const PROP_PRIORITY: Partial<Record<CssProp, number>> = {
   marginInline: 1,
   marginBlock: 1,
@@ -193,8 +184,9 @@ const stateMedia = (state: string): string | undefined =>
  * unparseable units keep the theme's declared order.
  */
 export function breakpointOrder(breakpoints: Record<string, string>): readonly string[] {
-  const entries = Object.entries(breakpoints);
+  const entries = Object.entries(breakpoints ?? {});
   const parsed = entries.map(([name, value]) => {
+    if (typeof value !== "string") return null;
     const match = /^(\d+(?:\.\d+)?|\.\d+)([a-z%]*)$/i.exec(value.trim());
     return match === null
       ? null
@@ -565,6 +557,27 @@ const isGradient = (value: StyleValue): value is Gradient =>
 const isRadialGradient = (value: StyleValue): value is RadialGradient =>
   typeof value === "object" && value !== null && "radialGradient" in value;
 const isGeometryNumber = (value: StyleValue): value is number => typeof value === "number";
+/** A px length: 0 is unitless, anything else takes px. */
+const pxCss = (value: number): string => (value === 0 ? "0" : `${value}px`);
+
+const LENGTH_UNITS: readonly (readonly [string, string])[] = [
+  ["pct", "%"],
+  ["rem", "rem"],
+  ["em", "em"],
+  ["vw", "vw"],
+  ["vh", "vh"],
+  ["dvh", "dvh"],
+  ["ch", "ch"],
+];
+
+/** A length-unit object (`pct`/`rem`/…), spelled with its suffix. */
+function lengthUnitCss(value: object): string | null {
+  for (const [key, suffix] of LENGTH_UNITS) {
+    if (key in value) return `${(value as Record<string, unknown>)[key]}${suffix}`;
+  }
+  return null;
+}
+
 const NAMED_GEOMETRY: Record<string, string> = {
   full: "100%",
   fit: "fit-content",
@@ -757,7 +770,7 @@ export function emitValue(
   if (isTranslate(value)) return translateCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isSide(value)) return sideCss(name, prop, value, tokenExists, diagnostics);
   if (isCalc(value)) return calcCss(name, prop, value, tokenExists, diagnostics, localVars);
-  if (isClip(value)) return clipCss(name, prop, value);
+  if (isClip(value)) return clipCss(name, prop, value, diagnostics);
   if (isText(value)) {
     if (prop !== "content") {
       diagnostics.push({
@@ -765,6 +778,15 @@ export function emitValue(
         severity: "error",
         message: `${name}: text() only spells content.`,
         fix: `Marked text is fenced to the content property; style values stay tokens and keywords.`,
+      });
+      return null;
+    }
+    if (typeof value.text !== "string") {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: text() takes a string.`,
+        fix: `Wrap the text: text("...").`,
       });
       return null;
     }
@@ -799,13 +821,22 @@ export function emitValue(
       options.onKeyframe,
     );
   if (prop === "flex" && isFlexTriple(value)) {
+    if (!Array.isArray(value.flexTriple)) {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: flex() takes [grow, shrink, basis].`,
+        fix: `Use flex(1, 0, "auto") or a grow/shrink pair with a token basis.`,
+      });
+      return null;
+    }
     const [grow, shrink, basis] = value.flexTriple;
     const b =
       typeof basis === "number"
         ? String(basis)
         : basis === "auto"
           ? "auto"
-          : tokenCss(name, prop, basis.token, tokenExists, diagnostics);
+          : tokenCss(name, prop, (basis as TokenRef | undefined)?.token, tokenExists, diagnostics);
     if (b === null) return null;
     return `${grow} ${shrink} ${b}`;
   }
@@ -828,16 +859,24 @@ export function emitValue(
         parts.push(c);
         continue;
       }
-      const { inset, x, y, blur, spread, color } = layer.shadowLayer;
+      const layerShape = layer.shadowLayer;
+      if (typeof layerShape !== "object" || layerShape === null) {
+        diagnostics.push({
+          code: "raw-value",
+          severity: "error",
+          message: `${name}: shadow layers take { inset, x, y, blur, spread, color }.`,
+          fix: `Use outset(...) or insetShadow(...) shapes.`,
+        });
+        return null;
+      }
+      const { inset, x, y, blur, spread, color } = layerShape;
       const len = (v: TokenRef | number | Calc): string | null =>
         typeof v === "number"
-          ? v === 0
-            ? "0"
-            : `${v}px`
+          ? pxCss(v)
           : emitValue(name, prop, v, tokenExists, diagnostics, options, localVars);
       const parts4 = [len(x), len(y), len(blur), len(spread)];
       if (parts4.some((p) => p === null)) return null;
-      const c = tokenCss(name, prop, color.token, tokenExists, diagnostics);
+      const c = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
       if (c === null) return null;
       parts.push(`${inset ? "inset " : ""}${(parts4 as string[]).join(" ")} ${c}`);
     }
@@ -870,12 +909,12 @@ export function emitValue(
         });
         return null;
       }
-      const dur = tokenCss(name, prop, step.duration.token, tokenExists, diagnostics);
+      const dur = tokenCss(name, prop, step.duration?.token, tokenExists, diagnostics);
       if (dur === null) return null;
       const ease =
         typeof step.easing === "string"
           ? step.easing
-          : tokenCss(name, prop, step.easing.token, tokenExists, diagnostics);
+          : tokenCss(name, prop, step.easing?.token, tokenExists, diagnostics);
       if (ease === null) return null;
       parts.push(`${cssProp} ${dur} ${ease}`);
     }
@@ -1088,7 +1127,7 @@ export function emitValue(
   if (prop === "backgroundSize" && Array.isArray(value)) {
     const parts: string[] = [];
     for (const part of value as readonly StyleValue[]) {
-      if (typeof part === "number") parts.push(part === 0 ? "0" : `${part}px`);
+      if (typeof part === "number") parts.push(pxCss(part));
       else if (typeof part === "object" && part !== null && "pct" in part)
         parts.push(`${(part as { pct: number }).pct}%`);
       else {
@@ -1185,7 +1224,7 @@ export function emitValue(
         else if (track === "auto") tracks.push("auto");
         else if (typeof track === "object" && track !== null && "token" in track) {
           const path = (track as TokenRef).token;
-          if (!tokenExists(path)) {
+          if (typeof path !== "string" || !tokenExists(path)) {
             diagnostics.push({
               code: "unknown-token",
               severity: "error",
@@ -1249,34 +1288,17 @@ export function emitValue(
     }
   }
   if ((TOKEN_PROPS as readonly string[]).includes(prop) && isGeometryNumber(value)) {
-    return value === 0 ? "0" : `${value}px`;
+    return pxCss(value);
   }
-  if (typeof value === "object" && value !== null && "pct" in value) {
-    return `${(value as { pct: number }).pct}%`;
-  }
-  if (typeof value === "object" && value !== null && "rem" in value) {
-    return `${(value as { rem: number }).rem}rem`;
-  }
-  if (typeof value === "object" && value !== null && "em" in value) {
-    return `${(value as { em: number }).em}em`;
-  }
-  if (typeof value === "object" && value !== null && "vw" in value) {
-    return `${(value as { vw: number }).vw}vw`;
-  }
-  if (typeof value === "object" && value !== null && "vh" in value) {
-    return `${(value as { vh: number }).vh}vh`;
-  }
-  if (typeof value === "object" && value !== null && "dvh" in value) {
-    return `${(value as { dvh: number }).dvh}dvh`;
-  }
-  if (typeof value === "object" && value !== null && "ch" in value) {
-    return `${(value as { ch: number }).ch}ch`;
+  if (typeof value === "object" && value !== null) {
+    const unit = lengthUnitCss(value);
+    if (unit !== null) return unit;
   }
   if (typeof value === "object" && value !== null && "neg" in value) {
     const inner = (value as { neg: unknown }).neg;
     if (typeof inner === "object" && inner !== null && "token" in inner) {
       const path = (inner as { token: string }).token;
-      if (!tokenExists(path)) {
+      if (typeof path !== "string" || !tokenExists(path)) {
         diagnostics.push({
           code: "unknown-token",
           severity: "error",
@@ -1324,7 +1346,7 @@ function blurCss(
   const radius = value.blur;
   if (typeof radius === "object" && radius !== null && "token" in radius) {
     const path = (radius as { token: string }).token;
-    if (!tokenExists(path)) {
+    if (typeof path !== "string" || !tokenExists(path)) {
       diagnostics.push({
         code: "unknown-token",
         severity: "error",
@@ -1386,11 +1408,11 @@ function keywordCss(prop: CssProp, value: string): string {
 function tokenCss(
   name: string,
   prop: CssProp,
-  path: string,
+  path: string | undefined,
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
 ): string | null {
-  if (!tokenExists(path)) {
+  if (typeof path !== "string" || !tokenExists(path)) {
     diagnostics.push({
       code: "unknown-token",
       severity: "error",
@@ -1410,12 +1432,21 @@ function mixCss(
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string> = new Set(),
 ): string | null {
+  if (!Array.isArray(mix.mix)) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: mix() takes color tokens, var() references, or "transparent".`,
+      fix: `Both mix() sides take color.* tokens, v() references, or "transparent".`,
+    });
+    return null;
+  }
   const [a, b, percent] = mix.mix;
   const endpoint = (
     side: TokenRef | VarRef | "transparent" | "currentColor",
   ): string | null => {
     if (side === "transparent" || side === "currentColor") return side;
-    if (typeof side === "object" && "varRef" in side) {
+    if (typeof side === "object" && side !== null && "varRef" in side) {
       return varRefCss(name, prop, side, tokenExists, localVars, diagnostics);
     }
     if (typeof side !== "object" || side === null || !("token" in side)) {
@@ -1427,7 +1458,7 @@ function mixCss(
       });
       return null;
     }
-    if (!side.token.startsWith("color.")) {
+    if (typeof side.token !== "string" || !side.token.startsWith("color.")) {
       diagnostics.push({
         code: "raw-value",
         severity: "error",
@@ -1441,6 +1472,15 @@ function mixCss(
   const left = endpoint(a);
   const right = endpoint(b);
   if (left === null || right === null) return null;
+  if (typeof percent !== "number") {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: mix() takes a numeric percent.`,
+      fix: `Use mix(a, b, 50).`,
+    });
+    return null;
+  }
   return `color-mix(in oklab, ${left} ${percent}%, ${right})`;
 }
 
@@ -1452,7 +1492,7 @@ function lengthCss(
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string> = new Set(),
 ): string | null {
-  if (typeof value === "number") return value === 0 ? "0" : `${value}px`;
+  if (typeof value === "number") return pxCss(value);
   if (typeof value === "object" && value !== null && "token" in value)
     return tokenCss(name, prop, (value as TokenRef).token, tokenExists, diagnostics);
   if (typeof value === "object" && value !== null && "calc" in value)
@@ -1483,17 +1523,15 @@ function calcArg(
 ): string | null {
   if (typeof value === "number") {
     if (bareScalars) return String(value);
-    return value === 0 ? "0" : `${value}px`;
+    return pxCss(value);
   }
-  if ("varRef" in value) return varRefCss(name, prop, value, tokenExists, localVars, diagnostics);
-  if ("token" in value) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
-  if ("pct" in value) return `${(value as Pct).pct}%`;
-  if ("rem" in value) return `${(value as Rem).rem}rem`;
-  if ("em" in value) return `${(value as Em).em}em`;
-  if ("vw" in value) return `${(value as Vw).vw}vw`;
-  if ("vh" in value) return `${(value as Vh).vh}vh`;
-  if ("dvh" in value) return `${(value as Dvh).dvh}dvh`;
-  if ("ch" in value) return `${(value as Ch).ch}ch`;
+  if (typeof value === "object" && value !== null) {
+    if ("varRef" in value)
+      return varRefCss(name, prop, value, tokenExists, localVars, diagnostics);
+    if ("token" in value) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
+    const unit = lengthUnitCss(value);
+    if (unit !== null) return unit;
+  }
   return calcCss(name, prop, value as Calc, tokenExists, diagnostics, localVars);
 }
 
@@ -1524,6 +1562,15 @@ function calcCss(
     }
     return `${op}(${parts.join(",")})`;
   }
+  if (!(op in CALC_SYMBOLS)) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: malformed calc() for "${prop}".`,
+      fix: `Build calcs with min()/max()/add()/sub()/mul()/div().`,
+    });
+    return null;
+  }
   const parts: string[] = [];
   for (const arg of args) {
     const out = calcArg(name, prop, op === "mul" || op === "div", arg, tokenExists, diagnostics, localVars);
@@ -1540,25 +1587,69 @@ function sideCss(
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
 ): string | null {
+  if (!Array.isArray(value.side)) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: side() takes [width, style, color?].`,
+      fix: `Use side(width, "solid", color).`,
+    });
+    return null;
+  }
   const [width, style, color] = value.side;
+  if (typeof style !== "string") {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: side() takes [width, style, color?].`,
+      fix: `Use side(width, "solid", color).`,
+    });
+    return null;
+  }
   const w =
     typeof width === "number"
-      ? width === 0
-        ? "0"
-        : `${width}px`
-      : tokenCss(name, prop, width.token, tokenExists, diagnostics);
+      ? pxCss(width)
+      : tokenCss(name, prop, (width as TokenRef | undefined)?.token, tokenExists, diagnostics);
   if (w === null) return null;
   if (color === undefined) return `${w} ${style}`;
-  const c = tokenCss(name, prop, color.token, tokenExists, diagnostics);
+  const c = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
   if (c === null) return null;
   return `${w} ${style} ${c}`;
 }
 
-function clipCss(_name: string, _prop: CssProp, value: ClipShape): string {
+function clipCss(
+  name: string,
+  prop: CssProp,
+  value: ClipShape,
+  diagnostics: Diagnostic[],
+): string | null {
+  const malformed = (): null => {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: malformed clip-path for "${prop}".`,
+      fix: `Use inset(...) or polygon(...) shapes.`,
+    });
+    return null;
+  };
+  const shape = value.clip;
+  if (typeof shape !== "object" || shape === null) return malformed();
   const unit = (n: { pct: number } | number): string =>
-    typeof n === "number" ? (n === 0 ? "0" : `${n}px`) : `${n.pct}%`;
-  if (value.clip.kind === "inset") return `inset(${value.clip.args.map(unit).join(" ")})`;
-  return `polygon(${value.clip.points.map(([x, y]) => `${unit(x)} ${unit(y)}`).join(",")})`;
+    typeof n === "number" ? pxCss(n) : `${n.pct}%`;
+  const isUnit = (n: unknown): n is { pct: number } | number =>
+    typeof n === "number" ||
+    (typeof n === "object" && n !== null && "pct" in n);
+  if (shape.kind === "inset") {
+    if (!Array.isArray(shape.args) || !shape.args.every(isUnit)) return malformed();
+    return `inset(${shape.args.map(unit).join(" ")})`;
+  }
+  if (
+    shape.kind !== "polygon" ||
+    !Array.isArray(shape.points) ||
+    !shape.points.every((p) => Array.isArray(p) && isUnit(p[0]) && isUnit(p[1]))
+  )
+    return malformed();
+  return `polygon(${shape.points.map(([x, y]) => `${unit(x)} ${unit(y)}`).join(",")})`;
 }
 
 function fnCss(
@@ -1571,12 +1662,34 @@ function fnCss(
   localVars: ReadonlySet<string> = new Set(),
 ): string | null {
   if ("scaleFn" in value) {
+    if (!Array.isArray(value.scaleFn)) {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: scale() takes unitless numbers.`,
+        fix: `Use scale: 1 or scale: [1, 0.5].`,
+      });
+      return null;
+    }
     const parts: string[] = [];
     for (const arg of value.scaleFn) {
       if (typeof arg === "number") {
         parts.push(String(arg));
-      } else if (arg.fallback !== undefined && typeof arg.fallback === "number") {
+      } else if (
+        arg !== null &&
+        typeof arg === "object" &&
+        arg.fallback !== undefined &&
+        typeof arg.fallback === "number"
+      ) {
         parts.push(`var(${arg.varRef}, ${arg.fallback})`);
+      } else if (arg === null || typeof arg !== "object") {
+        diagnostics.push({
+          code: "raw-value",
+          severity: "error",
+          message: `${name}: scale() takes unitless numbers.`,
+          fix: `Use scale: 1 or scale: [1, 0.5].`,
+        });
+        return null;
       } else {
         const out = varRefCss(name, prop, arg, tokenExists, localVars, diagnostics);
         if (out === null) return null;
@@ -1586,10 +1699,28 @@ function fnCss(
     return (bare ? parts : [`scale(${parts.join(",")})`]).join(" ");
   }
   if ("axisFn" in value) {
+    if (!Array.isArray(value.axisFn)) {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: translateX()/translateY() takes one length.`,
+        fix: `Use translateX(token) or translateY(token).`,
+      });
+      return null;
+    }
     const [axis, v] = value.axisFn;
     const out = lengthCss(name, prop, v, tokenExists, diagnostics, localVars);
     if (out === null) return null;
-    return bare ? out : `translate${axis.toUpperCase()}(${out})`;
+    return bare ? out : `translate${String(axis).toUpperCase()}(${out})`;
+  }
+  if (!Array.isArray(value.translate)) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: translate() takes two lengths.`,
+      fix: `Use translate(x, y) with tokens or px numbers.`,
+    });
+    return null;
   }
   const axes: string[] = [];
   for (const axis of value.translate) {
@@ -1620,7 +1751,17 @@ function keyframesCss(
   animationExists: ((keyframe: string) => boolean) | undefined,
   onKeyframe: ((name: string) => void) | undefined,
 ): string | null {
-  const { name: keyframe, duration, easing, iteration } = value.keyframes;
+  const keyframesShape = value.keyframes;
+  if (typeof keyframesShape !== "object" || keyframesShape === null) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: animate() takes { name, duration, easing, iteration }.`,
+      fix: `Use animate("name", durationToken, easingToken).`,
+    });
+    return null;
+  }
+  const { name: keyframe, duration, easing, iteration } = keyframesShape;
   if (animationExists !== undefined && !animationExists(keyframe)) {
     diagnostics.push({
       code: "unknown-value",
@@ -1630,9 +1771,9 @@ function keyframesCss(
     });
     return null;
   }
-  const dur = tokenCss(name, prop, duration.token, tokenExists, diagnostics);
+  const dur = tokenCss(name, prop, (duration as TokenRef | undefined)?.token, tokenExists, diagnostics);
   if (dur === null) return null;
-  const ease = tokenCss(name, prop, easing.token, tokenExists, diagnostics);
+  const ease = tokenCss(name, prop, (easing as TokenRef | undefined)?.token, tokenExists, diagnostics);
   if (ease === null) return null;
   onKeyframe?.(keyframe);
   return `${keyframe} ${dur} ${ease} ${iteration}`;
@@ -1646,7 +1787,7 @@ function fallbackCss(
   diagnostics: Diagnostic[],
 ): string | null {
   if (typeof fallback === "string") return fallback;
-  if (typeof fallback === "number") return fallback === 0 ? "0" : `${fallback}px`;
+  if (typeof fallback === "number") return pxCss(fallback);
   if (typeof fallback === "object" && fallback !== null && "token" in fallback) {
     return tokenCss(name, prop, (fallback as TokenRef).token, tokenExists, diagnostics);
   }
@@ -1694,22 +1835,51 @@ function gradientStopsCss(
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string>,
 ): string | null {
+  if (!Array.isArray(stopsIn)) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: gradients take stops.`,
+      fix: `Use linearGradient(angle, [color, pos], ...) stops.`,
+    });
+    return null;
+  }
   const stops: string[] = [];
-  for (const [color, ...positions] of stopsIn) {
+  for (const stop of stopsIn) {
+    if (!Array.isArray(stop)) {
+      diagnostics.push({
+        code: "raw-value",
+        severity: "error",
+        message: `${name}: gradient stops take [color, ...positions].`,
+        fix: `Use [colorToken, pct(50)] stop shapes.`,
+      });
+      return null;
+    }
+    const [color, ...positions] = stop;
     let head: string | null;
     if (typeof color === "string") head = color;
-    else if ("varRef" in color)
+    else if (typeof color === "object" && color !== null && "varRef" in color)
       head = varRefCss(name, prop, color, tokenExists, localVars, diagnostics);
-    else head = tokenCss(name, prop, color.token, tokenExists, diagnostics);
+    else head = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
     if (head === null) return null;
     const parts = [head];
     for (const pos of positions) {
       if (typeof pos === "number") parts.push(pos === 0 ? "0" : `${pos}%`);
-      else if ("varRef" in pos) {
+      else if (typeof pos === "object" && pos !== null && "varRef" in pos) {
         const out = varRefCss(name, prop, pos, tokenExists, localVars, diagnostics);
         if (out === null) return null;
         parts.push(out);
-      } else parts.push(`${pos.pct}%`);
+      } else if (typeof pos === "object" && pos !== null && "pct" in pos) {
+        parts.push(`${(pos as Pct).pct}%`);
+      } else {
+        diagnostics.push({
+          code: "raw-value",
+          severity: "error",
+          message: `${name}: gradient stops take token, pct(), or var() positions.`,
+          fix: `Use pct(50), a number, or a var() position.`,
+        });
+        return null;
+      }
     }
     stops.push(parts.join(" "));
   }
@@ -1724,10 +1894,33 @@ function gradientCss(
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string>,
 ): string | null {
-  const stops = gradientStopsCss(name, prop, value.gradient.stops, tokenExists, diagnostics, localVars);
+  const gradientShape = value.gradient;
+  if (typeof gradientShape !== "object" || gradientShape === null) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: malformed linear-gradient.`,
+      fix: `Build gradients with linearGradient(angle, ...stops).`,
+    });
+    return null;
+  }
+  const stops = gradientStopsCss(name, prop, gradientShape.stops, tokenExists, diagnostics, localVars);
   if (stops === null) return null;
   const angle =
-    typeof value.gradient.angle === "number" ? `${value.gradient.angle}deg` : value.gradient.angle;
+    typeof gradientShape.angle === "number"
+      ? `${gradientShape.angle}deg`
+      : typeof gradientShape.angle === "string"
+        ? gradientShape.angle
+        : null;
+  if (angle === null) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: linear-gradient() takes an angle or direction.`,
+      fix: `Use a degree number or "to right" direction.`,
+    });
+    return null;
+  }
   return `linear-gradient(${angle}, ${stops})`;
 }
 
@@ -1739,7 +1932,17 @@ function radialGradientCss(
   diagnostics: Diagnostic[],
   localVars: ReadonlySet<string>,
 ): string | null {
-  const stops = gradientStopsCss(name, prop, value.radialGradient.stops, tokenExists, diagnostics, localVars);
+  const radialShape = value.radialGradient;
+  if (typeof radialShape !== "object" || radialShape === null) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: malformed radial-gradient.`,
+      fix: `Build gradients with radialGradient(...stops).`,
+    });
+    return null;
+  }
+  const stops = gradientStopsCss(name, prop, radialShape.stops, tokenExists, diagnostics, localVars);
   if (stops === null) return null;
   return `radial-gradient(${stops})`;
 }
@@ -1802,6 +2005,15 @@ export function emitDeclarations(
   diagnostics: Diagnostic[],
   options: CompileOptions = {},
 ): string[] {
+  if (typeof declarations !== "object" || declarations === null) {
+    diagnostics.push({
+      code: "raw-value",
+      severity: "error",
+      message: `${name}: declarations must be an object.`,
+      fix: `Pass style declarations as an object.`,
+    });
+    return [];
+  }
   const rows: string[] = [];
   const { textStyle, vars, ...rest } = declarations;
   const localVars = new Set(Object.keys(vars ?? {}));
@@ -1845,9 +2057,9 @@ export function varAssignCss(
   tokenExists: (path: string) => boolean,
   diagnostics: Diagnostic[],
 ): string | null {
-  if (typeof value === "number") return value === 0 ? "0" : `${value}px`;
+  if (typeof value === "number") return pxCss(value);
   if (typeof value === "string") return value;
-  return tokenCss(name, key as CssProp, value.token, tokenExists, diagnostics);
+  return tokenCss(name, key as CssProp, (value as TokenRef | undefined)?.token, tokenExists, diagnostics);
 }
 
 export interface PropTrace {
