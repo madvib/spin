@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { createSignal, onCleanup } from "solid-js";
+import { ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 function toRem(px: number): string {
@@ -11,38 +11,16 @@ function toRem(px: number): string {
 }
 
 /**
- * One step of the spacing scale, as a length rather than a number.
- *
- * The bar's width reads the theme's own custom property, so the bar IS the
- * value: a step in any unit resolves in the stylesheet rather than through a
- * parse here, an edit redraws the bar without this component knowing the
- * value changed, and the ramp reads as relative lengths — 4px beside 96px —
- * rather than as a column of numbers. A drag paints the width it proposes
- * until it commits.
- *
- * Deliberately just the bar. The row owns the token's name and its editor,
- * because two labels and two fields for one token is what this component
- * used to produce when it carried its own.
+ * One spacing step as a bar: width reads the theme custom property when
+ * idle, the proposed px while dragging; fill is the theme's acting colour.
  */
 export default function ScaleBar(props: {
-  /**
-   * The colour the bar wears: the theme's acting colour, as a value.
-   *
-   * The bar is a specimen of the theme's own step, so it is painted with
-   * the theme's own value — a utility would paint whatever the studio's
-   * sheet happens to say.
-   */
   fill: string | undefined;
-  /** The custom property the bar's width reads when it is not being dragged. */
   variable: string;
-  /** The step resolved in px, where a drag starts. */
   px: number | undefined;
-  /** The furthest a drag can propose, so a wide step cannot leave the track. */
   maxPx?: number;
   onCommit: (rem: string) => void;
-  /** Reports the length a drag proposes, so a linked group can follow it. */
   onPreview?: (rem: string) => void;
-  /** Reports a drag abandoned before it committed. */
   onCancel?: () => void;
 }) {
   const [dragPx, setDragPx] = createSignal<number | undefined>(undefined);
@@ -50,6 +28,20 @@ export default function ScaleBar(props: {
   const max = () => props.maxPx ?? 320;
   let startX = 0;
   let startPx = 0;
+
+  let handle: HTMLElement | undefined;
+  const clearDragHandlers = () => {
+    if (handle) {
+      handle.onpointermove = null;
+      handle.onpointerup = null;
+      handle.onpointercancel = null;
+    }
+  };
+  // Unmount mid-drag must abandon the preview, not leak its paint.
+  onCleanup(() => {
+    if (dragPx() !== undefined) props.onCancel?.();
+    clearDragHandlers();
+  });
 
   const clampPx = (raw: number) => Math.min(Math.max(0, raw), max());
   const onPointerMove = (event: PointerEvent) => {
@@ -60,6 +52,7 @@ export default function ScaleBar(props: {
   };
   const endDrag = (event: PointerEvent) => {
     (event.currentTarget as Element).releasePointerCapture?.(event.pointerId);
+    clearDragHandlers();
     const final = dragPx();
     setDragPx(undefined);
     if (final !== undefined) props.onCommit(toRem(clampPx(final)));
@@ -75,10 +68,16 @@ export default function ScaleBar(props: {
       })}
     >
       <div
-        class={ui({ height: "full", borderRadius: tokens.radius.md, cursor: "col-resize" })}
+        class={ui({
+          height: "full",
+          borderRadius: tokens.radius.md,
+          cursor: "col-resize",
+          backgroundColor: v("--scalebar-fill", "transparent"),
+          width: v("--scalebar-width", tokens.spacing[0]),
+        })}
         style={{
-          background: props.fill,
-          width:
+          "--scalebar-fill": props.fill ?? "transparent",
+          "--scalebar-width":
             dragPx() === undefined
               ? `var(${props.variable})`
               : `${Math.min(dragPx() ?? 0, max())}px`,
@@ -86,10 +85,12 @@ export default function ScaleBar(props: {
         onPointerDown={(event) => {
           startX = event.clientX;
           startPx = shown();
+          handle = event.currentTarget;
           (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
           event.currentTarget.onpointermove = onPointerMove;
           event.currentTarget.onpointerup = endDrag;
           event.currentTarget.onpointercancel = () => {
+            clearDragHandlers();
             setDragPx(undefined);
             props.onCancel?.();
           };

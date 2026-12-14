@@ -1,29 +1,19 @@
-/**
- * The gradient editor: a direction and a list of stops.
- *
- * A gradient is a fill that runs from one colour to another, and the theme
- * says which colours it has — the roles of the palette. So the editor
- * offers the theme's own colours for the stops, and a field for where each
- * stop sits, because a position is a measurement the theme keeps no scale
- * for.
- *
- * The direction is a field too: CSS writes it as an angle or as a word
- * (`to right`), and the theme has no ladder of them.
- *
- * The specimen is painted with the gradient the composite spells, so the
- * stops and the direction are read as the fill they make.
- */
-
+/** Gradient editor: direction + stops fields plus a specimen painted with the fill. */
 import { icon } from "spin/icons";
 import { For, Show } from "solid-js";
 import type { Composite, CompositeLadders, GradientStop } from "../../lib/tokens.ts";
 import { ColourField, TextField } from "./CompositeEditor.tsx";
 
-/** The parts a gradient is made of. */
-import { cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { cx, em, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 type Gradient = Extract<Composite, { type: "gradient" }>;
+
+const ROW = ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" });
+const STOP_BUTTON = ui({
+  flexShrink: 0,
+  states: { hover: { borderColor: tokens.color.primary } },
+});
 
 export default function GradientEditor(props: {
   composite: Gradient;
@@ -52,28 +42,27 @@ export default function GradientEditor(props: {
       stops: [
         ...props.composite.stops,
         {
-          color: props.ladders.colors[0]?.value ?? "#000000",
+          color: props.ladders.colors[0]?.value ?? "",
           position: "100%",
         },
       ],
     });
 
-  /** The specimen, painted with the gradient the composite spells. */
+  // Specimen fill reaches the box only as a custom property; no stops paint nothing.
   const specimen = (): Record<string, string> => {
     const stops = props.composite.stops.map((stop) =>
       stop.position === "" ? stop.color : `${stop.color} ${stop.position}`,
     );
     const parts = [props.composite.direction, ...stops].filter((part) => part !== "");
     return {
-      "background-image": `linear-gradient(${parts.join(", ")})`,
+      "--gradient-specimen-background":
+        stops.length === 0 ? "transparent" : `linear-gradient(${parts.join(", ")})`,
     };
   };
 
   return (
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
-      <div
-        class={ui({ display: "flex", alignItems: "end", gap: tokens.spacing[3], flexWrap: "wrap" })}
-      >
+      <div class={ROW}>
         <TextField
           label="Direction"
           value={props.composite.direction}
@@ -84,14 +73,7 @@ export default function GradientEditor(props: {
       <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <For each={props.composite.stops}>
           {(stop, index) => (
-            <li
-              class={ui({
-                display: "flex",
-                alignItems: "end",
-                gap: tokens.spacing[3],
-                flexWrap: "wrap",
-              })}
-            >
+            <li class={ROW}>
               <ColourField
                 label={`Stop ${index() + 1}`}
                 value={stop.color}
@@ -106,10 +88,7 @@ export default function GradientEditor(props: {
               />
               <button
                 type="button"
-                class={cx(
-                  button({ tone: "secondary", size: "sm" }),
-                  ui({ flexShrink: 0, states: { hover: { borderColor: tokens.color.primary } } }),
-                )}
+                class={cx(button({ tone: "secondary", size: "sm" }), STOP_BUTTON)}
                 title="Remove this stop"
                 aria-label={`Remove stop ${index() + 1}`}
                 onClick={() => removeStop(index())}
@@ -133,10 +112,7 @@ export default function GradientEditor(props: {
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] })}>
         <button
           type="button"
-          class={cx(
-            button({ tone: "secondary", size: "sm" }),
-            ui({ flexShrink: 0, states: { hover: { borderColor: tokens.color.primary } } }),
-          )}
+          class={cx(button({ tone: "secondary", size: "sm" }), STOP_BUTTON)}
           onClick={() => addStop()}
         >
           add a stop
@@ -150,6 +126,7 @@ export default function GradientEditor(props: {
             borderWidth: tokens.border.width,
             borderStyle: "solid",
             borderColor: tokens.color.border,
+            backgroundImage: v("--gradient-specimen-background", "transparent"),
           })}
           style={specimen()}
           aria-hidden="true"

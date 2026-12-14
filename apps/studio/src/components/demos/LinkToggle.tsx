@@ -2,13 +2,7 @@ import { icon } from "spin/icons";
 import { Show } from "solid-js";
 import { linkedFor, setLinked } from "../../lib/lockstep.ts";
 
-/**
- * Whether a group's values move together.
- *
- * Linked — the default — one row's track sets that row and every sibling by
- * the same ratio, because a scale is one decision rather than fourteen.
- * Unlinked, a step is wrong on its own and moves alone.
- */
+/** Linked (default): one row's track moves every sibling by the same ratio. */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
@@ -42,6 +36,9 @@ export default function LinkToggle(props: { group: string; ratio?: string }) {
     <span class={ui({ display: "inline-flex", alignItems: "center" })}>
       <button
         type="button"
+        aria-pressed={linked()}
+        aria-label={linked() ? "Unlink group values" : "Link group values"}
+        onClick={() => setLinked(props.group, !linked())}
         class={cx(
           button({ tone: "secondary", size: "sm" }),
           ui({

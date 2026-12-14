@@ -1,11 +1,6 @@
 import { createEffect, createSignal, on, Show } from "solid-js";
 
-/**
- * An easing is a curve, and a curve is four control points. Typing
- * `cubic-bezier(0.2, 0, 0, 1)` is how the curve gets misread; the editor
- * exposes the four numbers and paints the curve they describe, so the value
- * being edited is the thing being seen.
- */
+/** Easing editor: the four cubic-bezier numbers as fields. */
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 export default function BezierEditor(props: {
@@ -15,9 +10,8 @@ export default function BezierEditor(props: {
   const parsed = () => parse(props.value);
   const [draft, setDraft] = createSignal(parsed());
 
-  // The document is the source of truth: undo, redo, a reset or a reload
-  // moves the curve, and the four fields have to move with it. `on` so the
-  // effect answers the value rather than the draft being edited.
+  // External edits (undo/reset/reload) move the curve; `on` so the effect
+  // tracks props.value only, not the draft being edited.
   createEffect(
     on(
       () => props.value,
@@ -27,8 +21,7 @@ export default function BezierEditor(props: {
 
   function commit(next: { x1: string; y1: string; x2: string; y2: string }) {
     const value = `cubic-bezier(${next.x1}, ${next.y1}, ${next.x2}, ${next.y2})`;
-    // A refused curve is not the document's: the fields go back to the
-    // curve the theme still holds.
+    // Refused commit: revert fields to the curve the document still holds.
     if (!props.onCommit(value)) setDraft(parse(props.value));
   }
 
