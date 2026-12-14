@@ -1,10 +1,21 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { defineSlotPrimitive } from "@spinjs/spinnaret/runtime";
+import type { StyleDecls } from "@spinjs/spinnaret/runtime";
 
-// The composite around a field control: label, adorned control, helper or
-// error text. The control slot is the positioning context for adornments;
-// icon/action slots overlay it and the control's inline padding compensates
-// only when one is present (`:has()`), so undecorated fields are untouched.
+// Adornment slots overlay the control; its inline padding compensates only
+// when one is present (`:has()`), so undecorated fields are untouched.
+const adornment: StyleDecls = {
+  position: "absolute",
+  insetBlockStart: 0,
+  insetBlockEnd: 0,
+  display: "flex",
+  alignItems: "center",
+};
+const adornmentGlyph: StyleDecls = {
+  width: tokens.spacing[4],
+  height: tokens.spacing[4],
+  flexShrink: 0,
+};
 export const fieldGroup = defineSlotPrimitive("field-group", {
   slots: {
     root: {
@@ -34,38 +45,22 @@ export const fieldGroup = defineSlotPrimitive("field-group", {
     },
     icon: {
       base: {
-        position: "absolute",
+        ...adornment,
         insetInlineStart: tokens.spacing[3],
-        insetBlockStart: 0,
-        insetBlockEnd: 0,
-        display: "flex",
-        alignItems: "center",
         pointerEvents: "none",
         color: tokens.color.text_muted,
         nest: {
-          "& svg, & img, & [data-icon]": {
-            width: tokens.spacing[4],
-            height: tokens.spacing[4],
-            flexShrink: 0,
-          },
+          "& svg, & img, & [data-icon]": { ...adornmentGlyph },
         },
       },
     },
     action: {
       base: {
-        position: "absolute",
+        ...adornment,
         insetInlineEnd: tokens.spacing[2],
-        insetBlockStart: 0,
-        insetBlockEnd: 0,
-        display: "flex",
-        alignItems: "center",
         gap: tokens.spacing[1],
         nest: {
-          "& svg, & img": {
-            width: tokens.spacing[4],
-            height: tokens.spacing[4],
-            flexShrink: 0,
-          },
+          "& svg, & img": { ...adornmentGlyph },
         },
       },
     },

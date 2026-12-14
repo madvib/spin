@@ -1,18 +1,6 @@
-import { field, fieldGroup } from "@spinjs/primitives";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { button, field, fieldGroup } from "@spinjs/primitives";
+import { icon, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
-/**
- * Field-group examples — the markup a consumer writes, beside the rule that
- * styles it.
- *
- * Seven slots: root, label, control, icon, action, helper, error. The
- * control slot carries the `field` classes itself; adornments overlay it
- * and the control compensates inline padding only when one is present.
- * Every class used here resolves against the recipes catalog; the
- * self-resolution test fails the suite if an example demonstrates what
- * the package cannot do.
- */
-
 import type { ClassDoc, FixtureExample } from "./example.ts";
 
 export type FieldGroupExample = FixtureExample;
@@ -56,7 +44,7 @@ export const FIELD_GROUP_CLASSES: readonly ClassDoc[] = [
 ];
 
 const col = (inner: string): string =>
-  `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}" style="width: 320px">${inner}</div>`;
+  `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], width: rem(20) })}">${inner}</div>`;
 
 export const fieldGroupFixtureNote =
   "Label, control, and helper as one stack; adornments overlay the control.";
@@ -95,6 +83,25 @@ export const FIELD_GROUP_EXAMPLES: readonly FieldGroupExample[] = [
   <div class={fieldGroup().control}>
     <span class={fieldGroup().icon} data-icon=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 7 9 6 9-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
     <input id="fg-icon" type="email" class={field({ size: "md" })} placeholder="you@example.com">
+  </div>
+</div>`,
+  },
+  {
+    name: "Action adornment",
+    html: col(
+      `<div class="${fieldGroup({}).root}">
+        <label class="${fieldGroup().label}" for="fg-action">Email address</label>
+        <div class="${fieldGroup().control}">
+          <input id="fg-action" type="email" class="${field({ size: "md" })}" placeholder="you@example.com">
+          <span class="${fieldGroup().action}"><button type="button" class="${button({ tone: "ghost" })}" aria-label="Clear email"><i class="${icon("close")}" aria-hidden="true"></i></button></span>
+        </div>
+      </div>`,
+    ),
+    source: `<div class={fieldGroup({}).root}>
+  <label class={fieldGroup().label} for="fg-action">Email address</label>
+  <div class={fieldGroup().control}>
+    <input id="fg-action" type="email" class={field({ size: "md" })} placeholder="you@example.com">
+    <span class={fieldGroup().action}><button type="button" class={button({ tone: "ghost" })} aria-label="Clear email"><i class={icon("close")} aria-hidden="true"></i></button></span>
   </div>
 </div>`,
   },
