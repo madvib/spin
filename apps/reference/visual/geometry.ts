@@ -29,7 +29,12 @@ export function geometryClaimsFor(hash: string): readonly string[] {
     claims.push("specimen-paints", "no-orphan-scrim");
   }
   if (component && !claims.includes("no-overlap")) claims.push("no-overlap");
-  for (const claim of ["control-tiers", "scroller-containment", "spacing-rhythm"]) {
+  for (const claim of [
+    "control-tiers",
+    "scroller-containment",
+    "spacing-rhythm",
+    "top-layer-closed",
+  ]) {
     // Utilities routes demonstrate overflow and clipping on purpose.
     if (claim === "scroller-containment" && hash.startsWith("/utilities")) continue;
     if (!claims.includes(claim)) claims.push(claim);
@@ -701,7 +706,9 @@ export function geometryAudit(options: {
 
   /** Search input: no own border, keycap on its line inside the bordered group, meaningful label. */
   if (options.claims.includes("inline-search-group")) {
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('main input[type="search"]')].filter(painted);
+    const inputs = [
+      ...document.querySelectorAll<HTMLInputElement>('main input[type="search"]'),
+    ].filter(painted);
     if (inputs.length === 0) {
       claims.push({
         id: "inline-search-group",
@@ -1031,7 +1038,9 @@ export function geometryAudit(options: {
     const tiers = new Map<string, Set<number>>();
     for (const el of document.querySelectorAll("main button")) {
       if (!painted(el)) continue;
-      const size = [...el.classList].find((cls) => cls.includes("--size-"))?.match(/--size-([a-z]+)/)?.[1];
+      const size = [...el.classList]
+        .find((cls) => cls.includes("--size-"))
+        ?.match(/--size-([a-z]+)/)?.[1];
       if (size === undefined) continue;
       if (!tiers.has(size)) tiers.set(size, new Set());
       tiers.get(size)!.add(Math.round(box(el).height * 2) / 2);
@@ -1055,14 +1064,25 @@ export function geometryAudit(options: {
     for (const el of document.querySelectorAll("main input, main select, main [role=combobox]")) {
       if (!painted(el)) continue;
       const type = el.getAttribute("type");
-      if (type === "checkbox" || type === "radio" || type === "hidden" || type === "search" || type === "range") continue;
+      if (
+        type === "checkbox" ||
+        type === "radio" ||
+        type === "hidden" ||
+        type === "search" ||
+        type === "range"
+      )
+        continue;
       const input = el as HTMLInputElement;
       if (input.tagName === "TEXTAREA") continue;
       const rect = box(el);
       // Hidden mirrors and bare inner inputs are not the control surface.
       if (rect.height <= 2) continue;
       const ownStyle = getComputedStyle(el);
-      if (ownStyle.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(ownStyle.borderTopWidth) === 0) continue;
+      if (
+        ownStyle.backgroundColor === "rgba(0, 0, 0, 0)" &&
+        parseFloat(ownStyle.borderTopWidth) === 0
+      )
+        continue;
       const h = Math.round(rect.height * 2) / 2;
       if (h < 24) bad.push(`${el.tagName.toLowerCase()} ${h}px is under the 24px touch floor`);
       else if (mdHeight !== undefined && Math.abs(h - mdHeight) > EPSILON) {
@@ -1072,7 +1092,10 @@ export function geometryAudit(options: {
     claims.push({
       id: "control-tiers",
       ok: bad.length === 0,
-      detail: bad.length === 0 ? "size tiers strictly increase; fields sit at md" : bad.slice(0, 5).join(", "),
+      detail:
+        bad.length === 0
+          ? "size tiers strictly increase; fields sit at md"
+          : bad.slice(0, 5).join(", "),
     });
   }
 
@@ -1092,19 +1115,34 @@ export function geometryAudit(options: {
         const acs = getComputedStyle(ancestor);
         // Floating ancestors own their escape; scrollports and collapsed grid tracks own their spill.
         if (acs.position === "absolute" || acs.position === "fixed") break;
-        if (acs.overflowX === "auto" || acs.overflowX === "scroll" || acs.overflowY === "auto" || acs.overflowY === "scroll") {
+        if (
+          acs.overflowX === "auto" ||
+          acs.overflowX === "scroll" ||
+          acs.overflowY === "auto" ||
+          acs.overflowY === "scroll"
+        ) {
           break;
         }
         if (acs.display === "grid" && acs.gridTemplateRows.trim().startsWith("0px")) {
           break;
         }
         const arect = box(ancestor);
-        if (acs.overflowX === "hidden" && (rect.right > arect.right + 1 || rect.left < arect.left - 1)) {
-          bad.push(`${el.tagName.toLowerCase()} escapes a hidden-x ancestor (${round(rect.width)}px wide in ${round(arect.width)}px)`);
+        if (
+          acs.overflowX === "hidden" &&
+          (rect.right > arect.right + 1 || rect.left < arect.left - 1)
+        ) {
+          bad.push(
+            `${el.tagName.toLowerCase()} escapes a hidden-x ancestor (${round(rect.width)}px wide in ${round(arect.width)}px)`,
+          );
           break;
         }
-        if (acs.overflowY === "hidden" && (rect.bottom > arect.bottom + 1 || rect.top < arect.top - 1)) {
-          bad.push(`${el.tagName.toLowerCase()} escapes a hidden-y ancestor (${round(rect.height)}px tall in ${round(arect.height)}px)`);
+        if (
+          acs.overflowY === "hidden" &&
+          (rect.bottom > arect.bottom + 1 || rect.top < arect.top - 1)
+        ) {
+          bad.push(
+            `${el.tagName.toLowerCase()} escapes a hidden-y ancestor (${round(rect.height)}px tall in ${round(arect.height)}px)`,
+          );
           break;
         }
         ancestor = ancestor.parentElement;
@@ -1121,19 +1159,24 @@ export function geometryAudit(options: {
   /** Specimen margins, padding, and gaps land on the spacing scale. */
   if (options.claims.includes("spacing-rhythm")) {
     const bad: string[] = [];
-    const props = ["marginTop", "marginBottom", "paddingTop", "paddingBottom", "rowGap", "columnGap"] as const;
+    const props = [
+      "marginTop",
+      "marginBottom",
+      "paddingTop",
+      "paddingBottom",
+      "rowGap",
+      "columnGap",
+    ] as const;
     // Measure the scale step through the token; root font-size moves during seeding.
     const spacingCss = "position:fixed;left:-9999px;top:0;margin-top:var(--spacing-4)";
-    const unit =
-      parseFloat(probeStyle(spacingCss, document.body, (style) => style.marginTop)) / 4;
+    const unit = parseFloat(probeStyle(spacingCss, document.body, (style) => style.marginTop)) / 4;
     // Spacing vars are theme-scoped: measure inside the element's own scope.
     const scopedUnits = new Map<Element, number>();
     const unitFor = (el: Element): number => {
       const scope = el.closest("[data-theme]") ?? el.parentElement ?? el;
       const cached = scopedUnits.get(scope);
       if (cached !== undefined) return cached;
-      const measured =
-        parseFloat(probeStyle(spacingCss, scope, (style) => style.marginTop)) / 4;
+      const measured = parseFloat(probeStyle(spacingCss, scope, (style) => style.marginTop)) / 4;
       const resolved = measured > 0 ? measured : unit;
       scopedUnits.set(scope, resolved);
       return resolved;
