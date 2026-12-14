@@ -59,9 +59,7 @@ export interface AsyncListFailure {
 }
 
 
-/** A host function is not something the scope grammar can type, so it
- * rides the prop channel as a property write: declared, read live,
- * checked before it is called. */
+/** Host functions ride the prop channel untyped; declared, read live, checked before call. */
 const isLoadFn = (value: unknown): value is LoadFn =>
   typeof value === "function";
 
@@ -125,14 +123,11 @@ type SlotLike<R> = SlotViewFor<
   AsyncListState
 >;
 
-/** Per-bridge async state: the abort controller, the sequence, and the
- * dependency hash. Keyed by the root element the bridge owns. */
+/** Per-bridge async state, keyed by the root element the bridge owns. */
 interface AsyncView {
   aborting: AbortController | undefined;
   seq: number;
   lastDependencies: string | undefined;
-  rowsSource: readonly unknown[] | undefined;
-  rowsCache: readonly AsyncListRow[] | undefined;
 }
 const viewByRoot = new WeakMap<Element, AsyncView>();
 const viewOf = (root: Element): AsyncView => {
@@ -142,16 +137,13 @@ const viewOf = (root: Element): AsyncView => {
       aborting: undefined,
       seq: 0,
       lastDependencies: undefined,
-      rowsSource: undefined,
-      rowsCache: undefined,
     };
     viewByRoot.set(root, view);
   }
   return view;
 };
 
-/** Advance past the work in flight. A resolution from an earlier sequence
- * is dropped where it lands, and the previous fetch is told to stop. */
+/** Stale resolutions drop where they land; the previous fetch is told to stop. */
 const advanceSequence = (view: AsyncView): number => {
   view.seq += 1;
   view.aborting?.abort();
@@ -162,6 +154,16 @@ const advanceSequence = (view: AsyncView): number => {
 type SettledSend = (
   event: { readonly type: string } & Record<string, unknown>,
 ) => void;
+
+const isBusy = (state: AsyncListState): boolean =>
+  state === "loading" || state === "sorting";
+
+const triggerActive = (
+  descriptor: SortDescriptor | null | undefined,
+  trigger: SortTrigger,
+): boolean =>
+  descriptor?.column === trigger.column &&
+  descriptor?.direction === trigger.direction;
 
 const startFetch = (
   view: AsyncView,
@@ -184,7 +186,14 @@ const startFetch = (
       ? descriptorOf(event)
       : context.sortDescriptor ?? undefined,
   };
-  void load(details).then(
+  let pending: Promise<unknown>;
+  try {
+    pending = load(details);
+  } catch (error: unknown) {
+    if (mine === view.seq) send({ type: "ERROR", error });
+    return;
+  }
+  void Promise.resolve(pending).then(
     (result: unknown) => {
       if (mine !== view.seq) return;
       const resolved = asLoadResult(result);
@@ -293,33 +302,29 @@ const def = {
       startFetch(view, send, load, event, afterCtx);
     }
   },
-  // The derived flag follows the host's sort function, so a host that
-  // writes one after the mount still sorts client-side. The merge runs
-  // BEFORE the send (on the way in), so a sort issued right after the
-  // write takes the client-side branch; the reconcile would be too late.
+  // Merge runs BEFORE the send so a sort issued right after a host sortFn
+  // write takes the client-side branch; reconcile would be too late.
   scalarsOf: (parsed) => ({
     hasSortFn: isSortFn(parsed["sortFn"]),
     load: parsed["load"],
     sortFn: parsed["sortFn"],
   }),
   reconcile: ({ context, parsed, send }) => {
-    let moved = false;
-    // The mount hash is captured, never dispatched: the watcher fires on a
-    // change only, and the mount load is autoReload's job.
+    // Mount hash is captured, never dispatched; autoReload owns the mount load.
     const raw: unknown = parsed["dependencies"];
     const dependencies = itemsOf(raw).filter((dependency) =>
       Boolean(dependency)
     ).join(",");
     if (context.dependenciesHash === undefined) {
       context.dependenciesHash = dependencies;
-      return moved;
+      return false;
     }
     if (dependencies !== context.dependenciesHash) {
       context.dependenciesHash = dependencies;
       send({ type: "RELOAD" });
       return true;
     }
-    return moved;
+    return false;
   },
   parts: {
     root: {
@@ -335,17 +340,16 @@ const def = {
       attrs: (scope: ScopeLike) => ({
         role: "progressbar",
         ...ariaHidden(true),
-        ...ariaBusy(scope.state === "loading" || scope.state === "sorting"),
+        ...ariaBusy(isBusy(scope.state)),
         "data-state": scope.state,
       }),
     },
     list: {
       attrs: (scope) => {
         const count = scope.context.items.length;
-        const loading = scope.state === "loading" || scope.state === "sorting";
         return {
           role: "list",
-          ...ariaBusy(loading),
+          ...ariaBusy(isBusy(scope.state)),
           "data-state": scope.state,
           "data-empty": dataAttr(count === 0),
         };
@@ -428,13 +432,12 @@ const def = {
       attrs: (scope) => {
         const ctx = scope.context;
         const more = ctx.cursor != null;
-        const loading = scope.state === "loading" || scope.state === "sorting";
         return {
           type: "button",
           "data-state": scope.state,
           "data-more": dataAttr(more),
           hidden: !more,
-          disabled: loading,
+          disabled: isBusy(scope.state),
           onClick: (): void => scope.send({ type: "LOAD_MORE" }),
         };
       },
@@ -472,19 +475,13 @@ const def = {
     sortTrigger: {
       id: "sort-trigger",
       indexes: () => [],
-      variants: (scope: SlotLike<SortTrigger>) => {
-        const descriptor = scope.context.sortDescriptor;
-        const trigger = scope.slot;
-        return {
-          active: descriptor?.column === trigger.column &&
-            descriptor?.direction === trigger.direction,
-        };
-      },
+      variants: (scope: SlotLike<SortTrigger>) => ({
+        active: triggerActive(scope.context.sortDescriptor, scope.slot),
+      }),
       attrs: (scope: SlotLike<SortTrigger>) => {
         const trigger = scope.slot;
         const ctx = scope.context;
-        const active = ctx.sortDescriptor?.column === trigger.column &&
-          ctx.sortDescriptor?.direction === trigger.direction;
+        const active = triggerActive(ctx.sortDescriptor, trigger);
         return {
           id: scope.id("sortTrigger", `${trigger.column}:${trigger.direction}`),
           type: "button",
@@ -518,7 +515,7 @@ const def = {
   readers: {
     items: { read: (context) => [...context.items] },
     loading: {
-      read: (_context, state) => state === "loading" || state === "sorting",
+      read: (_context, state) => isBusy(state),
     },
     sorting: { read: (_context, state) => state === "sorting" },
     empty: { read: (context) => context.items.length === 0 },
@@ -530,10 +527,7 @@ const def = {
   },
   methods: {
     getRows: {
-      call: (context) => {
-        // The `for` effect re-runs only on the signals its source reads:
-        return rowsFor(context.items);
-      },
+      call: (context) => rowsFor(context.items),
     },
   },
   events: {
@@ -562,18 +556,13 @@ const def = {
   AsyncListState
 >;
 
-const toRowIndexed = (item: unknown, index: number): AsyncListRow =>
-  toRow(item, index);
-
-/** Rows memoized on the items array's identity: a fresh row object per
- * read would replace the nodes and detach every gesture in flight. A load
- * produces a new array, so the rows rebuild exactly when the data does.
- * Pure data, so sharing one array's rows across bridges is correct. */
+/** Rows memoized on items identity: a fresh row per read would detach
+ * in-flight gestures. Pure data, so sharing across bridges is correct. */
 const rowsByItems = new WeakMap<readonly unknown[], readonly AsyncListRow[]>();
 const rowsFor = (items: readonly unknown[]): readonly AsyncListRow[] => {
   const hit = rowsByItems.get(items);
   if (hit !== undefined) return hit;
-  const rows = items.map(toRowIndexed);
+  const rows = items.map(toRow);
   rowsByItems.set(items, rows);
   return rows;
 };

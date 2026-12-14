@@ -148,16 +148,36 @@ const rawAngle = (
   );
 };
 
-/** Whether the press landed on the thumb — the press target carries its own
- * id, so no node lookup. */
+/** Press target carries the thumb id: no node lookup needed. */
 const overThumb = (scope: ScopeLike, target: EventTarget | null): boolean => {
   if (target === null || !(target instanceof Element)) return false;
   const thumbId = scope.id("thumb");
   return target.id === thumbId || target.closest(`[id="${thumbId}"]`) !== null;
 };
 
-/** Focus lives in the view: a press or a keyboard move hands focus to the
- * thumb. */
+const markerStateOf = (
+  slotValue: number,
+  value: number,
+): "under-value" | "over-value" | "at-value" =>
+  slotValue < value ? "under-value" : slotValue > value ? "over-value" : "at-value";
+
+const markerVariantsOf = (
+  scope: SlotLike<AngleSliderMarkerSlotProps | number>,
+): { underValue: boolean; overValue: boolean; atValue: boolean } => {
+  const state = markerStateOf(markerSlot(scope.slot).value, scope.context.value);
+  return {
+    underValue: state === "under-value",
+    overValue: state === "over-value",
+    atValue: state === "at-value",
+  };
+};
+
+const valueDetailOf = (watched: readonly unknown[]) => {
+  const value = watched[0];
+  const degrees =
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return { value: degrees, valueAsDegree: `${degrees}deg` };
+};
 
 const def = {
   name: "angle-slider",
@@ -220,23 +240,17 @@ const def = {
           touchAction: "none",
           userSelect: "none",
         },
-        // The dial's gesture is the runtime's: the press arms it, the moves
-        // report where the pointer is on the dial, the release commits.
         "use:drag": {
           // A disabled or read-only dial never arms.
           enabled: isInteractive(scope.context),
-          // The press keeps its default: the dial is a plain surface.
           preventDefault: false,
-          // The press does not reach the dial's ancestors.
           stopPropagation: true,
-          // No escape path here: Escape does nothing.
           cancelOnEscape: false,
           onStart: (press: DragPress): void => {
             const ctx = scope.context;
             const angle = rawAngle(scope, press.x, press.y);
             if (angle === null) return;
-            // A press on the thumb drags relative (grab offset); elsewhere
-            // the dial jumps to the pointer.
+            // Thumb press drags relative (grab offset); elsewhere jump to pointer.
             const angularOffset = overThumb(scope, press.target)
               ? angle - ctx.value
               : null;
@@ -288,8 +302,7 @@ const def = {
             scope.context.readOnly === true || isInteractive(ctx)
               ? "0"
               : undefined,
-          // Dot mode positions a rim point for markup to center on; needle
-          // mode rotates the markup's own centered line instead.
+          // Needle rotates the markup's centered line; dot positions a rim point.
           style:
             slot.needle === true
               ? {
@@ -364,15 +377,7 @@ const def = {
   slots: {
     marker: {
       indexes: () => MARKERS,
-      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
-        const slot = markerSlot(scope.slot);
-        const value = scope.context.value;
-        return {
-          underValue: slot.value < value,
-          overValue: slot.value > value,
-          atValue: slot.value === value,
-        };
-      },
+      variants: markerVariantsOf,
       attrs: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
         const slot = markerSlot(scope.slot);
         const context = scope.context;
@@ -393,15 +398,7 @@ const def = {
     markerTick: {
       id: "marker-tick",
       indexes: () => MARKERS,
-      variants: (scope: SlotLike<AngleSliderMarkerSlotProps | number>) => {
-        const slot = markerSlot(scope.slot);
-        const value = scope.context.value;
-        return {
-          underValue: slot.value < value,
-          overValue: slot.value > value,
-          atValue: slot.value === value,
-        };
-      },
+      variants: markerVariantsOf,
       attrs: () => ({
         "aria-hidden": "true",
       }),
@@ -414,8 +411,7 @@ const def = {
         value: typeof args[0] === "number" ? args[0] : 0,
       }),
     },
-    // The thumb carries no tabindex while disabled or read-only, so a DOM
-    // focus then is a harmless no-op.
+    // No tabindex while disabled/read-only: DOM focus is then a harmless no-op.
     focus: {
       view: ({ focus }) => focus("thumb"),
     },
@@ -433,12 +429,8 @@ const def = {
     getMarkerState: {
       call: (context: AngleSliderContext, _state, args) => {
         const value = args[0];
-        if (typeof value !== "number" || !Number.isFinite(value)) {
-          return "at-value";
-        }
-        if (value < context.value) return "under-value";
-        if (value > context.value) return "over-value";
-        return "at-value";
+        if (typeof value !== "number") return "at-value";
+        return markerStateOf(value, context.value);
       },
     },
   },
@@ -446,23 +438,13 @@ const def = {
     "value-change": {
       prop: "onValueChange",
       watch: (context: AngleSliderContext) => [context.value],
-      detail: (watched: readonly unknown[]) => {
-        const value = watched[0];
-        const degrees =
-          typeof value === "number" && Number.isFinite(value) ? value : 0;
-        return { value: degrees, valueAsDegree: `${degrees}deg` };
-      },
+      detail: (watched) => valueDetailOf(watched),
     },
     "value-change-end": {
       prop: "onValueChangeEnd",
       on: "commit",
       watch: (context: AngleSliderContext) => [context.value],
-      detail: (watched: readonly unknown[]) => {
-        const value = watched[0];
-        const degrees =
-          typeof value === "number" && Number.isFinite(value) ? value : 0;
-        return { value: degrees, valueAsDegree: `${degrees}deg` };
-      },
+      detail: (watched) => valueDetailOf(watched),
     },
   },
 } satisfies ComponentDef<
