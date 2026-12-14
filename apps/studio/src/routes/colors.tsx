@@ -61,6 +61,17 @@ const ICON_INLINE = ui({
   fontSize: tokens.icon.sm,
 });
 const TRUNCATED = ui({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+const FADED = ui({ opacity: 0.8, states: { hover: { opacity: 1 } } });
+
+function Swatch(props: { hex: string; size?: "sm" | "md"; class?: string }) {
+  return (
+    <swatch
+      class={cx(swatch({ size: props.size ?? "sm" }), props.class)}
+      style={{ "--swatch": props.hex }}
+      aria-hidden="true"
+    />
+  );
+}
 
 /** Canvas extremes for a theme that omits surface/text: the contrast math needs hex. */
 const FALLBACK_WHITE = "#ffffff";
@@ -79,8 +90,6 @@ function showInspector(): void {
   }
 }
 
-/** Where a slot's commit lands: the authored `$value` when the slot is the
- * base slot, otherwise that mode's `$modes` restatement. */
 function commitSlot(role: Role, slot: "light" | "dark"): "base" | "light" | "dark" {
   if (slot !== role.baseSlot) return slot;
   return "base";
@@ -426,6 +435,33 @@ const PAIR_BUTTON = ui({
   textStyle: "caption-emphasized",
 });
 
+function PairTargetButton(props: {
+  label: string;
+  hex: string;
+  active: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      class={cx(
+        button({ tone: "bare" }),
+        PAIR_BUTTON,
+        props.active
+          ? ui({
+              backgroundColor: tokens.color.surface_raised,
+              boxShadow: tokens.shadow.sm,
+            })
+          : ui({ color: tokens.color.text_muted }),
+      )}
+      onClick={() => props.onPick()}
+    >
+      <Swatch hex={props.hex} />
+      <span class={TRUNCATED}>{props.label}</span>
+    </button>
+  );
+}
+
 function RolePicker(props: {
   role: Role | undefined;
   allRoles: readonly Role[];
@@ -560,64 +596,18 @@ function RolePicker(props: {
                     role="group"
                     aria-label="Paired role target"
                   >
-                    <button
-                      type="button"
-                      class={cx(
-                        button({ tone: "bare" }),
-                        PAIR_BUTTON,
-                        onFill()
-                          ? ui({
-                              backgroundColor: tokens.color.surface_raised,
-                              boxShadow: tokens.shadow.sm,
-                            })
-                          : ui({ color: tokens.color.text_muted }),
-                      )}
-                      onClick={() => props.onSelectRole(pair().fill.path)}
-                    >
-                      <swatch
-                        class={swatch({ size: "sm" })}
-                        style={{ "--swatch": fillHex() }}
-                        aria-hidden="true"
-                      />
-                      <span
-                        class={ui({
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        })}
-                      >
-                        Fill · {humanName(pair().fill.path)}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      class={cx(
-                        button({ tone: "bare" }),
-                        PAIR_BUTTON,
-                        !onFill()
-                          ? ui({
-                              backgroundColor: tokens.color.surface_raised,
-                              boxShadow: tokens.shadow.sm,
-                            })
-                          : ui({ color: tokens.color.text_muted }),
-                      )}
-                      onClick={() => props.onSelectRole(pair().ink.path)}
-                    >
-                      <swatch
-                        class={swatch({ size: "sm" })}
-                        style={{ "--swatch": inkHex() }}
-                        aria-hidden="true"
-                      />
-                      <span
-                        class={ui({
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        })}
-                      >
-                        Ink · {humanName(pair().ink.path)}
-                      </span>
-                    </button>
+                    <PairTargetButton
+                      label={`Fill · ${humanName(pair().fill.path)}`}
+                      hex={fillHex()}
+                      active={onFill()}
+                      onPick={() => props.onSelectRole(pair().fill.path)}
+                    />
+                    <PairTargetButton
+                      label={`Ink · ${humanName(pair().ink.path)}`}
+                      hex={inkHex()}
+                      active={!onFill()}
+                      onPick={() => props.onSelectRole(pair().ink.path)}
+                    />
                   </div>
                 );
               }}
@@ -766,26 +756,14 @@ function InspectorSpecimen(props: { role: Role; mode: string; current: RoleValue
         class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
       >
         <span class={ui({ textStyle: "body-emphasized" })}>Aa</span>
-        <span
-          class={ui({
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            textStyle: "caption-emphasized",
-          })}
-        >
+        <span class={cx(ui({ textStyle: "caption-emphasized" }), TRUNCATED)}>
           {humanName(props.role.path)}
         </span>
       </div>
       <Show when={props.current?.reference}>
         {(followed) => (
           <span
-            class={ui({
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textStyle: "code",
-            })}
+            class={cx(ui({ textStyle: "code" }), TRUNCATED)}
             title={`follows ${followed()}`}
           >
             → {humanName(followed())}
@@ -801,7 +779,6 @@ interface CopiedControl {
   copy: (text: string) => Promise<void>;
 }
 
-/** Transient "copied" state; the timer dies with the component. */
 function useCopied(): CopiedControl {
   const [copied, setCopied] = createSignal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -828,12 +805,8 @@ function CopyButton(props: { text: string; label: string }) {
       type="button"
       class={cx(
         button({ tone: "bare" }),
-        ui({
-          flexShrink: 0,
-          padding: 0,
-          opacity: 0.8,
-          states: { hover: { opacity: 1 } },
-        }),
+        FADED,
+        ui({ flexShrink: 0, padding: 0 }),
       )}
       title={props.text}
       aria-label={props.label}
@@ -997,7 +970,10 @@ function RoleCardView(props: {
   const inkCurrent = createMemo(() => slotOf(inkRole(), props.mode));
 
   const selectedFill = () => props.selectedPath === role().path;
-  const selectedInk = () => inkRole() !== null && props.selectedPath === inkRole()!.path;
+  const selectedInk = () => {
+    const ink = inkRole();
+    return ink !== null && props.selectedPath === ink.path;
+  };
   const selectedAny = () => selectedFill() || selectedInk();
 
   const surfaceVal = createMemo(() => themeHex(props.mode, "color.surface") ?? FALLBACK_WHITE);
@@ -1064,6 +1040,14 @@ function RoleCardView(props: {
   });
 
   const name = () => humanName(role().path);
+  const fillLabel = () => {
+    const ink = inkRole();
+    return ink ? `${humanName(ink.path)} ink` : "Sample text";
+  };
+  const failingFloor = createMemo(() => {
+    const floor = primaryFloor();
+    return fixing() && floor && floor.ratio < floor.min ? floor : undefined;
+  });
   const other = (): "light" | "dark" | null =>
     props.mode === "dark"
       ? role().light === null
@@ -1130,19 +1114,10 @@ function RoleCardView(props: {
           class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
         >
           <Show when={kind() === "ink" || kind() === "stroke"}>
-            <swatch
-              class={cx(swatch({ size: "md" }), ui({ flexShrink: 0 }))}
-              style={{ "--swatch": current()?.hex ?? "" }}
-              aria-hidden="true"
-            />
+            <Swatch hex={current()?.hex ?? ""} size="md" class={ui({ flexShrink: 0 })} />
           </Show>
           <span
-            class={ui({
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textStyle: "body-emphasized",
-            })}
+            class={cx(ui({ textStyle: "body-emphasized" }), TRUNCATED)}
             title={role().path}
           >
             {name()}
@@ -1156,13 +1131,7 @@ function RoleCardView(props: {
         >
           {(followed) => (
             <span
-              class={ui({
-                flexShrink: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "code",
-              })}
+              class={cx(ui({ flexShrink: 0, textStyle: "code" }), TRUNCATED)}
               title={`Follows ${followed()} (${current()?.hex ?? ""})`}
             >
               → {humanName(followed())}
@@ -1190,16 +1159,7 @@ function RoleCardView(props: {
             })}
           >
             <span class={ui({ textStyle: "heading" })}>Aa</span>
-            <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "label",
-              })}
-            >
-              {inkRole() ? `${humanName(inkRole()!.path)} ink` : "Sample text"}
-            </span>
+            <span class={cx(ui({ textStyle: "label" }), TRUNCATED)}>{fillLabel()}</span>
           </div>
         </Show>
 
@@ -1213,25 +1173,25 @@ function RoleCardView(props: {
             })}
           >
             <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "body-emphasized",
-                color: v("--surface-specimen-text", tokens.color.text),
-              })}
+              class={cx(
+                ui({
+                  textStyle: "body-emphasized",
+                  color: v("--surface-specimen-text", tokens.color.text),
+                }),
+                TRUNCATED,
+              )}
               style={{ "--surface-specimen-text": safeInk(textVal(), cardBg()) }}
             >
               Aa — Text on {name()}
             </span>
             <span
-              class={ui({
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textStyle: "caption",
-                color: v("--surface-specimen-muted", tokens.color.text_muted),
-              })}
+              class={cx(
+                ui({
+                  textStyle: "caption",
+                  color: v("--surface-specimen-muted", tokens.color.text_muted),
+                }),
+                TRUNCATED,
+              )}
               style={{ "--surface-specimen-muted": safeInk(textMutedVal(), cardBg()) }}
             >
               Muted text specimen
@@ -1260,12 +1220,8 @@ function RoleCardView(props: {
             </span>
             <span
               class={cx(
-                ui({
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  textStyle: "label",
-                }),
+                TRUNCATED,
+                ui({ textStyle: "label" }),
                 role().path === "color.link" ? ui({ textDecorationLine: "underline" }) : null,
               )}
             >
@@ -1370,13 +1326,7 @@ function RoleCardView(props: {
         </Show>
       </div>
 
-      <Show
-        when={
-          fixing() && primaryFloor() && primaryFloor()!.ratio < primaryFloor()!.min
-            ? primaryFloor()
-            : undefined
-        }
-      >
+      <Show when={failingFloor()}>
         {(failed) => (
           <div class={ui({ position: "relative", zIndex: tokens.z_index.dropdown })}>
             <FloorFix
@@ -1457,11 +1407,7 @@ function RoleCardView(props: {
                 props.onPick(ink().path);
               }}
             >
-              <swatch
-                class={swatch({ size: "sm" })}
-                style={{ "--swatch": inkCurrent()?.hex ?? "" }}
-                aria-hidden="true"
-              />
+              <Swatch hex={inkCurrent()?.hex ?? ""} />
               <span
                 class={TRUNCATED}
               >
@@ -1494,15 +1440,12 @@ function RoleCardView(props: {
               aria-label={`Show ${name()} in ${other() ?? ""} mode`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (other() !== null) setActiveMode(other()!);
+                const mode = other();
+                if (mode !== null) setActiveMode(mode);
               }}
             >
               <span class={ui({ textTransform: "uppercase" })}>{other()}</span>
-              <swatch
-                class={swatch({ size: "sm" })}
-                style={{ "--swatch": hex() }}
-                aria-hidden="true"
-              />
+              <Swatch hex={hex()} />
             </button>
           )}
         </Show>
@@ -1566,7 +1509,7 @@ function PairChip(props: {
         })}
         style={{ "--pair-foreground": safeInk(ink(), bg()) }}
       >
-        <swatch class={swatch({ size: "sm" })} style={{ "--swatch": ink() }} aria-hidden="true" />
+        <Swatch hex={ink()} />
         <span class={TRUNCATED}>
           {humanName(props.floor.fg)} on {humanName(props.floor.bg)}
         </span>
@@ -1611,13 +1554,12 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
           type="button"
           class={cx(
             button({ tone: "bare" }),
+            FADED,
             ui({
               position: "relative",
               zIndex: tokens.z_index.dropdown,
               flexShrink: 0,
               padding: 0,
-              opacity: 0.8,
-              states: { hover: { opacity: 1 } },
             }),
           )}
           aria-label="Close"
@@ -1636,48 +1578,42 @@ function FloorFix(props: { floor: MeasuredFloor; role: Role; mode: string; onClo
         </button>
       </div>
       <Show
-        when={props.floor.remedy !== null}
+        when={props.floor.remedy ?? undefined}
         fallback={
           <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
             No automatic fix — adjust the background fill first.
           </span>
         }
       >
-        <button
-          type="button"
-          class={cx(
-            button({ tone: "bare" }),
-            ui({
-              position: "relative",
-              zIndex: tokens.z_index.dropdown,
-              flexShrink: 0,
-              justifyContent: "start",
-              padding: 0,
-              textAlign: "left",
-              textStyle: "caption-emphasized",
-            }),
-          )}
-          title={`Set ${props.floor.fg} to ${props.floor.remedy}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            editToken(
-              props.floor.fg.split("."),
-              props.floor.remedy as string,
-              commitSlot(props.role, slot()),
-            );
-          }}
-        >
-          <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-            <swatch
-              class={swatch({ size: "sm" })}
-              style={{ "--swatch": props.floor.remedy ?? "" }}
-              aria-hidden="true"
-            />
-            <span class={ui({ textDecorationLine: "underline" })}>
-              Use {humanName(props.floor.fg)} {props.floor.remedy}
+        {(remedy) => (
+          <button
+            type="button"
+            class={cx(
+              button({ tone: "bare" }),
+              ui({
+                position: "relative",
+                zIndex: tokens.z_index.dropdown,
+                flexShrink: 0,
+                justifyContent: "start",
+                padding: 0,
+                textAlign: "left",
+                textStyle: "caption-emphasized",
+              }),
+            )}
+            title={`Set ${props.floor.fg} to ${remedy()}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              editToken(props.floor.fg.split("."), remedy(), commitSlot(props.role, slot()));
+            }}
+          >
+            <span class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
+              <Swatch hex={remedy()} />
+              <span class={ui({ textDecorationLine: "underline" })}>
+                Use {humanName(props.floor.fg)} {remedy()}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        )}
       </Show>
     </div>
   );
@@ -1778,13 +1714,10 @@ function Ramp() {
                   >
                     <span class={ui({ textStyle: "code" })}>{step.step}</span>
                     <span
-                      class={ui({
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        textStyle: "caption",
-                        color: tokens.color.text_muted,
-                      })}
+                      class={cx(
+                        ui({ textStyle: "caption", color: tokens.color.text_muted }),
+                        TRUNCATED,
+                      )}
                     >
                       {rolesUsing()[0] ?? "—"}
                     </span>
