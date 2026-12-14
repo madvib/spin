@@ -1,25 +1,8 @@
 /**
  * The rendered checks: what a running app looks like, measured.
  *
- * The lints read the source; these read the page. A theme can be legal in
- * every way the source can be legal and still be unreadable on screen — a
- * fill and an ink the palette does not pair, a control no pointer can
- * reach, a route that rendered an error instead of content. So the
- * diagnostics have a second half, and this module is its contract.
- *
- * The checks themselves are the harness's: it is what knows how to ask a
- * browser what it painted, and it holds the app's own facts — the routes,
- * the themes, how the app says it has rendered. So the service does not
- * look at a page itself; it calls the harness, through the port below. A
- * second set of eyes would be a second set of answers.
- */
-
-/**
- * The names the rendered checks report under.
- *
- * The same names the harness reports them under: a check earns its name
- * by being mechanical — a ratio, a rect, a console line, a request that
- * did not complete.
+ * Invariant: the service never looks at a page itself; the harness
+ * (through `RenderedHarness`) owns all browser measurement.
  */
 export type CheckName =
   | "contrast"
@@ -40,14 +23,7 @@ export type SubjectState =
   | "active"
   | "disabled";
 
-/**
- * One thing a rendered check found.
- *
- * Where it was seen (the route, the theme, the mode), what it was (the
- * check's own name), which subject it was about, what was measured, and
- * the state the subject was in when it was measured. Everything a report
- * needs, and nothing a baseline does not need.
- */
+/** One thing a rendered check found. */
 export interface RenderedFinding {
   /** The route it was seen on. */
   readonly route: string;
@@ -79,11 +55,7 @@ export interface RenderedRun {
   readonly code: number;
 }
 
-/**
- * The rendered checks, as the service calls them.
- *
- * The port: the service hands the harness a URL and reads what it found.
- */
+/** The rendered checks, as the service calls them (the harness port). */
 export interface RenderedHarness {
   /** The checks, over the app at the URL. */
   run(url: string): Promise<RenderedRun>;
@@ -120,12 +92,7 @@ export interface FrameState {
   readonly mode: string | null;
 }
 
-/**
- * The app-side probes, each serialised into the tab by its source.
- *
- * The app knows how it renders; the harness cannot guess. So the app hands
- * its probes over, and the harness asks them.
- */
+/** The app-side probes, each serialised into the tab by its source. */
 export interface PageAdapter {
   /** True once the app has booted on the route it was given. */
   readonly renderReady: () => boolean;
@@ -143,12 +110,7 @@ export interface PageAdapter {
   ) => readonly GeometryClaim[];
 }
 
-/**
- * What the harness cannot know: the app it is checking.
- *
- * The contract between an app and the checks. The harness reads it; the
- * app writes it.
- */
+/** What the harness cannot know: the app it is checking. */
 export interface CheckConfig {
   /** Relative --out/--baseline values resolve against this directory. */
   readonly baseDir: string;

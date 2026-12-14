@@ -1,9 +1,8 @@
 /**
- * The checks' contract: the facts, the findings, and the normalized code
- * view every check takes. Checks live beside this file (one module per
- * check, pipeline in `./semantic.ts`); adapters build the inputs and
- * report what comes back. Nothing here imports a linter, reads a file,
- * or knows what a theme document looks like.
+ * The checks' contract: facts, findings, and the normalized code view.
+ *
+ * Invariant: nothing here imports a linter, reads a file, or knows
+ * what a theme document looks like.
  */
 
 import type { Tier } from "./tiers.ts";
@@ -18,12 +17,7 @@ export interface Position {
 }
 
 /**
- * A text edit: the range it covers, and what replaces it.
- *
- * The range is in the source's own offsets, which is the shape every
- * linter's fixer speaks — oxlint's, ESLint's, and the CLI's own writer.
- * The file defaults to the finding's own; a fix that lands elsewhere
- * (a brand map entry for an unknown icon) names it.
+ * A text edit in source offsets. `file` defaults to the finding's own.
  */
 export interface TextEdit {
   readonly range: readonly [number, number];
@@ -31,14 +25,7 @@ export interface TextEdit {
   readonly file?: string;
 }
 
-/**
- * What a rule found.
- *
- * `messageId` is the rule's public vocabulary — the id in `meta.messages` —
- * and `data` fills the template. An adapter passes both to the linter and
- * lets the linter render the sentence, so the wording lives in one place
- * whichever linter is asking.
- */
+/** What a rule found. `messageId`/`data` fill the rule's message template. */
 export interface Finding {
   /** The message id — the rule's public vocabulary. */
   readonly messageId: string;
@@ -48,22 +35,9 @@ export interface Finding {
   readonly position: Position;
   /** The edit that settles the finding, when the finding has one. */
   readonly fix?: TextEdit;
-  /**
-   * What to do about the finding, in the rule's own words.
-   *
-   * A rule that says only what is wrong leaves the author to work out the
-   * repair; the remedy is the way out, and it belongs to the rule that
-   * found the thing. It is not one of the message's values: the message is
-   * the complaint, and the remedy is the offer beside it.
-   */
+  /** The repair, in the rule's own words; not a message-template value. */
   readonly remedy?: string;
-  /**
-   * How bad this finding is, when the finding knows better than the rule.
-   *
-   * The rule's stance is the default — a problem is an error, a
-   * suggestion a warning — and a finding that carries its own stance
-   * overrides it.
-   */
+  /** Overrides the rule's default severity when present. */
   readonly severity?: "error" | "warning";
 }
 
@@ -133,13 +107,8 @@ export interface SemanticOptions {
 }
 
 /**
- * What the semantic rules do when nothing says otherwise.
- *
- * The default is `native`: the lint reads markup, and a component's tag is
- * not a tag the browser owns — nothing in the lint can say what such a tag
- * renders, so the rules must not reason about it. A project that knows its
- * own components reads them with the `spin` dial, which is the primitives'
- * claimed non-native tags.
+ * Defaults: `native`, because the lint cannot say what a component tag
+ * renders. Projects opt into `spin` for their own components.
  */
 export const DEFAULT_SEMANTIC_OPTIONS: SemanticOptions = {
   strictness: "strict",
@@ -176,13 +145,7 @@ export interface ClassFacts {
   readonly position: Position;
 }
 
-/**
- * One class, and where it sits.
- *
- * The range is the class's own text in the source's offsets; the spaces say
- * whether the class is followed or preceded by one, which is what a fix
- * needs to leave the list tidy.
- */
+/** One class, and where it sits in the source's offsets. */
 export interface ClassToken {
   /** The class's name. */
   readonly name: string;

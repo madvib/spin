@@ -1,5 +1,6 @@
 /** Class vocabulary and icon collection diagnostics. */
 
+import { classSiteRemovalOf } from "./class-sites.ts";
 import { coreName } from "./semantic.ts";
 import { isProducibleClass, isStateMarker } from "./strict-classification.ts";
 import { suggestTypeStyle } from "./type-style.ts";
@@ -11,42 +12,34 @@ export function checkClosedVocabulary(
 ): Finding[] {
   if (!facts.readable) return [];
   const out: Finding[] = [];
-  for (const [index, cls] of node.classes.entries()) {
+  const iconCollections = [...(facts.iconCollections ?? [])].sort();
+  const iconCollectionNames = iconCollections.map((name) => `\`${name}\``).join(", ");
+  for (const [index, cls] of (node.classes ?? []).entries()) {
     if (isStateMarker(cls)) continue;
     if (facts.variants.has(cls)) continue;
     if (facts.utilities.has(cls)) continue;
     const core = coreName(cls, facts.prefixes);
     if (facts.utilities.has(core)) continue;
     if (facts.variants.has(core)) continue;
-    // Icon glyphs come from the icon preset, not the token vocabulary —
-    // unless the project declares its icon set, in which case only that
-    // set's glyphs (and the project's saved icons) pass.
+    // Invariant: icon glyphs pass only via the declared set / saved icons.
     if (core.startsWith("i-")) {
       if (isProducibleClass({ facts, cls })) continue;
       out.push({
         messageId: "iconCollection",
-        data: { cls, collections: [...facts.iconCollections].sort().join(", ") },
+        data: { cls, collections: iconCollections.join(", ") },
         position: node.position,
-        remedy: `Choose a glyph from ${[...facts.iconCollections].sort().map((name) => `\`${name}\``).join(", ")}, or save this glyph to \`spin/icons/\`.`,
+        remedy: `Choose a glyph from ${iconCollectionNames}, or save this glyph to \`spin/icons/\`.`,
       });
       continue;
     }
     const suggestion = suggestTypeStyle(core, facts.values, node.tag);
-    // A removed type utility carries its edit: drop the class token (with
-    // the touching space). Generic unknowns carry none — foreign classes
-    // are the author's to remove, never the fixer's to strip blind.
+    // Invariant: only a removed type utility carries a fix; generic
+    // unknowns are never stripped blind.
     const token =
       suggestion === undefined
         ? undefined
         : node.tokens?.find((candidate) => candidate.name === cls);
-    const fix =
-      token === undefined
-        ? undefined
-        : token.spaceAfter
-          ? { range: [token.range[0], token.range[1] + 1] as const, text: "" }
-          : token.spaceBefore
-            ? { range: [token.range[0] - 1, token.range[1]] as const, text: "" }
-            : { range: token.range, text: "" };
+    const fix = token === undefined ? undefined : classSiteRemovalOf(token);
     out.push({
       messageId: "unknown",
       data: { cls },
