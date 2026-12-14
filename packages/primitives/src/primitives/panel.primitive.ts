@@ -1,8 +1,7 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { blur, defineSlotPrimitive } from "@spinjs/spinnaret/runtime";
 
-// The popover surface plus list part. Highlighted, disabled, and divider
-// rows nest under the root.
+// Highlighted, disabled, and divider rows nest under the root.
 export const panel = defineSlotPrimitive("panel", {
   slots: {
     root: {
