@@ -37,8 +37,12 @@ interface FrameworkWiring {
   readonly deps: Readonly<Record<string, string>>;
 }
 
-/** The Spin release the playground installs and pins: bump deliberately per release, then re-check /playground. */
-const SPIN_VERSION = "0.4.0";
+/**
+ * The Spin release the playground installs and pins: bump deliberately per
+ * release, then re-check /playground. A local scoped registry overrides it
+ * so a pre-release build runs without being on npm.
+ */
+const SPIN_VERSION = envString("VITE_SPIN_VERSION") ?? "0.4.0";
 
 /** Startup budget for one embed mount/update round. */
 const STARTUP_TIMEOUT_MS = 30_000;
@@ -89,8 +93,15 @@ export function ventConfig(framework: PlaygroundFramework): string {
   const wiring = FRAMEWORK_WIRING[framework];
   const pluginImport = wiring.plugin?.statement ?? "";
   const pluginCall = wiring.plugin === undefined ? "" : `${wiring.plugin.call},\n    `;
+  // A scoped registry (VITE_SPIN_SCOPED_REGISTRY) serves @spinjs from its own
+  // catalog: the bare specifier resolves through it. Without one, the public
+  // CDN by exact URL is the only source for a freshly released version.
+  const spinImport =
+    envString("VITE_SPIN_SCOPED_REGISTRY") === undefined
+      ? `import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";`
+      : `import { spinVent } from "@spinjs/dev/vent";`;
   return `import { defineVentConfig } from "vent/config";
-${pluginImport}import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";
+${pluginImport}${spinImport}
 // Browser hosts must hand spinVent the wasm oxc parser (usage proofing
 // hard-throws without one); pin matches @spinjs/dev's oxc-parser dep.
 import { parseSync } from "https://esm.sh/oxc-parser@0.126.0";
