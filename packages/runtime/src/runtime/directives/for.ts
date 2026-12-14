@@ -1,4 +1,4 @@
-import { effect, own, scope, untrack } from "../core/signal.ts";
+import { effect, own, scope, untrack, type OwnerScope } from "../core/signal.ts";
 
 export interface RenderedItem {
   nodes: Node[];
@@ -18,26 +18,26 @@ interface Cell {
   item: unknown;
   rendered: RenderedItem;
   nodes: Node[];
-  owner: ReturnType<typeof scope>;
+  owner: OwnerScope;
 }
 
 export function bindFor<T>(opts: BindForOptions<T>): () => void {
   const { anchor, items, key, render } = opts;
-  const parent = () => anchor.parentNode;
   let cells: Cell[] = [];
   let index = new Map<unknown, { cells: Cell[]; at: number }>();
   let last: readonly unknown[] | undefined;
+  let stopped = false;
 
   const sync = (list: readonly T[]) => {
-    const host = parent();
+    if (stopped) return;
+    const host = anchor.parentNode;
     if (host === null) return;
-    // Placement moves kept rows with insertBefore; moving the focused
-    // node detaches it for a step and the browser drops focus to body.
-    // Restore it after the pass when the node survives in the host.
+    // Moving a row detaches its focused node for a step; restore focus
+    // after placement when the node survives in the host.
     const doc = host.ownerDocument;
     const active = doc?.activeElement ?? null;
     const hadFocus = active !== null && host.contains(active) ? active : null;
-    const next: Cell[] = new Array(list.length);
+    const next: Cell[] = Array.from({ length: list.length });
     for (let i = 0; i < list.length; i++) {
       const item = list[i] as T;
       const k = key(item, i);
@@ -50,52 +50,21 @@ export function bindFor<T>(opts: BindForOptions<T>): () => void {
         next[i] = hit;
       } else {
         const owner = scope();
-        let rendered!: RenderedItem;
-        // Detached: effects created during render must not parent to the
-        // re-running sync effect, which would kill them on its next run
-        // (alien unlinks dead-parent children). They parent to the cell
-        // owner instead and die only on explicit dispose. Reads inside
-        // still subscribe normally: each effect tracks itself on first run.
-        untrack(() => {
-          owner.run(() => {
-            rendered = render(item, i);
-          });
-        });
+        // Detached from this effect: a re-run would unlink the row's
+        // effects as dead children. The cell owner owns them instead.
+        const rendered = untrack(() => owner.run(() => render(item, i)));
         const nodes = [...rendered.nodes];
-        // New nodes enter before the anchor, not at the host's end: the
-        // anchor marks where this list lives among its siblings.
         for (const n of nodes) host.insertBefore(n, anchor);
         const cell: Cell = { key: k, item, rendered, nodes, owner };
         next[i] = cell;
       }
     }
 
-    // Dead cells are collected first and removed after placement: the
-    // placement loop moves every node it knows, so removing here would drag
-    // the dead nodes back into the list on the next pass.
-    const dead: Cell[] = [];
-    const keep = new Set<Node>();
-    for (const cell of next) for (const n of cell.nodes) keep.add(n);
-    for (const cell of cells) {
-      let alive = false;
-      for (const n of cell.nodes) {
-        if (keep.has(n)) {
-          alive = true;
-          break;
-        }
-      }
-      if (!alive) dead.push(cell);
-    }
+    const alive = new Set(next);
+    const dead = cells.filter((cell) => !alive.has(cell));
 
-    // Placement walks backward from the anchor: each cell's nodes land
-    // immediately before `cursor`, which starts at the anchor and retreats
-    // to each placed cell's first node. Siblings outside the list — before
-    // the first cell or after the anchor — are never touched. The old walk
-    // started at host.firstChild and dragged every row before any preceding
-    // sibling (radio group labels, tab strips ended up after their rows).
-    // Backward walk, forward order: within a cell the nodes insert
-    // front-to-back before the cursor (multi-root rows — the twin
-    // pattern — reversed when each insert reused the same cursor).
+    // Backward placement before the cursor leaves siblings outside the
+    // list untouched; a cell's nodes insert front-to-back.
     let cursor: Node | null = anchor;
     for (let idx = next.length - 1; idx >= 0; idx--) {
       const cell = next[idx]!;
@@ -113,6 +82,18 @@ export function bindFor<T>(opts: BindForOptions<T>): () => void {
       cell.rendered.update?.(cell.item, i);
     }
 
+    // Commit before dead-cell cleanup and focus restore: either can
+    // synchronously change items and re-enter sync.
+    cells = next;
+    const rebuilt = new Map<unknown, { cells: Cell[]; at: number }>();
+    for (const cell of next) {
+      const bucket = rebuilt.get(cell.key);
+      if (bucket === undefined) rebuilt.set(cell.key, { cells: [cell], at: 0 });
+      else bucket.cells.push(cell);
+    }
+    index = rebuilt;
+
+    // After placement, so placement cannot move dead nodes back in.
     for (const cell of dead) {
       for (const n of cell.nodes) {
         if (n.parentNode === host) host.removeChild(n);
@@ -129,30 +110,33 @@ export function bindFor<T>(opts: BindForOptions<T>): () => void {
     ) {
       (hadFocus as HTMLElement).focus();
     }
-    cells = next;
-    const rebuilt = new Map<unknown, { cells: Cell[]; at: number }>();
-    for (const cell of next) {
-      const bucket = rebuilt.get(cell.key);
-      if (bucket === undefined) rebuilt.set(cell.key, { cells: [cell], at: 0 });
-      else bucket.cells.push(cell);
-    }
-    index = rebuilt;
   };
 
-  effect(() => {
-    const v = items();
-    if (v !== last) {
-      last = v;
-      sync(v ?? []);
-    }
-  });
+  const listOwner = scope();
+  listOwner.run(() =>
+    effect(() => {
+      const v = items();
+      if (v !== last) {
+        last = v;
+        sync(v ?? []);
+      }
+    })
+  );
 
   const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    listOwner.dispose();
     for (const cell of cells) {
+      for (const n of cell.nodes) {
+        if (n.parentNode !== null) n.parentNode.removeChild(n);
+      }
       cell.rendered.cleanup?.();
       cell.owner.dispose();
     }
     cells = [];
+    index = new Map();
+    last = undefined;
   };
   try {
     own(stop);
