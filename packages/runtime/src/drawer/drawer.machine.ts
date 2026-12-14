@@ -24,6 +24,8 @@ export interface DrawerApi {
   Close(style?: DrawerOpenStyle): Record<string, unknown>;
 }
 
+const SCOPE = "drawer";
+
 function panelOf(el: Element): HTMLDialogElement | null {
   return el.querySelector("dialog") as HTMLDialogElement | null;
 }
@@ -62,8 +64,6 @@ export function attachDrawer(el: Element): DrawerApi {
     emit(next);
   };
 
-
-
   const isOpen = (): boolean => openState();
   function show(): void {
     const panel = resolvePanel();
@@ -71,7 +71,7 @@ export function attachDrawer(el: Element): DrawerApi {
     try {
       panel.showModal();
     } catch {
-      panel.show();
+      if (!panel.open) panel.show();
     }
     updateOpen(true);
   }
@@ -82,7 +82,7 @@ export function attachDrawer(el: Element): DrawerApi {
     updateOpen(false);
   }
 
-  const instance = el.id !== "" ? el.id : `${"drawer-"}${++instanceCounter}`;
+  const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
   const triggerId = `${instance}:trigger`;
   const panelId = `${instance}:panel`;
   const titleId = `${instance}:title`;
@@ -92,7 +92,7 @@ export function attachDrawer(el: Element): DrawerApi {
     return attachPartClass(
       {
         id: triggerId,
-        "data-scope": "drawer",
+        "data-scope": SCOPE,
         "data-part": "trigger",
         "aria-haspopup": "dialog",
         "aria-controls": panelId,
@@ -111,7 +111,7 @@ export function attachDrawer(el: Element): DrawerApi {
     return attachPartClass(
       {
         id: panelId,
-        "data-scope": "drawer",
+        "data-scope": SCOPE,
         "data-part": "content",
         "aria-modal": "true",
         "aria-labelledby": titleId,
@@ -126,7 +126,7 @@ export function attachDrawer(el: Element): DrawerApi {
     return attachPartClass(
       {
         id: titleId,
-        "data-scope": "drawer",
+        "data-scope": SCOPE,
         "data-part": "title",
         "data-state": open ? "open" : "closed",
       },
@@ -138,7 +138,8 @@ export function attachDrawer(el: Element): DrawerApi {
     const open = isOpen();
     return attachPartClass(
       {
-        "data-scope": "drawer",
+        type: "button",
+        "data-scope": SCOPE,
         "data-part": "close",
         "aria-label": "Close",
         "data-state": open ? "open" : "closed",
@@ -162,7 +163,7 @@ export function attachDrawer(el: Element): DrawerApi {
 }
 
 export const drawer = defineComponent({
-  name: "drawer",
+  name: SCOPE,
   attach: {
     attach: attachDrawer,
     parts: ["trigger", "content", "title", "close"],
