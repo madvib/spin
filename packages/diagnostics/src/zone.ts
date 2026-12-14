@@ -1,13 +1,7 @@
-/**
- * Two-zone authoring model: host templates vs. components.
- *
- * One source of truth for file zoning (`resolveFileZone`), project mode
- * (`projectUtilitiesMode`), and token classification (`zoneKindOf`, `zoneDenies`).
- * Consumed identically by lints, LSP, and `strictClasses`.
- */
+/** Two-zone authoring model: host templates vs. components. */
 
 import { isAbsolute, relative, resolve } from "node:path";
-import { expandVariantGroups } from "@spinjs/runtime/runtime";
+import { COMPONENTS_DIR, PRIMITIVES_DIR, PROJECT_DIR } from "@spinjs/server/project/facts";
 import { cachedIntegration } from "@spinjs/server/project/integration";
 import type { ClassFacts, Facts, Finding, Strictness } from "./core.ts";
 import { judgedRoot, rootOf } from "./provider.ts";
@@ -19,6 +13,14 @@ export type UtilitiesMode = "layout" | "all";
 export type UtilitiesPolicy = "*" | readonly string[];
 
 const DEFAULT_UTILITIES_POLICY: readonly string[] = ["layout", "spacing"];
+
+/** Default component/primitives dirs, derived from the project-dir convention. */
+const DEFAULT_COMPONENTS_DIR = COMPONENTS_DIR;
+const DEFAULT_PRIMITIVES_DIR = `${PROJECT_DIR}/${PRIMITIVES_DIR}`;
+
+function hasRoot(root: string | undefined): root is string {
+  return root !== undefined && root !== "";
+}
 
 export type ZoneKind =
   | "variant"
@@ -37,16 +39,16 @@ export function resolveFileZone(
   root: string | undefined,
   filename: string | undefined,
 ): FileZone {
-  if (root === undefined || filename === undefined || filename === "" || filename.startsWith("<")) {
+  if (!hasRoot(root) || filename === undefined || filename === "" || filename.startsWith("<")) {
     return "host";
   }
   const absFile = resolve(filename);
   const loaded = cachedIntegration(root)?.integration;
   const rawDirs = [
     ...(loaded?.componentsDirs ?? []),
-    loaded?.componentsDir ?? "spin/components",
+    loaded?.componentsDir ?? DEFAULT_COMPONENTS_DIR,
     ...(loaded?.primitivesDirs ?? []),
-    loaded?.primitivesDir ?? "spin/primitives",
+    loaded?.primitivesDir ?? DEFAULT_PRIMITIVES_DIR,
   ];
   for (const dir of rawDirs) {
     const absDir = isAbsolute(dir) ? resolve(dir) : resolve(root, dir);
@@ -58,14 +60,14 @@ export function resolveFileZone(
 
 /** The project's allowed utility tiers (`"*"` for all, or an array of tier names). */
 export function projectUtilitiesPolicy(root: string | undefined): UtilitiesPolicy {
-  if (root === undefined || root === "") return "*";
+  if (!hasRoot(root)) return "*";
   const utilities: unknown = cachedIntegration(root)?.integration.utilities;
   if (utilities === undefined) return "*";
   if (utilities === "*" || utilities === "all") return "*";
   if (utilities === "layout") return DEFAULT_UTILITIES_POLICY;
   if (Array.isArray(utilities)) {
     const tiers: string[] = [];
-    for (const value of utilities as readonly unknown[]) {
+    for (const value of utilities) {
       if (typeof value !== "string") return DEFAULT_UTILITIES_POLICY;
       tiers.push(value);
     }
@@ -81,7 +83,7 @@ export function projectUtilitiesMode(root: string | undefined): UtilitiesMode {
 
 /** The project's configured semantic strictness, or undefined when unset. */
 export function projectStrictness(root: string | undefined): Strictness | undefined {
-  if (root === undefined || root === "") return undefined;
+  if (!hasRoot(root)) return undefined;
   return cachedIntegration(root)?.integration.strictness;
 }
 /** Build a `ZoneVocabulary` from already-computed project `Facts`. */

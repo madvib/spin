@@ -1,26 +1,14 @@
-/**
- * The one oracle: what the themes can produce, derived once.
- *
- * Three derivations of this set used to coexist — the lint's `factsFor`,
- * the build's `deadClasses`, and the generator probe — and each new family
- * had to land in all three or a surface silently disagreed. Every consumer
- * (oxlint/ESLint visitors, `spin lsp`, the bundler build)
- * reads this module instead: a family added once is known everywhere, and a
- */
+/** What the themes can produce, derived once for every consumer. */
 
+import { AUTHOR_ANIMATIONS } from "@spinjs/spinnaret";
+import type { TokenTree } from "@spinjs/theme";
+import { cssVarName, indexTree, resolveAliases } from "@spinjs/theme";
 import type { EngineAnswers } from "./engine-types.ts";
 
 /** The `animate-*` classes an author may write: the shipped author subset of the keyframes. */
 const ANIMATION_VARIANTS: ReadonlySet<string> = new Set(
   AUTHOR_ANIMATIONS.map((name) => `animate-${name}`),
 );
-import { AUTHOR_ANIMATIONS } from "@spinjs/spinnaret";
-import type { TokenTree } from "@spinjs/theme";
-import {
-  cssVarName,
-  indexTree,
-  resolveAliases,
-} from "@spinjs/theme";
 
 /** What `deriveVocabulary` reads: the themes, the engine, the probe, the project. */
 export interface OracleInput {
@@ -47,16 +35,10 @@ export interface OracleVocabulary {
 /** The catalog group that holds the variant prefixes. */
 const VARIANTS_GROUP = "variants";
 
-/**
- * What the themes can produce, derived once.
- *
- * Moved verbatim from the lint's `factsFor` (the family loop, the
- * `VARIANTS_GROUP` prefix rule, the breakpoint/`max-` prefix read, the
- * `animationVariants()` union over the primitives' variants) and the
- * build's `deadClasses` (the values-map build, the shortcut-name fold):
- * behavior preservation is the requirement, so this moves code, not
- * redesigns it.
- */
+/** The theme token group holding breakpoint steps. */
+const BREAKPOINT_GROUP = "breakpoint";
+
+/** What the themes can produce, derived once. */
 export function deriveVocabulary(input: OracleInput): OracleVocabulary {
   const utilities = new Set<string>(input.generated);
   const prefixes = new Set<string>();
@@ -70,11 +52,10 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
     }
   }
 
-  // The breakpoints are the theme's own scale, so the prefixes that carry
-  // them are read from the theme rather than listed.
+  // Breakpoint prefixes come from the theme's own scale.
   for (const tree of input.trees) {
     for (const leaf of Object.values(indexTree(tree).leaves)) {
-      if (leaf.path[0] !== "breakpoint") continue;
+      if (leaf.path[0] !== BREAKPOINT_GROUP) continue;
       const name = leaf.path[1];
       if (name !== undefined) {
         prefixes.add(`${name}:`);
@@ -83,9 +64,7 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
     }
   }
 
-  // The theme's resolved values, for the removed-type suggestion: a dead
-  // `text-sm` names the style that reads that way, the way the lint remedy
-  // does. Aliases followed, last document winning.
+  // Resolved theme values by custom property; aliases followed, last document winning.
   const values = new Map<string, string>();
   for (const tree of input.trees) {
     const resolved = resolveAliases(tree);
@@ -98,9 +77,6 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
 
   return {
     utilities,
-    // The animation layer is vocabulary too: `animate-spin` is a real
-    // class, not an unknown utility, and a check that flagged it would be
-    // wrong.
     variants: new Set([...input.answers.primitives.variants, ...ANIMATION_VARIANTS]),
     prefixes,
     values,
