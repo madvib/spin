@@ -378,6 +378,18 @@ function rewriteSpecifier(
     return specifier;
   }
   const target = resolve(dirname(fromFile), specifier);
+  if (copySrc !== null) {
+    const internalOwner = owningPackage(target, [...internalManifests.keys()]);
+    if (
+      internalOwner !== null &&
+      target === join(PACKAGES_DIR, internalOwner, "package.json")
+    ) {
+      const destTarget = join(copySrc, "_internal", internalOwner, "package.json");
+      let rel = relative(dirname(toFile), destTarget).replaceAll("\\", "/");
+      if (!rel.startsWith(".")) rel = `./${rel}`;
+      return rel;
+    }
+  }
   if (target.startsWith(boundary + "/")) {
     if (!compiled || !/\.tsx?$/.test(specifier)) return specifier;
     return specifier.replace(/\.tsx?$/, ".js");
@@ -564,6 +576,12 @@ async function prepare(
         await writeFile(to, rewritten);
       }
     }
+  }
+  for (const internalName of internalsFor) {
+    await copyFile(
+      join(PACKAGES_DIR, internalName, "package.json"),
+      join(copySrc, "_internal", internalName, "package.json"),
+    );
   }
   // The package's own `node_modules`: the bare specifiers the sources write
   // (`hono`, `@iconify-json/*`) resolve through the workspace member, not
