@@ -1,13 +1,7 @@
 /**
  * The studio's own controls: the theme under edit and the mode it is shown in.
- *
- * Both are studio elements (`apps/studio/src/lib/components/`), each delegating
- * to a `@spinjs/runtime` machine. The studio binds the project's own facts —
- * names and modes — and the machine owns open/highlight/select.
- *
  * The preview surface scopes `data-theme`/`data-mode` to `[data-spin-preview]`
  * while the chrome stays in `studio`, so both bind with document sync off.
- *
  */
 
 import { createEffect, createResource } from "solid-js";
@@ -20,21 +14,18 @@ import {
   setActiveMode,
   setActiveName,
   systemMode,
+  type ModeChoice,
 } from "../lib/store.ts";
 import { fabCorner, setFabCorner, type FabCorner } from "../lib/overlay-sync.ts";
-import type { ModeChoice } from "../lib/store.ts";
 import { analyzeTheme, declaredModes } from "../lib/theme.ts";
 import { tokenValue } from "../lib/overview.ts";
 import { listProjectThemes } from "../lib/themes.ts";
 
 
 /**
- * The project's themes, fetched once per session. Module scope so the
- * settings section and anywhere else that names a theme share one fetch.
- *
- * The one write that changes this list is the registry's own create/delete,
- * which asks for a refetch — a picker still offering yesterday's names is a
- * picker that edits a theme the project no longer has.
+ * The project's themes, fetched once per session at module scope so every
+ * consumer shares one fetch. Registry create/delete must refetch: a picker
+ * offering yesterday's names would edit a theme the project no longer has.
  */
 const [projectThemes, { refetch: refetchProjectThemes }] = createResource(
   listProjectThemes,
@@ -55,14 +46,19 @@ export function themeOffered(): readonly { value: string; label: string; modes: 
   }));
 }
 
+/** Token path → custom property painted on each offered theme's swatch rows. */
+const SWATCH_VARS: readonly (readonly [path: string, prop: string])[] = [
+  ["color.surface", "--color-surface"],
+  ["color.primary", "--color-primary"],
+  ["color.on-primary", "--color-on-primary"],
+  ["color.text", "--color-text"],
+  ["color.border", "--color-border"],
+];
+
 /**
- * Paints each offered theme's swatch utilities in its own colours.
- *
- * The TopBar sits in `data-theme="studio"`, outside the preview scope, so
- * the project themes' `[data-theme]` rules do not exist here. Each offered
- * theme's swatch utilities (`bg-surface`, `bg-primary`, `bg-text`) are
- * scoped to the picker's own `data-theme` rows instead — resolved values,
- * so every swatch paints its theme's real colours.
+ * Paints each offered theme's swatches in its own colours. The TopBar sits
+ * outside the preview scope, so project `[data-theme]` rules do not exist
+ * there; resolved values are scoped to the picker's `data-swatch-theme` rows.
  */
 export function paintThemeSwatches(): void {
   const themes = projectThemes() ?? [];
@@ -81,21 +77,15 @@ export function paintThemeSwatches(): void {
       const value = tokenValue(tree, mode, path);
       return value === undefined ? "" : `${prop}: ${value};`;
     };
-    rules.push(
-      `[data-swatch-theme="${theme.name}"] { ${decl("color.surface", "--color-surface")} ${decl("color.primary", "--color-primary")} ${decl("color.on-primary", "--color-on-primary")} ${decl("color.text", "--color-text")} ${decl("color.border", "--color-border")} }`,
-    );
+    const body = SWATCH_VARS.map(([path, prop]) => decl(path, prop))
+      .filter((part) => part !== "")
+      .join(" ");
+    rules.push(`[data-swatch-theme="${theme.name}"] { ${body} }`);
   }
   style.textContent = rules.join("\n");
 }
 
-/**
- * The project theme picker.
- *
- * A swatch in the bar and a panel over the page. The panel lists the themes
- * the project serves — local files beside the unforked brand — not
- * the studio's own chrome. The selected theme drives the preview surface
- * only.
- */
+/** The project theme picker; the selection drives the preview surface only. */
 export function ThemePicker() {
   createEffect(() => paintThemeSwatches());
   return (
@@ -112,10 +102,8 @@ export function ThemePicker() {
 }
 
 /**
- * The mode control.
- *
- * ONE button, cycling light → dark → system on click. A theme that serves a
- * single mode disables the button rather than letting the press lie.
+ * The mode control. A theme that serves a single mode disables the button
+ * rather than letting the press lie.
  */
 export function ModePicker() {
   return (
