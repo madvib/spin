@@ -1,23 +1,6 @@
 /**
- * The findings procedures: what the lints say about the project's own
- * source, and what to do about it.
- *
- * These are the wire. The rules are the diagnostics' own and the files are
- * the project's own, so a handler here names the root, asks the service,
- * and answers — there is no rule about what a finding is in this file, and
- * no filesystem either.
- *
- * Two things cross the wire:
- *
- *   - `list` — the findings, grouped by the rule that said them, with the
- *     rule's own message and the rule's own remedy.
- *   - `fix` — one finding's edit, applied to the file it is in. The file
- *     is read, the rules are run over it again, and the edit that settles
- *     THIS finding is the one that lands.
- *
- * Nothing here writes a file by itself: the writes belong to the service,
- * which owns the project's files, and a caller that cannot be given one
- * says so instead of writing something.
+ * The findings procedures: lint a project's source, apply one finding's fix.
+ * Wire only — the rules and the filesystem belong to `@spinjs/diagnostics`.
  */
 
 import { oc } from "@orpc/contract";
@@ -30,12 +13,7 @@ import {
 } from "@spinjs/diagnostics";
 import { rootFor } from "@spinjs/server/procedures";
 
-/**
- * A project a call is about.
- *
- * Optional for the same reason the project procedures' is: the daemon has a
- * project it was started with, and one process can serve many.
- */
+/** A project a call is about; `root` defaults to the daemon's project. */
 const ProjectInput = v.object({
   root: v.optional(v.string()),
 });
@@ -128,13 +106,7 @@ export const findingsContract = oc.tag("findings").router({
 
 const os = implement(findingsContract);
 
-/**
- * The report, in the shape the contract declares.
- *
- * The service answers with lists it does not promise to change; the wire
- * carries lists it does. Nothing is decided here — the findings are the
- * rules' own, and they cross as they are.
- */
+/** The report with fresh lists, in the shape the contract declares. */
 function reportOf(report: FindingsReport) {
   return {
     groups: report.groups.map((group) => ({
@@ -152,12 +124,21 @@ export const findingsRouter = os.router({
     list: os.findings.list.handler(async ({ input }) =>
       reportOf(await lintSource(rootFor(input)))
     ),
-    fix: os.findings.fix.handler(async ({ input }) =>
-      applyFix(rootFor(input), input.file, {
-        ruleId: input.ruleId,
-        line: input.line,
-        column: input.column,
-      })
-    ),
+    fix: os.findings.fix.handler(async ({ input }) => {
+      try {
+        return await applyFix(rootFor(input), input.file, {
+          ruleId: input.ruleId,
+          line: input.line,
+          column: input.column,
+        });
+      } catch (err) {
+        return {
+          applied: false,
+          error: err instanceof Error ? err.message : String(err),
+          file: null,
+          text: null,
+        };
+      }
+    }),
   },
 });

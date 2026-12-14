@@ -1,11 +1,6 @@
 /**
- * @spinjs/api — the studio's own surface: the variables it previews with.
- *
- * The preview is a theme's variables under its `[data-theme]` scope: the
- * specimens render through their own sheets (typed calls, compiled where
- * they live), and the preview sheet gives them the edited values to read.
- * The full tree ships unpruned — the explorer reads every token, not just
- * the ones a page proved — with the theme's fonts beside it.
+ * The preview sheet: a theme document's variables under its `[data-theme]`
+ * scope, the full tree unpruned, with the theme's fonts beside it.
  */
 
 import { oc } from "@orpc/contract";
@@ -35,15 +30,8 @@ const PreviewOutput = v.object({
   error: v.nullable(v.string()),
 });
 
-/**
- * The variables for one theme document.
- *
- * Failure is data, not an exception: a theme that breaks a legibility
- * floor is refused here the way the build refuses it, and the studio shows
- * the reason next to the theme that produced it — the last good stylesheet
- * stays in place, so an author mid-edit never loses the page.
- */
-export const previewCss = oc.input(PreviewInput).output(PreviewOutput).route({
+/** The variables for one theme document. Failure is data (`error`), not an exception. */
+const previewCss = oc.input(PreviewInput).output(PreviewOutput).route({
   method: "POST",
   path: "/preview/css",
   summary: "Generate the variables a studio previews with",
@@ -56,24 +44,17 @@ async function generatePreview(
 ): Promise<v.InferOutput<typeof PreviewOutput>> {
   const authored = parseTokens(input.text);
   if (!authored.ok) return { css: "", error: `does not parse: ${authored.error}` };
-  // The overlay is shelved while the sheet generates: a preview is for the
-  // document it was handed — the editor's own text — and the cell still
-  // holds the edit an undo just took back, which would win the merge and
-  // repaint with the undone value. Restored after, so the running app
-  // keeps wearing the edit.
+  // A preview reflects the handed document, not the editor's held overlay
+  // edit; the overlay is restored in `finally` whatever happens.
   const { clearOverlay, overlayThemes, setOverlay } = await import("@spinjs/server/project");
   const held = overlayThemes();
   clearOverlay();
   try {
     const document = expandExtends(JSON.parse(input.text) as ThemeDocument);
     const parsed = parseTokens(document);
-    if (!parsed.ok) {
-      setOverlay(held);
-      return { css: "", error: `does not parse: ${parsed.error}` };
-    }
+    if (!parsed.ok) return { css: "", error: `does not parse: ${parsed.error}` };
     const issues = judgeComposedTree(parsed.tree);
     if (issues.length > 0) {
-      setOverlay(held);
       return {
         css: "",
         error: `preview: theme "${input.name}" is incomplete: ${issues.join("; ")}`,
@@ -88,24 +69,18 @@ async function generatePreview(
           modes: { [input.name]: themeModes(document as Record<string, unknown>) },
         },
       )}}` + fontFaces({ fonts: fonts.fonts, issues: [] });
-    setOverlay(held);
     return { css, error: null };
   } catch (err) {
-    setOverlay(held);
     return { css: "", error: err instanceof Error ? err.message : String(err) };
+  } finally {
+    setOverlay(held);
   }
 }
 
-/**
- * The router, mounted by the daemon.
- *
- * Its own `implement` because it composes nothing else: a preview is one
- * procedure and it belongs to the studio's surface, not to the theme's.
- */
-export const previewRouter = implement(previewContract).router({
+const os = implement(previewContract);
+
+export const previewRouter = os.router({
   preview: {
-    css: implement(previewContract).preview.css.handler(
-      async ({ input }) => await generatePreview(input),
-    ),
+    css: os.preview.css.handler(async ({ input }) => await generatePreview(input)),
   },
 });

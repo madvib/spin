@@ -39,6 +39,21 @@ import { compileRecipesSheet } from "../plugin/index.ts";
 import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
 
+/** An unknown thrown value as a wire `error` string. */
+const errorText = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err);
+
+/** Optional example fields, carried onto a wire row when present. */
+function exampleExtras(examples: {
+  readonly onLoad?: string;
+  readonly classes?: readonly { name: string; kind: string; description: string }[];
+}) {
+  return {
+    ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
+    ...(examples.classes !== undefined ? { classes: [...examples.classes] } : {}),
+  };
+}
+
 /** Shipped primitive summaries, read once; definition truth, theme-independent. */
 let recipeCatalogCache: ReturnType<typeof describeRecipeCatalog> | undefined;
 function recipeCatalog(): ReturnType<typeof describeRecipeCatalog> {
@@ -68,10 +83,7 @@ export function listedPrimitives(): {
       variants: [...(summary?.variants ?? [])],
       reads: [...(summary?.reads ?? [])],
       examples: {
-        ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
-        ...(examples.classes !== undefined
-          ? { classes: [...examples.classes] }
-          : {}),
+        ...exampleExtras(examples),
         note: examples.note,
         rows: [...examples.rows],
       },
@@ -360,8 +372,7 @@ function projectCssExamples(
       note: file === undefined
         ? examples.note
         : `Project definition in ${file}; the specimen compiles from the project's definitions, not the shipped ones.`,
-      ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
-      ...(examples.classes !== undefined ? { classes: [...examples.classes] } : {}),
+      ...exampleExtras(examples),
       rows: examples.rows.map((row) => ({
         name: row.name,
         html: row.html,
@@ -411,6 +422,42 @@ const projectSpinRow = (entry: ProjectEntry) => ({
 const bareName = (name: string): string =>
   name.replace(/^(?:component-|spin-)/, "");
 
+const hasCallerPrefix = (name: string): boolean =>
+  name.startsWith("component-") || name.startsWith("spin-");
+
+/** A project entry a caller names by bare or prefixed name. */
+const entryMatches = (entry: ProjectEntry, name: string, wanted: string): boolean =>
+  entry.name === wanted || entry.name === name || bareName(entry.name) === wanted;
+
+const findProjectEntry = (entries: readonly ProjectEntry[], name: string) => {
+  const wanted = bareName(name);
+  return entries.find((e) => entryMatches(e, name, wanted));
+};
+
+/** A project-scoped lookup; undefined when no project is in scope. */
+async function tryProject<T>(fn: () => Promise<T | undefined>): Promise<T | undefined> {
+  try {
+    return await fn();
+  } catch {
+    return undefined;
+  }
+}
+
+/** One project's primitive statuses and files, keyed by file path. */
+async function projectPrimitives(input: { readonly root?: string }) {
+  const root = rootFor(input);
+  const themesDir = (await readConfiguration(root)).themesDir;
+  const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
+  const files = await readProjectPrimitiveFiles(root, themesDir);
+  return {
+    root,
+    themesDir,
+    statuses,
+    files,
+    fileByPath: new Map(files.map((f) => [f.file, f])),
+  };
+}
+
 /** The project's moniker, or "*" when the call names no project. */
 const tagMoniker = async (input: Record<string, unknown>): Promise<string> => {
   try {
@@ -451,11 +498,7 @@ const buildSpinEntry = async (
 
 /** Project scope: adopted or authored rows only; shadowed duplicates stay, inactive. */
 async function projectList(input: { readonly root?: string }) {
-  const root = rootFor(input);
-  const themesDir = (await readConfiguration(root)).themesDir;
-  const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
-  const files = await readProjectPrimitiveFiles(root, themesDir);
-  const fileByPath = new Map(files.map((f) => [f.file, f]));
+  const { root, statuses, fileByPath } = await projectPrimitives(input);
   const cssEntries = statuses
     .filter((s) => s.file !== undefined || s.active)
     .map((status) => ({
@@ -470,19 +513,10 @@ async function projectList(input: { readonly root?: string }) {
 const list = os.components.list.handler(async ({ input }) => {
   if (input.scope === "project") return projectList(input);
   const moniker = await tagMoniker(input);
-  let statusByName = new Map<string, ProjectPrimitiveStatus>();
-  let projectFilesByFile = new Map<string, { name: string; file: string; source: string }>();
-  let themesDir = PROJECT_DIR;
-  try {
-    const root = rootFor(input);
-    themesDir = (await readConfiguration(root)).themesDir;
-    const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
-    statusByName = new Map(statuses.map((s) => [s.name, s]));
-    const files = await readProjectPrimitiveFiles(root, themesDir);
-    projectFilesByFile = new Map(files.map((f) => [f.file, f]));
-  } catch {
-    // No project in scope: library listing only.
-  }
+  // No project in scope: the library listing stands alone.
+  const project = await tryProject(() => projectPrimitives(input));
+  const statusByName = new Map((project?.statuses ?? []).map((s) => [s.name, s]));
+  const projectFilesByFile = project?.fileByPath;
 
   const cssEntries: {
     kind: "css";
@@ -523,7 +557,7 @@ const list = os.components.list.handler(async ({ input }) => {
   });
   for (const status of statusByName.values()) {
     if (input.scope === "library" || status.origin !== "custom" || status.file === undefined) continue;
-    const fileInfo = projectFilesByFile.get(status.file);
+    const fileInfo = projectFilesByFile?.get(status.file);
     if (fileInfo === undefined) continue;
     const meta = actualPrimitiveMeta(fileInfo.source);
     cssEntries.push({
@@ -549,22 +583,9 @@ const list = os.components.list.handler(async ({ input }) => {
     }),
   );
   if (input.scope === "library") return [...cssEntries, ...librarySpin];
-  let projectSpin: {
-    kind: "spin";
-    source: "project";
-    name: string;
-    tags: string[];
-    variants: string[];
-    reads: string[];
-    manifest: ComponentManifest;
-    examples: { note: string; rows: SpinExampleRow[] };
-  }[] = [];
-  try {
-    const root = rootFor(input);
-    projectSpin = (await projectEntries(root, moniker)).map(projectSpinRow);
-  } catch {
-    // No project in scope: the catalog stands alone.
-  }
+  const projectSpin = (await tryProject(async () =>
+    (await projectEntries(rootFor(input), moniker)).map(projectSpinRow)
+  )) ?? [];
   return [...cssEntries, ...librarySpin, ...projectSpin];
 });
 
@@ -576,11 +597,7 @@ async function projectCssContract(
   input: { readonly name: string; readonly root?: string; readonly file?: string },
   mode: "project" | "default",
 ) {
-  const root = rootFor(input);
-  const themesDir = (await readConfiguration(root)).themesDir;
-  const statuses = await listProjectPrimitives(root, PRIMITIVE_SOURCES, themesDir);
-  const files = await readProjectPrimitiveFiles(root, themesDir);
-  const fileByPath = new Map(files.map((f) => [f.file, f]));
+  const { statuses, fileByPath } = await projectPrimitives(input);
   const wanted = bareName(input.name);
   const matches = (s: ProjectPrimitiveStatus) => s.name === wanted || s.name === input.name;
   let status: ProjectPrimitiveStatus | undefined;
@@ -618,8 +635,7 @@ async function projectSpinContract(
   const moniker = await tagMoniker(input);
   const entries = await projectEntries(root, moniker);
   const wanted = bareName(input.name);
-  const matches = (e: ProjectEntry) =>
-    e.name === wanted || e.name === input.name || bareName(e.name) === wanted;
+  const matches = (e: ProjectEntry) => entryMatches(e, input.name, wanted);
   let entry: ProjectEntry | undefined;
   if (input.file !== undefined) {
     entry = entries.find((e) => matches(e) && e.file === input.file);
@@ -639,11 +655,23 @@ async function projectSpinContract(
 }
 
 const contract = os.components.contract.handler(async ({ input }) => {
+  try {
+    return await contractFor(input);
+  } catch (err) {
+    return { error: errorText(err) };
+  }
+});
+
+async function contractFor(input: {
+  readonly name: string;
+  readonly root?: string;
+  readonly file?: string;
+  readonly scope?: "library" | "project";
+}) {
   const name = bareName(input.name);
   if (input.scope === "project") {
     try {
-      const preferSpin =
-        input.name.startsWith("component-") || input.name.startsWith("spin-");
+      const preferSpin = hasCallerPrefix(input.name);
       const order = preferSpin
         ? [projectSpinContract(input, "project"), projectCssContract(input, "project")]
         : [projectCssContract(input, "project"), projectSpinContract(input, "project")];
@@ -658,16 +686,14 @@ const contract = os.components.contract.handler(async ({ input }) => {
   }
   const found = await discover();
   const discovered = found.get(name);
-  const preferSpin = input.name.startsWith("component-") || input.name.startsWith("spin-");
+  const preferSpin = hasCallerPrefix(input.name);
   if (preferSpin && discovered !== undefined) {
     return await buildSpinEntry(name, discovered, await tagMoniker(input));
   }
-  try {
-    const project = input.scope === undefined ? await projectCssContract(input, "default") : undefined;
-    if (project !== undefined) return project;
-  } catch {
-    // No project in scope: the shipped catalog answers.
-  }
+  const project = input.scope === undefined
+    ? await tryProject(() => projectCssContract(input, "default"))
+    : undefined;
+  if (project !== undefined) return project;
   const summaries = new Map(recipeCatalog().primitives.map((p) => [p.name, p]));
   const primitive = summaries.get(name) ?? summaries.get(input.name);
   if (primitive !== undefined) {
@@ -682,8 +708,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
       ...(examples !== undefined
         ? {
           examples: {
-            ...(examples.onLoad !== undefined ? { onLoad: examples.onLoad } : {}),
-            ...(examples.classes !== undefined ? { classes: [...examples.classes] } : {}),
+            ...exampleExtras(examples),
             note: examples.note,
             rows: [...examples.rows],
           },
@@ -698,9 +723,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
   try {
     const root = rootFor(input);
     const moniker = await tagMoniker(input);
-    const entry = (await projectEntries(root, moniker)).find((e) =>
-      e.name === name || e.name === input.name || bareName(e.name) === name
-    );
+    const entry = findProjectEntry(await projectEntries(root, moniker), input.name);
     if (entry !== undefined) {
       return { ...projectSpinRow(entry), component: componentTokensFor(entry.name) };
     }
@@ -728,7 +751,7 @@ const contract = os.components.contract.handler(async ({ input }) => {
     // No project in scope.
   }
   return { error: `Unknown component: ${input.name}` };
-});
+}
 
 /** Balanced `{...}` expressions in authored markup, quote-aware. */
 function markupExpressions(source: string): string[] {
@@ -871,7 +894,7 @@ const specimen = os.components.specimen.handler(async ({ input }) => {
       css: "",
       mode: "disconnected" as const,
       files: [] as string[],
-      error: error instanceof Error ? error.message : String(error),
+      error: errorText(error),
     };
   }
 });
@@ -930,16 +953,13 @@ const examples = os.components.examples.handler(async ({ input }) => {
     }
   }
   if (rows.length > 0) return { examples: rows };
-  try {
-    const root = rootFor(input);
-    const moniker = await tagMoniker(input);
-    const project = (await projectEntries(root, moniker)).find((e) =>
-      e.name === name || e.name === input.name || bareName(e.name) === name
-    );
-    if (project !== undefined) rows.push(projectRow(project));
-  } catch {
-    // No project in scope.
-  }
+  const project = await tryProject(async () =>
+    findProjectEntry(
+      await projectEntries(rootFor(input), await tagMoniker(input)),
+      input.name,
+    )
+  );
+  if (project !== undefined) rows.push(projectRow(project));
   return { examples: rows };
 });
 
@@ -996,7 +1016,7 @@ const copy = os.components.copy.handler(async ({ input }) => {
     return {
       file: null,
       tag: null,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorText(err),
     };
   }
 });
@@ -1021,7 +1041,7 @@ const copyPrimitive = os.components.copyPrimitive.handler(async ({ input }) => {
     return {
       file: null,
       stylesFile: null,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorText(err),
     };
   }
 });
