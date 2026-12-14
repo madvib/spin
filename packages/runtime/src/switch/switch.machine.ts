@@ -1,11 +1,14 @@
 import {
   attachPartClass,
   attrParsers,
+  coerceBool,
   defineComponent,
   resolvePartStyle,
   signal,
   type PartStyleConfig,
 } from "@spinjs/runtime/runtime";
+
+const SCOPE = "switch";
 
 /** A button owns `role="switch"` (a native input cannot contain thumb and labels); checked mirrors onto a hidden checkbox when rendered. */
 
@@ -30,8 +33,9 @@ export interface SwitchApi {
 let instanceCounter = 0;
 
 export function attachSwitch(el: Element): SwitchApi {
-  const readChecked = (): boolean => el.getAttribute("checked") === "true";
-  const checkedState = signal(readChecked());
+  const checkedState = signal(
+    coerceBool(el.getAttribute("checked"), false) ?? false,
+  );
   let reported: boolean | undefined;
 
   const emit = (checked: boolean): void => {
@@ -55,7 +59,7 @@ export function attachSwitch(el: Element): SwitchApi {
     unchecked: !isChecked(),
   });
 
-  const instance = el.id !== "" ? el.id : `${"switch-"}${++instanceCounter}`;
+  const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
   const controlId = `${instance}:control`;
 
   const bag = (
@@ -64,7 +68,7 @@ export function attachSwitch(el: Element): SwitchApi {
     style?: SwitchCheckedStyle,
   ): Record<string, unknown> =>
     attachPartClass(
-      { "data-scope": "switch", "data-part": part, ...props },
+      { "data-scope": SCOPE, "data-part": part, ...props },
       resolvePartStyle(style, states()),
     );
 
@@ -136,7 +140,7 @@ export function attachSwitch(el: Element): SwitchApi {
 }
 
 export const switchComponent = defineComponent({
-  name: "switch",
+  name: SCOPE,
   attach: {
     attach: attachSwitch,
     parts: ["root", "control", "thumb", "on-label", "off-label", "hidden"],

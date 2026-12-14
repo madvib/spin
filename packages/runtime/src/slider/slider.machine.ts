@@ -137,6 +137,7 @@ export const def = {
         for: scope.id("input", 0),
         style: { userSelect: "none" },
         onClick: (event: MouseEvent) => {
+          if (event.defaultPrevented) return;
           if (!isInteractive(scope.context)) return;
           event.preventDefault();
           scope.send({
@@ -193,8 +194,10 @@ export const def = {
         const origin = context.origin;
         // Single-thumb ranges start at the origin edge, not the thumb.
         const single = percents.length < 2;
-        const low = single && origin === "start" ? 0 : Math.min(...percents);
-        const high = single && origin === "end" ? 100 : Math.max(...percents);
+        const lowest = percents.length > 0 ? Math.min(...percents) : 0;
+        const highest = percents.length > 0 ? Math.max(...percents) : 0;
+        const low = single && origin === "start" ? 0 : lowest;
+        const high = single && origin === "end" ? 100 : highest;
         const vertical = context.orientation === "vertical";
         return {
           style: vertical
@@ -229,10 +232,8 @@ export const def = {
         return {
           id: scope.id("thumb", scope.slot),
           "data-index": String(scope.slot),
-          // Boolean, not the string "false": the spread writes reflected
-          // IDL properties directly, and ToBoolean("false") is true — a
-          // draggable thumb starts a native drag (ghost thumb, no-drop
-          // cursor) instead of the pointer drag below.
+          // Boolean false, not "false": ToBoolean("false") is true and would
+          // start a native drag instead of the pointer drag below.
           draggable: false,
           ...ariaDisabled(context.disabled ? "true" : undefined),
           ...ariaOrientation(
