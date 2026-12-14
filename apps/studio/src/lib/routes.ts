@@ -1,28 +1,6 @@
 import { icon } from "spin/icons";
-/**
- * The studio's routes, as one table.
- *
- * Data only: no JSX, no Solid — this is read by the oracle's Deno scripts and
- * by tests as well as by the app.
- */
-
-/**
- * Where an entry sits in the studio's chrome.
- *
- * The chrome is three pieces and each of them says something different: the
- * rail on the edge is navigation and nothing else, the bar along the top of
- * the work is the studio's controls, and the bar along the bottom is the
- * studio's own state. A route is placed in the rail or it is not offered at
- * all — the bars carry no routes, because a route is a place the studio can
- * go and the bars are places it reads and acts.
- *
- * Within the rail there are three places, and each says something different
- * about the route it carries: the mark that goes home, the concerns the
- * project is filed by, and the foot, which is the studio's own. A route the
- * chrome does not offer is served but not offered, which is a fact the
- * table states rather than the app guessing.
- */
-export type ChromePlace = "mark" | "concern" | "foot";
+// Data only (no JSX/Solid): read by the app, tests, and scripts.
+type ChromePlace = "mark" | "concern" | "foot";
 
 /** One route, and what the studio knows about it. */
 export interface StudioRoute {
@@ -66,9 +44,7 @@ export const ROUTES = [
     icon: icon("palette"),
     description: "Color, type, spacing, style, motion, and icon tokens",
     place: "concern",
-    owns: [["color"], ["font"], ["icon"], ["motion"], ["spacing"], ["breakpoint"], ["radius"], ["shadow"], ["z-index"], ["opacity"], ["border"], [
-      "focus",
-    ]],
+    owns: [["color"], ["font"], ["icon"], ["motion"], ["spacing"], ["breakpoint"], ["radius"], ["shadow"], ["z-index"], ["opacity"], ["border"], ["focus"]],
     children: ["", "/colors", "/type", "/type/faces", "/type/styles", "/type/ramps", "/icons", "/motion", "/spacing", "/style"],
   },
   {
@@ -107,29 +83,29 @@ export const ROUTES = [
   },
 ] as const satisfies readonly StudioRoute[];
 
-/**
- * Redirects for legacy paths so bookmarks and older links resolve cleanly
- * to the current Brand / Tokens / Components / Diagnostics routes.
- */
-export const REDIRECTS: Readonly<Record<string, string>> = {
-  "/themes": "/tokens/colors",
-  "/themes/colors": "/tokens/colors",
-  "/themes/type": "/tokens/type/styles",
-  "/themes/type/faces": "/tokens/type/faces",
-  "/themes/type/styles": "/tokens/type/styles",
-  "/themes/type/ramps": "/tokens/type/ramps",
-  "/themes/icons": "/tokens/icons",
-  "/themes/motion": "/tokens/motion",
-  "/themes/spacing": "/tokens/spacing",
-  "/themes/style": "/tokens/style",
-  "/findings": "/diagnostics",
-  "/colors": "/tokens/colors",
-  "/type": "/tokens/type/styles",
-  "/icons": "/tokens/icons",
-  "/motion": "/tokens/motion",
-  "/spacing": "/tokens/spacing",
-  "/style": "/tokens/style",
-};
+function requiredRoute(path: string): StudioRoute {
+  const route = ROUTES.find((candidate) => candidate.path === path);
+  if (route === undefined) throw new Error(`no route at "${path}" in the route table`);
+  return route;
+}
+
+/** Legacy paths -> current routes, derived from the table's token children. */
+export const REDIRECTS: Readonly<Record<string, string>> = (() => {
+  const tokens = requiredRoute("/tokens");
+  const at = (child: string): string => `${tokens.path}${child}`;
+  const redirects: Record<string, string> = {
+    "/themes": at("/colors"),
+    "/themes/type": at("/type/styles"),
+    "/findings": requiredRoute("/diagnostics").path,
+    "/type": at("/type/styles"),
+  };
+  for (const child of tokens.children ?? []) {
+    if (child === "" || child === "/type") continue;
+    redirects[`/themes${child}`] = at(child);
+    if (!child.slice(1).includes("/")) redirects[child] = at(child);
+  }
+  return redirects;
+})();
 
 /** Every path the studio can be told to go to, for links and for gates. */
 export const ROUTE_PATHS: readonly string[] = ROUTES.map((route) => route.path);
@@ -144,14 +120,13 @@ export const CHILD_PATHS: readonly string[] = ROUTES.flatMap((route) =>
 /** One route's path, as a type — so a router path cannot drift from the table. */
 export type RoutePath = (typeof ROUTES)[number]["path"];
 
-/** The chrome's places, derived. */
-function placed(place: ChromePlace): readonly StudioRoute[] {
+function claimedAt(place: ChromePlace): readonly StudioRoute[] {
   return ROUTES.filter((route) => "place" in route && route.place === place);
 }
 
-/** The single route placed at a mark. Two claiming it is an error. */
+/** The single route at a place; claiming it twice (or never) is an error. */
 function chromeAt(place: ChromePlace): StudioRoute {
-  const claimed = ROUTES.filter((route) => "place" in route && route.place === place);
+  const claimed = claimedAt(place);
   if (claimed.length === 0) {
     throw new Error(
       `no route is placed at "${place}" in the chrome — one of the entries has to set place: "${place}"`,
@@ -170,18 +145,5 @@ function chromeAt(place: ChromePlace): StudioRoute {
 /** The rail's mark: the link back to the overview. */
 export const MARK: StudioRoute = chromeAt("mark");
 
-/**
- * The rail's concerns, in the order the rail offers them.
- */
-export const CONCERNS: readonly StudioRoute[] = placed("concern");
-
-/**
- * The rail's foot: the studio's own routes.
- *
- * The rail is navigation to the PROJECT's concerns, and the studio's own
- * settings are not one of them — they are chrome verbs, and the chrome verbs
- * live at the foot of the rail, in the same visual language as the concerns
- * above them. A list rather than one route, because a foot can carry more
- * than one thing and the table should say so.
- */
-export const FOOT: readonly StudioRoute[] = placed("foot");
+/** The rail's concerns, in the order the rail offers them. */
+export const CONCERNS: readonly StudioRoute[] = claimedAt("concern");
