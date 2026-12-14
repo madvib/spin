@@ -1,18 +1,10 @@
 /**
- * THE UTILITIES SIDE — the styling vocabulary, demonstrated rather than listed.
- *
- * Each section covers one family of `ui()` props: what values each prop
- * takes, and a live specimen for every value. The specimens are the
- * reference's own contract — a prop documented here renders here, with the
- * theme's own tokens, or the section is a lie.
- *
- * The named text styles derive from the served themes: the list is generated
- * from the theme documents (`bun run codegen`), so a style the theme stops
- * declaring stops rendering. Counts derive from the data rendered so a
- * number in the rail cannot drift from what the page shows.
+ * The utilities side: one live specimen per `ui()` value, with the theme's
+ * own tokens. Text styles derive from the served themes (see
+ * `specimens.codegen.ts`); counts derive from the data rendered.
  */
 
-import { createMemo, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { animate, cx, neg, pct, rem, translateX, ui, vh } from "@spinjs/spinnaret/runtime";
@@ -27,13 +19,8 @@ import { THEMES, themeDocuments } from "./themes.ts";
 import { STYLES } from "./specimens.gen.ts";
 import type { Specimen } from "./specimens.gen.ts";
 
-/* ──────────────────────────────────────────────────────────────────────────
- * VALUES.
- *
- * A swatch names the hex each theme paints a token with, read from the
- * served documents the way the stylesheet reads them: aliases resolved,
- * then the leaf. A token a theme does not restate keeps its base value.
- * ────────────────────────────────────────────────────────────────────────── */
+// A swatch names each theme's painted hex: aliases resolved, then the leaf.
+// A token a theme does not restate keeps its base value.
 
 const INDEXES = (() => {
   const out = new Map<string, Record<string, string>>();
@@ -67,13 +54,7 @@ function valuesFor(path: string): Readonly<Record<string, string>> {
   return out;
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * CHROME.
- *
- * The page furniture: headings, prose, panels, rails. Same visual language
- * the catalog pages wore, so the rewrite changes what is demonstrated and
- * not the room it is demonstrated in.
- * ────────────────────────────────────────────────────────────────────────── */
+// Page furniture: headings, prose, panels, rails.
 
 const PAGE_HEAD = ui({
   marginBottom: tokens.spacing[8],
@@ -143,21 +124,20 @@ const NOTE_BOX = ui({
   padding: tokens.spacing[4],
   color: tokens.color.text_muted,
 });
-const MONO_MUTED = ui({ textStyle: "code", color: tokens.color.text_muted });
 const SWATCH_GRID = ui({
   marginTop: tokens.spacing[4],
   display: "grid",
   gridTemplateColumns: { base: 1, md: 2, xl: 4 },
   gap: tokens.spacing[2],
 });
-const CAP = ui({ textStyle: "code", color: tokens.color.text_muted });
+const TITLE = ui({ textStyle: "title" });
 
 /** The page heading every section carries. */
 function PageHead(props: { title: string; sub: string; badge: string }) {
   return (
     <header class={PAGE_HEAD}>
       <div>
-        <h2 class={ui({ textStyle: "title" })}>{props.title}</h2>
+        <h2 class={TITLE}>{props.title}</h2>
         <div class={KIND}>{props.sub}</div>
       </div>
       <span class={BADGE}>{props.badge}</span>
@@ -176,15 +156,8 @@ function Family(props: { title: string; blurb: string; children: JSX.Element }) 
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * SAMPLES.
- *
- * The situations specimens are shown in. A prop is legible only in a
- * situation where its effect reads: distributions need three items, overlap
- * needs a stack, clipping needs content larger than its box. Samples take
- * rendered class strings — the ui() calls live with the specimens, where
- * their arguments are literals the stylesheet can read.
- * ────────────────────────────────────────────────────────────────────────── */
+// Samples take rendered class strings; the ui() calls live with the
+// specimens, where their arguments are literals the stylesheet can read.
 
 const BOX = ui({
   position: "relative",
@@ -211,8 +184,7 @@ const TALL = ui({
   padding: tokens.spacing[1],
 });
 const TALLFLEX = `${TALL} ${ui({ display: "flex" })}`;
-/** A text specimen's box: full figure width, growing with the run — a fixed
- *  height clips prose, and prose is what this box is for. */
+// Full figure width, growing with the run: a fixed height would clip prose.
 const PROSEBOX = ui({
   position: "relative",
   width: "full",
@@ -239,10 +211,11 @@ const TILE = ui({
   borderRadius: tokens.radius.sm,
 });
 
+const TILE_SIZE = ui({ height: tokens.spacing[4], width: tokens.spacing[8] });
+
 /** Three items, because one item cannot show a distribution. */
 function Tiles(props: { n: number; cls?: string; size?: string }) {
-  const size = props.size ??
-    ui({ height: tokens.spacing[4], width: tokens.spacing[8] });
+  const size = props.size ?? TILE_SIZE;
   return (
     <For each={Array.from({ length: props.n }, (_, i) => i)}>
       {(i) => (
@@ -252,25 +225,36 @@ function Tiles(props: { n: number; cls?: string; size?: string }) {
   );
 }
 
+const SPELLED_INK = ui({
+  backgroundColor: tokens.color.surface_sunken,
+  textAlign: "center",
+  textStyle: "code",
+});
+
 /** Three items with their names in them, for the mechanisms where WHICH item
  *  moved is the whole demonstration. */
 function Spelled(props: { n: number; cls?: readonly string[] }) {
-  const size = ui({ height: tokens.spacing[4], width: tokens.spacing[8] });
-  const ink = ui({
-    backgroundColor: tokens.color.surface_sunken,
-    textAlign: "center",
-    textStyle: "code",
-  });
   return (
     <For each={Array.from({ length: props.n }, (_, i) => i)}>
       {(i) => (
-        <b class={`${TILE} ${size} ${ink} ${props.cls?.[i] ?? ""}`}>
+        <b class={`${TILE} ${TILE_SIZE} ${SPELLED_INK} ${props.cls?.[i] ?? ""}`}>
           {"abc"[i]}
         </b>
       )}
     </For>
   );
 }
+
+const FIGURE_FRAME = ui({
+  display: "flex",
+  width: "1/3",
+  flexShrink: 0,
+  minWidth: 0,
+  flexDirection: "column",
+  alignItems: "start",
+  gap: tokens.spacing[1],
+  overflow: "hidden",
+});
 
 /** One mechanism demonstrated: a labelled box wearing the class under test. */
 function Figure(props: {
@@ -279,39 +263,30 @@ function Figure(props: {
   box?: string;
   children: JSX.Element;
 }) {
-  const frame = ui({
-    display: "flex",
-    width: "1/3",
-    flexShrink: 0,
-    minWidth: 0,
-    flexDirection: "column",
-    alignItems: "start",
-    gap: tokens.spacing[1],
-    overflow: "hidden",
-  });
   return (
-    <figure class={frame}>
+    <figure class={FIGURE_FRAME}>
       <div class={`${props.box ?? BOX} ${props.cls}`}>{props.children}</div>
-      <code class={CAP}>{props.label}</code>
+      <code class={KIND}>{props.label}</code>
     </figure>
   );
 }
 
 /** A frame with items competing for one spot — the only arrangement in which
  *  the positioning schemes differ from each other. */
+const FRAME_BOX = ui({
+  position: "relative",
+  height: tokens.spacing[16],
+  width: "1/2",
+  minWidth: 0,
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "dashed",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
+
 function Frame(props: { children: JSX.Element }) {
-  const frame = ui({
-    position: "relative",
-    height: tokens.spacing[16],
-    width: "1/2",
-    minWidth: 0,
-    borderRadius: tokens.radius.sm,
-    borderWidth: tokens.border.width,
-    borderStyle: "dashed",
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.surface,
-  });
-  return <div class={frame}>{props.children}</div>;
+  return <div class={FRAME_BOX}>{props.children}</div>;
 }
 
 const CARD = ui({
@@ -335,13 +310,6 @@ function Cards(props: { extra: string; offsets: readonly string[] }) {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * RAILS.
- *
- * A vocabulary, enumerated live: each value rendered in the sample that
- * shows it, with the spelling that produced it. Data-driven, so the count
- * beside a rail is the length of what it shows.
- * ────────────────────────────────────────────────────────────────────────── */
 
 /** A rail of specimens, each in its own figure. */
 function ValueRail(props: {
@@ -363,25 +331,28 @@ function ValueRail(props: {
 }
 
 /** One swatch: the fill, the token that paints it, and each theme's hex. */
+const SWATCH_FILL = ui({
+  display: "block",
+  height: tokens.spacing[16],
+  borderRadius: tokens.radius.sm,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+});
+const SWATCH_STACK = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] });
+const SWATCH_ROW = ui({ display: "flex", justifyContent: "between", gap: tokens.spacing[2] });
+
 function Swatch(props: { name: string; cls: string; path: string }) {
-  const fill = ui({
-    display: "block",
-    height: tokens.spacing[16],
-    borderRadius: tokens.radius.sm,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-  });
   const values = valuesFor(props.path);
   return (
-    <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-      <span class={`${fill} ${props.cls}`} />
-      <code class={CAP}>{props.name}</code>
+    <div class={SWATCH_STACK}>
+      <span class={`${SWATCH_FILL} ${props.cls}`} />
+      <code class={KIND}>{props.name}</code>
       <For each={PAINTED_THEMES}>
         {(theme) => (
-          <div class={ui({ display: "flex", justifyContent: "between", gap: tokens.spacing[2] })}>
-            <span class={MONO_MUTED}>{theme}</span>
-            <code class={CAP}>{values[theme]}</code>
+          <div class={SWATCH_ROW}>
+            <span class={KIND}>{theme}</span>
+            <code class={KIND}>{values[theme]}</code>
           </div>
         )}
       </For>
@@ -389,45 +360,21 @@ function Swatch(props: { name: string; cls: string; path: string }) {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * COLORS.
- *
- * One palette reaching three properties: fills, ink, and edges. A swatch is
- * the only honest sample for a colour — the element itself, filled — and the
- * hex beside it is the answer a reader came for.
- * ────────────────────────────────────────────────────────────────────────── */
-
-const FILLS: readonly Specimen[] = [
-  { name: "surface", cls: ui({ backgroundColor: tokens.color.surface }) },
-  { name: "surface-raised", cls: ui({ backgroundColor: tokens.color.surface_raised }) },
-  { name: "surface-sunken", cls: ui({ backgroundColor: tokens.color.surface_sunken }) },
-  { name: "field", cls: ui({ backgroundColor: tokens.color.field }) },
-  { name: "primary", cls: ui({ backgroundColor: tokens.color.primary }) },
-  { name: "secondary", cls: ui({ backgroundColor: tokens.color.secondary }) },
-  { name: "accent", cls: ui({ backgroundColor: tokens.color.accent }) },
-  { name: "selected", cls: ui({ backgroundColor: tokens.color.selected }) },
-  { name: "disabled", cls: ui({ backgroundColor: tokens.color.disabled }) },
-  { name: "success", cls: ui({ backgroundColor: tokens.color.semantic.success }) },
-  { name: "warning", cls: ui({ backgroundColor: tokens.color.semantic.warning }) },
-  { name: "error", cls: ui({ backgroundColor: tokens.color.semantic.error }) },
-  { name: "info", cls: ui({ backgroundColor: tokens.color.semantic.info }) },
+const FILLS: readonly (Specimen & { readonly path: string })[] = [
+  { name: "surface", path: "color.surface", cls: ui({ backgroundColor: tokens.color.surface }) },
+  { name: "surface-raised", path: "color.surface-raised", cls: ui({ backgroundColor: tokens.color.surface_raised }) },
+  { name: "surface-sunken", path: "color.surface-sunken", cls: ui({ backgroundColor: tokens.color.surface_sunken }) },
+  { name: "field", path: "color.field", cls: ui({ backgroundColor: tokens.color.field }) },
+  { name: "primary", path: "color.primary", cls: ui({ backgroundColor: tokens.color.primary }) },
+  { name: "secondary", path: "color.secondary", cls: ui({ backgroundColor: tokens.color.secondary }) },
+  { name: "accent", path: "color.accent", cls: ui({ backgroundColor: tokens.color.accent }) },
+  { name: "selected", path: "color.selected", cls: ui({ backgroundColor: tokens.color.selected }) },
+  { name: "disabled", path: "color.disabled", cls: ui({ backgroundColor: tokens.color.disabled }) },
+  { name: "success", path: "color.semantic.success", cls: ui({ backgroundColor: tokens.color.semantic.success }) },
+  { name: "warning", path: "color.semantic.warning", cls: ui({ backgroundColor: tokens.color.semantic.warning }) },
+  { name: "error", path: "color.semantic.error", cls: ui({ backgroundColor: tokens.color.semantic.error }) },
+  { name: "info", path: "color.semantic.info", cls: ui({ backgroundColor: tokens.color.semantic.info }) },
 ];
-
-const FILL_PATHS: Readonly<Record<string, string>> = {
-  surface: "color.surface",
-  "surface-raised": "color.surface-raised",
-  "surface-sunken": "color.surface-sunken",
-  field: "color.field",
-  primary: "color.primary",
-  secondary: "color.secondary",
-  accent: "color.accent",
-  selected: "color.selected",
-  disabled: "color.disabled",
-  success: "color.semantic.success",
-  warning: "color.semantic.warning",
-  error: "color.semantic.error",
-  info: "color.semantic.info",
-};
 
 const INKS: readonly Specimen[] = [
   { name: "text", cls: ui({ color: tokens.color.text }) },
@@ -486,7 +433,7 @@ function ColorsSection() {
       >
         <div class={SWATCH_GRID}>
           <For each={FILLS}>
-            {(f) => <Swatch name={f.name} cls={f.cls} path={FILL_PATHS[f.name]!} />}
+            {(f) => <Swatch name={f.name} cls={f.cls} path={f.path} />}
           </For>
         </div>
       </Family>
@@ -537,12 +484,6 @@ function ColorsSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * LAYOUT.
- *
- * What kind of box an element is, where it sits, and how containers place
- * their children. One item proves nothing here — every family shows three.
- * ────────────────────────────────────────────────────────────────────────── */
 
 function LayoutSection() {
   const row = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
@@ -562,26 +503,17 @@ function LayoutSection() {
   const between = ui({ display: "flex", justifyContent: "between", alignItems: "center" });
   const centered = ui({ display: "flex", justifyContent: "center", alignItems: "center" });
   const tall = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], height: tokens.spacing[16] });
-  const scroller = ui({
+  const scrollBase = ui({
     height: tokens.spacing[16],
     width: tokens.spacing[16],
-    overflow: "auto",
     borderRadius: tokens.radius.sm,
     borderWidth: tokens.border.width,
     borderStyle: "solid",
     borderColor: tokens.color.border,
     backgroundColor: tokens.color.surface_raised,
   });
-  const clipped = ui({
-    height: tokens.spacing[16],
-    width: tokens.spacing[16],
-    overflow: "hidden",
-    borderRadius: tokens.radius.sm,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.surface_raised,
-  });
+  const scroller = `${scrollBase} ${ui({ overflow: "auto" })}`;
+  const clipped = `${scrollBase} ${ui({ overflow: "hidden" })}`;
   const oversize = ui({ display: "block", height: rem(6), width: rem(6), backgroundColor: tokens.color.accent });
   const shifted = ui({ translate: translateX(pct(-50)) });
   return (
@@ -704,19 +636,12 @@ function LayoutSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * SIZING.
- *
- * How big a box declares itself: scale steps, fractions of the parent, and
- * the floors and ceilings that bound it. Bars, because a size reads as a
- * length against its neighbours.
- * ────────────────────────────────────────────────────────────────────────── */
 
 const WIDTHS: readonly Specimen[] = [
   { name: "4", cls: ui({ width: tokens.spacing[4] }) },
   { name: "8", cls: ui({ width: tokens.spacing[8] }) },
   { name: "16", cls: ui({ width: tokens.spacing[16] }) },
-  { name: "50%", cls: ui({ width: "50%" }) },
+  { name: "50%", cls: ui({ width: pct(50) }) },
   { name: "1/2", cls: ui({ width: "1/2" }) },
   { name: "full", cls: ui({ width: "full" }) },
 ];
@@ -810,13 +735,6 @@ function SizingSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * SPACING.
- *
- * The air inside a box, the air around it, and the air between siblings.
- * Padding shows on a marked element in a panel, margin on the gap it keeps,
- * and negative margin on the overlap it takes back.
- * ────────────────────────────────────────────────────────────────────────── */
 
 const PADDINGS: readonly Specimen[] = [
   { name: "0", cls: ui({ padding: 0 }) },
@@ -890,7 +808,7 @@ function SpacingSection() {
         <div class={FAMILY_DEMO}>
           <Figure cls={pull} label="marginTop: -4 — the tile climbs its own height">
             <Tiles n={1} />
-            <b class={`${TILE} ${ui({ height: tokens.spacing[4], width: tokens.spacing[8] })} ${FILL[1]} ${ui({ marginTop: neg(tokens.spacing[4]) })}`} />
+            <b class={`${TILE} ${TILE_SIZE} ${FILL[1]} ${ui({ marginTop: neg(tokens.spacing[4]) })}`} />
           </Figure>
         </div>
       </Family>
@@ -910,12 +828,6 @@ function SpacingSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * TYPOGRAPHY.
- *
- * Named styles for the roles words play, and the properties that tune a run
- * of prose. Type is read rather than seen, so every specimen is a sentence.
- * ────────────────────────────────────────────────────────────────────────── */
 
 function TypographySection() {
   const sentence = "A rollback takes under two minutes.";
@@ -985,13 +897,7 @@ function TypographySection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * BORDERS.
- *
- * Edges, corners, and the shadows that lift them. An edge needs a width, a
- * style, and an ink — every border here names all three, because a border
- * that names two inherits the third from wherever it lands.
- * ────────────────────────────────────────────────────────────────────────── */
+// Edges, corners, and shadows. Every border names width, style, and ink.
 
 const RADII: readonly Specimen[] = [
   { name: "sm", cls: ui({ borderRadius: tokens.radius.sm }) },
@@ -1007,14 +913,17 @@ const SHADOWS: readonly Specimen[] = [
 ];
 
 function BordersSection() {
-  const chip = ui({
-    borderWidth: tokens.border.width,
+  const chipBase = ui({
     borderRadius: tokens.radius.md,
     backgroundColor: tokens.color.surface,
     padding: tokens.spacing[4],
     textStyle: "code",
     color: tokens.color.text_muted,
   });
+  const chip = `${chipBase} ${ui({ borderWidth: tokens.border.width })}`;
+  const solidEdge = `${chip} ${ui({ borderStyle: "solid", borderColor: tokens.color.border })}`;
+  const dashedEdge = `${chip} ${ui({ borderStyle: "dashed", borderColor: tokens.color.border })}`;
+  const bottomEdge = `${chipBase} ${ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border })}`;
   const lift = ui({
     height: tokens.spacing[8],
     width: tokens.spacing[16],
@@ -1036,22 +945,13 @@ function BordersSection() {
         blurb="Width, style, and ink on every side — or on one. The bottom rule is the rail's own: it bounds the header from the list it introduces."
       >
         <div class={FAMILY_DEMO}>
-          <Figure
-            cls={ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
-            label="solid — the default edge"
-          >
+          <Figure cls={solidEdge} label="solid — the default edge">
             <span>edge</span>
           </Figure>
-          <Figure
-            cls={ui({ borderWidth: tokens.border.width, borderStyle: "dashed", borderColor: tokens.color.border, borderRadius: tokens.radius.md, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
-            label="dashed — the provisional edge"
-          >
+          <Figure cls={dashedEdge} label="dashed — the provisional edge">
             <span>edge</span>
           </Figure>
-          <Figure
-            cls={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4], textStyle: "code", color: tokens.color.text_muted })}
-            label="bottom only — the rule under a header"
-          >
+          <Figure cls={bottomEdge} label="bottom only — the rule under a header">
             <span>edge</span>
           </Figure>
         </div>
@@ -1089,13 +989,6 @@ function BordersSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * EFFECTS.
- *
- * Opacity, the pointer, and the states a control can be in. Opacity shows
- * over stripes, because a fill at half alpha over nothing reads as a tint;
- * cursors show as words, because a cursor cannot be screenshotted.
- * ────────────────────────────────────────────────────────────────────────── */
 
 const OPACITIES: readonly Specimen[] = [
   { name: "1", cls: ui({ opacity: 1 }) },
@@ -1187,14 +1080,6 @@ function EffectsSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * TRANSITIONS.
- *
- * What moves, how long it takes, and the curve it follows. Hover a box —
- * the movement is the demonstration. The loop at the end is endless: it
- * spins on the theme's own loop duration, the period of animations that
- * never finish.
- * ────────────────────────────────────────────────────────────────────────── */
 
 const DURATIONS: readonly Specimen[] = [
   { name: "fast", cls: ui({ transitionDuration: tokens.motion.duration.fast }) },
@@ -1210,39 +1095,31 @@ const EASINGS: readonly Specimen[] = [
 ];
 
 function TransitionsSection() {
-  const mover = ui({
+  const moverBase = ui({
     display: "block",
     height: tokens.spacing[8],
     width: tokens.spacing[8],
     borderRadius: tokens.radius.sm,
     backgroundColor: tokens.color.accent,
+  });
+  const mover = `${moverBase} ${ui({
     transitionProperty: "default",
     transitionDuration: tokens.motion.duration.base,
     transitionTimingFunction: tokens.motion.easing.standard,
     states: { hover: { translate: translateX(tokens.spacing[8]) } },
-  });
-  const tinter = ui({
-    display: "block",
-    height: tokens.spacing[8],
-    width: tokens.spacing[8],
-    borderRadius: tokens.radius.sm,
-    backgroundColor: tokens.color.accent,
+  })}`;
+  const tinter = `${moverBase} ${ui({
     transitionProperty: "colors",
     transitionDuration: tokens.motion.duration.base,
     transitionTimingFunction: tokens.motion.easing.standard,
     states: { hover: { backgroundColor: tokens.color.primary } },
-  });
-  const still = ui({
-    display: "block",
-    height: tokens.spacing[8],
-    width: tokens.spacing[8],
-    borderRadius: tokens.radius.sm,
-    backgroundColor: tokens.color.accent,
+  })}`;
+  const still = `${moverBase} ${ui({
     transitionProperty: "none",
     transitionDuration: tokens.motion.duration.base,
     transitionTimingFunction: tokens.motion.easing.standard,
     states: { hover: { translate: translateX(tokens.spacing[8]) } },
-  });
+  })}`;
   const loop = ui({
     display: "block",
     height: tokens.spacing[16],
@@ -1276,12 +1153,7 @@ function TransitionsSection() {
         <ValueRail values={DURATIONS}>
           {(cls) => (
             <span
-              class={`${ui({
-                display: "block",
-                height: tokens.spacing[8],
-                width: tokens.spacing[8],
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.accent,
+              class={`${moverBase} ${ui({
                 transitionProperty: "default",
                 transitionTimingFunction: tokens.motion.easing.standard,
                 states: { hover: { translate: translateX(tokens.spacing[8]) } },
@@ -1300,12 +1172,7 @@ function TransitionsSection() {
         <ValueRail values={EASINGS}>
           {(cls) => (
             <span
-              class={`${ui({
-                display: "block",
-                height: tokens.spacing[8],
-                width: tokens.spacing[8],
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.accent,
+              class={`${moverBase} ${ui({
                 transitionProperty: "default",
                 transitionDuration: tokens.motion.duration.base,
                 states: { hover: { translate: translateX(tokens.spacing[8]) } },
@@ -1328,14 +1195,7 @@ function TransitionsSection() {
   );
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * COUNTS.
- *
- * What the rail shows beside each section: the live specimens the section
- * renders. Rails contribute their lengths, so a vocabulary that grows moves
- * its count with it; benches contribute their figures, counted where they
- * stand.
- * ────────────────────────────────────────────────────────────────────────── */
+// Rails contribute their lengths; benches their figures, counted where they stand.
 
 export const SECTION_COUNTS: Readonly<Record<string, number>> = {
   colors: FILLS.length + INKS.length + EDGES.length + PAIRINGS.length + 1,
@@ -1348,9 +1208,7 @@ export const SECTION_COUNTS: Readonly<Record<string, number>> = {
   motion: 3 + DURATIONS.length + EASINGS.length + 1,
 };
 
-/* ──────────────────────────────────────────────────────────────────────────
- * PAGES.
- * ────────────────────────────────────────────────────────────────────────── */
+/** Blurbs where this side's content diverges from the preset's organization. */
 
 const SECTION_BODY: Readonly<Record<string, () => JSX.Element>> = {
   colors: ColorsSection,
@@ -1363,86 +1221,86 @@ const SECTION_BODY: Readonly<Record<string, () => JSX.Element>> = {
   motion: TransitionsSection,
 };
 
-/** Blurbs where this side's content diverges from the preset's organization. */
 const BLURB_OVERRIDES: Readonly<Record<string, string>> = {
   spacing: "Padding, margin, and gap.",
 };
 
-export function UtilitiesPage(props: { group: string }) {
-  const section = createMemo(() => RECIPE_SECTIONS.find((x) => x.id === props.group));
-  const Body = createMemo(() => {
-    const found = section();
-    return found === undefined ? undefined : SECTION_BODY[found.id];
-  });
-  const count = createMemo(() => {
-    const found = section();
-    return found === undefined ? 0 : (SECTION_COUNTS[found.id] ?? 0);
-  });
-  const blurb = createMemo(() => {
-    const found = section();
-    return found === undefined
-      ? ""
-      : (BLURB_OVERRIDES[found.id] ?? found.blurb);
-  });
+function NoSuchSection() {
   return (
-    <Show
-      when={section() !== undefined && Body() !== undefined}
-      fallback={
-        <header class={PAGE_HEAD}>
-          <h2 class={ui({ textStyle: "title" })}>No such section</h2>
-        </header>
-      }
-    >
-      <PageHead
-        title={section()!.title}
-        sub={`spin reference · ${count()} specimens`}
-        badge={`${count()} specimens`}
-      />
-      <p class={LEAD}>{blurb()}</p>
-      {Body() !== undefined ? Body()!() : null}
+    <header class={PAGE_HEAD}>
+      <h2 class={TITLE}>No such section</h2>
+    </header>
+  );
+}
+
+export function UtilitiesPage(props: { group: string }) {
+  const section = () => RECIPE_SECTIONS.find((x) => x.id === props.group);
+  return (
+    <Show when={section()} fallback={<NoSuchSection />}>
+      {(found) => {
+        const s = found();
+        return (
+          <Show when={SECTION_BODY[s.id]} fallback={<NoSuchSection />}>
+            {(Body) => {
+              const B = Body();
+              const count = SECTION_COUNTS[s.id] ?? 0;
+              return (
+                <>
+                  <PageHead
+                    title={s.title}
+                    sub={`spin reference · ${count} specimens`}
+                    badge={`${count} specimens`}
+                  />
+                  <p class={LEAD}>{BLURB_OVERRIDES[s.id] ?? s.blurb}</p>
+                  {B()}
+                </>
+              );
+            }}
+          </Show>
+        );
+      }}
     </Show>
   );
 }
 
+const SECTION_CARD = ui({
+  display: "flex",
+  width: "full",
+  flexDirection: "column",
+  alignItems: "start",
+  gap: tokens.spacing[2],
+  textAlign: "left",
+  states: { hover: { borderColor: tokens.color.border_strong } },
+});
+const SECTION_CARD_ROW = ui({
+  display: "flex",
+  width: "full",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const SECTION_CARD_COUNT = ui({ marginInlineStart: "auto", flexShrink: 0, textStyle: "code", color: tokens.color.text_muted });
+const SECTION_CARD_BLURB = ui({ textStyle: "caption", color: tokens.color.text_muted });
+
 /** One section's card on the landing: the title, the count, the blurb. */
 function SectionCard(props: { id: string; title: string; blurb: string; count: number }) {
-  const card = ui({
-    display: "flex",
-    width: "full",
-    flexDirection: "column",
-    alignItems: "start",
-    gap: tokens.spacing[2],
-    textAlign: "left",
-    states: { hover: { borderColor: tokens.color.border_strong } },
-  });
-  const row = ui({
-    display: "flex",
-    width: "full",
-    alignItems: "center",
-    gap: tokens.spacing[2],
-  });
   return (
     <button
       type="button"
       onClick={() => (location.hash = `#/utilities/${props.id}`)}
-      class={cx(button({ tone: "secondary", size: "lg" }), card)}
+      class={cx(button({ tone: "secondary", size: "lg" }), SECTION_CARD)}
     >
-      <span class={row}>
+      <span class={SECTION_CARD_ROW}>
         <span class={ui({ textStyle: "body-emphasized" })}>{props.title}</span>
-        <span class={ui({ marginInlineStart: "auto", flexShrink: 0, textStyle: "code", color: tokens.color.text_muted })}>
-          {props.count}
-        </span>
+        <span class={SECTION_CARD_COUNT}>{props.count}</span>
       </span>
-      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>{props.blurb}</span>
+      <span class={SECTION_CARD_BLURB}>{props.blurb}</span>
     </button>
   );
 }
 
-/**
- * The utilities side, at a glance: what the surface is, and where each
- * section lives. Every card links by id, so the rail and the landing route
- * to the same pages the check measures.
- */
+/** The utilities side at a glance: every card links by section id. */
+const LANDING_GRID = ui({ display: "grid", gridTemplateColumns: { base: 1, md: 2 }, gap: tokens.spacing[2] });
+
 export function UtilitiesLanding() {
   const total = RECIPE_SECTIONS.reduce((sum, s) => sum + (SECTION_COUNTS[s.id] ?? 0), 0);
   return (
@@ -1463,7 +1321,7 @@ export function UtilitiesLanding() {
           The surface cut by what a reader is looking for, not by which file the
           rule lives in.
         </p>
-        <div class={ui({ display: "grid", gridTemplateColumns: { base: 1, md: 2 }, gap: tokens.spacing[2] })}>
+        <div class={LANDING_GRID}>
           <For each={RECIPE_SECTIONS}>
             {(section) => (
               <SectionCard
