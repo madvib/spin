@@ -1,11 +1,4 @@
-/**
- * The components gallery — the elements themselves, live, as the imagery.
- *
- * One taxonomy, one list: each purpose group holds its elements and its
- * machines together, and the kind filter narrows the same list instead of
- * printing a second gallery under duplicate headings. The groups are the
- * ones the docs rail, the studio rail, and the reference rail draw.
- */
+/** Components gallery: catalog groups with the kind filter narrowing the same list. */
 import { icon } from "spin/icons";
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -15,14 +8,7 @@ import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 
 
-/**
- * Card-footer glyphs, resolved through static icon() calls: the catalogs
- * carry semantic glyph names, neither of which is a class the compiler
- * emits, and many of those names are not in this project's brand map at
- * all. The literal calls below are what let the compiler prove each glyph,
- * so catalog names the brand does not serve map to the closest glyph it
- * does; unknown names fall back to the box glyph the catalogs default to.
- */
+/** Literal icon() calls the compiler can prove; unmapped names fall back to `box` at use. */
 const GLYPHS: Readonly<Record<string, string>> = {
   "badge-check": icon("check-circle", { size: "sm" }),
   bell: icon("bell", { size: "sm" }),
@@ -105,11 +91,7 @@ interface Group {
   readonly rows: readonly Row[];
 }
 
-/**
- * The gallery rows, read off the shipped catalog: one row per entry the
- * detail routes serve, with the entry's own first example as the card's
- * live (inert) preview — mounted, never a hand-drawn lookalike.
- */
+/** One row per catalog entry; the entry's thumbnail markup is the card preview. */
 const GROUPS: readonly Group[] = CATALOG.groups.map((group) => ({
   id: group.id,
   label: group.label,
@@ -154,7 +136,7 @@ const KINDS: readonly {
   },
 ];
 
-/** The groups the current filter keeps, in the taxonomy's order. */
+/** Groups kept by the kind filter, taxonomy order preserved. */
 function groupsFor(kind: "all" | Kind): readonly Group[] {
   if (kind === "all") return GROUPS;
   return GROUPS.map((group) => ({

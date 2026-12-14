@@ -12,9 +12,50 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge, button } from "spin/primitives";
 
+function ModeCard(props: {
+  readonly value: () => string;
+  readonly label: string;
+  readonly blurb: string;
+}): JSX.Element {
+  return (
+    <div
+      data-theme={theme()}
+      data-mode={props.value()}
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[2],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[4],
+      })}
+    >
+      <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+        data-mode="{props.value()}" ({props.label})
+      </span>
+      <p class={ui({ color: tokens.color.text_muted })}>{props.blurb}</p>
+      <div
+        class={ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          paddingTop: tokens.spacing[1],
+        })}
+      >
+        <button type="button" class={button({ tone: "primary" })}>
+          Primary
+        </button>
+        <span class={badge({})}>Badge</span>
+      </div>
+    </div>
+  );
+}
+
 export default function ThemesModes(): JSX.Element {
   const oppositeMode = () => (mode() === "dark" ? "light" : "dark");
-  const demoTheme = () => theme();
 
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
@@ -49,76 +90,12 @@ export default function ThemesModes(): JSX.Element {
                 gridTemplateColumns: { sm: 2 },
               })}
             >
-              <div
-                data-theme={demoTheme()}
-                data-mode={mode()}
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                })}
-              >
-                <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                  data-mode="{mode()}" (page)
-                </span>
-                <p class={ui({ color: tokens.color.text_muted })}>
-                  Inherits the page's current mode.
-                </p>
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    paddingTop: tokens.spacing[1],
-                  })}
-                >
-                  <button type="button" class={button({ tone: "primary" })}>
-                    Primary
-                  </button>
-                  <span class={badge({})}>Badge</span>
-                </div>
-              </div>
-              <div
-                data-theme={demoTheme()}
-                data-mode={oppositeMode()}
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                })}
-              >
-                <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                  data-mode="{oppositeMode()}" (subtree)
-                </span>
-                <p class={ui({ color: tokens.color.text_muted })}>
-                  Scoped to the opposite mode on this container.
-                </p>
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    paddingTop: tokens.spacing[1],
-                  })}
-                >
-                  <button type="button" class={button({ tone: "primary" })}>
-                    Primary
-                  </button>
-                  <span class={badge({})}>Badge</span>
-                </div>
-              </div>
+              <ModeCard value={mode} label="page" blurb="Inherits the page's current mode." />
+              <ModeCard
+                value={oppositeMode}
+                label="subtree"
+                blurb="Scoped to the opposite mode on this container."
+              />
             </div>
           </SplitExample>
         </div>

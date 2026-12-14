@@ -2,9 +2,10 @@
  * Typography: named styles, font loading, and hierarchy.
  */
 import { A } from "@solidjs/router";
+import { For } from "solid-js";
 import type { JSX } from "solid-js";
 import { Code } from "@docs/ui/code-frame.tsx";
-import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
@@ -17,7 +18,17 @@ const TEXT_UTILITY_EXAMPLE = `<header class={ui({ display: "flex", flexDirection
   </p>
 </header>`;
 
+/** Named type styles declared by the active language, in document order. */
+function styleNames(): readonly string[] {
+  const font: unknown = languageDoc()["font"];
+  if (typeof font !== "object" || font === null) return [];
+  const style: unknown = Reflect.get(font, "style");
+  if (typeof style !== "object" || style === null) return [];
+  return Object.keys(style).filter((key) => !key.startsWith("$"));
+}
+
 export default function ThemesFonts(): JSX.Element {
+  const styleList = styleNames();
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
@@ -39,11 +50,16 @@ export default function ThemesFonts(): JSX.Element {
           <Code code={TEXT_UTILITY_EXAMPLE} lang="ts" title="Using named type styles" />
         </div>
         <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          Common styles include <code class={ui({ textStyle: "code" })}>display</code>, <code class={ui({ textStyle: "code" })}>title</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>heading</code>, <code class={ui({ textStyle: "code" })}>subtitle</code>, <code class={ui({ textStyle: "code" })}>lead</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>body</code>, <code class={ui({ textStyle: "code" })}>body-emphasized</code>, <code class={ui({ textStyle: "code" })}>label</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>caption</code>, <code class={ui({ textStyle: "code" })}>overline</code>, and <code class={ui({ textStyle: "code" })}>code</code>. See
-          live specimens in <A href="/docs/theme/long-form">Long-form content</A>.
+          Named styles include{" "}
+          <For each={styleList}>
+            {(name, index) => (
+              <>
+                {index() > 0 ? ", " : ""}
+                <code class={ui({ textStyle: "code" })}>{name}</code>
+              </>
+            )}
+          </For>
+          . See live specimens in <A href="/docs/theme/long-form">Long-form content</A>.
         </p>
       </Section>
 

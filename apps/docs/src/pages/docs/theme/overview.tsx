@@ -1,6 +1,4 @@
-/**
- * Themes & Tokens: the design contract from language to resolved theme.
- */
+/** Themes & Tokens: from design language to resolved theme. */
 import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -99,8 +97,9 @@ export default function ThemesOverview(): JSX.Element {
 
       <Section id="languages" title="Start from a complete design language">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Spin ships six design languages. Each one is a working design system, not a palette
-          preset: it includes type, spacing, shape, motion, and element defaults that work together.
+          Spin ships {languages.length} design languages. Each one is a working design system, not a
+          palette preset: it includes type, spacing, shape, motion, and element defaults that work
+          together.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Select one to inspect its character. Your brand names the language it extends and stores
@@ -150,42 +149,32 @@ export default function ThemesOverview(): JSX.Element {
                     <button
                       type="button"
                       onClick={() => setSelectedName(item.name)}
-                      class={
+                      class={cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          borderRadius: tokens.radius.md,
+                          borderWidth: tokens.border.width,
+                          borderStyle: "solid",
+                          paddingInline: tokens.spacing[3],
+                          paddingBlock: tokens.spacing[1],
+                          transitionProperty: "colors",
+                          transitionDuration: tokens.motion.duration.fast,
+                        }),
                         isSelected()
-                          ? cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                borderRadius: tokens.radius.md,
-                                borderWidth: tokens.border.width,
-                                borderStyle: "solid",
-                                borderColor: tokens.color.primary,
-                                backgroundColor: tokens.color.primary,
-                                color: tokens.color.on_primary,
-                                paddingInline: tokens.spacing[3],
-                                paddingBlock: tokens.spacing[1],
-                                textStyle: "body-emphasized",
-                                transitionProperty: "colors",
-                                transitionDuration: tokens.motion.duration.fast,
-                              }),
-                            )
-                          : cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                borderRadius: tokens.radius.md,
-                                borderWidth: tokens.border.width,
-                                borderStyle: "solid",
-                                borderColor: tokens.color.border,
-                                backgroundColor: tokens.color.surface,
-                                color: tokens.color.text_muted,
-                                paddingInline: tokens.spacing[3],
-                                paddingBlock: tokens.spacing[1],
-                                textStyle: "code",
-                                transitionProperty: "colors",
-                                transitionDuration: tokens.motion.duration.fast,
-                                states: { hover: { borderColor: tokens.color.border_strong } },
-                              }),
-                            )
-                      }
+                          ? ui({
+                              borderColor: tokens.color.primary,
+                              backgroundColor: tokens.color.primary,
+                              color: tokens.color.on_primary,
+                              textStyle: "body-emphasized",
+                            })
+                          : ui({
+                              borderColor: tokens.color.border,
+                              backgroundColor: tokens.color.surface,
+                              color: tokens.color.text_muted,
+                              textStyle: "code",
+                              states: { hover: { borderColor: tokens.color.border_strong } },
+                            }),
+                      )}
                     >
                       {item.name}
                     </button>

@@ -1,10 +1,4 @@
-/**
- * Token Reference: DTCG grammar, the live token groups, grouped required
- * roles, and per-element tokens. Every group, role, and token renders from
- * live data — the schema, the language documents, and the preset manifest —
- * so a token added to the theme is listed by the same change that added
- * it. The Typography guide owns the how-to; this page owns the surface.
- */
+/** Token Reference: every group, role, and token renders from live theme data. */
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
@@ -23,6 +17,16 @@ import {
 import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge } from "spin/primitives";
+
+const CARD_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
 
 const RESERVED_KEYS: readonly PropEntry[] = [
   {
@@ -146,10 +150,7 @@ const ROLE_FAMILIES: readonly RoleFamily[] = [
   },
 ];
 
-/**
- * The named type styles the active language declares. Read live from
- * the active document, so the table is the theme file, not a copy of it.
- */
+/** Named type styles declared by the active language. */
 function fontStyleEntries(): readonly PropEntry[] {
   const font = (languageDoc() as Record<string, unknown>)["font"] as
     | Record<string, unknown>
@@ -254,19 +255,7 @@ export default function ThemesReference(): JSX.Element {
         >
           <For each={typeEntries}>
             {(entry) => (
-              <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[1],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[3],
-                })}
-              >
+              <div class={cx(CARD_CLASS, ui({ gap: tokens.spacing[1], padding: tokens.spacing[3] }))}>
                 <div
                   class={ui({
                     display: "flex",
@@ -347,19 +336,7 @@ export default function ThemesReference(): JSX.Element {
         >
           <For each={elements}>
             {(group) => (
-              <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[4],
-                })}
-              >
+              <div class={cx(CARD_CLASS, ui({ gap: tokens.spacing[2], padding: tokens.spacing[4] }))}>
                 <div
                   class={ui({
                     display: "flex",

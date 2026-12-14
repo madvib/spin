@@ -32,6 +32,26 @@ const DENSITY_MARKUP = `<div class={ui({ display: "grid", gap: tokens.spacing[4]
   </article>
 </div>`;
 
+function DensityCard(props: {
+  readonly compact?: boolean;
+  readonly title: string;
+  readonly text: string;
+}): JSX.Element {
+  return (
+    <article data-spacing={props.compact === true ? "compact" : undefined} class={card().root}>
+      <div>
+        <h3>{props.title}</h3>
+        <p>{props.text}</p>
+      </div>
+      <div>
+        <button type="button" class={button({ tone: "primary" })}>
+          Save changes
+        </button>
+      </div>
+    </article>
+  );
+}
+
 export default function ThemesDensity(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
@@ -60,28 +80,12 @@ export default function ThemesDensity(): JSX.Element {
                   gridTemplateColumns: { sm: 2 },
                 })}
               >
-                <article class={card().root}>
-                  <div>
-                    <h3>Default density</h3>
-                    <p>Uses your brand's standard spacing scale.</p>
-                  </div>
-                  <div>
-                    <button type="button" class={button({ tone: "primary" })}>
-                      Save changes
-                    </button>
-                  </div>
-                </article>
-                <article data-spacing="compact" class={card().root}>
-                  <div>
-                    <h3>Compact density</h3>
-                    <p>Tighter padding and gaps for dense tools.</p>
-                  </div>
-                  <div>
-                    <button type="button" class={button({ tone: "primary" })}>
-                      Save changes
-                    </button>
-                  </div>
-                </article>
+                <DensityCard title="Default density" text="Uses your brand's standard spacing scale." />
+                <DensityCard
+                  compact
+                  title="Compact density"
+                  text="Tighter padding and gaps for dense toolbars and tables."
+                />
               </div>
             }
           />

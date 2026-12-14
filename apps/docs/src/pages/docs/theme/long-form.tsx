@@ -17,7 +17,7 @@ const BODY_SAMPLE =
   "A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy.";
 const DISPLAY_SNIPPET = `<div class={ui({ textStyle: "display" })}>Rolling back a release</div>`;
 const HEADING_SNIPPET = `<div class={ui({ textStyle: "heading" })}>What to check before you start</div>`;
-const BODY_SNIPPET = `<div class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history.</div>`;
+const BODY_SNIPPET = `<div class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy.</div>`;
 const CODE_SNIPPET = `<div class={ui({ textStyle: "body" })}>Traffic shifted away from <span class={ui({ textStyle: "code" })}>us-east-1</span> within 40 seconds.</div>`;
 const FONT_MAP_SNIPPET = `{
   "element": {
@@ -30,6 +30,23 @@ const INLINE_SNIPPET = `<div class={ui({ textStyle: "body" })}>
   Read the <a href="/docs/theme/long-form" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>typography guide</a> before the
   release window, and pin the <strong>canary error budget</strong> first.
 </div>`;
+
+function TypeRow(props: {
+  readonly title: string;
+  readonly description: string;
+  readonly code: string;
+  readonly previewClass: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return (
+    <Specimen
+      title={props.title}
+      description={props.description}
+      code={props.code}
+      preview={<div class={props.previewClass}>{props.children}</div>}
+    />
+  );
+}
 
 export default function ThemeLongForm(): JSX.Element {
   return (
@@ -87,24 +104,30 @@ export default function ThemeLongForm(): JSX.Element {
             gap: tokens.spacing[4],
           })}
         >
-          <Specimen
+          <TypeRow
             title="type-display — the loudest statement"
             description="from font.style.display"
             code={DISPLAY_SNIPPET}
-            preview={<div class={ui({ textStyle: "display", maxWidth: tokens.prose.measure, textAlign: "start" })}>{DISPLAY_SAMPLE}</div>}
-          />
-          <Specimen
+            previewClass={ui({ textStyle: "display", maxWidth: tokens.prose.measure, textAlign: "start" })}
+          >
+            {DISPLAY_SAMPLE}
+          </TypeRow>
+          <TypeRow
             title="type-heading — a subsection head"
             description="from font.style.heading"
             code={HEADING_SNIPPET}
-            preview={<div class={ui({ textStyle: "heading", maxWidth: tokens.prose.measure, textAlign: "start" })}>{HEADING_SAMPLE}</div>}
-          />
-          <Specimen
+            previewClass={ui({ textStyle: "heading", maxWidth: tokens.prose.measure, textAlign: "start" })}
+          >
+            {HEADING_SAMPLE}
+          </TypeRow>
+          <TypeRow
             title="type-body — the reading style"
             description="from font.style.body"
             code={BODY_SNIPPET}
-            preview={<div class={ui({ textStyle: "body", maxWidth: tokens.prose.measure, textAlign: "start" })}>{BODY_SAMPLE}</div>}
-          />
+            previewClass={ui({ textStyle: "body", maxWidth: tokens.prose.measure, textAlign: "start" })}
+          >
+            {BODY_SAMPLE}
+          </TypeRow>
           <Specimen
             title="type-code — machine text beside prose"
             description="from font.style.code"

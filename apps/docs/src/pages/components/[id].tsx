@@ -1,12 +1,6 @@
-/**
- * components/[id] — one primitive's contract, from the same two sources
- * of truth as the index. The id arrives as a route param.
- *
- * Each example renders as a live `<Specimen>`: the component as a consumer
- * writes it, the markup behind it, and the copy control for the markup.
- */
+/** One catalog entry's detail page; the id is the docs route param. */
 import { icon } from "spin/icons";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
@@ -17,7 +11,6 @@ import { CATALOG } from "../../shell/catalog.ts";
 import { Chip, Section } from "@docs/ui/page-header.tsx";
 import { ExampleRow } from "../../playground/example-row.tsx";
 
-/** A machine or controller export, read off the library namespace. */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button, table } from "spin/primitives";
@@ -34,10 +27,7 @@ interface ComponentHandle {
   };
 }
 
-/**
- * The live contract handle for a machine entry, read off the library
- * namespace by the registry's `exportName`, never re-derived from the id.
- */
+/** Library export named by the entry's `exportName`. */
 function handleOf(entry: CatalogEntry): ComponentHandle | undefined {
   if (entry.exportName === undefined) return undefined;
   const handle = (library as unknown as Record<string, unknown>)[entry.exportName];
@@ -46,23 +36,146 @@ function handleOf(entry: CatalogEntry): ComponentHandle | undefined {
   return handle as ComponentHandle;
 }
 
-/** Every docs route param in rail order, for the prev/next footer. */
+/** Docs route params in rail order, for the prev/next footer. */
 const RAIL_ORDER: readonly string[] = CATALOG.groups.flatMap((group) =>
   group.entries.map((entry) => entry.docsParam),
 );
 
+const PAGE_CLASS = ui({
+  marginInline: "auto",
+  minWidth: 0,
+  width: "full",
+  maxWidth: tokens.breakpoint.lg,
+  paddingInline: tokens.spacing[6],
+  paddingBlock: tokens.spacing[8],
+});
+const OVERLINE_CLASS = ui({
+  display: "block",
+  textStyle: "overline",
+  textTransform: "uppercase",
+  color: tokens.color.text_muted,
+});
+const HEADER_ROW_CLASS = ui({
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  color: tokens.color.text_muted,
+});
+const BODY_ROW_CLASS = ui({
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  states: { last: { borderBottomWidth: 0 } },
+});
+const TABLE_CLASS = cx(table({ wrap: "true" }), ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }));
+const COPY_RESET_MS = 1200;
+const NAV_LINK_CLASS = ui({
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  states: { hover: { color: tokens.color.primary } },
+});
+
+function CopyCliButton(props: {
+  readonly command: () => string;
+  readonly ariaLabel: string;
+}): JSX.Element {
+  const [copied, setCopied] = createSignal(false);
+  let timer: number | undefined;
+  onCleanup(() => clearTimeout(timer));
+  const copy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(props.command());
+    }
+    setCopied(true);
+    clearTimeout(timer);
+    timer = window.setTimeout(() => setCopied(false), COPY_RESET_MS);
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={props.ariaLabel}
+      class={cx(
+        button({ tone: "subtle", size: "xs" }),
+        ui({
+          display: "inline-flex",
+          height: tokens.spacing[8],
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          textStyle: "code",
+          color: tokens.color.text_muted,
+          transitionProperty: "colors",
+        }),
+      )}
+    >
+      <span class={ui({ color: tokens.color.primary })}>$</span>
+      <span>{props.command()}</span>
+      <span
+        class={
+          copied()
+            ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
+            : icon("copy", { size: "sm" })
+        }
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function TableBox(props: { readonly children: JSX.Element; readonly marginTop?: boolean }): JSX.Element {
+  return (
+    <div
+      class={cx(
+        props.marginTop === true ? ui({ marginTop: tokens.spacing[3] }) : "",
+        ui({
+          overflowX: "auto",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+        }),
+      )}
+    >
+      <table class={TABLE_CLASS}>{props.children}</table>
+    </div>
+  );
+}
+
+function TokenTable(props: {
+  readonly rows: readonly { readonly path: string; readonly type: string; readonly value: string | number | boolean }[];
+}): JSX.Element {
+  return (
+    <TableBox marginTop>
+      <thead>
+        <tr class={HEADER_ROW_CLASS}>
+          <th>Token</th>
+          <th>Type</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={props.rows}>
+          {(token) => (
+            <tr class={BODY_ROW_CLASS}>
+              <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
+                <code class={ui({ textStyle: "code" })}>{token.path}</code>
+              </td>
+              <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{token.type}</td>
+              <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{token.value}</td>
+            </tr>
+          )}
+        </For>
+      </tbody>
+    </TableBox>
+  );
+}
+
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
-  const [copiedPrimitiveCli, setCopiedPrimitiveCli] = createSignal(false);
   const entry = createMemo(() => CATALOG.docsEntryFor(params.id));
-  const copyPrimitiveCli = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(`npx spin primitive copy ${entry()?.id ?? params.id}`);
-    }
-    setCopiedPrimitiveCli(true);
-    window.setTimeout(() => setCopiedPrimitiveCli(false), 1200);
-  };
   const position = createMemo(() =>
     RAIL_ORDER.indexOf(entry()?.docsParam ?? params.id),
   );
@@ -78,23 +191,8 @@ export default function ComponentPage(): JSX.Element {
         when={entry()?.kind === "primitive"}
         fallback={<MachineDetail entry={entry()!} prev={prev()} next={next()} />}
       >
-        <main
-          class={ui({
-            marginInline: "auto",
-            width: "full",
-            maxWidth: tokens.breakpoint.lg,
-            paddingInline: tokens.spacing[6],
-            paddingBlock: tokens.spacing[8],
-          })}
-        >
-          <span
-            class={ui({
-              display: "block",
-              textStyle: "overline",
-              textTransform: "uppercase",
-              color: tokens.color.text_muted,
-            })}
-          >
+        <main class={PAGE_CLASS}>
+          <span class={OVERLINE_CLASS}>
             {`${entry()!.groupLabel} · HTML Element`}
           </span>
           <div
@@ -120,34 +218,10 @@ export default function ComponentPage(): JSX.Element {
                 <For each={entry()!.tags ?? []}>{(tag) => <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>}</For>
               </Show>
               <Show when={entry()!.id !== "icon"}>
-                <button
-                  type="button"
-                  onClick={copyPrimitiveCli}
-                  aria-label="Copy CLI primitive command"
-                  class={cx(
-                    button({ tone: "subtle", size: "xs" }),
-                    ui({
-                      display: "inline-flex",
-                      height: tokens.spacing[8],
-                      alignItems: "center",
-                      gap: tokens.spacing[2],
-                      textStyle: "code",
-                      color: tokens.color.text_muted,
-                      transitionProperty: "colors",
-                    }),
-                  )}
-                >
-                  <span class={ui({ color: tokens.color.primary })}>$</span>
-                  <span>npx spin primitive copy {entry()!.id}</span>
-                  <span
-                    class={
-                      copiedPrimitiveCli()
-                        ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
-                        : icon("copy", { size: "sm" })
-                    }
-                    aria-hidden="true"
-                  />
-                </button>
+                <CopyCliButton
+                  command={() => `npx spin primitive copy ${entry()?.id ?? params.id}`}
+                  ariaLabel="Copy CLI primitive command"
+                />
               </Show>
             </div>
           </div>
@@ -184,70 +258,7 @@ export default function ComponentPage(): JSX.Element {
 
           <Show when={(entry()!.contractTokens ?? []).length > 0}>
             <Section title="Theme tokens">
-              <div
-                class={ui({
-                  marginTop: tokens.spacing[3],
-                  overflowX: "auto",
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                })}
-              >
-                <table
-                  class={cx(
-                    table({ wrap: "true" }),
-                    ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
-                  )}
-                >
-                  <thead>
-                    <tr
-                      class={ui({
-                        borderBottomWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        backgroundColor: tokens.color.surface_raised,
-                        color: tokens.color.text_muted,
-                      })}
-                    >
-                      <th>Token</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <For each={entry()!.contractTokens ?? []}>
-                      {(token) => (
-                        <tr
-                          class={ui({
-                            borderBottomWidth: tokens.border.width,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                            states: {
-                              last: {
-                                borderBottomWidth: 0,
-                                borderStyle: "solid",
-                                borderColor: tokens.color.border,
-                              },
-                            },
-                          })}
-                        >
-                          <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                            <code class={ui({ textStyle: "code" })}>{token.path}</code>
-                          </td>
-                          <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                            {token.type}
-                          </td>
-                          <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                            {token.value}
-                          </td>
-                        </tr>
-                      )}
-                    </For>
-                  </tbody>
-                </table>
-              </div>
+              <TokenTable rows={entry()!.contractTokens ?? []} />
             </Section>
           </Show>
 
@@ -283,28 +294,14 @@ function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
     >
       <Show when={props.prev} fallback={<span />}>
         {(name) => (
-          <A
-            href={`/components/${name()}`}
-            class={ui({
-              color: tokens.color.text_muted,
-              textDecorationLine: "none",
-              states: { hover: { color: tokens.color.primary } },
-            })}
-          >
+          <A href={`/components/${name()}`} class={NAV_LINK_CLASS}>
             ← {labelOf(name())}
           </A>
         )}
       </Show>
       <Show when={props.next} fallback={<span />}>
         {(name) => (
-          <A
-            href={`/components/${name()}`}
-            class={ui({
-              color: tokens.color.text_muted,
-              textDecorationLine: "none",
-              states: { hover: { color: tokens.color.primary } },
-            })}
-          >
+          <A href={`/components/${name()}`} class={NAV_LINK_CLASS}>
             {labelOf(name())} →
           </A>
         )}
@@ -353,35 +350,11 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
       type: role.type,
       value: role.value,
     }));
-  const [copiedCli, setCopiedCli] = createSignal(false);
   const cliCommand = () => `npx spin component copy ${props.entry.id} basic`;
-  const copyCli = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(cliCommand());
-    }
-    setCopiedCli(true);
-    window.setTimeout(() => setCopiedCli(false), 1200);
-  };
 
   return (
-    <main
-      class={ui({
-        marginInline: "auto",
-        minWidth: 0,
-        width: "full",
-        maxWidth: tokens.breakpoint.lg,
-        paddingInline: tokens.spacing[6],
-        paddingBlock: tokens.spacing[8],
-      })}
-    >
-      <span
-        class={ui({
-          display: "block",
-          textStyle: "overline",
-          textTransform: "uppercase",
-          color: tokens.color.text_muted,
-        })}
-      >
+    <main class={PAGE_CLASS}>
+      <span class={OVERLINE_CLASS}>
         {`${props.entry.groupLabel} · Interactive UI`}
       </span>
       <div
@@ -403,34 +376,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
             gap: tokens.spacing[2],
           })}
         >
-          <button
-            type="button"
-            onClick={copyCli}
-            aria-label="Copy CLI scaffold command"
-            class={cx(
-              button({ tone: "subtle", size: "xs" }),
-              ui({
-                display: "inline-flex",
-                height: tokens.spacing[8],
-                alignItems: "center",
-                gap: tokens.spacing[2],
-                textStyle: "code",
-                color: tokens.color.text_muted,
-                transitionProperty: "colors",
-              }),
-            )}
-          >
-            <span class={ui({ color: tokens.color.primary })}>$</span>
-            <span>{cliCommand()}</span>
-            <span
-              class={
-                copiedCli()
-                  ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
-                  : icon("copy", { size: "sm" })
-              }
-              aria-hidden="true"
-            />
-          </button>
+          <CopyCliButton command={cliCommand} ariaLabel="Copy CLI scaffold command" />
         </div>
       </div>
 
@@ -458,200 +404,59 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
           </Show>
           <Show when={events().length > 0}>
             <h3 class={ui({ textStyle: "heading" })}>Events</h3>
-            <div
-              class={ui({
-                overflowX: "auto",
-                borderRadius: tokens.radius.lg,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                backgroundColor: tokens.color.surface,
-              })}
-            >
-              <table
-                class={cx(
-                  table({ wrap: "true" }),
-                  ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
-                )}
-              >
-                <thead>
-                  <tr
-                    class={ui({
-                      borderBottomWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface_raised,
-                      color: tokens.color.text_muted,
-                    })}
-                  >
-                    <th>DOM event</th>
-                    <th>Callback prop</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <For each={events()}>
-                    {([dom, prop]) => (
-                      <tr
-                        class={ui({
-                          borderBottomWidth: tokens.border.width,
-                          borderStyle: "solid",
-                          borderColor: tokens.color.border,
-                          states: {
-                            last: {
-                              borderBottomWidth: 0,
-                              borderStyle: "solid",
-                              borderColor: tokens.color.border,
-                            },
-                          },
-                        })}
-                      >
-                        <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                          <code class={ui({ textStyle: "code" })}>{dom}</code>
-                        </td>
-                        <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                          <code class={ui({ textStyle: "code" })}>{prop}</code>
-                        </td>
-                      </tr>
-                    )}
-                  </For>
-                </tbody>
-              </table>
-            </div>
+            <TableBox>
+              <thead>
+                <tr class={HEADER_ROW_CLASS}>
+                  <th>DOM event</th>
+                  <th>Callback prop</th>
+                </tr>
+              </thead>
+              <tbody>
+                <For each={events()}>
+                  {([dom, prop]) => (
+                    <tr class={BODY_ROW_CLASS}>
+                      <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
+                        <code class={ui({ textStyle: "code" })}>{dom}</code>
+                      </td>
+                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                        <code class={ui({ textStyle: "code" })}>{prop}</code>
+                      </td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </TableBox>
           </Show>
           <Show when={(manifest()?.parts ?? []).length > 0 || (manifest()?.slots ?? []).length > 0}>
             <h3 class={ui({ textStyle: "heading" })}>Template anatomy</h3>
-            <div
-              class={ui({
-                overflowX: "auto",
-                borderRadius: tokens.radius.lg,
-                borderWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                backgroundColor: tokens.color.surface,
-              })}
-            >
-              <table
-                class={cx(
-                  table({ wrap: "true" }),
-                  ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
-                )}
-              >
-                <tbody>
-                  <Show when={(manifest()?.parts ?? []).length > 0}>
-                    <tr
-                      class={ui({
-                        borderBottomWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        states: {
-                          last: {
-                            borderBottomWidth: 0,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                          },
-                        },
-                      })}
-                    >
-                      <th>Parts</th>
-                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                        {(manifest()?.parts ?? []).join(", ")}
-                      </td>
+            <TableBox>
+              <tbody>
+                <For
+                  each={[
+                    ...(manifest()?.parts ?? []).length > 0
+                      ? [{ label: "Parts", value: (manifest()?.parts ?? []).join(", ") }]
+                      : [],
+                    ...(manifest()?.slots ?? []).length > 0
+                      ? [{ label: "Slots", value: (manifest()?.slots ?? []).join(", ") }]
+                      : [],
+                  ]}
+                >
+                  {(row) => (
+                    <tr class={BODY_ROW_CLASS}>
+                      <th>{row.label}</th>
+                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{row.value}</td>
                     </tr>
-                  </Show>
-                  <Show when={(manifest()?.slots ?? []).length > 0}>
-                    <tr
-                      class={ui({
-                        borderBottomWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        states: {
-                          last: {
-                            borderBottomWidth: 0,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                          },
-                        },
-                      })}
-                    >
-                      <th>Slots</th>
-                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                        {(manifest()?.slots ?? []).join(", ")}
-                      </td>
-                    </tr>
-                  </Show>
-                </tbody>
-              </table>
-            </div>
+                  )}
+                </For>
+              </tbody>
+            </TableBox>
           </Show>
         </Section>
       </Show>
 
       <Show when={componentTokens().length > 0}>
         <Section title="Theme tokens">
-          <div
-            class={ui({
-              marginTop: tokens.spacing[3],
-              overflowX: "auto",
-              borderRadius: tokens.radius.lg,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface,
-            })}
-          >
-            <table
-              class={cx(
-                table({ wrap: "true" }),
-                ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }),
-              )}
-            >
-              <thead>
-                <tr
-                  class={ui({
-                    borderBottomWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: tokens.color.surface_raised,
-                    color: tokens.color.text_muted,
-                  })}
-                >
-                  <th>Token</th>
-                  <th>Type</th>
-                  <th>Default</th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={componentTokens()}>
-                  {(token) => (
-                    <tr
-                      class={ui({
-                        borderBottomWidth: tokens.border.width,
-                        borderStyle: "solid",
-                        borderColor: tokens.color.border,
-                        states: {
-                          last: {
-                            borderBottomWidth: 0,
-                            borderStyle: "solid",
-                            borderColor: tokens.color.border,
-                          },
-                        },
-                      })}
-                    >
-                      <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
-                        <code class={ui({ textStyle: "code" })}>{token.path}</code>
-                      </td>
-                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                        {token.type}
-                      </td>
-                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                        {token.value}
-                      </td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
-          </div>
+          <TokenTable rows={componentTokens()} />
         </Section>
       </Show>
 
