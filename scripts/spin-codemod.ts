@@ -1,16 +1,10 @@
 /**
  * The .spin codemod: utility strings to typed ui() calls, file by file.
- *
- * Each class string maps token by token: plain utilities become declarations,
- * state prefixes nest under states, primitives and machine hooks stay literal,
- * and anything conditional or unknown skips the file with its reason rather
- * than guessing. Bag keys convert independently — base first, states after,
- * the order the sheet reads them in.
+ * Anything conditional or unknown skips the file with its reason.
  *
  *   bun scripts/spin-codemod.ts [--write] <paths...>
  *
- * Default is a dry run: per-file converted/skipped plus every unmapped token.
- * --write applies the conversions in place.
+ * Default is a dry run; --write applies the conversions in place.
  */
 
 import { tokens } from "@spinjs/theme/tokens";
@@ -53,7 +47,7 @@ export const SPACING = new Set([
   "64",
 ]);
 
-/** Flat, then progressively nested: a-b-c tries a_b_c, a.b_c, a.b.c. */
+// Flat, then progressively nested: a-b-c tries a_b_c, a.b_c, a.b.c.
 function flatPath(root: Record<string, unknown>, segments: string[]): string | null {
   for (let splits = 0; splits < segments.length; splits++) {
     const path: string[] = [];
@@ -80,7 +74,6 @@ function flatPath(root: Record<string, unknown>, segments: string[]): string | n
   return null;
 }
 
-/** Token reference source for a color subtree and dash name, if it resolves. */
 function colorRef(subtree: string, name: string): { expr: string; path: string } | null {
   const root = (tokens as unknown as Record<string, unknown>)[subtree];
   if (typeof root !== "object" || root === null) return null;
@@ -103,7 +96,6 @@ const SIDE_PROPS: Record<string, Record<string, string>> = {
   borderWidth: { t: "borderTopWidth", r: "borderRightWidth", b: "borderBottomWidth", l: "borderLeftWidth", s: "borderInlineStartWidth", e: "borderInlineEndWidth" },
 };
 
-/** A bare scale step, fraction, percent, or named measure to a value expression. */
 function measure(step: string, imports: Set<string>): string | null {
   if (step === "0") return "0";
   if (step === "full") return `"full"`;
@@ -127,7 +119,6 @@ function measure(step: string, imports: Set<string>): string | null {
   return null;
 }
 
-/** An arbitrary [..] body to a value expression. */
 function arbitrary(body: string, imports: Set<string>): string | null {
   const single = (text: string): string | null => {
     const rem = text.match(/^(-?[\d.]+)rem$/);
@@ -158,7 +149,7 @@ function arbitrary(body: string, imports: Set<string>): string | null {
   };
   const calc = body.match(/^calc\((.+)\)$/);
   if (calc !== null) {
-    // Simple two-operand differences only: the observed corpus shape.
+    // Two-operand differences only.
     const diff = calc[1]!.match(/^(.+?)-([^-\s].*)$/);
     if (diff !== null) {
       const left = single(diff[1]!);
@@ -389,12 +380,17 @@ const PLAIN: Record<string, Decl[]> = {
 
 const CURSORS = new Set(["pointer", "not-allowed", "progress", "default", "help", "grab", "grabbing", "text", "context-menu", "col-resize", "row-resize", "ns-resize", "ew-resize", "nesw-resize", "nwse-resize"]);
 
+const ALIGN_PROPS: readonly (readonly [prefix: string, prop: string, allowed: readonly string[]])[] = [
+  ["items-", "alignItems", ["center", "start", "end", "stretch", "baseline"]],
+  ["place-items-", "placeItems", ["center", "start", "end", "stretch", "baseline"]],
+  ["justify-items-", "justifyItems", ["center", "start", "end", "stretch"]],
+  ["justify-self-", "justifySelf", ["center", "start", "end", "stretch"]],
+  ["justify-", "justifyContent", ["center", "start", "end", "between", "around", "evenly"]],
+  ["self-", "alignSelf", ["center", "start", "end", "stretch", "baseline"]],
+  ["content-", "alignContent", ["center", "start", "end", "between", "around", "stretch"]],
+];
+
 export function mapPlain(token: string, imports: Set<string>): Decl[] | null {
-  const direct = PLAIN[token];
-  if (direct !== undefined) {
-    for (const d of direct) for (const i of d.imports) imports.add(i);
-    return direct.map((d) => ({ ...d }));
-  }
   if (token.startsWith("-") && !token.startsWith("--") && !token.startsWith("-translate-") && !token.startsWith("-rotate-")) {
     const inner = mapPlainInner(token.slice(1), imports);
     if (inner === null) return null;
@@ -422,54 +418,10 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
   if (token.startsWith("cursor-") && CURSORS.has(token.slice(7))) {
     return [{ prop: "cursor", value: `"${token.slice(7)}"`, imports: [] }];
   }
-  if (token.startsWith("items-")) {
-    const v = token.slice(6);
-    if (["center", "start", "end", "stretch", "baseline"].includes(v)) {
-      return [{ prop: "alignItems", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("place-items-")) {
-    const v = token.slice(12);
-    if (["center", "start", "end", "stretch", "baseline"].includes(v)) {
-      return [{ prop: "placeItems", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("justify-items-")) {
-    const v = token.slice(14);
-    if (["center", "start", "end", "stretch"].includes(v)) {
-      return [{ prop: "justifyItems", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("justify-self-")) {
-    const v = token.slice(13);
-    if (["center", "start", "end", "stretch"].includes(v)) {
-      return [{ prop: "justifySelf", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("justify-")) {
-    const v = token.slice(8);
-    if (["center", "start", "end", "between", "around", "evenly"].includes(v)) {
-      return [{ prop: "justifyContent", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("self-")) {
-    const v = token.slice(5);
-    if (["center", "start", "end", "stretch", "baseline"].includes(v)) {
-      return [{ prop: "alignSelf", value: `"${v}"`, imports: [] }];
-    }
-    return null;
-  }
-  if (token.startsWith("content-")) {
-    const v = token.slice(8);
-    if (["center", "start", "end", "between", "around", "stretch"].includes(v)) {
-      return [{ prop: "alignContent", value: `"${v}"`, imports: [] }];
-    }
-    return null;
+  for (const [prefix, prop, allowed] of ALIGN_PROPS) {
+    if (!token.startsWith(prefix)) continue;
+    const v = token.slice(prefix.length);
+    return allowed.includes(v) ? [{ prop, value: `"${v}"`, imports: [] }] : null;
   }
   m = token.match(/^(p|m)([trblxyse])-(-?[\w.[\]%\/]+)$/);
   if (m !== null) {
@@ -520,13 +472,10 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
     imports.add("tokens");
     return [{ prop, value: `tokens.radius.${m[2]}`, imports: ["tokens"] }];
   }
-  if (token === "start-full") {
+  const fullProp = { "start-full": "insetInlineStart", "end-full": "insetInlineEnd" }[token];
+  if (fullProp !== undefined) {
     imports.add("pct");
-    return [{ prop: "insetInlineStart", value: `pct(100)`, imports: ["pct"] }];
-  }
-  if (token === "end-full") {
-    imports.add("pct");
-    return [{ prop: "insetInlineEnd", value: `pct(100)`, imports: ["pct"] }];
+    return [{ prop: fullProp, value: `pct(100)`, imports: ["pct"] }];
   }
   m = token.match(/^position-area-(.+)$/);
   if (m !== null) {
@@ -572,10 +521,8 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
   if (m !== null) return [{ prop: "order", value: m[1]!, imports: [] }];
   if (token === "order-first") return [{ prop: "order", value: `"first"`, imports: [] }];
   if (token === "order-last") return [{ prop: "order", value: `"last"`, imports: [] }];
-  m = token.match(/^grid-cols-(\d+)$/);
-  if (m !== null) return [{ prop: "gridTemplateColumns", value: m[1]!, imports: [] }];
-  m = token.match(/^grid-rows-(\d+)$/);
-  if (m !== null) return [{ prop: "gridTemplateRows", value: m[1]!, imports: [] }];
+  m = token.match(/^grid-(cols|rows)-(\d+)$/);
+  if (m !== null) return [{ prop: m[1] === "cols" ? "gridTemplateColumns" : "gridTemplateRows", value: m[2]!, imports: [] }];
   m = token.match(/^grid-cols-\[(.+)\]$/);
   if (m !== null) {
     const tracks: string[] = [];
@@ -596,14 +543,10 @@ function mapPlainInner(token: string, imports: Set<string>): Decl[] | null {
     }
     return [{ prop: "gridTemplateColumns", value: `[${tracks.join(", ")}]`, imports: [...imports] }];
   }
-  m = token.match(/^col-span-(\d+)$/);
-  if (m !== null) return [{ prop: "gridColumn", value: `"span ${m[1]}"`, imports: [] }];
-  m = token.match(/^row-span-(\d+)$/);
-  if (m !== null) return [{ prop: "gridRow", value: `"span ${m[1]}"`, imports: [] }];
-  m = token.match(/^col-start-(\d+)$/);
-  if (m !== null) return [{ prop: "gridColumn", value: m[1]!, imports: [] }];
-  m = token.match(/^row-start-(\d+)$/);
-  if (m !== null) return [{ prop: "gridRow", value: m[1]!, imports: [] }];
+  m = token.match(/^(col|row)-(span|start)-(\d+)$/);
+  if (m !== null) {
+    return [{ prop: m[1] === "col" ? "gridColumn" : "gridRow", value: m[2] === "span" ? `"span ${m[3]}"` : m[3]!, imports: [] }];
+  }
   m = token.match(/^scale-(\d+)$/);
   if (m !== null) return [{ prop: "scale", value: `${Number(m[1]) / 100}`, imports: [] }];
   m = token.match(/^scale-([xy])-(\d+)$/);
@@ -756,7 +699,7 @@ function translateAxis(step: string, imports: Set<string>): string | null {
   return null;
 }
 
-/** Negate a value expression: tokens via neg(), numbers by sign, zero stays. */
+// Tokens via neg(), numbers by sign, zero stays.
 function negateValue(expr: string, imports: Set<string>): string | null {
   if (expr === "0") return "0";
   const pct = expr.match(/^pct\((-?[\d.]+)\)$/);
@@ -875,24 +818,20 @@ export function emitClassString(input: string): EmitOut {
   return { js, imports: [...imports].sort() };
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
- * FILES.
- * ────────────────────────────────────────────────────────────────────────── */
-
 interface Edit {
   readonly start: number;
   readonly end: number;
   readonly text: string;
 }
 
-/** Bag keys whose string values are data, never classes. Style states map; everything else camelCase is a CssProp. */
+// Bag keys whose string values are data, never classes.
 const DATA_KEYS = new Set([
   "action", "type", "stage", "channel", "value", "path", "axis", "handle",
   "handleHorizontal", "handleVertical", "rect", "circle", "overValue", "underValue",
   "branch", "leaf", "minW", "needle", "diameter", "column", "direction",
 ]);
 
-/** Top-level class strings in an expression: bag values under style keys, never data or ui() internals. */
+// Class strings in an expression: bag values under style keys, never data or ui() internals.
 function stringSpans(expr: string, base: number): { start: number; end: number; body: string }[] {
   const out: { start: number; end: number; body: string }[] = [];
   let depth = 0;
@@ -955,7 +894,6 @@ function stringSpans(expr: string, base: number): { start: number; end: number; 
   return out;
 }
 
-/** A class string rewritten: ui() call, template, kept literal, or skip. */
 function rewriteString(body: string): { text: string; imports: string[] } | { keep: string } | { skip: string } {
   const out = emitClassString(body);
   if ("skip" in out) return { skip: out.skip };
@@ -1051,20 +989,24 @@ export function convertFile(source: string): { text: string; skipped: string[] }
   if (imports.size > 0) {
     const need = (name: string): boolean => imports.has(name);
     const values: string[] = [];
-    for (const name of ["animate", "blur", "ch", "cx", "em", "insetShadow", "neg", "outset", "pct", "polygon", "rem", "scale", "side", "translate", "translateX", "translateY", "v", "vh", "vw"]) {
+    for (const name of ["animate", "ch", "neg", "outset", "pct", "rem", "scale", "sub", "translate", "translateX", "translateY", "vh", "vw"]) {
       if (need(name)) values.push(name);
     }
     if (need("ui")) values.push("ui");
     const lines: string[] = [];
     if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/spinnaret/runtime";`);
     if (need("tokens")) lines.push(`import { tokens } from "@spinjs/theme/tokens";`);
-    text = text.replace(/<script(\s[^>]*)?>\n/, (m) => `${m}${lines.join("\n")}\n`);
+    text = text.replace(/<script(\s[^>]*)?>\n?/, (m) => `${m.replace(/\n$/, "")}\n${lines.join("\n")}\n`);
   }
   return { text, skipped: [] };
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log("usage: bun scripts/spin-codemod.ts [--write] <paths...>");
+    process.exit(0);
+  }
   const write = args.includes("--write");
   const roots = args.filter((a) => a !== "--write");
   if (roots.length === 0) {
@@ -1082,7 +1024,14 @@ if (import.meta.main) {
       files.push(p);
     }
   };
-  for (const root of roots) walk(root);
+  for (const root of roots) {
+    try {
+      walk(root);
+    } catch {
+      console.error(`cannot read ${root}`);
+      process.exit(2);
+    }
+  }
   let converted = 0;
   const skipReasons = new Map<string, number>();
   for (const path of files.sort()) {

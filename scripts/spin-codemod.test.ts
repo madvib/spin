@@ -163,3 +163,23 @@ test("convertFile leaves kept literals alone", () => {
   assert.ok(text.includes(`class="button-ghost visually-hidden"`), "untouched");
   assert.ok(!text.includes("@spinjs/spinnaret"), "no imports added");
 });
+
+test("convertFile imports every helper a calc value emits", () => {
+  const out = convertFile(
+    [
+      `<script lang="ts">`,
+      `import { tags } from "../tags.machine.ts";`,
+      `const t = tags({});`,
+      `</script>`,
+      `<div class="max-w-[calc(100vw-2rem)]">x</div>`,
+      ``,
+    ].join("\n"),
+  );
+  deepStrictEqual(out.skipped, []);
+  const text = "text" in out ? out.text : "";
+  assert.ok(text.includes(`class={ui({ maxWidth: sub(vw(100), rem(2)) })}`), "calc rewritten");
+  assert.ok(
+    text.includes(`import { rem, sub, vw, ui } from "@spinjs/spinnaret/runtime";`),
+    "calc helpers imported",
+  );
+});
