@@ -49,12 +49,15 @@ export const side = (width: TokenRef | number, style: BorderStyle, color?: Token
 export type CalcOp = "add" | "sub" | "mul" | "div" | "min" | "max";
 export type CalcArg = TokenRef | number | Calc | Pct | Rem | Em | Vw | Vh | Dvh | Ch | VarRef;
 export type Calc = { readonly calc: readonly [CalcOp, ...CalcArg[]] };
-export const add = (...args: CalcArg[]): Calc => ({ calc: ["add", ...args] });
-export const sub = (...args: CalcArg[]): Calc => ({ calc: ["sub", ...args] });
-export const mul = (...args: CalcArg[]): Calc => ({ calc: ["mul", ...args] });
-export const div = (...args: CalcArg[]): Calc => ({ calc: ["div", ...args] });
-export const min = (...args: CalcArg[]): Calc => ({ calc: ["min", ...args] });
-export const max = (...args: CalcArg[]): Calc => ({ calc: ["max", ...args] });
+const calcOp =
+  (op: CalcOp) =>
+  (...args: CalcArg[]): Calc => ({ calc: [op, ...args] });
+export const add = calcOp("add");
+export const sub = calcOp("sub");
+export const mul = calcOp("mul");
+export const div = calcOp("div");
+export const min = calcOp("min");
+export const max = calcOp("max");
 
 // Clip-path shapes.
 export type ClipPoint = readonly [Pct | number, Pct | number];
@@ -104,24 +107,12 @@ export const animate = (
   iteration: "infinite" | number = "infinite",
 ): Keyframes => ({ keyframes: { name, duration, easing, iteration } });
 
-// Custom-property reference: emits var(--name). Checked against the
-// rule's own vars at compile; cross-rule cascade stays explicit.
+// Custom-property reference: emits var(--name), checked against the
+// rule's own vars at compile.
 export type VarFallback = Pct | number | "transparent" | TokenRef;
 export type VarRef = { readonly varRef: string; readonly fallback?: VarFallback };
-/**
- * A runtime-varying value: a custom property the runtime writes. Typed
- *
- * Typed calls compile statically — a variable in a value position is a
- * build error, by design. When the value genuinely moves at runtime
- * (measured geometry, drag position, a machine's live number), read it
- * through a custom property instead: `ui({ width: v("--panel-width",
- * tokens.spacing[4]) })` emits `width: var(--panel-width,
- * var(--spacing-4))`, and the runtime writes `--panel-width` on the
- * element (a style attribute, a controller, a presentation). The fallback
- * is the static default the rule holds before the first write — and the
- * value SSR paints. Setting `--*` properties from code is lint-clean:
- * only theme-owned properties with literal values trip the lint.
- */
+/** Runtime-varying value: the runtime writes the custom property; the
+ *  fallback is the static default before the first write. */
 export const v = (name: `--${string}`, fallback?: VarFallback): VarRef =>
   fallback === undefined ? { varRef: name } : { varRef: name, fallback };
 
@@ -150,8 +141,7 @@ export const linearGradient = (
   ...stops: GradientStop[]
 ): Gradient => ({ gradient: { angle, stops } });
 
-// Radial gradients: stops only (a dot grid is a radial stop at 1px over a
-// sized background; position and shape stay hinterlands of the stops).
+// Radial gradients: stops only.
 export type RadialGradient = {
   readonly radialGradient: { readonly stops: readonly GradientStop[] };
 };
@@ -159,9 +149,8 @@ export const radialGradient = (...stops: GradientStop[]): RadialGradient => ({
   radialGradient: { stops },
 });
 
-/** A dot-grid backdrop: radial dots on a square tile. The paired
- *  background-size is the point — a single length sizes only the tile
- *  width and stretches the gradient into columns. */
+/** Radial dots on a square tile; background-size must pair both axes,
+ *  or a single length stretches the gradient into columns. */
 export interface DotGridDecls {
   readonly backgroundImage: RadialGradient;
   readonly backgroundSize: readonly [TokenRef | Rem, TokenRef | Rem];
@@ -227,14 +216,13 @@ export interface IconOptions {
   readonly size?: string;
 }
 
-/**
- * One icon, one class: `ic-<name>-<style>-<size>`. The compiler emits the
- * mask rule for the same inputs; the brand default fills what the call
- * omits, and these fallbacks match the starter map so unbranded calls
- * agree with it.
- */
+/** Icon fallbacks when a call omits them; must match the compiler's. */
+export const ICON_DEFAULT_STYLE = "outline";
+export const ICON_DEFAULT_SIZE = "md";
+
+/** One icon, one class: `ic-<name>-<style>-<size>`. */
 export function icon(name: string, opts: IconOptions = {}): string {
-  return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+  return `ic-${name}-${opts.style ?? ICON_DEFAULT_STYLE}-${opts.size ?? ICON_DEFAULT_SIZE}`;
 }
 
 /** Discriminant keys of constructed values; anything else object-shaped is a map. */
@@ -267,7 +255,8 @@ export const VALUE_MARKERS: ReadonlySet<string> = new Set([
   "autoFit",
 ]);
 
-export const isValueObject = (node: object): boolean => {
+export const isValueObject = (node: unknown): boolean => {
+  if (typeof node !== "object" || node === null) return false;
   const keys = Object.keys(node);
   if (keys.length === 1) return VALUE_MARKERS.has(keys[0] as string);
   return keys.length === 2 && keys.includes("varRef") && keys.includes("fallback");

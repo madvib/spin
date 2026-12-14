@@ -1,6 +1,5 @@
-// Utilities: one-off styles as typed calls. Each declaration compiles to
-// one derived class shared across every call site — the atomic layer
-// primitives compose out of, and .spin consumes per state key.
+// Utilities: one-off styles as typed calls; each declaration compiles to
+// one derived class shared across every call site.
 import {
   GROUP_STATE_PREFIX,
   HOVER_MEDIA,
@@ -50,15 +49,12 @@ export interface UtilityDecl {
   readonly max?: boolean;
 }
 
-/**
- * A responsive key: `md` (media query), `@md` (container query on the
- * nearest container), `@sidebar.md` (named container). A `max-` prefix on
- * the breakpoint inverts it: `max-md` / `@shell.max-md` apply *below* the
- * breakpoint. Null when malformed.
- */
+/** Responsive key: `md` media, `@md` nearest container, `@sidebar.md`
+ *  named; `max-` inverts to below the breakpoint. Null when malformed. */
 export function parseBreakpointKey(
   key: string,
 ): { breakpoint: string; container?: string; max?: boolean } | null {
+  if (typeof key !== "string") return null;
   const split = (raw: string): { breakpoint: string; max?: boolean } =>
     raw.startsWith("max-")
       ? { breakpoint: raw.slice(4), max: true }
@@ -83,24 +79,22 @@ export interface FlattenedUi {
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/**
- * A ui() argument to flat declarations. Shared by the compiler (converting
- * parsed values) and the runtime (identity): same input, same classes.
- * Anything not utility-shaped (nest, vars, unreadable values) is rejected
- * by dotted path instead of guessed.
- */
+/** A ui() argument to flat declarations (compiler converts, runtime is
+ *  the identity). Not utility-shaped input is rejected by dotted path. */
 export function flattenUiProps(
   props: Record<string, unknown>,
   convert: (value: unknown) => StyleValue | null,
 ): FlattenedUi {
   const decls: UtilityDecl[] = [];
   const rejected: string[] = [];
+  if (!isPlainRecord(props)) return { decls, rejected: ["props"] };
   const prop = (key: string, value: unknown, state?: StateKey): void => {
     const cond = state === undefined ? {} : { state };
+    const prefix = state === undefined ? key : `states.${state}.${key}`;
     if (isPlainRecord(value) && !isValueObject(value)) {
       for (const [bp, entry] of Object.entries(value)) {
         const converted = convert(entry);
-        const path = state === undefined ? `${key}.${bp}` : `states.${state}.${key}.${bp}`;
+        const path = `${prefix}.${bp}`;
         if (converted === null) {
           rejected.push(path);
           continue;
@@ -127,7 +121,7 @@ export function flattenUiProps(
     }
     const converted = convert(value);
     if (converted === null) {
-      rejected.push(state === undefined ? key : `states.${state}.${key}`);
+      rejected.push(prefix);
       return;
     }
     decls.push({ prop: key, value: converted, ...cond });
@@ -163,15 +157,29 @@ export function flattenUiProps(
 }
 
 export function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${stableStringify(record[k])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
+  const seen = new Set<object>();
+  const walk = (node: unknown): string => {
+    if (Array.isArray(node)) {
+      if (seen.has(node)) return '"[cycle]"';
+      seen.add(node);
+      const out = `[${node.map(walk).join(",")}]`;
+      seen.delete(node);
+      return out;
+    }
+    if (typeof node === "object" && node !== null) {
+      if (seen.has(node)) return '"[cycle]"';
+      seen.add(node);
+      const record = node as Record<string, unknown>;
+      const out = `{${Object.keys(record)
+        .sort()
+        .map((k) => `${JSON.stringify(k)}:${walk(record[k])}`)
+        .join(",")}}`;
+      seen.delete(node);
+      return out;
+    }
+    return JSON.stringify(node) ?? "null";
+  };
+  return walk(value);
 }
 
 /** Escape a class name for its selector. Names start with `u-`, so only inner characters escape. */
@@ -179,14 +187,9 @@ export function escapeClassName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`);
 }
 
-/**
- * One raw string, safe for a class attribute.
- *
- * Spaces would split the attribute and quotes would end it, so both
- * encode — with `~`, which no other spelling introduces, keeping the
- * encoding injective: distinct strings never share a name. Order is
- * load-bearing: `~` doubles before anything introduces one.
- */
+/** Raw string safe for a class attribute. `~` doubles first (order is
+ *  load-bearing); no other spelling introduces `~`, so distinct strings
+ *  never share a name. */
 function encodeString(value: string): string {
   return value
     .replace(/~/g, "~~")
@@ -196,16 +199,9 @@ function encodeString(value: string): string {
     .replace(/'/g, "~sq");
 }
 
-/**
- * One style value, spelled the way it was written.
- *
- * The name is a label for the input, not the output: two spellings of one
- * color stay two classes, so a class always traces back to its call. Token
- * refs spell their path bare, constructed values spell their call — except
- * `calc`, whose op leads, and the axis helpers, which spell the call the
- * author made. Props hold no underscores, so the first `_` always splits
- * prop from value.
- */
+/** One style value, spelled as written: distinct spellings stay distinct
+ *  classes. Token refs spell their path bare; `calc` leads with its op
+ *  and the axis helpers spell the author's call. */
 export function serializeValue(value: StyleValue): string {
   if (typeof value === "string") return encodeString(value);
   if (typeof value === "number") return String(value);
@@ -213,19 +209,19 @@ export function serializeValue(value: StyleValue): string {
   if (typeof value !== "object" || value === null) return "null";
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record).sort();
-  if (keys.length === 1 && typeof record["token"] === "string") {
-    return record["token"] as string;
-  }
-  if (keys.length === 1 && record["calc"] !== undefined && Array.isArray(record["calc"])) {
-    const [op, ...args] = record["calc"] as readonly unknown[];
+  const sole = keys.length === 1 ? keys[0] : undefined;
+  const soleValue = sole === undefined ? undefined : record[sole];
+  if (sole === "token" && typeof soleValue === "string") return soleValue;
+  if (sole === "calc" && Array.isArray(soleValue)) {
+    const [op, ...args] = soleValue as readonly unknown[];
     return `${String(op)}(${(args as readonly StyleValue[]).map(serializeValue).join(",")})`;
   }
-  if (keys.length === 1 && record["axisFn"] !== undefined && Array.isArray(record["axisFn"])) {
-    const [axis, arg] = record["axisFn"] as readonly unknown[];
+  if (sole === "axisFn" && Array.isArray(soleValue)) {
+    const [axis, arg] = soleValue as readonly unknown[];
     return `${axis === "y" ? "translateY" : "translateX"}(${serializeValue(arg as StyleValue)})`;
   }
-  if (keys.length === 1 && record["scaleFn"] !== undefined && Array.isArray(record["scaleFn"])) {
-    return `scale(${(record["scaleFn"] as readonly StyleValue[]).map(serializeValue).join(",")})`;
+  if (sole === "scaleFn" && Array.isArray(soleValue)) {
+    return `scale(${(soleValue as readonly StyleValue[]).map(serializeValue).join(",")})`;
   }
   if (typeof record["varRef"] === "string") {
     const fallback = record["fallback"] as StyleValue | undefined;
@@ -241,7 +237,7 @@ export function serializeValue(value: StyleValue): string {
   if ("autoFit" in record) {
     return `autoFit(${serializeValue(record["autoFit"] as StyleValue)})`;
   }
-  if (keys.length === 1 && typeof record["clip"] === "object" && record["clip"] !== null) {
+  if (sole === "clip" && typeof soleValue === "object" && soleValue !== null) {
     const shape = record["clip"] as { kind?: unknown; args?: unknown; points?: unknown };
     const kind = typeof shape.kind === "string" ? shape.kind : "clip";
     const parts = Array.isArray(shape.args)
@@ -262,14 +258,8 @@ export function serializeValue(value: StyleValue): string {
     .join(",");
 }
 
-/**
- * The class for one declaration: namespace, conditions, then `prop_value`.
- *
- * Derived, never hashed: `u-hover:backgroundColor_color.primary` reads as
- * the call that made it. Props hold no underscores and quoted strings
- * delimit themselves, so distinct declarations never share a name.
- * Compiler and runtime share it, so names agree by construction.
- */
+/** Class for one declaration: namespace, conditions, then `prop_value`.
+ *  Derived, never hashed, so compiler and runtime names agree. */
 export function utilityClassName(decl: UtilityDecl): string {
   const bpName = decl.breakpoint === undefined ? undefined : decl.max ? `max-${decl.breakpoint}` : decl.breakpoint;
   const bpAffix =
@@ -337,13 +327,9 @@ export interface UtilitiesOut {
   readonly trace?: ReadonlyMap<string, UtilityDecl>;
 }
 
-/**
- * Flat declarations to one utilities layer. Invalid props, states, and
- * breakpoints diagnose with fixes; identical declarations emit once no
- * matter how many calls produced them. Order is breakpoint, state, then
- * schema property order — deterministic, so same-specificity conflicts
- * resolve by position, not luck.
- */
+/** Flat declarations to one utilities layer: invalid props/states/
+ *  breakpoints diagnose, identical declarations emit once, order is
+ *  breakpoint, state, then schema property order. */
 export function compileUtilities(
   decls: readonly UtilityDecl[],
   breakpoints: Record<string, string>,
@@ -351,9 +337,10 @@ export function compileUtilities(
   diagnostics: Diagnostic[],
   options: CompileOptions = {},
 ): UtilitiesOut {
-  const knownBreakpoints = breakpointOrder(breakpoints);
+  const knownBreakpoints = breakpointOrder(breakpoints ?? {});
   const seen = new Map<string, { decl: UtilityDecl; rows: string }>();
-  for (const decl of decls) {
+  for (const decl of decls ?? []) {
+    if (decl === null || typeof decl !== "object") continue;
     if (
       (!isCssProp(decl.prop) && decl.prop !== "textStyle") ||
       (decl.prop === "content" &&
@@ -433,7 +420,7 @@ export function compileUtilities(
     let rule =
       prefix !== undefined
         ? `${prefix}.${selector}{${rows}}`
-        : `.${selector}${decl.state === undefined ? "" : STATE_PSEUDO[decl.state]}${`{${rows}}`}`;
+        : `.${selector}${decl.state === undefined ? "" : STATE_PSEUDO[decl.state]}{${rows}}`;
     if (decl.state === "hover") rule = `${HOVER_MEDIA}{${rule}}`;
     if (decl.breakpoint !== undefined) {
       const width = breakpoints[decl.breakpoint];

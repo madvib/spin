@@ -38,28 +38,31 @@ export interface BoxProps {
   wrap?: Responsive<"wrap" | "nowrap">;
 }
 
+const patternClass = (fn: string, props: Record<string, unknown>): string =>
+  `pat-${hashProps(resolveProps(fn, props))}`;
+
 export function Box(props: BoxProps): string {
-  return `pat-${hashProps(resolveProps("Box", props as Record<string, unknown>))}`;
+  return patternClass("Box", props as Record<string, unknown>);
 }
 export function Stack(props: BoxProps): string {
-  return `pat-${hashProps(resolveProps("Stack", props as Record<string, unknown>))}`;
+  return patternClass("Stack", props as Record<string, unknown>);
 }
 export function Row(props: Omit<BoxProps, "direction">): string {
-  return `pat-${hashProps(resolveProps("Row", props as Record<string, unknown>))}`;
+  return patternClass("Row", props as Record<string, unknown>);
 }
 export function Grid(props: BoxProps): string {
-  return `pat-${hashProps(resolveProps("Grid", props as Record<string, unknown>))}`;
+  return patternClass("Grid", props as Record<string, unknown>);
 }
 
 /** Pattern-name defaults: flex/grid patterns shrink below content (min-width:0; Stack also min-height:0). */
 export function resolveProps(fn: string, props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...props };
-  if ((fn === "Row" || fn === "Stack" || fn === "Grid") && !("minWidth" in out)) out.minWidth = 0;
+  const out: Record<string, unknown> = { ...(props ?? {}) };
+  const isFlexPattern = fn === "Row" || fn === "Stack";
+  if ((isFlexPattern || fn === "Grid") && !("minWidth" in out)) out.minWidth = 0;
   if (fn === "Stack" && !("minHeight" in out)) out.minHeight = 0;
   if (fn === "Grid" && !("display" in out)) out.display = "grid";
-  if ((fn === "Row" || fn === "Stack") && !("direction" in out))
-    out.direction = fn === "Row" ? "row" : "column";
-  if ((fn === "Row" || fn === "Stack") && !("display" in out)) out.display = "flex";
+  if (isFlexPattern && !("direction" in out)) out.direction = fn === "Row" ? "row" : "column";
+  if (isFlexPattern && !("display" in out)) out.display = "flex";
   return out;
 }
 
@@ -112,6 +115,9 @@ export function compilePattern(
   tokenExists: (path: string) => boolean = () => true,
   defaultDisplay?: Display,
 ): CompiledPattern {
+  props = props ?? {};
+  knownBreakpoints = Array.isArray(knownBreakpoints) ? knownBreakpoints : [];
+  breakpointValues = breakpointValues ?? {};
   const cls = `pat-${hashProps(props)}`;
   const diagnostics: Diagnostic[] = [];
   const base: string[] = [];
@@ -202,15 +208,18 @@ export function compilePattern(
     const declarations = per[bp]!;
     inner += `@media(min-width:${breakpointValues[bp]}){.${cls}{${declarations.join(";")}}}`;
   }
+  const parsedByKey = new Map(
+    Object.keys(per).map((key) => [key, parseBreakpointKey(key)] as const),
+  );
   const bpRank = (key: string): number => {
-    const parsed = parseBreakpointKey(key);
+    const parsed = parsedByKey.get(key) ?? null;
     return parsed === null ? -1 : precedence.indexOf(parsed.breakpoint);
   };
   const maxKeys = Object.keys(per)
     .filter((key) => key.startsWith("max-"))
     .sort((a, b) => bpRank(a) - bpRank(b));
   for (const key of maxKeys) {
-    const parsed = parseBreakpointKey(key);
+    const parsed = parsedByKey.get(key) ?? null;
     if (parsed === null) continue;
     const width = breakpointValues[parsed.breakpoint];
     inner += `@media(width < ${width}){.${cls}{${per[key]!.join(";")}}}`;
@@ -219,7 +228,7 @@ export function compilePattern(
     .filter((key) => key.startsWith("@"))
     .sort((a, b) => bpRank(a) - bpRank(b));
   for (const key of containerKeys) {
-    const parsed = parseBreakpointKey(key);
+    const parsed = parsedByKey.get(key) ?? null;
     if (parsed === null) continue;
     const width = breakpointValues[parsed.breakpoint];
     const query = parsed.max ? `(width < ${width})` : `(min-width:${width})`;
