@@ -91,6 +91,9 @@ export function ventConfig(framework: PlaygroundFramework): string {
   const pluginCall = wiring.plugin === undefined ? "" : `${wiring.plugin.call},\n    `;
   return `import { defineVentConfig } from "vent/config";
 ${pluginImport}import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";
+// Browser hosts must hand spinVent the wasm oxc parser (usage proofing
+// hard-throws without one); pin matches @spinjs/dev's oxc-parser dep.
+import { parseSync } from "https://esm.sh/oxc-parser@0.126.0";
 import { readdir, readFile } from "node:fs/promises";
 
 // The sandbox externalizes @spinjs/dev to a CDN, where node:fs is a stub:
@@ -122,6 +125,7 @@ export default defineVentConfig({
     ${pluginCall}spinVent({
       files,
       themes: { playground: JSON.parse(tokensText) },
+      parseSync,
       strictClasses: false,
       content: {
         filesystem: ["index.html", "src/**/*.{ts,tsx,vue,svelte,html}"],
