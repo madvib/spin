@@ -1,23 +1,24 @@
 /**
- * Which layer states a leaf: the brand's files, or the language under them.
- *
- * Composition merges every layer into one document and keeps no provenance,
- * so the studio answers origin by walking the layers top-down itself: the
- * brand's tokens first, then the global reference, then the design language
- * the tokens layer extends. The first layer that states the leaf's path owns
- * it. A composite's tuple children inherit the composite's origin — the
- * expansion is the parse's, not a layer's.
+ * Which layer states a leaf: walk top-down — tokens, reference, then the
+ * design language — and the first layer stating the path owns it. Tuple
+ * children inherit their composite's origin.
  */
 
-import { designLanguages, isDesignLanguage } from "@spinjs/theme";
+import {
+  designLanguages,
+  isDesignLanguage,
+  type DesignLanguageName,
+} from "@spinjs/theme";
 
 /** Where a leaf's value comes from. */
-export type LeafOrigin =
-  | "language"
-  | "tokens"
-  | "reference"
-  | "facet"
-  | "unknown";
+export type LeafOrigin = "language" | "tokens" | "reference" | "unknown";
+
+/** Layer files as a brand report keys them. */
+const TOKENS_FILE = "tokens.json";
+const REFERENCE_FILE = "../reference.json";
+
+/** Language a brand falls back to when its report names none. */
+const DEFAULT_LANGUAGE: DesignLanguageName = "minimal";
 
 /** The layers a brand report carries, keyed by relative file. */
 export interface OriginLayers {
@@ -26,13 +27,7 @@ export interface OriginLayers {
   readonly reference: Record<string, unknown> | undefined;
 }
 
-/**
- * The walk's layers from a brand report.
- *
- * The tokens layer and the global reference; anything else the report
- * carries is ignored, because the walk owns its layer list and a file it
- * does not know is not a layer.
- */
+/** The walk's layers from a brand report; unknown report files are ignored. */
 export function layersOf(
   layers: Record<string, unknown>,
   designLanguage: string | undefined,
@@ -42,9 +37,9 @@ export function layersOf(
       ? (value as Record<string, unknown>)
       : undefined;
   return {
-    language: designLanguage ?? "minimal",
-    tokens: docOf(layers["tokens.json"]),
-    reference: docOf(layers["../reference.json"]),
+    language: designLanguage ?? DEFAULT_LANGUAGE,
+    tokens: docOf(layers[TOKENS_FILE]),
+    reference: docOf(layers[REFERENCE_FILE]),
   };
 }
 /** Whether a document states a dotted path. */
@@ -66,18 +61,16 @@ function languageDoc(name: string): Record<string, unknown> | undefined {
 }
 
 /**
- * Which layer states a leaf.
- *
- * Tuple children (`font.style.body.size`) inherit their composite's origin:
- * the walk climbs to the longest stated prefix, so an expansion the parse
- * invented answers with the composite's layer rather than no layer.
+ * Which layer states a leaf. The walk climbs to the longest stated prefix,
+ * so tuple children inherit their composite's origin.
  */
 export function leafOrigin(path: readonly string[], layers: OriginLayers): LeafOrigin {
+  const language = languageDoc(layers.language);
   for (let end = path.length; end > 0; end--) {
     const prefix = path.slice(0, end);
     if (states(layers.tokens, prefix)) return "tokens";
     if (states(layers.reference, prefix)) return "reference";
-    if (states(languageDoc(layers.language), prefix)) return "language";
+    if (states(language, prefix)) return "language";
   }
   return "unknown";
 }
@@ -85,12 +78,12 @@ export function leafOrigin(path: readonly string[], layers: OriginLayers): LeafO
 /** The file an origin names, for the chip's tooltip. */
 export function originFile(
   origin: LeafOrigin,
-  path: readonly string[],
+  _path: readonly string[],
   layers: OriginLayers,
 ): string {
   if (origin === "language") return `${layers.language}.json`;
-  if (origin === "tokens") return "tokens.json";
-  if (origin === "reference") return "../reference.json";
+  if (origin === "tokens") return TOKENS_FILE;
+  if (origin === "reference") return REFERENCE_FILE;
   return "the theme";
 }
 
@@ -98,6 +91,5 @@ export function originFile(
 export function originLabel(origin: LeafOrigin): string {
   if (origin === "language") return "language";
   if (origin === "tokens" || origin === "reference") return "brand";
-  if (origin === "facet") return "facet";
-  return "language";
+  return "unknown";
 }

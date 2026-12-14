@@ -1,13 +1,7 @@
 /**
- * Preview stylesheet generation.
- *
- * The preview is scoped to the theme it is previewing, which means the theme
- * name is part of the CSS it produces: the stage emits
- * `[data-theme="name"] { --color-primary: … }`, and the preview surface
- * carries that same `data-theme`. Passing the document rather than the parsed
- * tree is what lets `$extensions.spin.fonts` reach the preview — a parsed tree
- * keeps tokens and drops extensions, so a previewed font would silently not
- * load.
+ * Preview stylesheet generation. The theme name scopes the CSS and the
+ * preview surface alike (`[data-theme="name"]`); the document text is sent
+ * rather than the parsed tree so `$extensions.spin.fonts` reaches it.
  */
 
 import { hostApp, spinClient } from "./client.ts";
@@ -15,15 +9,19 @@ import { studioMount } from "./mount.ts";
 
 /**
  * The isolated preview stage on the host's own origin, when one exists:
- * named by `?app=` (a separate dev server), or same-origin when the
- * host serves the studio itself. Standalone studio dev without either
- * has no host pipeline to frame — its own origin would serve the
- * studio's components, not the project's — so there is no stage URL and
- * specimens fall back to source or the studio sheet, honestly labeled.
+ * named by `?app=`, or same-origin when the host serves the studio itself.
+ * Standalone studio dev has no host pipeline to frame, so there is none.
  */
 export function previewStageUrl(): string | undefined {
   if (typeof location === "undefined") return undefined;
-  if (hostApp !== null) return new URL("/__spin/preview/", hostApp).href;
+  if (hostApp !== null) {
+    try {
+      const mount = studioMount(new URL(hostApp).pathname);
+      return new URL(`${mount}preview/`, hostApp).href;
+    } catch {
+      return undefined;
+    }
+  }
   const mount = studioMount(location.pathname);
   return mount !== "/" && location.pathname.includes("/studio")
     ? new URL(`${mount}preview/`, location.href).href
@@ -31,17 +29,10 @@ export function previewStageUrl(): string | undefined {
 }
 
 /**
- * Paint custom properties onto the preview surface, and hand back the
- * function that takes them off again.
- *
- * This is how a drag previews without committing: every utility resolves
- * through the token's own custom property, so setting `--spacing-4` on the
- * element the stylesheet is scoped to moves every specimen that spends that
- * token, and removing it puts the document's word back. Inline declarations
- * win over the sheet on the same element; the chrome sits under a different
- * `data-theme` and never sees them. A caller that repaints must clear its
- * previous paint first — two painters on one variable cannot both take it
- * off.
+ * Paint custom properties onto the preview surface for a drag preview.
+ * Inline declarations win over the sheet on the same element. A caller
+ * that repaints must clear its previous paint first — two painters on one
+ * variable cannot both take it off.
  */
 const paintedProps = new Set<string>();
 
@@ -54,12 +45,15 @@ function previewTargets(): HTMLElement[] {
   return host === null ? specimens : [host, ...specimens];
 }
 
+function removePainted(names: Iterable<string>, targets: readonly HTMLElement[]): void {
+  for (const el of targets) {
+    for (const name of names) el.style.removeProperty(name);
+  }
+}
+
 export function clearPreviewPaint(): void {
   if (typeof document === "undefined") return;
-  const targets = previewTargets();
-  for (const el of targets) {
-    for (const name of paintedProps) el.style.removeProperty(name);
-  }
+  removePainted(paintedProps, previewTargets());
   paintedProps.clear();
 }
 
@@ -67,15 +61,14 @@ export function paintPreview(vars: Record<string, string>): () => void {
   if (typeof document === "undefined") return () => {};
   const targets = previewTargets();
   if (targets.length === 0) return () => {};
+  const names = Object.keys(vars);
   for (const [name, value] of Object.entries(vars)) {
     paintedProps.add(name);
     for (const el of targets) el.style.setProperty(name, value);
   }
   return () => {
-    const current = previewTargets();
-    for (const name of Object.keys(vars)) {
-      for (const el of current) el.style.removeProperty(name);
-    }
+    removePainted(names, targets);
+    for (const name of names) paintedProps.delete(name);
   };
 }
 
@@ -92,12 +85,8 @@ export interface PreviewKey {
 }
 
 /**
- * The preview resource key: present only once there is text to generate from.
- *
- * The registry answers after first paint, so the editor document starts
- * empty — and a fetch for empty text fails with an invalid-JSON banner
- * while leaving every specimen unstyled. No key, no fetch, no banner: the
- * last good stylesheet stays until the registry answers and the key lands.
+ * The preview resource key: absent while there is no text to generate
+ * from, so no fetch runs and the last good stylesheet stays in place.
  */
 export function previewKey(text: string, name: string, tree: unknown): PreviewKey | undefined {
   if (text.trim() === "") return undefined;
@@ -105,16 +94,8 @@ export function previewKey(text: string, name: string, tree: unknown): PreviewKe
 }
 
 /**
- * The preview stylesheet, generated by the daemon.
- *
- * The browser used to build this itself — @unocss/core plus the whole preset,
- * in order to answer a question the daemon answers in milliseconds. A studio
- * is a client; the stylesheet is server work.
- *
- * Failure is data. The preset refuses a theme that fails a legibility floor,
- * which is right for a build and wrong for a preview: the studio shows the
- * reason beside the theme that produced it, and the last good stylesheet
- * stays in place so an author mid-edit never loses the page.
+ * The preview stylesheet, generated by the daemon. Failure is data: the
+ * caller shows the reason beside the theme and keeps the last good sheet.
  */
 export async function previewCssSafely(
   text: string,

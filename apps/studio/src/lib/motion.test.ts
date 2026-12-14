@@ -39,6 +39,7 @@ test("easingControlPoints reads the two spellings a theme has", () => {
 test("easingControlPoints refuses what it cannot draw", () => {
   deepStrictEqual(easingControlPoints("ease-in-out"), undefined);
   deepStrictEqual(easingControlPoints("cubic-bezier(0.2, 0, 0)"), undefined);
+  deepStrictEqual(easingControlPoints("cubic-bezier(0.2, , 0, 1)"), undefined);
   deepStrictEqual(easingControlPoints("cubic-bezier(a, b, c, d)"), undefined);
   deepStrictEqual(easingControlPoints(""), undefined);
 });
