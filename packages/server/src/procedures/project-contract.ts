@@ -1,11 +1,5 @@
 /**
- * The project contract: the wire shape of a project's facts.
- *
- * The contract composes the project's own schemas (`../project/schema.ts`);
- * it never re-declares a domain shape. Routes and summaries live here —
- * what a call looks like over the wire — and nothing else. The operations
- * live in the project module, which owns where files are and what answers
- * mean. The daemon mounts the one on the other and adds the transport.
+ * The project contract: wire shapes, routes, and summaries only.
  */
 
 import { oc } from "@orpc/contract";
@@ -25,17 +19,16 @@ import {
   ThemeNameSchema,
 } from "../project/index.ts";
 
-/**
- * A project a call is about.
- *
- * Optional because a daemon has a project it was started with, and naming it
- * on every call would be noise. Present because one daemon process can serve
- * many projects — a client that names another root gets that root's themes,
- * with no second process and no shared state to stomp on.
- */
+/** Absent-or-string field: a root or themes directory a call may omit. */
+const OptionalString = v.optional(v.string());
+
+/** A mutation's answer: the write landed, or why it did not. */
+const ErrorResult = v.object({ error: v.nullable(v.string()) });
+
+/** A project a call is about; absent means the daemon's own root. */
 const ProjectInput = v.object({
   root: v.pipe(
-    v.optional(v.string()),
+    OptionalString,
     v.description("Defaults to the daemon's own project root."),
   ),
 });
@@ -51,7 +44,7 @@ export const listThemes = oc
   });
 
 export const readTheme = oc
-  .input(v.object({ name: ThemeNameSchema, root: v.optional(v.string()) }))
+  .input(v.object({ name: ThemeNameSchema, root: OptionalString }))
   .output(v.object({ text: v.nullable(v.string()) }))
   .route({
     method: "GET",
@@ -64,10 +57,10 @@ export const writeTheme = oc
     v.object({
       name: ThemeNameSchema,
       text: v.string(),
-      root: v.optional(v.string()),
+      root: OptionalString,
     }),
   )
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/themes/write",
@@ -75,8 +68,8 @@ export const writeTheme = oc
   });
 
 export const removeTheme = oc
-  .input(v.object({ name: ThemeNameSchema, root: v.optional(v.string()) }))
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .input(v.object({ name: ThemeNameSchema, root: OptionalString }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/themes/remove",
@@ -85,14 +78,15 @@ export const removeTheme = oc
 
 export const copyTheme = oc
   .input(
-    v.object({ from: ThemeNameSchema, to: ThemeNameSchema, root: v.optional(v.string()) }),
+    v.object({ from: ThemeNameSchema, to: ThemeNameSchema, root: OptionalString }),
   )
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/themes/copy",
     summary: "Copy one theme file to a new name",
   });
+
 export const listFacets = oc
   .input(ProjectInput)
   .output(v.array(ProjectFacetSchema))
@@ -109,19 +103,17 @@ export const createFacet = oc
       base: ThemeNameSchema,
       kind: v.picklist(["palette", "spacing"]),
       tokens: v.record(v.string(), v.unknown()),
-      root: v.optional(v.string()),
+      root: OptionalString,
     }),
   )
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/themes/createFacet",
     summary: "Write one facet file, shape-checked before write",
   });
 
-/**
- * Whether a root is a spin project: a `spin/` directory marks one.
- */
+/** Whether a root is a spin project. */
 export const detectProject = oc
   .input(v.object({ root: v.string() }))
   .output(ProjectReportSchema)
@@ -131,14 +123,7 @@ export const detectProject = oc
     summary: "Report whether a root is a spin project",
   });
 
-/**
- * The project this daemon serves, when a call names none.
- *
- * Safe on the wire without arguments because the daemon's root is not a
- * secret from the client that started it — and it is the one thing an MCP
- * client cannot learn any other way: the URL it dialed carries a port, not a
- * directory. Same report as `detect`, about the daemon's own root.
- */
+/** The daemon's own project, reported when a call names none. */
 export const currentProject = oc
   .input(v.object({}))
   .output(ProjectReportSchema)
@@ -154,10 +139,10 @@ export const seedPrimitives = oc
       root: v.string(),
       /** Shipped primitive names to adopt as re-exports. */
       names: v.array(v.string()),
-      themesDir: v.optional(v.string()),
+      themesDir: OptionalString,
     }),
   )
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/seed-primitives",
@@ -166,7 +151,7 @@ export const seedPrimitives = oc
 
 export const initProject = oc
   .input(InitProjectOptionsSchema)
-  .output(v.object({ error: v.nullable(v.string()) }))
+  .output(ErrorResult)
   .route({
     method: "POST",
     path: "/project/init",
@@ -188,7 +173,7 @@ export const setBrandDesignLanguage = oc
       root: v.string(),
       brand: BrandNameSchema,
       language: v.string(),
-      themesDir: v.optional(v.string()),
+      themesDir: OptionalString,
     }),
   )
   .output(BrandWriteResultSchema)
@@ -221,7 +206,7 @@ export const getBrand = oc
     v.object({
       root: v.string(),
       brand: BrandNameSchema,
-      themesDir: v.optional(v.string()),
+      themesDir: OptionalString,
     }),
   )
   .output(BrandReportSchema)
@@ -243,7 +228,7 @@ export const renameBrand = oc
 export const skillStatus = oc
   .input(
     v.object({
-      root: v.optional(v.string()),
+      root: OptionalString,
       customDir: v.optional(v.string()),
     }),
   )
@@ -267,7 +252,7 @@ export const skillStatus = oc
 export const installSkills = oc
   .input(
     v.object({
-      root: v.optional(v.string()),
+      root: OptionalString,
       skillDir: v.string(),
       general: v.optional(v.boolean()),
       brandSkill: v.optional(v.boolean()),
@@ -288,9 +273,6 @@ export const installSkills = oc
 
 export const projectContract = {
   project: {
-    // `detect`, `current` and `init` are the project's own, not a theme's:
-    // one answers whether a root is spin's, one answers which root this is,
-    // the other makes one.
     detect: detectProject,
     current: currentProject,
     init: initProject,

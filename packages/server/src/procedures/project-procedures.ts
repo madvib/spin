@@ -1,42 +1,38 @@
 /**
- * The project procedures: the transport over `@spinjs/project`.
+ * The project procedures: transport over `@spinjs/project`.
  *
- * Every handler here resolves a root per call — its own, or the one the call
- * names — because a single process should serve many projects without shared
- * state to stomp on. The fallback root is set once, by the host that starts
- * the daemon, and a client that names another root gets that root instead.
- *
- * The LOGIC lives in `@spinjs/project`. The project owns where its files are,
- * what a theme document is, and what a configuration declares; the daemon
- * owns the wire. A handler names the root, asks the service, and answers —
- * there is no filesystem here, and no rule about what a project is.
+ * Handlers resolve a root per call (`rootFor`); the logic lives in the
+ * project module. There is no filesystem here.
  */
 
 import { implement } from "@orpc/server";
-import { projectService } from "../project/index.ts";
-import { createBrand, getBrand, renameBrand, seedPrimitiveReexports, setBrandDesignLanguage, setBrandPalette, setBrandType } from "../project/index.ts";
+import {
+  createBrand,
+  forgetDiskDocument,
+  getBrand,
+  installProjectSkills,
+  noteDiskDocument,
+  projectService,
+  projectSkillStatus,
+  renameBrand,
+  seedPrimitiveReexports,
+  setBrandDesignLanguage,
+  setBrandPalette,
+  setBrandType,
+} from "../project/index.ts";
 import { projectContract } from "./project-contract.ts";
 
 let projectRoot: string | undefined;
 
-/**
- * The project a daemon serves by default. Set by `startDaemon`, read by every
- * procedure that is not told otherwise.
- */
+/** The project a daemon serves by default, set when the daemon starts. */
 export function setProjectRoot(root: string): void {
   projectRoot = root;
 }
 
 /**
- * The root a call is about: its own, or the daemon's.
+ * The root a call is about: the one it names, or the daemon's.
  *
- * A client that names a root gets that root's themes; a client that names
- * none gets the project the daemon was started with. One process can serve
- * many projects this way, with no shared state to stomp on.
- *
- * Exported because another procedure family serves project data too — the
- * saved icons — and the rule about which root a call is about is the
- * daemon's, not one family's.
+ * Exported for the other procedure families that serve project data.
  */
 export function rootFor(input: { readonly root?: string }): string {
   if (input.root !== undefined) return input.root;
@@ -48,12 +44,38 @@ export function rootFor(input: { readonly root?: string }): string {
   return projectRoot;
 }
 
+/** An unknown thrown value as a wire `error` string. */
+const errorText = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err);
+
+/**
+ * Run a mutation, answering a throw on the wire's `error` channel instead of
+ * as a transport failure. `fallback` shapes the failure for outputs that
+ * carry more than `error`.
+ */
+async function errored<T extends { readonly error: string | null }>(
+  run: () => Promise<T>,
+  fallback: (error: string) => T = (error) => ({ error }) as T,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    return fallback(errorText(err));
+  }
+}
+
+/** The given fields with absent optionals removed, so callees see no key. */
+function defined<T extends Record<string, unknown>>(fields: T): T {
+  for (const key of Object.keys(fields)) {
+    if (fields[key] === undefined) delete fields[key];
+  }
+  return fields;
+}
+
 const os = implement(projectContract);
 
 export const projectRouter = os.router({
   project: {
-    // `detect` and `current` are the same walk over different roots: one
-    // asks about a root it names, the other about the daemon's own.
     detect: os.project.detect.handler(({ input }) =>
       projectService.detect(input.root)
     ),
@@ -62,55 +84,66 @@ export const projectRouter = os.router({
       projectService.current(rootFor({}))
     ),
 
-    init: os.project.init.handler(({ input }) => projectService.init(input)),
+    init: os.project.init.handler(({ input }) =>
+      errored(() => projectService.init(input))
+    ),
 
     seedPrimitives: os.project.seedPrimitives.handler(({ input }) =>
-      seedPrimitiveReexports(
-        input.root,
-        input.names,
-        ...(input.themesDir === undefined ? [] : [input.themesDir]),
-      ).then((r) => ({ error: r.error }))
+      errored(() =>
+        seedPrimitiveReexports(
+          input.root,
+          input.names,
+          ...(input.themesDir === undefined ? [] : [input.themesDir]),
+        )
+      )
     ),
 
     brand: {
       create: os.project.brand.create.handler(({ input }) =>
-        createBrand({
-          root: input.root,
-          name: input.name,
-          ...(input.description === undefined ? {} : { description: input.description }),
-          ...(input.themesDir === undefined ? {} : { themesDir: input.themesDir }),
-        })
+        errored(() =>
+          createBrand(
+            defined({
+              root: input.root,
+              name: input.name,
+              description: input.description,
+              themesDir: input.themesDir,
+            }),
+          )
+        )
       ),
 
       setDesignLanguage: os.project.brand.setDesignLanguage.handler(({ input }) =>
-        setBrandDesignLanguage(input.root, input.brand, input.language, input.themesDir)
+        errored(() =>
+          setBrandDesignLanguage(input.root, input.brand, input.language, input.themesDir)
+        )
       ),
 
       setPalette: os.project.brand.setPalette.handler(({ input }) =>
-        setBrandPalette(
-          input.root,
-          input.brand,
-          {
-            primary: input.primary,
-            ...(input.neutral === undefined ? {} : { neutral: input.neutral }),
-          },
-          input.themesDir,
+        errored(() =>
+          setBrandPalette(
+            input.root,
+            input.brand,
+            defined({ primary: input.primary, neutral: input.neutral }),
+            input.themesDir,
+          )
         )
       ),
 
       setType: os.project.brand.setType.handler(({ input }) =>
-        setBrandType(
-          input.root,
-          input.brand,
-          {
-            ...(input.display === undefined ? {} : { display: input.display }),
-            ...(input.body === undefined ? {} : { body: input.body }),
-            ...(input.mono === undefined ? {} : { mono: input.mono }),
-            ...(input.suggestion === undefined ? {} : { suggestion: input.suggestion }),
-            ...(input.icons === undefined ? {} : { icons: input.icons }),
-            ...(input.stroke === undefined ? {} : { stroke: input.stroke }),
-          },
-          input.themesDir,
+        errored(() =>
+          setBrandType(
+            input.root,
+            input.brand,
+            defined({
+              display: input.display,
+              body: input.body,
+              mono: input.mono,
+              suggestion: input.suggestion,
+              icons: input.icons,
+              stroke: input.stroke,
+            }),
+            input.themesDir,
+          )
         )
       ),
 
@@ -119,7 +152,7 @@ export const projectRouter = os.router({
       ),
 
       rename: os.project.brand.rename.handler(({ input }) =>
-        renameBrand(input.root, input.brand, input.to, input.themesDir)
+        errored(() => renameBrand(input.root, input.brand, input.to, input.themesDir))
       ),
     },
     themes: {
@@ -131,43 +164,41 @@ export const projectRouter = os.router({
         projectService.themes.read(rootFor(input), input.name)
       ),
 
-      write: os.project.themes.write.handler(async ({ input }) => {
-        const written = await projectService.themes.write(
-          rootFor(input),
-          input.name,
-          input.text,
-        );
-        if (written.error === null) {
-          // Disk moved under the overlay: refresh the noted document so
-          // the dirty comparison — and the badge reading it — clears. The
-          // overlay is the daemon's own session, so the note is the
-          // daemon's to make.
-          const { noteDiskDocument } = await import("../project/index.ts");
-          noteDiskDocument(input.name, input.text);
-        }
-        return written;
-      }),
+      write: os.project.themes.write.handler(({ input }) =>
+        errored(async () => {
+          const written = await projectService.themes.write(
+            rootFor(input),
+            input.name,
+            input.text,
+          );
+          // Disk moved under the overlay: refresh the noted document so the
+          // dirty comparison clears.
+          if (written.error === null) noteDiskDocument(input.name, input.text);
+          return written;
+        })
+      ),
 
-      remove: os.project.themes.remove.handler(async ({ input }) => {
-        const removed = await projectService.themes.remove(rootFor(input), input.name);
-        if (removed.error === null) {
-          const { forgetDiskDocument } = await import("../project/index.ts");
-          forgetDiskDocument(input.name);
-        }
-        return removed;
-      }),
+      remove: os.project.themes.remove.handler(({ input }) =>
+        errored(async () => {
+          const removed = await projectService.themes.remove(rootFor(input), input.name);
+          if (removed.error === null) forgetDiskDocument(input.name);
+          return removed;
+        })
+      ),
 
       copy: os.project.themes.copy.handler(({ input }) =>
-        projectService.themes.copy(rootFor(input), input.from, input.to)
+        errored(() => projectService.themes.copy(rootFor(input), input.from, input.to))
       ),
 
       createFacet: os.project.themes.createFacet.handler(({ input }) =>
-        projectService.themes.createFacet(
-          rootFor(input),
-          input.name,
-          input.base,
-          input.kind,
-          input.tokens,
+        errored(() =>
+          projectService.themes.createFacet(
+            rootFor(input),
+            input.name,
+            input.base,
+            input.kind,
+            input.tokens,
+          )
         )
       ),
 
@@ -177,21 +208,25 @@ export const projectRouter = os.router({
     },
 
     skills: {
-      status: os.project.skills.status.handler(async ({ input }) => {
-        const { projectSkillStatus } = await import("../project/skill.ts");
-        return projectSkillStatus(rootFor(input), input.customDir);
-      }),
+      status: os.project.skills.status.handler(({ input }) =>
+        projectSkillStatus(rootFor(input), input.customDir)
+      ),
 
-      install: os.project.skills.install.handler(async ({ input }) => {
-        const { installProjectSkills } = await import("../project/skill.ts");
-        return installProjectSkills({
-          root: rootFor(input),
-          skillDir: input.skillDir,
-          ...(input.general === undefined ? {} : { general: input.general }),
-          ...(input.brandSkill === undefined ? {} : { brandSkill: input.brandSkill }),
-          ...(input.brandDir === undefined ? {} : { brandDir: input.brandDir }),
-        });
-      }),
+      install: os.project.skills.install.handler(({ input }) =>
+        errored(
+          () =>
+            installProjectSkills(
+              defined({
+                root: rootFor(input),
+                skillDir: input.skillDir,
+                general: input.general,
+                brandSkill: input.brandSkill,
+                brandDir: input.brandDir,
+              }),
+            ),
+          (error) => ({ written: [], error }),
+        )
+      ),
     },
   },
 });
