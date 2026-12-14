@@ -1768,3 +1768,30 @@ test("grid auto tracks and placeContent emit", () => {
   deepStrictEqual(emitValue("x", "placeContent", "center", () => true, [] as never), "center");
   deepStrictEqual(emitValue("x", "placeContent", "center start", () => true, [] as never), "center start");
 });
+
+test("imageRendering compiles from a keyword", () => {
+  const v = { base: { imageRendering: "pixelated" } };
+  const out = compilePrimitive("x", v, [{}], () => true);
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("image-rendering:pixelated"), "image-rendering emits");
+});
+
+test("contain inline-size is a valid keyword", () => {
+  const v = { base: { contain: "inline-size" } };
+  const out = compilePrimitive("x", v, [{}], () => true);
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("contain:inline-size"), "inline-size containment emits");
+});
+
+test("motionReduce state wraps declarations in the reduced-motion media query", () => {
+  const v = {
+    base: { transitionDuration: tokens.motion.duration.base },
+    states: { motionReduce: { transitionDuration: tokens.motion.duration.fast } },
+  };
+  const out = compilePrimitive("x", v, [{}], (p) => p.startsWith("motion."));
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(
+    out.css.includes("@media(prefers-reduced-motion:reduce){.x{transition-duration:var(--motion-duration-fast)}}"),
+    "motion-reduce rule wraps",
+  );
+});

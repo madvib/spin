@@ -244,6 +244,7 @@ const SUPPORTED = [
   "overscrollBehavior",
   "fill",
   "accentColor",
+  "imageRendering",
   "stroke",
   "justifySelf",
 ] as const satisfies readonly (keyof Properties)[];
@@ -332,7 +333,8 @@ export type StateKey =
   | "before"
   | "after"
   | "marker"
-  | "selection";
+  | "selection"
+  | "motionReduce";
 
 export interface Primitive {
   readonly base?: StyleDecls;

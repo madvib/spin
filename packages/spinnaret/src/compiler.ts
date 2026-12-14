@@ -73,6 +73,7 @@ export const STATE_PSEUDO: Record<string, string> = {
   marker: "::marker",
   selection: "::selection",
   busy: '[aria-busy="true"]',
+  motionReduce: "",
   first: ":first-child",
   last: ":last-child",
 };
@@ -175,8 +176,10 @@ export const PROP_PRIORITY: Partial<Record<CssProp, number>> = {
 /** Hover rules only match hover-capable pointers (touch never sticks). */
 export const HOVER_MEDIA = "@media(hover:hover)";
 
+export const REDUCED_MOTION_MEDIA = "@media(prefers-reduced-motion:reduce)";
+
 const stateMedia = (state: string): string | undefined =>
-  state === "hover" ? HOVER_MEDIA : undefined;
+  state === "hover" ? HOVER_MEDIA : state === "motionReduce" ? REDUCED_MOTION_MEDIA : undefined;
 
 /**
  * Breakpoint precedence: narrower min-widths first, so the wider match
@@ -408,6 +411,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   alignContent: ["start", "center", "end", "between", "around", "evenly", "stretch"],
   gridAutoFlow: ["row", "column", "dense", "row-dense", "column-dense"],
   objectFit: ["cover", "contain", "fill", "none", "scale-down"],
+  imageRendering: ["auto", "crisp-edges", "pixelated", "smooth"],
   scrollSnapType: ["none", "x", "y", "both", "x mandatory", "y mandatory", "both mandatory"],
   scrollSnapAlign: ["start", "end", "center", "none"],
   scrollBehavior: ["auto", "instant", "smooth"],
@@ -705,6 +709,7 @@ const CONTAIN_WORDS: ReadonlySet<string> = new Set([
   "paint",
   "strict",
   "content",
+  "inline-size",
 ]);
 const PLACE_CONTENT_WORDS: ReadonlySet<string> = new Set([
   "normal",
@@ -1075,7 +1080,7 @@ export function emitValue(
       code: "bad-keyword",
       severity: "error",
       message: `${name}: "${value}" is not a valid "${prop}".`,
-      fix: `Use none, size, layout, style, paint, strict, or content (space-combined).`,
+      fix: `Use none, size, layout, style, paint, strict, content, or inline-size (space-combined).`,
     });
     return null;
   }

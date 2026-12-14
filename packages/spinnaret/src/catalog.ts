@@ -215,7 +215,7 @@ export const FAMILIES: RecipeFamily[] = [
     ],
     scales: ["font"],
   },
-  { id: "color", tier: "skin", props: ["color", "backgroundColor", "fill", "stroke"], scales: ["color"] },
+  { id: "color", tier: "skin", props: ["color", "backgroundColor", "fill", "stroke", "accentColor"], scales: ["color"] },
   {
     id: "borders",
     tier: "skin",
@@ -282,6 +282,7 @@ export const FAMILIES: RecipeFamily[] = [
       "backgroundPosition",
       "objectFit",
       "objectPosition",
+      "imageRendering",
     ],
     scales: ["color"],
   },

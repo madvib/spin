@@ -3,6 +3,7 @@
 import {
   GROUP_STATE_PREFIX,
   HOVER_MEDIA,
+  REDUCED_MOTION_MEDIA,
   PROP_PRIORITY,
   STATE_PSEUDO,
   breakpointOrder,
@@ -312,6 +313,7 @@ const STATE_ORDER: readonly string[] = [
   "after",
   "marker",
   "selection",
+  "motionReduce",
 ];
 
 const PSEUDO_ELEMENT_STATES: ReadonlySet<string> = new Set([
@@ -422,6 +424,7 @@ export function compileUtilities(
         ? `${prefix}.${selector}{${rows}}`
         : `.${selector}${decl.state === undefined ? "" : STATE_PSEUDO[decl.state]}{${rows}}`;
     if (decl.state === "hover") rule = `${HOVER_MEDIA}{${rule}}`;
+    if (decl.state === "motionReduce") rule = `${REDUCED_MOTION_MEDIA}{${rule}}`;
     if (decl.breakpoint !== undefined) {
       const width = breakpoints[decl.breakpoint];
       const query = decl.max ? `(width < ${width})` : `(min-width:${width})`;
