@@ -1,9 +1,4 @@
-/**
- * The 3-column `/docs/*` layout:
- * - Left rail: topic subgroups (`Getting Started`, `Themes & Tokens`, `Styling & Markup`, `Components & Runtime`, `Tooling & Agents`)
- * - Center column: page content + automatic Prev / Next page footer
- * - Right rail: `<docs-toc>` Spin component tracking `h2`/`h3` headings in the scroll container
- */
+// `/docs/*` layout: nav rail, content with prev/next footer, scroll-spy TOC.
 import { A, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
@@ -84,6 +79,53 @@ export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
         )}
       </For>
     </div>
+  );
+}
+
+function PaginationCard(props: {
+  href: string;
+  eyebrow: string;
+  title: string;
+  alignEnd?: boolean;
+}): JSX.Element {
+  return (
+    <A
+      href={props.href}
+      class={cx(
+        ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          padding: tokens.spacing[4],
+          textDecorationLine: "none",
+          transitionProperty: "colors",
+          transitionDuration: tokens.motion.duration.fast,
+          states: {
+            hover: {
+              borderColor: tokens.color.border_strong,
+              backgroundColor: tokens.color.surface_raised,
+            },
+          },
+        }),
+        props.alignEnd ? ui({ alignItems: "end", textAlign: "right" }) : ui({}),
+      )}
+    >
+      <span
+        class={ui({
+          textStyle: "caption",
+          textTransform: "uppercase",
+          color: tokens.color.text_muted,
+        })}
+      >
+        {props.eyebrow}
+      </span>
+      <span class={ui({ textStyle: "body-emphasized" })}>{props.title}</span>
+    </A>
   );
 }
 
@@ -263,80 +305,21 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
             >
               <Show when={navContext().prev} fallback={<div />}>
                 {(prev) => (
-                  <A
+                  <PaginationCard
                     href={prev().href}
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.lg,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: tokens.spacing[4],
-                      textDecorationLine: "none",
-                      transitionProperty: "colors",
-                      transitionDuration: tokens.motion.duration.fast,
-                      states: {
-                        hover: {
-                          borderColor: tokens.color.border_strong,
-                          backgroundColor: tokens.color.surface_raised,
-                        },
-                      },
-                    })}
-                  >
-                    <span
-                      class={ui({
-                        textStyle: "caption",
-                        textTransform: "uppercase",
-                        color: tokens.color.text_muted,
-                      })}
-                    >
-                      ← {prev().groupLabel}
-                    </span>
-                    <span class={ui({ textStyle: "body-emphasized" })}>{prev().title}</span>
-                  </A>
+                    eyebrow={`← ${prev().groupLabel}`}
+                    title={prev().title}
+                  />
                 )}
               </Show>
               <Show when={navContext().next} fallback={<div />}>
                 {(next) => (
-                  <A
+                  <PaginationCard
                     href={next().href}
-                    class={ui({
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "end",
-                      gap: tokens.spacing[1],
-                      borderRadius: tokens.radius.lg,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface,
-                      padding: tokens.spacing[4],
-                      textAlign: "right",
-                      textDecorationLine: "none",
-                      transitionProperty: "colors",
-                      transitionDuration: tokens.motion.duration.fast,
-                      states: {
-                        hover: {
-                          borderColor: tokens.color.border_strong,
-                          backgroundColor: tokens.color.surface_raised,
-                        },
-                      },
-                    })}
-                  >
-                    <span
-                      class={ui({
-                        textStyle: "caption",
-                        textTransform: "uppercase",
-                        color: tokens.color.text_muted,
-                      })}
-                    >
-                      {next().groupLabel} →
-                    </span>
-                    <span class={ui({ textStyle: "body-emphasized" })}>{next().title}</span>
-                  </A>
+                    eyebrow={`${next().groupLabel} →`}
+                    title={next().title}
+                    alignEnd
+                  />
                 )}
               </Show>
             </nav>

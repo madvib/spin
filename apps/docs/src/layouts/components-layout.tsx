@@ -14,12 +14,8 @@ import { button, field } from "spin/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 
-/**
- * Rail glyphs, resolved through static icon() calls: the catalogs carry
- * semantic glyph names, neither of which is a class the compiler emits.
- * The literal calls below are what let the compiler prove each glyph;
- * unknown names fall back to the box glyph the catalogs default to.
- */
+// Static icon() calls so the compiler proves each glyph class;
+// unknown catalog names fall back to "box".
 const GLYPHS: Readonly<Record<string, string>> = {
   "badge-check": icon("check-circle", { size: "sm" }),
   bell: icon("bell", { size: "sm" }),

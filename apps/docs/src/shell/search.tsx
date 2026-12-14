@@ -1,13 +1,5 @@
-/**
- * The docs' search: every page, component, utility family, and token role
- * in one Mod+K dialog.
- *
- * The index is built once at module load from the same sources the pages
- * read — the nav groups, the markdown-backed guides' prose, the preset's
- * manifest and examples, the organization sections, and the theme's role
- * declarations — so a result cannot name a page, component, or token the
- * site does not have.
- */
+// The search index derives from the same sources the pages read, so a
+// result cannot name a page, component, or token the site does not have.
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
@@ -37,12 +29,7 @@ export interface SearchEntry {
   readonly body?: string;
 }
 
-const SEARCH_NOTES: Readonly<Record<string, string>> = {
-  "/docs/getting-started/paths": "plugin, preset only, standalone Studio, CLI, MCP",
-};
-
-// The prose of the markdown-backed guides only, by route: the same modules
-// those pages render. Guides without prose match on title and summary alone.
+// Markdown-backed guide prose by route; matches on title/summary alone otherwise.
 const GUIDE_BODY: Readonly<Record<string, string>> = {
   "/docs/getting-started/overview": startMd,
   "/docs/getting-started/design-systems": designSystemsMd,
@@ -75,7 +62,7 @@ function buildIndex(): readonly SearchEntry[] {
     for (const item of group.items) {
       out.push({
         title: item.title,
-        subtitle: item.summary ?? SEARCH_NOTES[item.href],
+        subtitle: item.summary,
         href: item.href,
         category: "Guide",
         body: GUIDE_BODY[item.href],
@@ -84,8 +71,6 @@ function buildIndex(): readonly SearchEntry[] {
   }
   for (const entry of CATALOG.entries) {
     const detail = [...(entry.tags ?? []), ...(entry.variants?.slice(0, 4) ?? [])].join(" · ");
-    // The note and the vocabulary both narrow a query: searching "textarea"
-    // must find the field component that owns the tag.
     const subtitle = [entry.note, detail === "" ? undefined : detail]
       .filter((part): part is string => part !== undefined && part !== "")
       .join(" · ");
@@ -117,7 +102,6 @@ function buildIndex(): readonly SearchEntry[] {
 
 const INDEX: readonly SearchEntry[] = buildIndex();
 
-/** The entries matching the query, in index order. */
 function search(query: string): readonly SearchEntry[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") {
@@ -148,10 +132,6 @@ export interface SearchDialogProps {
   readonly onNavigate: (href: string) => void;
 }
 
-/**
- * The Mod+K dialog: a filter input over the index, with arrow-key travel,
- * Enter to go, and Escape or backdrop click to leave.
- */
 export function SearchDialog(props: SearchDialogProps): JSX.Element {
   const [query, setQuery] = createSignal("");
   const [active, setActive] = createSignal(0);

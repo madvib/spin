@@ -1,11 +1,4 @@
-/**
- * Browser-side Studio RPC host for static deployments (`/__spin/jibe-studio/`).
- *
- * Answers `studio-bridge.js` MessageChannel calls entirely in memory using
- * `@spinjs/theme` (plus the preset's example and component tables) so
- * `/studio` boots and edits live on static hosts (Cloudflare Pages) with no
- * Node daemon.
- */
+// In-memory Studio RPC host for static deployments: no Node daemon.
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 import {

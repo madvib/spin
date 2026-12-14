@@ -1,16 +1,5 @@
-/**
- * The studio's RPC bridge, injected into its index.html by the docs server.
- *
- * The studio is a static Spin app: it dials `/__spin/rpc` on its own origin.
- * In the docs playground that origin is this page, whose theme lives in the
- * Jibe workspace, not on disk. The bridge forwards those calls over a
- * MessagePort to the embed host, which answers them from the workspace client.
- *
- * The handshake is ready-first: the studio announces itself while its module
- * graph is still loading, so the port exists before the first procedure call.
- * Calls that arrive earlier wait on `portReady` instead of falling through to
- * the docs' own daemon.
- */
+// Ready-first handshake so the port exists before the first procedure
+// call; earlier calls wait on `portReady`.
 (() => {
   document.documentElement.dataset.bridge = "loaded";
   let port = null;

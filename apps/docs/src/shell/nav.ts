@@ -1,8 +1,4 @@
-/**
- * Single navigation source for the docs site: top-level worlds, the
- * subgrouped `/docs/*` handbook rail, and the unified `/components/*`
- * taxonomy rail.
- */
+// Single navigation source for the docs site.
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 
 export interface NavLink {
@@ -17,7 +13,6 @@ export interface NavGroup {
   readonly items: readonly NavLink[];
 }
 
-/** The top bar's worlds, with the path prefixes each one is current for. */
 export const TOP_SECTIONS: readonly (NavLink & {
   readonly active: readonly string[];
 })[] = [
@@ -43,7 +38,6 @@ export const TOP_SECTIONS: readonly (NavLink & {
   },
 ];
 
-/** The `/docs/*` handbook rail, organized by topic subgroup. */
 export const DOCS_GROUPS: readonly NavGroup[] = [
   {
     id: "getting-started",
@@ -263,7 +257,6 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-/** Flat ordered list of all docs pages with their parent group label. */
 export interface DocsPageEntry extends NavLink {
   readonly groupId: string;
   readonly groupLabel: string;
@@ -277,7 +270,6 @@ export const ALL_DOCS_PAGES: readonly DocsPageEntry[] = DOCS_GROUPS.flatMap((gro
   })),
 );
 
-/** Look up a docs page entry and its previous/next neighbors by pathname. */
 export function docsPageContext(pathname: string): {
   readonly current?: DocsPageEntry;
   readonly prev?: DocsPageEntry;
@@ -293,7 +285,6 @@ export function docsPageContext(pathname: string): {
   };
 }
 
-/** Legacy URL redirects so existing bookmarks and links resolve to `/docs/*`. */
 export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {
   "/docs": "/docs/getting-started/overview",
   "/docs/getting-started": "/docs/getting-started/overview",

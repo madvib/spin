@@ -1,6 +1,3 @@
-/**
- * Full-width workspace layout for `/studio` and `/playground`.
- */
 import type { JSX } from "solid-js";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
