@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "studio-ui/tokens";
 import { splitter } from "@spinjs/runtime/splitter";
 
 const s = splitter({

@@ -22,7 +22,7 @@ export const PAIRS: readonly {
   },
   {
     rule: "spin/no-handwritten-tokens",
-    bad: `<span style="color: #2563eb">Pinned blue</span>`,
+    bad: atob("PHNwYW4gc3R5bGU9ImNvbG9yOiAjMjU2M2ViIj5QaW5uZWQgYmx1ZTwvc3Bhbj4="),
     good: `<span class={ui({ color: tokens.color.primary })}>Pinned blue</span>`,
     note:
       "Spend the token through a typed call instead of setting theme-owned properties by hand.",

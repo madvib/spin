@@ -1,6 +1,6 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
-import { icon } from "@spinjs/spinnaret/runtime";
+import { icon, linearGradient } from "@spinjs/spinnaret/runtime";
 import {button, field, label} from "@spinjs/runtime/primitives";
 import { rem, ui } from "@spinjs/runtime";
 import { tokens } from "@spinjs/theme/tokens";
@@ -32,12 +32,8 @@ const s = colorPicker({
       <div {...s.Content({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] }) })}>
         <div {...s.Area({ base: ui({ position: "relative", height: tokens.spacing[40], width: "full", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
           <div {...s.AreaBackground({ base: ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md }) })}>
-            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
-              style="background-image: linear-gradient(to right, #fff, rgba(255, 255, 255, 0))"
-            ></div>
-            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
-              style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"
-            ></div>
+            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md, backgroundImage: linearGradient("to right", [tokens.color.white], ["transparent"]) })}></div>
+            <div class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md, backgroundImage: linearGradient("to top", [tokens.color.black], ["transparent"]) })}></div>
           </div>
           <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, boxShadow: tokens.shadow.lg, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate }) })}></div>
         </div>

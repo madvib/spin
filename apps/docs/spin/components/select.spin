@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "minimal-ui/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "minimal-ui/tokens";
 import { button, panel } from "minimal-ui/primitives";
 import { select } from "@spinjs/runtime";
 

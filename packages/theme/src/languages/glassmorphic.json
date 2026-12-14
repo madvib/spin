@@ -21,6 +21,22 @@
     }
   },
   "color": {
+    "white": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#ffffff"
+      },
+      "$description": "Pure white, mode-independent (gradient overlays, scrims)."
+    },
+    "black": {
+      "$type": "color",
+      "$value": "#000000",
+      "$modes": {
+        "dark": "#000000"
+      },
+      "$description": "Pure black, mode-independent (gradient overlays, scrims)."
+    },
     "$type": "color",
     "$description": "A cool iris over a slate ramp: frosted alpha surfaces, hairline light borders, and an iris primary that stays legible through the blur.",
     "primary": {

@@ -4,7 +4,7 @@ A pattern is a project-owned name for a repeated arrangement. It expands into th
 
 ```ts
 import { Row, Stack } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "minimal-ui/tokens";
 
 const stack = Stack({ gap: tokens.spacing[4] });
 const row = Row({ align: "center", gap: tokens.spacing[4] });

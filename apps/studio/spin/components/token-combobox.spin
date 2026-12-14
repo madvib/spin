@@ -1,6 +1,6 @@
 <script lang="ts">
 import { icon } from "studio-ui/icons";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/runtime/combobox";

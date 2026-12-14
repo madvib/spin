@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "studio-ui/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "studio-ui/tokens";
 import { button, panel } from "studio-ui/primitives";
 import { select } from "@spinjs/runtime/select";
 

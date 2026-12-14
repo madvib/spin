@@ -1,6 +1,6 @@
 <script lang="ts">
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 import { tabs } from "@spinjs/runtime/tabs";
 

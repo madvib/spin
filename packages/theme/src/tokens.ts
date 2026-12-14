@@ -36,6 +36,8 @@ export interface Tokens {
     readonly on_disabled: TokenRef;
     readonly focus_ring: TokenRef;
     readonly link: TokenRef;
+    readonly white: TokenRef;
+    readonly black: TokenRef;
     readonly neutral: {
       readonly 50: TokenRef;
       readonly 100: TokenRef;
@@ -580,6 +582,8 @@ export const tokens: Tokens = {
     on_disabled: { token: "color.on-disabled" },
     focus_ring: { token: "color.focus-ring" },
     link: { token: "color.link" },
+    white: { token: "color.white" },
+    black: { token: "color.black" },
     neutral: {
       50: { token: "color.neutral.50" },
       100: { token: "color.neutral.100" },

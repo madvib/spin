@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "studio-ui/icons";
-import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { inset, linearGradient, pct, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
 import { colorPicker } from "@spinjs/runtime/color-picker";
 
@@ -33,12 +33,10 @@ export const s = colorPicker({
         <div {...s.Area({ base: ui({ position: "relative", height: tokens.spacing[36], width: "full", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border }) })}>
           <div {...s.AreaBackground({ base: ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md }) })}>
             <div
-              class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
-              style="background-image: linear-gradient(to right, #fff, rgba(255, 255, 255, 0))"
+              class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md, backgroundImage: linearGradient("to right", [tokens.color.white], ["transparent"]) })}
             ></div>
             <div
-              class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md })}
-              style="background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0))"
+              class={ui({ position: "absolute", inset: 0, borderRadius: tokens.radius.md, backgroundImage: linearGradient("to top", [tokens.color.black], ["transparent"]) })}
             ></div>
           </div>
           <div {...s.AreaThumb({ base: ui({ position: "absolute", height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.full, borderWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: tokens.color.on_primary, boxShadow: tokens.shadow.lg }) })}></div>

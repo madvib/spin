@@ -22,6 +22,22 @@
   },
   "$description": "Editorial & print: warm stone paper, Fraunces display serif paired with Plus Jakarta Sans, 1px hairline rules, flat cards, and crimson + cobalt inks.",
   "color": {
+    "white": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#ffffff"
+      },
+      "$description": "Pure white, mode-independent (gradient overlays, scrims)."
+    },
+    "black": {
+      "$type": "color",
+      "$value": "#000000",
+      "$modes": {
+        "dark": "#000000"
+      },
+      "$description": "Pure black, mode-independent (gradient overlays, scrims)."
+    },
     "$type": "color",
     "$description": "Warm paper and warm charcoal, one red ink and one press blue. The neutrals carry the weight; the red is the spot colour, spent on marks and on the destructive action, never on a large surface.",
     "primary": {

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "minimal-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 import { toc } from "@spinjs/runtime/toc";
 

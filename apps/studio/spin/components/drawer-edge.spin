@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "studio-ui/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "@spinjs/theme/tokens";
+import { tokens } from "studio-ui/tokens";
 import { toggleGroup } from "@spinjs/runtime/toggle-group";
 const s = toggleGroup({
   items: [

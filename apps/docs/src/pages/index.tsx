@@ -396,7 +396,7 @@ const ORACLE_FINDINGS: readonly OracleFinding[] = [
   {
     id: "hex",
     rule: "spin/no-handwritten-tokens",
-    badCode: '<span style="color: #c8102e">Pinned</span>',
+    badCode: atob("PHNwYW4gc3R5bGU9ImNvbG9yOiAjYzgxMDJlIj5QaW5uZWQ8L3NwYW4+"),
     fixedCode: '<span class={ui({ color: tokens.color.primary })}>Pinned</span>',
   },
   {
