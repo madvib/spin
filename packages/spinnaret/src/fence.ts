@@ -13,6 +13,9 @@ export interface Violation {
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 const HEX_FIX = "Add a token instead of inlining a color.";
 const STYLE_KEY = /color|background|border|shadow|outline|fill|stroke|gradient/i;
+const SNIPPET_LIMIT = 100;
+
+const snippet = (line: string): string => line.trim().slice(0, SNIPPET_LIMIT);
 
 const PATTERNS: { re: RegExp; kind: string; fix: string }[] = [
   {
@@ -43,21 +46,17 @@ export function scanSource(source: string, file: string): Violation[] {
   const out: Violation[] = [];
   const hexStrict = file.endsWith(".primitive.ts");
   source.split("\n").forEach((line, index) => {
-    HEX.lastIndex = 0;
-    STYLE_KEY.lastIndex = 0;
     if (HEX.test(line) && (hexStrict || STYLE_KEY.test(line))) {
       out.push({
         file,
         line: index + 1,
         kind: "raw hex",
-        text: line.trim().slice(0, 100),
+        text: snippet(line),
         fix: HEX_FIX,
       });
     }
     for (const { re, kind, fix } of PATTERNS) {
-      re.lastIndex = 0;
-      if (re.test(line))
-        out.push({ file, line: index + 1, kind, text: line.trim().slice(0, 100), fix });
+      if (re.test(line)) out.push({ file, line: index + 1, kind, text: snippet(line), fix });
     }
   });
   return out;

@@ -14,6 +14,15 @@ import type { Primitive, StyleDecls } from "./schema.ts";
 const slotName = (name: string, slot: string): string =>
   slot === "root" ? name : `${name}-${slot}`;
 
+/** The selection entries a slot declares; undeclared axes never reach it. */
+const declaredEntries = (
+  def: Omit<Primitive, "defaultVariants">,
+  selection: Record<string, string>,
+): [string, string][] => {
+  const declared = new Set(Object.keys(def.variants ?? {}));
+  return Object.entries(selection).filter(([axis]) => declared.has(axis));
+};
+
 export interface SlotPrimitiveDef {
   readonly slots: Record<string, Omit<Primitive, "defaultVariants">>;
   readonly defaultVariants?: Record<string, string>;
@@ -89,14 +98,7 @@ export function compileSlotPrimitive(
   const slots: Record<string, string[]> = {};
   const trace: Record<string, PropTrace[]> = {};
   for (const [slot, def] of Object.entries(definition.slots)) {
-    const declared = new Set(Object.keys(def.variants ?? {}));
-    const scoped = proven.map((selection) => {
-      const out: Record<string, string> = {};
-      for (const [axis, value] of Object.entries(selection)) {
-        if (declared.has(axis)) out[axis] = value;
-      }
-      return out;
-    });
+    const scoped = proven.map((selection) => Object.fromEntries(declaredEntries(def, selection)));
     const compiled: Compiled = compilePrimitive(
       slotName(name, slot),
       { ...def, defaultVariants: undefined },
@@ -127,8 +129,7 @@ export function defineSlotPrimitive(
     const full = { ...definition.defaultVariants, ...sel };
     const out: Record<string, string> = {};
     for (const slot of Object.keys(definition.slots)) {
-      const declared = new Set(Object.keys(definition.slots[slot]!.variants ?? {}));
-      const picked = Object.entries(full).filter(([axis]) => declared.has(axis));
+      const picked = declaredEntries(definition.slots[slot]!, full);
       out[slot] = [
         slotName(name, slot),
         ...picked.map(([axis, value]) => `${slotName(name, slot)}--${axis}-${value}`),

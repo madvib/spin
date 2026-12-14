@@ -22,9 +22,12 @@ export interface Diagnostic {
   readonly fix: string;
 }
 
+/** Suggestions must be within this edit distance; beyond it, candidates are noise. */
+const MAX_SUGGESTION_DISTANCE = 3;
+
 export function closest(candidates: readonly string[], typo: string): string | null {
   let best: string | null = null;
-  let bestDistance = 3;
+  let bestDistance = MAX_SUGGESTION_DISTANCE;
   for (const candidate of candidates) {
     const distance = levenshtein(candidate, typo);
     if (distance < bestDistance) {

@@ -1,8 +1,8 @@
-// Contrast gates (Spinnaker-ported): named fg/bg pairs must meet the
-// WCAG AA floor in every palette mode. Failure names pair and mode.
+// Invariant: a pair that cannot be scored fails closed, never silently passes.
 import type { Diagnostic } from "./diagnostics.ts";
 
 export const CONTRAST_FLOOR = 4.5;
+const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
 export interface ContrastPair {
   readonly fg: string;
@@ -35,8 +35,9 @@ export function checkContrast(
     for (const pair of pairs) {
       const fg = palette[pair.fg];
       const bg = palette[pair.bg];
-      if (fg === undefined || bg === undefined) {
-        const missing = fg === undefined ? pair.fg : pair.bg;
+      if (fg === undefined || bg === undefined || !HEX6.test(fg) || !HEX6.test(bg)) {
+        const missing =
+          fg === undefined || !HEX6.test(fg) ? pair.fg : pair.bg;
         out.push({
           code: "unknown-token",
           severity: "error",

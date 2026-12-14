@@ -1,16 +1,5 @@
-// The recipe organization: reader-intent sections over the catalog families.
-//
-// The catalog's families are which DECLARATION GROUP a prop belongs to, an
-// implementation fact. A reader asking "what colors are there" does not know
-// or care whether `backgroundColor` lives in `color` and `objectFit` in
-// `backgrounds`. So the reference is organized by INTENT, and this is the
-// single declaration of that: the MCP utility tool, the studio reference,
-// and the docs render these sections rather than re-deriving them.
-//
-// Authored, like the preset organization it replaces: the grouping is a
-// DECISION. What is derived is the membership — `families` names catalog
-// family ids, so a section cannot reference a family that stopped existing,
-// and a family nothing claims is visible rather than silently orphaned.
+// Invariant: grouping is authored here; membership is derived — a section
+// names catalog family ids, and an unclaimed family stays visible as an orphan.
 import type { CssProp } from "./schema.ts";
 
 /** A section of the reference: what a reader is looking for. */
@@ -23,27 +12,11 @@ export interface RecipeSection {
   readonly blurb: string;
   /** The catalog families it draws from. Order is preserved. */
   readonly families: readonly string[];
-  /**
-   * How a member of this section is DEMONSTRATED.
-   *
-   * The same four demo kinds the preset reference used — box, swatch, text,
-   * stack — because the honest sample for a color is still a swatch and the
-   * honest sample for layout is still adjacency. Unvalidated here: the RPC
-   * output schema holds the closed set.
-   */
+  /** Demo kind (box/swatch/text/stack). Unvalidated here; the RPC schema holds the closed set. */
   readonly sample?: string;
 }
 
-/**
- * The reference's sections, in reading order.
- *
- * Colors are ONE section rather than two. `color` and `backgrounds` are the
- * same palette reaching several properties, and a reader asking "what colors
- * are there" should get one answer, not two lists that overlap. Motion is one
- * section for the same reason: transforms, transitions, and animation answer
- * "what moves" together. `other` rides with effects: `content` and
- * `tableLayout` fit nowhere, and a two-prop section would be noise.
- */
+/** The reference's sections, in reading order. */
 export const RECIPE_SECTIONS: readonly RecipeSection[] = [
   {
     id: "colors",

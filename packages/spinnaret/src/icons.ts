@@ -1,12 +1,4 @@
-/**
- * Brand icons: one semantic name, one atomic mask class.
- *
- * The compiler resolves `(name, style)` through the brand map to glyph SVG,
- * then emits `ic-<name>-<style>-<size>` with the mask, the theme size, and
- * inherited ink. Glyph data arrives injected — the engine never touches
- * disk or iconify directly — and every miss diagnoses with what exists
- * instead of emitting a broken rule.
- */
+// Invariant: glyph data arrives injected (never disk/iconify here); misses diagnose, never emit.
 import type { Diagnostic } from "./diagnostics.ts";
 
 /** Glyph SVG for a resolved ref, or the reason it cannot draw. */
@@ -40,8 +32,10 @@ export interface CompiledIcon {
 }
 
 const encodeSvg = (svg: string, viewBox: string): string => {
-  const [x, y, w, h] = viewBox.split(/\s+/).map(Number);
-  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${svg}</svg>`;
+  const parts = viewBox.trim().split(/\s+/).map(Number);
+  const box =
+    parts.length === 4 && parts.every(Number.isFinite) ? parts.join(" ") : "0 0 24 24";
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${svg}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(doc)}")`;
 };
 
@@ -57,44 +51,36 @@ export function compileIcon(
   const wantStyle = style ?? resolver.defaultStyle;
   const wantSize = size ?? "md";
   const cls = `ic-${name}-${wantStyle}-${wantSize}`;
+  const fail = (message: string, fix: string): CompiledIcon => {
+    diagnostics.push({ code: "unknown-value", severity: "error", message, fix });
+    return { cls, css: "", diagnostics };
+  };
   if (!resolver.names.has(name)) {
     const alt = resolver.closestName(name);
-    diagnostics.push({
-      code: "unknown-value",
-      severity: "error",
-      message: `${file}: icon(): unknown icon "${name}".`,
-      fix: alt ? `Did you mean "${alt}"?` : `Add "${name}" to the brand's icons.json.`,
-    });
-    return { cls, css: "", diagnostics };
+    return fail(
+      `${file}: icon(): unknown icon "${name}".`,
+      alt ? `Did you mean "${alt}"?` : `Add "${name}" to the brand's icons.json.`,
+    );
   }
   const styles = resolver.stylesFor(name) ?? [];
   if (!styles.includes(wantStyle)) {
-    diagnostics.push({
-      code: "unknown-value",
-      severity: "error",
-      message: `${file}: icon(): "${name}" ships no "${wantStyle}" style.`,
-      fix: `Styles "${name}" ships: ${styles.join(", ") || "(none)"}.`,
-    });
-    return { cls, css: "", diagnostics };
+    return fail(
+      `${file}: icon(): "${name}" ships no "${wantStyle}" style.`,
+      `Styles "${name}" ships: ${styles.join(", ") || "(none)"}.`,
+    );
   }
   if (!resolver.sizeExists(wantSize)) {
-    diagnostics.push({
-      code: "unknown-value",
-      severity: "error",
-      message: `${file}: icon(): unknown icon size "${wantSize}".`,
-      fix: `Icon sizes: ${resolver.sizes.join(", ")}.`,
-    });
-    return { cls, css: "", diagnostics };
+    return fail(
+      `${file}: icon(): unknown icon size "${wantSize}".`,
+      `Icon sizes: ${resolver.sizes.join(", ")}.`,
+    );
   }
   const glyph = resolver.glyphFor(name, wantStyle);
   if ("error" in glyph) {
-    diagnostics.push({
-      code: "unknown-value",
-      severity: "error",
-      message: `${file}: icon(): ${glyph.error}`,
-      fix: `Check the brand's icons.json mapping for "${name}".`,
-    });
-    return { cls, css: "", diagnostics };
+    return fail(
+      `${file}: icon(): ${glyph.error}`,
+      `Check the brand's icons.json mapping for "${name}".`,
+    );
   }
   const mask = encodeSvg(glyph.svg, glyph.viewBox);
   const css =

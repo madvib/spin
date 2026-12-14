@@ -2,7 +2,7 @@
 // lookup, and breakpoint widths from one loaded document.
 import { indexTree, parseTokens } from "@spinjs/theme";
 import { lookupNode, TOKEN_REFERENCE } from "@spinjs/theme/resolve";
-import type { TokenLeaf, TokenNode, TokenTree } from "@spinjs/theme";
+import type { TokenLeaf, TokenTree } from "@spinjs/theme";
 
 export interface LoadedTheme {
   readonly exists: (path: string) => boolean;
@@ -10,6 +10,9 @@ export interface LoadedTheme {
   readonly breakpoints: () => Record<string, string>;
   readonly tree: TokenTree;
 }
+
+const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+  value !== null && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
 
 /** Index a theme document once; consumers query without deep imports. */
 export function loadTheme(document: unknown): LoadedTheme {
@@ -22,16 +25,16 @@ export function loadTheme(document: unknown): LoadedTheme {
     tree: parsed.tree,
     exists: (path: string) => known.has(path),
     composites: () => {
-      const font = raw["font"] as Record<string, unknown> | undefined;
-      const styles = font?.["style"] as Record<string, unknown> | undefined;
+      const styles = asRecord(asRecord(raw["font"])?.["style"]);
       const out: Record<string, Record<string, string>> = {};
-      if (styles && typeof styles === "object") {
+      if (styles) {
         for (const [name, body] of Object.entries(styles)) {
-          if (name.startsWith("$") || typeof body !== "object" || body === null) continue;
+          const record = asRecord(body);
+          if (name.startsWith("$") || record === undefined) continue;
           const members: Record<string, string> = {};
-          const value = (body as Record<string, unknown>)["$value"];
-          if (value && typeof value === "object" && !Array.isArray(value)) {
-            for (const [member, memberValue] of Object.entries(value as Record<string, unknown>)) {
+          const value = asRecord(record["$value"]);
+          if (value && !Array.isArray(value)) {
+            for (const [member, memberValue] of Object.entries(value)) {
               if (typeof memberValue === "string") members[member] = memberValue;
             }
           }
@@ -41,12 +44,12 @@ export function loadTheme(document: unknown): LoadedTheme {
       return { "font.style": out };
     },
     breakpoints: () => {
-      const node = raw["breakpoint"] as Record<string, unknown> | undefined;
+      const node = asRecord(raw["breakpoint"]);
       const out: Record<string, string> = {};
-      if (node && typeof node === "object") {
+      if (node) {
         for (const [name, leaf] of Object.entries(node)) {
           if (name.startsWith("$")) continue;
-          const value = (leaf as Record<string, unknown>)?.["$value"];
+          const value = asRecord(leaf)?.["$value"];
           if (typeof value === "string") out[name] = value;
         }
       }
