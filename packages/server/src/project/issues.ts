@@ -1,15 +1,15 @@
 /**
- * Local OSS annotation issues store at `.spin/issues.json`.
- *
- * Runtime/agent inbox state lives in `.spin/` (gitignored) so `spin/` stays
- * strictly committed design truth.
+ * Local annotation issues store; `.spin/` is gitignored runtime state, so
+ * `spin/` stays committed design truth.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import * as v from "valibot";
 
 export const ISSUES_REL_PATH = ".spin/issues.json";
+
+const MAX_TITLE_LENGTH = 72;
 
 export const IssueStatusSchema = v.picklist(["open", "resolved"]);
 export type IssueStatus = v.InferOutput<typeof IssueStatusSchema>;
@@ -58,20 +58,29 @@ function issuesPath(root: string): string {
   return join(root, ISSUES_REL_PATH);
 }
 
+let writeCounter = 0;
+
+/** Invariant: a failed write never truncates the file it replaces. */
 function writeIssues(root: string, issues: readonly IssueRecord[]): void {
-  const dir = join(root, ".spin");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(
-    issuesPath(root),
-    JSON.stringify({ issues }, null, 2) + "\n",
-    "utf8",
-  );
+  const path = issuesPath(root);
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.spin-tmp-${process.pid}-${++writeCounter}`;
+  try {
+    writeFileSync(tmp, JSON.stringify({ issues }, null, 2) + "\n", "utf8");
+    renameSync(tmp, path);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
 }
 
 export function readIssues(root: string): IssueRecord[] {
-  const path = issuesPath(root);
-  if (!existsSync(path)) return [];
-  const raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(issuesPath(root), "utf8")) as unknown;
+  } catch {
+    return [];
+  }
   const parsed = v.safeParse(IssuesFileSchema, raw);
   return parsed.success ? [...parsed.output.issues] : [];
 }
@@ -82,8 +91,8 @@ export function createIssue(
 ): IssueRecord {
   const checked = v.parse(CreateIssueInputSchema, input);
   const now = new Date().toISOString();
-  const firstComment = checked.annotations[0]?.comment.trim() ?? "UI annotation";
-  const title = checked.title?.trim() || firstComment.slice(0, 72);
+  const firstComment = checked.annotations[0]?.comment.trim() || "UI annotation";
+  const title = checked.title?.trim() || firstComment.slice(0, MAX_TITLE_LENGTH);
   const id = `iss_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const record: IssueRecord = {
     id,
@@ -107,9 +116,10 @@ function setIssueStatus(
 ): IssueRecord | null {
   const issues = readIssues(root);
   const idx = issues.findIndex((item) => item.id === id);
-  if (idx === -1) return null;
+  const current = idx === -1 ? undefined : issues[idx];
+  if (current === undefined) return null;
   const updated: IssueRecord = {
-    ...issues[idx]!,
+    ...current,
     status,
     updatedAt: new Date().toISOString(),
   };

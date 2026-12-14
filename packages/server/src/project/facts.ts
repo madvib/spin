@@ -7,24 +7,20 @@ export { isWired } from "./config-text.ts";
 /** The directory a project's themes live in, relative to its root. */
 export const PROJECT_DIR = "spin";
 
-export const COMPONENTS_DIR = "spin/components";
+export const COMPONENTS_DIR = `${PROJECT_DIR}/components`;
+
+const MODULE_EXTENSIONS = ["ts", "mts", "js", "mjs"] as const;
 
 /** Root-level integration module filenames, checked in priority order. */
-export const INTEGRATION_FILES: readonly string[] = [
-  "spin.ts",
-  "spin.mts",
-  "spin.js",
-  "spin.mjs",
-];
+export const INTEGRATION_FILES: readonly string[] = MODULE_EXTENSIONS.map(
+  (extension) => `${PROJECT_DIR}.${extension}`,
+);
 
 export const MANIFEST_GEN_FILENAME = "manifest.gen.ts";
 
 /** Design-system entrypoint filenames allowed directly inside `spin/`. */
 export const DESIGN_SYSTEM_ENTRY_FILES: readonly string[] = [
-  "index.ts",
-  "index.mts",
-  "index.js",
-  "index.mjs",
+  ...MODULE_EXTENSIONS.map((extension) => `index.${extension}`),
   MANIFEST_GEN_FILENAME,
 ];
 
@@ -41,6 +37,7 @@ export function defaultPrefix(packageName?: string): string {
 export const ICONS_DIR = "icons";
 
 export const STYLES_FILENAME = "styles.css";
+export const TOKENS_FILENAME = "tokens.json";
 export const PRIMITIVES_DIR = "primitives";
 
 /** Legacy Uno config filename; detection still reads it via `CONFIG_FILES`. */
@@ -81,7 +78,7 @@ export function initFiles(
     themesDir: options.themesDir,
   });
   return {
-    [`${options.name}/tokens.json`]: options.vendor === true
+    [`${options.name}/${TOKENS_FILENAME}`]: options.vendor === true
       ? themeText(options.language)
       : JSON.stringify({ $extends: options.language, modes: ["light", "dark"] }, null, 2) + "\n",
     [config.filename]: config.text,

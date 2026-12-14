@@ -11,7 +11,8 @@ export async function projectSourceFiles(root: string): Promise<string[]> {
   const files: string[] = [];
   const pending = [root];
   while (pending.length > 0) {
-    const dir = pending.pop()!;
+    const dir = pending.pop();
+    if (dir === undefined) break;
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     for (const entry of entries) {
       const path = join(dir, entry.name);
