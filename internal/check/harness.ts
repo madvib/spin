@@ -1,22 +1,10 @@
 /**
- * The visual check harness: one browser session against one app, one report.
- *
- * The harness knows how to look; the app knows what it is. A `CheckConfig`
- * supplies the routes, the themes and their modes, the chrome to hover, the
- * geometry claims, the paths, and the page conventions the harness cannot
- * guess — how the app seeds a theme, how it signals it has rendered, and what
- * it reports about itself once it has. Everything the app hands over is
- * serialised into the tab, so each function must carry everything it reads.
- *
- * It is mechanical on purpose. Every rule it enforces is one a person can
- * restate — text at least 4.5 times further from its background than that
- * background is from black, controls a pointer can actually reach, a console
- * with nothing thrown into it, motion a reader can follow, geometry the theme
- * itself named — and the output is a verdict table and an exit code, so it
- * runs on its own.
- *
- * A run compares its findings against the committed baseline: it reports what
- * changed, and `--allow-baseline` makes "what changed" the exit code.
+ * Visual check harness: one browser session against one app, one report.
+ * `CheckConfig` supplies what the harness cannot guess (routes, themes,
+ * seeding, readiness, self-report); every page-side function appears in the
+ * tab by source, so each must carry everything it reads. A run compares its
+ * findings against the committed baseline; `--allow-baseline` makes the
+ * delta the exit code.
  */
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -56,12 +44,9 @@ import {
 import { STROBE_FLOOR_MS } from "@spinjs/theme";
 /** Lowest ratio a text node may measure against its background. */
 const MIN_CONTRAST = 4.5;
-/**
- * An endless animation below this is a strobe: a sweep nobody can follow.
- * The number is the theme contract's (`STROBE_FLOOR_MS`): every language's
- * loop duration holds it, and this check holds what rendered to it.
- */
+/** Theme contract floor: endless animations below it are strobes. */
 const STROBE_MS = STROBE_FLOOR_MS;
+const AUDIT_OPTIONS = { minContrast: MIN_CONTRAST, strobeMs: STROBE_MS };
 const VIEWPORT = { width: 1280, height: 800 };
 
 /** Parses the `--viewport` flag: `1440x900`, not `1440,900`. */
@@ -113,13 +98,7 @@ const CHECKS: readonly CheckName[] = [
   "render-defect",
 ];
 
-/**
- * The checks whose findings are reported but do not decide the run.
- *
- * A check earns fatality by being right: it fails on nothing, so a failure
- * means something. Every check in `CHECKS` — `state-contrast` included — has
- * earned fatality across all six languages and their modes.
- */
+/** Checks reported but not deciding the run; empty means every check is fatal. */
 const ADVISORY_CHECKS: readonly CheckName[] = [];
 
 /** One thing the check found, complete enough to appear in a baseline. */
@@ -136,12 +115,7 @@ export interface Finding {
   readonly state: SubjectState;
 }
 
-/**
- * Identity of a finding in a baseline. The measured value is deliberately not
- * part of it: the same chip in the same state is the same finding whether it
- * measures 1.0:1 or 3.9:1, and a baseline that renamed everything on a ratio
- * change would diff nothing worth reading.
- */
+/** Baseline identity; the measured value is deliberately excluded. */
 export function findingKey(finding: Finding): string {
   return [
     finding.route,
@@ -284,8 +258,7 @@ class PageLog {
     page.on("console", (message) => {
       if (message.type() !== "error") return;
       const line = message.text().slice(0, 300);
-      // A resource the network refused is reported from the request itself
-      // below, with the reason attached; the console merely repeats it.
+      // Refused resources are reported from the request below, with the reason.
       if (line === "" || line.startsWith("Failed to load resource")) return;
       this.#errors.add(line);
     });
@@ -295,9 +268,7 @@ class PageLog {
     });
     page.on("requestfailed", (request) => {
       const reason = request.failure()?.errorText ?? "failed";
-      // Navigating away aborts whatever the page it replaced had in flight,
-      // which is the browser working rather than the page breaking. Chromium
-      // and Firefox name the same abort differently; both are ignored.
+      // Navigation aborts in-flight requests; both browsers' names are ignored.
       if (reason === "net::ERR_ABORTED" || reason === "NS_BINDING_ABORTED") {
         return;
       }
@@ -320,14 +291,7 @@ class Driver {
   readonly #log: PageLog;
   readonly #options: Options;
   readonly #config: CheckConfig;
-  /**
-   * True when the pointer is parked where the browser hit-tests nothing.
-   *
-   * The state pass moves the pointer onto controls, and a control that is
-   * still under the pointer is a control that is still hovered: the resting
-   * measurement of the next control has to know whether the pointer is
-   * anywhere at all.
-   */
+  /** True when the pointer is parked where the browser hit-tests nothing. */
   #pointerParked = true;
   #documentVersion = 0;
 
@@ -360,11 +324,7 @@ class Driver {
     this.#pointerParked = true;
   }
 
-  /**
-   * Seeds the theme and mode the way the app stores them. The combos that
-   * follow reload the document, so each one boots on the seeded values rather
-   * than clicking its way to them.
-   */
+  /** Seeds theme/mode as the app stores them, so later reloads boot on them. */
   async seed(theme: string, mode: string): Promise<void> {
     this.#log.reset();
     await this.#load(`${this.#options.url}`);
@@ -372,13 +332,8 @@ class Driver {
   }
 
   /**
-   * Loads a fresh document for the given URL.
-   *
-   * The detour through about:blank is what makes the load real: a browser
-   * treats a URL that differs only by hash as the same document, so going
-   * straight to the URL would leave the previous route on screen to be
-   * measured as this one. The blank is waited for rather than assumed, because
-   * the frame it replaces is alive until the navigation commits.
+   * Loads a fresh document. The about:blank detour forces a real load: a
+   * hash-only URL would keep the previous document, measured as this route.
    */
   async #load(url: string): Promise<LoadedDocument> {
     await this.#page
@@ -398,6 +353,27 @@ class Driver {
     await this.#waitFor(animationsSettled.toString());
     await this.#waitFor(domSettled.toString());
     return { ready, documentVersion: this.#documentVersion };
+  }
+
+  /** Loads a route, parks the pointer, and reads its frame state. */
+  private async loadState(route: Route): Promise<{
+    readonly ready: boolean;
+    readonly documentVersion: number;
+    readonly state: FrameState;
+  }> {
+    const loaded = await this.#load(routeUrl(this.#options.url, route));
+    await this.neutralPointer();
+    const state = await this.#call<FrameState>(
+      this.#config.page.pageState.toString(),
+    );
+    if (loaded.documentVersion !== this.#documentVersion) {
+      throw new DocumentChanged();
+    }
+    return {
+      ready: loaded.ready,
+      documentVersion: loaded.documentVersion,
+      state,
+    };
   }
 
   /** Polls a page-side predicate until it is true, or until the deadline. */
@@ -425,13 +401,10 @@ class Driver {
     );
   }
 
-  /**
-   * ARIA integrity of the machine parts on this route, measured where they
-   * render. The probe is app-agnostic: `[data-scope]` is the whole contract.
-   */
-  private async aria(
-    route: Route,
-  ): Promise<readonly { id: string; ok: boolean; detail: string }[]> {
+  /** ARIA integrity of rendered machine parts; `[data-scope]` is the contract. */
+  private async aria(): Promise<
+    readonly { id: string; ok: boolean; detail: string }[]
+  > {
     const audit = () => {
       const isPainted = (el: Element): boolean => {
         const box = el as HTMLElement;
@@ -526,74 +499,50 @@ class Driver {
     const { route, theme, mode } = matrix;
     const findings: Finding[] = [];
     this.#log.reset();
-    let loaded = await this.#load(routeUrl(this.#options.url, route));
-    let ready = loaded.ready;
-    let documentVersion = loaded.documentVersion;
-    await this.neutralPointer();
-    let state = await this.#call<FrameState>(
-      this.#config.page.pageState.toString(),
-    );
-    if (documentVersion !== this.#documentVersion) throw new DocumentChanged();
+    const rest = (
+      check: CheckName,
+      subject: string,
+      detail: string,
+    ): Finding => ({
+      route: route.hash,
+      theme,
+      mode,
+      check,
+      subject,
+      detail,
+      state: "rest",
+    });
+    let { ready, documentVersion, state } = await this.loadState(route);
 
-    // A boot that beat the theme write reads null; one reload is about
-    // catching that race, not about tolerating a wrong rendering.
+    // A boot that beat the theme write reads null; one reload catches that race.
     if (ready && (state.theme !== theme || state.mode !== mode)) {
-      loaded = await this.#load(routeUrl(this.#options.url, route));
-      ready = loaded.ready;
-      documentVersion = loaded.documentVersion;
-      await this.neutralPointer();
-      state = await this.#call<FrameState>(
-        this.#config.page.pageState.toString(),
-      );
-      if (documentVersion !== this.#documentVersion) throw new DocumentChanged();
+      ({ ready, documentVersion, state } = await this.loadState(route));
     }
-    // A theme or mode that still did not take means everything below
-    // measures some other rendering, so the run stops instead of reporting
-    // a lie.
+    // Still mismatched: everything below would measure another rendering.
     if (ready && (state.theme !== theme || state.mode !== mode)) {
       throw new Error(
         `${route.hash} · ${theme}/${mode}: rendered as ${state.theme}/${state.mode}`,
       );
     }
     if (!ready) {
-      findings.push({
-        route: route.hash,
-        theme,
-        mode,
-        check: "render-defect",
-        subject: "render readiness",
-        detail: `page did not become ready within ${RENDER_TIMEOUT_MS}ms`,
-        state: "rest",
-      });
+      findings.push(
+        rest(
+          "render-defect",
+          "render readiness",
+          `page did not become ready within ${RENDER_TIMEOUT_MS}ms`,
+        ),
+      );
     }
     findings.push(
       ...renderDefects(route, state, theme, mode, this.#config.errorText),
     );
 
     for (const claim of await this.geometry(route)) {
-      if (claim.ok) continue;
-      findings.push({
-        route: route.hash,
-        theme,
-        mode,
-        check: "geometry",
-        subject: claim.id,
-        detail: claim.detail,
-        state: "rest",
-      });
+      if (!claim.ok) findings.push(rest("geometry", claim.id, claim.detail));
     }
 
-    for (const claim of await this.aria(route)) {
-      if (!claim.ok)
-        findings.push({
-          route: route.hash,
-          theme,
-          mode,
-          check: "aria",
-          subject: claim.id,
-          detail: claim.detail,
-          state: "rest",
-        });
+    for (const claim of await this.aria()) {
+      if (!claim.ok) findings.push(rest("aria", claim.id, claim.detail));
     }
 
     const rested = await this.audit(null);
@@ -627,31 +576,15 @@ class Driver {
 
     const log = this.#log.take();
     for (const error of log.errors) {
-      findings.push({
-        route: route.hash,
-        theme,
-        mode,
-        check: "console-error",
-        subject: error,
-        detail: "reached the console",
-        state: "rest",
-      });
+      findings.push(rest("console-error", error, "reached the console"));
     }
     for (const failure of log.failures) {
-      findings.push({
-        route: route.hash,
-        theme,
-        mode,
-        check: "failed-request",
-        subject: failure,
-        detail: "the request did not complete",
-        state: "rest",
-      });
+      findings.push(
+        rest("failed-request", failure, "the request did not complete"),
+      );
     }
 
-    // A capture nobody looks at is storage, not evidence: the screenshot
-    // exists to show a human what a finding looked like, so a combo with
-    // no findings keeps none.
+    // Screenshots exist to show a human a finding; clean combos keep none.
     const screenshot =
       findings.length === 0
         ? null
@@ -669,15 +602,11 @@ class Driver {
     };
   }
 
-  /**
-   * The audit on the whole page, or on one element. When it is one element,
-   * the audit and the hover check are a single round trip, because a finding
-   * about a hover state only means something if the pointer landed there.
-   */
+  /** Whole-page audit, or one element's (with its hover check in the same trip). */
   private async audit(
     root: { selector: string; index: number } | null,
   ): Promise<AuditResult & { hovered: boolean }> {
-    const options = { minContrast: MIN_CONTRAST, strobeMs: STROBE_MS };
+    const options = AUDIT_OPTIONS;
     if (root === null) {
       const result = await this.evalPage<AuditResult>(
         `globalThis.${AUDIT_GLOBAL}(${JSON.stringify(options)})`,
@@ -722,17 +651,7 @@ class Driver {
     return result;
   }
 
-  /**
-   * The state-contrast pass: every control the app offers, driven into the
-   * states a reader can put it in, and measured there.
-   *
-   * The states are driven in the order a reader meets them — the pointer
-   * arrives, the control is pressed, the keyboard arrives — so each state is
-   * measured with the states before it already in place. A measurement taken
-   * without the state it claims is thrown away: a control under a sticky
-   * header is never hovered, and a finding about a hover that never happened
-   * is a finding about nothing.
-   */
+  /** Drives every offered control through its states, measuring each. */
   private async stateContrast(matrix: Matrix): Promise<{
     readonly states: number;
     readonly findings: readonly Finding[];
@@ -771,18 +690,9 @@ class Driver {
   }
 
   /**
-   * Drives one candidate through the states a reader can put it in, and
-   * measures what it paints in each.
-   *
-   * The states are driven in the order a reader meets them — the pointer
-   * arrives, the control is pressed, the keyboard arrives — so each state is
-   * measured with the states before it already in place, and each one costs
-   * only what it has to: a press leaves the focus behind, so the focus state
-   * is measured after the press rather than through a second one.
-   *
-   * A measurement taken without the state it claims is thrown away: a control
-   * under a sticky header is never hovered, and a finding about a hover that
-   * never happened is a finding about nothing.
+   * Drives one candidate through its states in reader order (pointer, press,
+   * keyboard), each measured with earlier states in place. A measurement
+   * whose claimed state was not reached is discarded by `#measure`.
    */
   async #drive(
     candidate: StateCandidate,
@@ -803,19 +713,33 @@ class Driver {
     let held = false;
     // The control holds the focus, because it was pressed.
     let focused = false;
+    // Release away from the control: up on top of it is a click, and a click
+    // on a link is a route change.
+    const releaseOffControl = async (): Promise<void> => {
+      await this.#page.mouse.move(-100, -100);
+      await this.#page.mouse.up();
+      held = false;
+      onControl = false;
+      this.#pointerParked = true;
+    };
+    const moveOntoControl = async (point: HoverPoint): Promise<void> => {
+      await this.#page.mouse.move(point.x, point.y);
+      onControl = true;
+      this.#pointerParked = false;
+    };
+    const pressOnControl = async (point: HoverPoint): Promise<void> => {
+      if (!onControl) await moveOntoControl(point);
+      await this.#page.mouse.down();
+      held = true;
+    };
     for (const state of statesFor(candidate)) {
       switch (state) {
         case "rest":
         case "disabled": {
           // Nothing hovered, nothing focused: the control as it is found.
-          if (!this.#pointerParked) {
-            await this.neutralPointer();
-            this.#pointerParked = true;
-          }
-          // The control may have been under the pointer a moment ago — the
-          // panel that holds it, say — and a control that fades its ink is
-          // still fading when the pointer leaves. The resting measurement is
-          // of the state the control settles in, not of the way there.
+          if (!this.#pointerParked) await this.neutralPointer();
+          // The control may still be fading from an earlier hover: measure
+          // the settled state, not the way there.
           if (point !== null) await this.#settle(point);
           onControl = false;
           focused = false;
@@ -823,21 +747,13 @@ class Driver {
         }
         case "hover": {
           if (point === null) continue;
-          await this.#page.mouse.move(point.x, point.y);
+          await moveOntoControl(point);
           await this.#settle(point);
-          onControl = true;
-          this.#pointerParked = false;
           break;
         }
         case "active": {
           if (point === null) continue;
-          if (!onControl) {
-            await this.#page.mouse.move(point.x, point.y);
-            onControl = true;
-            this.#pointerParked = false;
-          }
-          await this.#page.mouse.down();
-          held = true;
+          await pressOnControl(point);
           await this.#settle(point);
           break;
         }
@@ -847,20 +763,8 @@ class Driver {
           if (!candidate.focusable) continue;
           if (!focused) {
             if (point === null) continue;
-            if (!onControl) {
-              await this.#page.mouse.move(point.x, point.y);
-              onControl = true;
-              this.#pointerParked = false;
-            }
-            await this.#page.mouse.down();
-            held = true;
-            // The press is released away from the control: a release on top
-            // of it is a click, and a click on a link is a route change.
-            await this.#page.mouse.move(-100, -100);
-            await this.#page.mouse.up();
-            held = false;
-            onControl = false;
-            this.#pointerParked = true;
+            await pressOnControl(point);
+            await releaseOffControl();
             focused = true;
           }
           if (point !== null) await this.#settle(point);
@@ -892,13 +796,7 @@ class Driver {
         });
       }
       if (state === "active" && held) {
-        // The press is released away from the control: a release on top of
-        // it is a click, and a click on a link is a route change.
-        await this.#page.mouse.move(-100, -100);
-        await this.#page.mouse.up();
-        held = false;
-        onControl = false;
-        this.#pointerParked = true;
+        await releaseOffControl();
         focused = candidate.focusable;
       }
     }
@@ -906,14 +804,7 @@ class Driver {
     return { states, findings };
   }
 
-  /**
-   * The contrast of one candidate in the state it is in, measured by the
-   * audit the resting page is measured with.
-   *
-   * The measurement comes back only if the state was reached: the pseudo-class
-   * the state claims has to match, or the measurement is of a state that
-   * never happened.
-   */
+  /** Contrasts one candidate, only if its claimed pseudo-class matches. */
   async #measure(
     index: number,
     state: SubjectState,
@@ -921,7 +812,7 @@ class Driver {
     readonly reached: boolean;
     readonly findings: readonly ContrastFinding[];
   }> {
-    const options = { minContrast: MIN_CONTRAST, strobeMs: STROBE_MS };
+    const options = AUDIT_OPTIONS;
     const resting = state === "rest" || state === "disabled";
     const expression = [
       "(() => {",
@@ -976,8 +867,7 @@ class Driver {
   async screenshot(name: string): Promise<string> {
     await mkdir(this.#options.outDir, { recursive: true });
     const path = `${this.#options.outDir}/${name}.png`;
-    // A frozen frame. An animation captured mid-sweep is a different image
-    // every run, and a capture that cannot be compared is not evidence.
+    // Frozen frame: a mid-sweep capture cannot be compared across runs.
     await this.#page.screenshot({ path, animations: "disabled" });
     return path;
   }
@@ -1130,9 +1020,7 @@ async function writeBaseline(
     findings,
     counts,
   };
-  // Atomic: a half-written baseline is worse than no baseline — it would
-  // read as "the reference has no defects" to the next run. Write beside the
-  // target, then rename over it.
+  // Atomic write: a half-written baseline would read as "no defects".
   const payload = `${JSON.stringify(baseline, null, 1)}\n`;
   const temporary = `${path}.partial`;
   await writeFile(temporary, payload, "utf8");
@@ -1140,11 +1028,7 @@ async function writeBaseline(
   console.log(`baseline written to ${path}: ${findings.length} findings`);
 }
 
-/**
- * Findings that describe one place in one state: same route, same subject,
- * same state. A matrix repeats each of them once per theme/mode pair, which is
- * the point of the matrix and not worth printing one line per pair for.
- */
+/** Findings for one place in one state, across all theme/mode pairs. */
 function groupBy(findings: readonly Finding[]): readonly Group[] {
   const groups = new Map<string, Finding[]>();
   for (const finding of findings) {
@@ -1164,13 +1048,7 @@ interface Group {
   readonly findings: readonly Finding[];
 }
 
-/**
- * Whether a check's findings decide the run.
- *
- * A check earns fatality by being right: it fails on nothing, so a failure
- * means something. An advisory check reports what it measured and leaves the
- * verdict to the checks that have earned it.
- */
+/** Whether a check's findings decide the run (advisory checks report only). */
 function isFatal(check: CheckName, options: Options): boolean {
   if (!ADVISORY_CHECKS.includes(check)) return true;
   return options.stateStrict;
@@ -1235,9 +1113,7 @@ async function report(
     );
   }
 
-  // Findings repeat across the matrix — the same chip in the same state is the
-  // same finding in five theme/mode pairs — so they are reported once, with
-  // the pairs they were measured in and every value that measured.
+  // Matrix repeats are reported once per place, with every measured value.
   for (const check of CHECKS) {
     const groups = groupBy(
       findings.filter((finding) => finding.check === check),
@@ -1389,10 +1265,7 @@ function resolveMatrix(
         `no theme named "${theme}". Known themes: ${config.themes.join(", ")}.`,
       );
     }
-    // A theme's own modes, because a theme with one rendering checked
-    // twice would measure the same frame twice. "base" is the app's name for
-    // the theme's own base; "dark" is the override set a theme that serves
-    // it carries.
+    // A theme's own modes: checking one rendering twice measures it twice.
     const declared = modes.length === 0 ? config.modesFor(theme) : modes;
     for (const mode of declared) matrix.push({ theme, mode });
   }
@@ -1447,10 +1320,7 @@ export async function runCheck(
     allowBaseline: args.present.has("allow-baseline"),
     chrome: last(args.values.get("chrome")),
     firefox: last(args.values.get("firefox")),
-    // The state-contrast pass drives every control in every state it can be
-    // in. It used to be opt-in while the languages were being held to it; they
-    // now pass it across every theme and mode, so it is part of the default
-    // run. `--no-state-contrast` is the escape hatch for a quick measurement.
+    // On by default; `--no-state-contrast` is the quick-measurement hatch.
     stateContrast: !args.present.has("no-state-contrast"),
     stateStrict: !args.present.has("no-state-contrast"),
   };
@@ -1474,8 +1344,7 @@ export async function runCheck(
         });
   try {
     const page = await browser.newPage({ viewport });
-    // The audit lives in the document, not in the call: each combo loads a
-    // fresh one, and every evaluation after this is a symbol lookup.
+    // The audit lives in the document; later evaluations are symbol lookups.
     await page.addInitScript({ content: auditInstallScript() });
     const log = new PageLog();
     log.install(page);
@@ -1511,12 +1380,10 @@ export async function runCheck(
     );
     if (options.writeBaseline !== null) {
       await writeBaseline(options.writeBaseline, results, options);
-      // The refresh is the job: the exit code says nothing about the old
-      // baseline it just replaced.
+      // The refresh is the job; the exit code ignores the replaced baseline.
       return 0;
     }
-    // The verdict is the checks that have earned it. An advisory check reports
-    // what it measured and leaves the exit code to the ones that fail.
+    // Advisory findings do not decide the exit code.
     const fatal = results
       .flatMap((result) => result.findings)
       .filter((finding) => isFatal(finding.check, options));
