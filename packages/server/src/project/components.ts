@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "node:path";
 import { COMPONENTS_DIR, PROJECT_DIR, defaultPrefix } from "./facts.ts";
-import { cachedIntegration, designSystemPrefixes, loadSpinIntegration } from "./integration.ts";
+import { cachedIntegration, designSystemPrefixes, loadSpinIntegration, rewriteShippedSpecifiers } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { projectPrimitiveExports } from "./primitives.ts";
 
@@ -51,8 +51,13 @@ export interface ProjectComponentsOptions {
 export async function writeNewProjectComponent(root: string, file: string, content: string): Promise<void> {
   const target = join(root, file);
   await mkdir(dirname(target), { recursive: true });
+  const loaded = await loadSpinIntegration(root).catch(() => undefined);
+  const rewritten =
+    loaded === undefined
+      ? content
+      : rewriteShippedSpecifiers(content, designSystemPrefixes(loaded.integration));
   try {
-    await writeFile(target, content, { encoding: "utf8", flag: "wx" });
+    await writeFile(target, rewritten, { encoding: "utf8", flag: "wx" });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "EEXIST") {
       throw new Error(`Component already exists at ${file}; keep or move it before copying this example.`, { cause: error });

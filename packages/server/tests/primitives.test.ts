@@ -42,6 +42,19 @@ test("initProject writes spin/styles.css and listThemes ignores the primitives d
   deepStrictEqual(themes.map((t) => t.name), ["acme"]);
 });
 
+test("copy rewrites shipped specifiers to the project brand namespace", async () => {
+  const dir = await tempProject();
+  await initProject({ root: dir, name: "acme", language: "minimal" });
+  const source =
+    'import { tokens } from "@spinjs/theme/tokens";\nimport { badge } from "@spinjs/runtime/primitives";\nimport { icon } from "@spinjs/spinnaret/runtime";\nexport const x = badge({});\n';
+  const copied = await copyProjectPrimitive(dir, "button", source);
+  const written = await readFile(join(dir, copied.file), "utf8");
+  deepStrictEqual(
+    written,
+    'import { tokens } from "acme-ui/tokens";\nimport { badge } from "acme-ui/primitives";\nimport { icon } from "acme-ui/icons";\nexport const x = badge({});\n',
+  );
+});
+
 test("copy writes plain owned source; list reports shipped, copied, and custom", async () => {
   const dir = await tempProject();
   await initProject({ root: dir, name: "acme", language: "minimal" });

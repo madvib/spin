@@ -75,6 +75,27 @@ export function designSystemPrefixes(integration: SpinIntegration): readonly str
   return ordered.map((brand) => `${brand}-ui`).filter(isSpecifierPrefix);
 }
 
+/**
+ * Rewrite a shipped example's brand-agnostic imports to this project's
+ * brand namespace, so a vendored copy reads like project code: base-theme
+ * tokens and shipped primitives become `<brand>-ui/tokens` and
+ * `<brand>-ui/primitives`. No prefixes (no brands) leaves the text verbatim.
+ */
+export function rewriteShippedSpecifiers(
+  content: string,
+  prefixes: readonly string[],
+): string {
+  const prefix = prefixes[0];
+  if (prefix === undefined) return content;
+  return content
+    .replaceAll('"@spinjs/theme/tokens"', `"${prefix}/tokens"`)
+    .replaceAll('"@spinjs/runtime/primitives"', `"${prefix}/primitives"`)
+    .replace(
+      /(import\s*\{\s*icon\s*\}\s*from\s*)"@spinjs\/spinnaret(?:\/runtime)?"/g,
+      `$1"${prefix}/icons"`,
+    );
+}
+
 export interface LoadedSpinIntegration {
   readonly root: string;
   /** Absolute path to `spin.ts` when loaded from a module, or null for embedded `spin/`. */

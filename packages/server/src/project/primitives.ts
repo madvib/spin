@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join, relative, sep } from "node:path";
 import { PRIMITIVES_DIR, PROJECT_DIR, STYLES_FILENAME } from "./facts.ts";
-import { loadSpinIntegration } from "./integration.ts";
+import { designSystemPrefixes, loadSpinIntegration, rewriteShippedSpecifiers } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 
@@ -271,9 +271,14 @@ export async function copyProjectPrimitive(
   const themesDir = options?.themesDir ?? PROJECT_DIR;
   const relToRoot = vendoredPath(themesDir, name);
   await mkdir(join(root, themesDir, PRIMITIVES_DIR), { recursive: true });
+  const loaded = await loadSpinIntegration(root).catch(() => undefined);
+  const rewritten =
+    loaded === undefined
+      ? shippedSource
+      : rewriteShippedSpecifiers(shippedSource, designSystemPrefixes(loaded.integration));
   await writeFile(
     join(root, relToRoot),
-    shippedSource.endsWith("\n") ? shippedSource : `${shippedSource}\n`,
+    rewritten.endsWith("\n") ? rewritten : `${rewritten}\n`,
     "utf8",
   );
   return { file: relToRoot };
