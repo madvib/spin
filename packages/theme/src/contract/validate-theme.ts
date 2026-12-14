@@ -1,18 +1,7 @@
 /**
- * A theme document, judged.
- *
- * The module owns the token language, the documents, and the rules a document
- * must obey — so the question "what is wrong with this theme?" belongs here
- * and not in a client that would otherwise have to know the required roles,
- * the value rules and the contrast floors all at once. Two clients that each
- * knew them would be two answers, and a studio that said a theme was fine
- * while the daemon refused to build it would be one of them lying.
- *
- * `validateTheme` asks the question of a document's text and answers with
- * everything a caller needs: the tree (when the document parses), the
- * problems, and the verdict. It never throws and never refuses a document: a
- * theme that does not parse is reported, because the studio's job is to say
- * what is wrong, and a theme it refuses to load is one it cannot help fix.
+ * A theme document, judged. Invariants: `validateTheme` never throws — an
+ * unparseable or unserializable document is reported, not refused — and all
+ * problems are returned together, in this module's own words.
  */
 
 import { mergeThemeDocuments } from "../extends.ts";
@@ -35,39 +24,14 @@ import { minimalLanguage } from "../languages/index.ts";
 
 /** What a caller may state about the document it is judging. */
 export interface ValidateThemeOptions {
-  /**
-   * The DTCG dotted paths the document must declare.
-   *
-   * Absent: the base roles — the palette, the contrast floors that make the
-   * palette usable, and the focus ring every interactive element shares. A
-   * caller that judges a theme against more than the base surface (the
-   * component tokens, say) states them; the module owns the base list, and
-   * nothing else. Fragments are judged with `required: []` — a layer owes
-   * soundness, never the parent's declarations.
-   */
-  readonly required?: readonly string[];
+   /** Paths the document must declare. Absent: the base roles. Fragments state `[]`. */
+   readonly required?: readonly string[];
 
-  /**
-   * The modes the document SERVES.
-   *
-   * A claim, and only a claim: existence cannot say what is served, so a
-   * caller that states nothing has made no claim, and no override is judged
-   * dead. A caller that states the modes gets the check that follows — a
-   * value written for a mode the theme does not serve is never shown, so the
-   * declaration is a promise nothing keeps.
-   */
-  readonly modes?: readonly Mode[];
+   /** Modes the document serves. Absent: no claim, so no override is judged dead. */
+   readonly modes?: readonly Mode[];
 
-  /**
-   * The mode the document is judged IN.
-   *
-   * A mode is a variant of a token, so a theme is a different document in
-   * dark: the values it carries there are the ones a reader sees. Judged in
-   * a mode, the document is judged as it reads there — the dark palette's
-   * floors and the dark values' soundness. Absent: the base document's own
-   * values.
-   */
-  readonly mode?: Mode;
+   /** Mode the document is judged in. Absent: the base document's own values. */
+   readonly mode?: Mode;
 }
 
 /** What a theme document is, once it has been judged. */
@@ -82,45 +46,36 @@ export interface ThemeReport {
   readonly valid: boolean;
 }
 
-/**
- * Judge a theme document, and say what is wrong with it.
- *
- * The one operation over a document: it parses the text, checks the tree
- * against the roles the document owes, and measures the contrast floors. The
- * answer is the same whoever asks — a studio's issues panel, the daemon's
- * analysis procedure, an agent's report — because there is one judge.
- *
- * The problems come back in the module's own words, and they come back all
- * at once: a token file is edited by a human, and one error per round trip
- * turns a six-line fix into six round trips.
- */
+/** Judge a theme document: parse it, check the roles it owes, measure the floors. */
 export function validateTheme(
   input: string | Record<string, unknown>,
   options: ValidateThemeOptions = {},
 ): ThemeReport {
-  const text = typeof input === "string" ? input : JSON.stringify(input);
+  options ??= {};
+  let text: string;
+  if (typeof input === "string") {
+    text = input;
+  } else {
+    try {
+      text = JSON.stringify(input);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return { tree: undefined, error: `invalid JSON: ${detail}`, issues: [], valid: false };
+    }
+  }
   const parsed = parseTokens(text);
   if (!parsed.ok) {
     return { tree: undefined, error: parsed.error, issues: [], valid: false };
   }
 
-  // The tree the judgement reads: the document as it reads in the mode asked
-  // for, and the document's own values otherwise. The tree the caller gets
-  // back is the document either way — the shape is the document's, and the
-  // modes ride on it.
   const judged = options.mode === undefined ? parsed.tree : treeInMode(parsed.tree, options.mode);
-
   const report = validateTokens(judged, {
     required: options.required ?? requiredPaths(),
-    // The claim is the caller's: without one, no override is judged dead.
     ...(options.modes !== undefined ? { modes: options.modes } : {}),
   });
   const issues = [...report.issues, ...validateLegibility(judged)];
 
-  // A full theme owes the whole battery: the ladders, the loop, and the
-  // modes' restraint, on top of the roles and the floors. A caller that
-  // states what the document owes (or the mode it is read in) judges a
-  // fragment, so only the stated judgement runs there.
+  // Only a full theme owes the whole battery; a stated judgement is a fragment's.
   if (options.required === undefined && options.mode === undefined) {
     const battery = themeGates(text, {
       ...(options.modes !== undefined ? { modes: options.modes } : {}),
@@ -147,13 +102,8 @@ export function validateTheme(
 }
 
 /**
- * Judge a palette facet: the ink a `[data-palette]` subtree wears.
- *
- * A facet is judged twice: on its own — every path it states must be a
- * palette token and every value must be sound — and merged over the base it
- * composes with, where the contrast floors are measured. A facet that
- * carries spacing is not a stricter palette; it is a document in the wrong
- * file, and the message says which root it belongs to.
+ * Judge a palette facet. Invariants: every stated path is a palette token,
+ * every value is sound, and the contrast floors hold merged over the base.
  */
 export function validatePaletteFacet(
   input: string | unknown,
@@ -168,7 +118,7 @@ export function validatePaletteFacet(
     return { tree: undefined, error: parsed.error, issues: [], valid: false };
   }
   const issues: ValidationIssue[] = [];
-  for (const leaf of facetLeaves(parsed.tree)) {
+  for (const leaf of tokenLeaves(parsed.tree)) {
     const path = leaf.path.join(".");
     if (!isPaletteTokenPath(path)) {
       issues.push({
@@ -177,11 +127,8 @@ export function validatePaletteFacet(
       });
     }
   }
-  // A facet owes no roles of its own: the base it composes with owes them.
-  // What it owes is sound values, so only the values are judged here.
+  // A facet owes no roles: the base it composes with owes them.
   issues.push(...validateTokens(parsed.tree, { required: [] }).issues);
-  // The floors are measured where the facet is worn: over the base, where
-  // every fill the ink reads against is present.
   const merged = parseTokens(mergeThemeDocuments(baseDoc, decoded.doc));
   if (merged.ok) {
     const modes = ["base", ...themeModes(baseDoc)];
@@ -204,12 +151,8 @@ export function validatePaletteFacet(
 }
 
 /**
- * Judge a spacing facet: the ruler a `[data-spacing]` subtree spends.
- *
- * A facet is judged twice: on its own — every path under `spacing.*` or a
- * padding element token, and no `$modes` anywhere, because space does not
- * vary by mode — and merged over the base it composes with, where the
- * spacing ladder must still climb.
+ * Judge a spacing facet. Invariants: every stated path is `spacing.*` or a
+ * padding token, no `$modes` anywhere, and the ladder climbs over the base.
  */
 export function validateSpacingFacet(
   input: string | unknown,
@@ -224,7 +167,7 @@ export function validateSpacingFacet(
     return { tree: undefined, error: parsed.error, issues: [], valid: false };
   }
   const issues: ValidationIssue[] = [];
-  for (const leaf of facetLeaves(parsed.tree)) {
+  for (const leaf of tokenLeaves(parsed.tree)) {
     const path = leaf.path.join(".");
     const root = leaf.path[0] as string;
     if (root !== "spacing" && path !== "card.padding" && path !== "alert.padding") {
@@ -242,11 +185,9 @@ export function validateSpacingFacet(
     }
   }
   issues.push(...validateTokens(parsed.tree, { required: [] }).issues);
-  // The ladder is read where the facet is worn: over the base, where the
-  // steps the facet omits are still present.
   const merged = parseTokens(mergeThemeDocuments(baseDoc, decoded.doc));
   if (merged.ok) {
-    issues.push(...spacingLadderIssues(indexTree(resolveAliases(merged.tree).tree)));
+    issues.push(...ladderIssues(indexTree(resolveAliases(merged.tree).tree), "spacing", numericStepOrder));
   }
   return {
     tree: parsed.tree,
@@ -272,11 +213,17 @@ function decodeFacet(
   if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {
     return { ok: false, error: "facet document must be a JSON object" };
   }
+  try {
+    JSON.stringify(doc);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: `invalid JSON: ${detail}` };
+  }
   return { ok: true, doc: doc as ThemeDocument };
 }
 
 /** Every token leaf in a tree, depth-first. */
-function facetLeaves(tree: TokenTree): TokenLeaf[] {
+export function tokenLeaves(tree: TokenTree): TokenLeaf[] {
   const out: TokenLeaf[] = [];
   const walk = (nodes: readonly TokenNode[]): void => {
     for (const node of nodes) {
@@ -288,31 +235,36 @@ function facetLeaves(tree: TokenTree): TokenLeaf[] {
   return out;
 }
 
-/**
- * The spacing ladder, over one resolved index: the steps climb.
- *
- * The battery's scales gate, duplicated for a facet merged over its base
- * rather than a whole theme. The battery is not refactored to share it: a
- * facet is judged where it is worn, and the gate's other ladders do not
- * apply to a document that carries space alone.
- */
-function spacingLadderIssues(index: TokenIndex): ValidationIssue[] {
-  const steps = Object.keys(index.leaves)
-    .filter((path) => path.startsWith("spacing."))
-    .map((path) => path.slice("spacing.".length))
-    .filter((step) => /^\d+$/.test(step))
+const SPACING_STEP_RE = /^\d+$/;
+
+/** Numeric steps in numeric order; non-numeric steps are skipped. */
+export function numericStepOrder(steps: readonly string[]): readonly string[] {
+  return steps
+    .filter((step) => SPACING_STEP_RE.test(step))
     .sort((a, b) => Number(a) - Number(b));
+}
+
+/** One ladder's steps, in the order the ladder reads: steps must not descend. */
+export function ladderIssues(
+  index: TokenIndex,
+  group: string,
+  order: (steps: readonly string[]) => readonly string[],
+): ValidationIssue[] {
+  const steps = Object.keys(index.leaves)
+    .filter((path) => path.startsWith(`${group}.`))
+    .map((path) => path.slice(group.length + 1));
   const issues: ValidationIssue[] = [];
   let previous: { step: string; value: number; text: string } | undefined;
-  for (const step of steps) {
-    const leaf = index.leaves[`spacing.${step}`];
+  for (const step of order(steps)) {
+    const leaf = index.leaves[`${group}.${step}`];
     if (leaf === undefined) continue;
-    const value = facetLengthOf(leaf.value);
+    const value = lengthAsPx(leaf.value);
     if (value === undefined) continue;
     if (previous !== undefined && value < previous.value) {
       issues.push({
-        path: `spacing.${step}`,
-        message: `the spacing ladder descends: spacing.${previous.step} is ${previous.text} and spacing.${step} is ${leaf.value}`,
+        path: `${group}.${step}`,
+        message:
+          `the ${group} ladder descends: ${group}.${previous.step} is ${previous.text} and ${group}.${step} is ${leaf.value}`,
       });
     }
     previous = { step, value, text: String(leaf.value) };
@@ -320,18 +272,19 @@ function spacingLadderIssues(index: TokenIndex): ValidationIssue[] {
   return issues;
 }
 
-/**
- * A length as a number of pixels, so two steps of one ladder can be
- * compared. `rem` and `em` read at the root's sixteen pixels.
- */
-function facetLengthOf(value: unknown): number | undefined {
+/** Root font size in px: `rem`/`em` are read at the browser default. */
+const ROOT_FONT_PX = 16;
+const LENGTH_RE = /^(-?\d*\.?\d+)(rem|px|em)?$/;
+
+/** A length as pixels, or undefined when it is not a finite length. */
+export function lengthAsPx(value: unknown): number | undefined {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : undefined;
   }
   if (typeof value !== "string") return undefined;
-  const match = /^(-?\d*\.?\d+)(rem|px|em)?$/.exec(value.trim());
+  const match = LENGTH_RE.exec(value.trim());
   if (match === null) return undefined;
   const amount = Number(match[1]);
-  const unit = match[2] ?? "px";
-  return unit === "px" ? amount : amount * 16;
+  if (!Number.isFinite(amount)) return undefined;
+  return match[2] === "rem" || match[2] === "em" ? amount * ROOT_FONT_PX : amount;
 }
