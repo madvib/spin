@@ -42,9 +42,19 @@ function readStored(storageKey: string): ModeChoice | null {
 
 const observedRoots = new WeakSet<Element>();
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const DEFAULT_MODES: readonly string[] = ["light", "dark"];
+const DEFAULT_STORAGE_KEY = "spin:mode";
+
 function prefersDark(): boolean {
   return typeof matchMedia === "function" &&
-    matchMedia("(prefers-color-scheme: dark)").matches;
+    matchMedia(DARK_QUERY).matches;
+}
+
+function labelOf(ctx: Ctx): string {
+  return isSingleMode(ctx.modes)
+    ? `Only ${ctx.modes[0] ?? "light"} mode`
+    : `Switch to ${nextModeChoice(ctx.value)} mode`;
 }
 
 function observeSystem(
@@ -54,13 +64,18 @@ function observeSystem(
   if (typeof matchMedia !== "function") return;
   if (observedRoots.has(root)) return;
   observedRoots.add(root);
-  const query = matchMedia("(prefers-color-scheme: dark)");
-  query.addEventListener("change", () => {
+  const query = matchMedia(DARK_QUERY);
+  const onChange = (): void => {
     send({
       type: "SYSTEM.SET",
       systemMode: query.matches ? "dark" : "light",
     });
-  });
+  };
+  if (typeof query.addEventListener === "function") {
+    query.addEventListener("change", onChange);
+  } else if (typeof query.addListener === "function") {
+    query.addListener(onChange);
+  }
 }
 
 const modesObservedRoots = new WeakSet<Element>();
@@ -69,26 +84,27 @@ function observeModes(
   root: Element,
   send: (event: { type: string } & Record<string, unknown>) => void,
 ): void {
-  if (typeof MutationObserver !== "function") return;
   if (modesObservedRoots.has(root)) return;
   modesObservedRoots.add(root);
   const head = docOf(root)?.head;
   if (head === undefined || head === null) return;
-  const observer = new MutationObserver(() => {
+  const Observer = docOf(root)?.defaultView?.MutationObserver ??
+    (typeof MutationObserver === "function" ? MutationObserver : undefined);
+  if (Observer === undefined) return;
+  const observer = new Observer(() => {
     const declared = readRuntimeModes(root);
     if (declared.length > 0) send({ type: "MODES.SET", modes: declared });
   });
   observer.observe(head, { childList: true, subtree: true, characterData: true });
 }
 
-/** The document the component lives in, via its own root — never the global. */
 function docOf(root: Element): Document | null {
   return root.ownerDocument ?? null;
 }
 
 function writeDocument(root: Element, mode: ResolvedMode): void {
-  const doc = docOf(root);
-  if (doc !== null) doc.documentElement.dataset["mode"] = mode;
+  const el = docOf(root)?.documentElement;
+  if (el !== undefined && el !== null) el.dataset["mode"] = mode;
 }
 
 export const def = {
@@ -130,16 +146,13 @@ export const def = {
       attrs: (scope: ScopeLike) => {
         const ctx = scope.context;
         const single = isSingleMode(ctx.modes);
+        const label = labelOf(ctx);
         return {
           type: "button",
           disabled: single ? true : undefined,
           hidden: ctx.hideWhenSingle && single ? true : undefined,
-          "aria-label": single
-            ? `Only ${ctx.modes[0] ?? "light"} mode`
-            : `Switch to ${nextModeChoice(ctx.value)} mode`,
-          title: single
-            ? `Only ${ctx.modes[0] ?? "light"} mode`
-            : `Switch to ${nextModeChoice(ctx.value)} mode`,
+          "aria-label": label,
+          title: label,
           "data-mode": ctx.value,
           "data-single-mode": scope.attr(single),
           "data-disabled": scope.attr(single),
@@ -194,10 +207,7 @@ export const def = {
         context.hideWhenSingle && isSingleMode(context.modes),
     },
     label: {
-      read: (context: Ctx) =>
-        isSingleMode(context.modes)
-          ? `Only ${context.modes[0] ?? "light"} mode`
-          : `Switch to ${nextModeChoice(context.value)} mode`,
+      read: (context: Ctx) => labelOf(context),
     },
     next: { read: (context: Ctx) => nextModeChoice(context.value) },
   },
@@ -230,7 +240,7 @@ export const def = {
       const key = typeof props["storageKey"] === "string" &&
           (props["storageKey"] as string).length > 0
         ? (props["storageKey"] as string)
-        : "spin:mode";
+        : DEFAULT_STORAGE_KEY;
       const stored = readStored(key);
       if (stored !== null) out.push({ type: "VALUE.SET", value: stored });
     }
@@ -252,7 +262,7 @@ export const def = {
       if (!same && declared.length > 0) {
         send({ type: "MODES.SET", modes: declared });
       } else if (current.length === 0) {
-        send({ type: "MODES.SET", modes: ["light", "dark"] });
+        send({ type: "MODES.SET", modes: DEFAULT_MODES });
       }
     }
     if (props["syncDocument"] === false) return;

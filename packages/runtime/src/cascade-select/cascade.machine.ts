@@ -9,6 +9,7 @@ import {
   type ComponentDef,
   defineComponent,
   disclosureTrigger,
+  isComposing,
   isRecord,
   listSurface,
   optionRow,
@@ -160,8 +161,7 @@ type ScopeLike = ViewFor<CascadeContext, CascadeEvents, CascadeState>;
 type SlotLike<R> = SlotViewFor<R, CascadeContext, CascadeEvents, CascadeState>;
 
 
-/** Visible levels are the highlighted path's child lists. Memoized so row
- *  cells and their handlers keep identity while drilling in and out. */
+/** Visible levels: the highlighted path's child lists, memoized. */
 const levelsCache = new WeakMap<
   readonly CascadeNode[],
   Map<string, readonly CascadeLevel[]>
@@ -313,9 +313,16 @@ const itemHandlers = (scope: ScopeLike, item: CascadeItem): ItemHandlerSet => {
   return made;
 };
 
+/** Capability-checked: a host stub without `closest` reads as enabled. */
 const fieldsetDisabled = (root: () => Element): boolean => {
-  const fieldset = root().closest("fieldset");
-  return fieldset !== null && fieldset.hasAttribute("disabled");
+  try {
+    const host = root();
+    if (typeof host.closest !== "function") return false;
+    const fieldset = host.closest("fieldset");
+    return fieldset !== null && fieldset.hasAttribute("disabled");
+  } catch {
+    return false;
+  }
 };
 
 const disabledOf = (scope: ScopeLike): boolean =>
@@ -431,7 +438,9 @@ const isExcludedTarget = (
   scope: ScopeLike,
   target: EventTarget | null,
 ): boolean => {
-  if (!(target instanceof Element)) return false;
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return false;
+  }
   const host = scope.root();
   if (!host.contains(target)) return false;
   const triggerId = scope.id("trigger");
@@ -446,28 +455,22 @@ const isExcludedTarget = (
   return false;
 };
 
-const focusableTarget = (target: unknown): boolean =>
-  target instanceof Element && target.matches(FOCUSABLE);
-
-type HostEventFn = (event: PointerEvent | FocusEvent) => void;
-
-const isEventFn = (value: unknown): value is HostEventFn =>
-  typeof value === "function";
-
-type HostInteractFn = (details: CascadeOutsideDetails) => void;
-
-const isInteractFn = (value: unknown): value is HostInteractFn =>
-  typeof value === "function";
-
-const callInteract = (fn: unknown, details: CascadeOutsideDetails): void => {
-  if (!isInteractFn(fn)) return;
-  fn(details);
+const focusableTarget = (target: unknown): boolean => {
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return false;
+  }
+  try {
+    return target.matches(FOCUSABLE);
+  } catch {
+    return false;
+  }
 };
 
-const callHost = (fn: unknown, event: PointerEvent | FocusEvent): void => {
-  if (!isEventFn(fn)) return;
-  fn(event);
+/** Host callbacks cross as `unknown`; only functions are invoked. */
+const callIfFn = <A>(fn: unknown, arg: A): void => {
+  if (typeof fn === "function") (fn as (value: A) => void)(arg);
 };
+
 
 const reportOutside = (
   scope: ScopeLike,
@@ -476,9 +479,12 @@ const reportOutside = (
   contextmenu: boolean,
 ): void => {
   const focusable = focusableTarget(event.target);
-  if (kind === "pointer") callHost(scope.context.onPointerDownOutside, event);
-  else callHost(scope.context.onFocusOutside, event);
-  callInteract(scope.context.onInteractOutside, {
+  if (kind === "pointer") {
+    callIfFn(scope.context.onPointerDownOutside, event);
+  } else {
+    callIfFn(scope.context.onFocusOutside, event);
+  }
+  callIfFn(scope.context.onInteractOutside, {
     focusable,
     contextmenu,
     originalEvent: event,
@@ -486,7 +492,9 @@ const reportOutside = (
 };
 
 const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
-  if (event.defaultPrevented || !isInteractive(scope)) return;
+  if (event.defaultPrevented || isComposing(event) || !isInteractive(scope)) {
+    return;
+  }
   const forward = scope.context.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
   const back = scope.context.dir === "rtl" ? "ArrowRight" : "ArrowLeft";
   const openWithEdge = (end: "first" | "last"): void => {
@@ -524,7 +532,9 @@ const onTriggerKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 };
 
 const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
-  if (event.defaultPrevented || !isInteractive(scope)) return;
+  if (event.defaultPrevented || isComposing(event) || !isInteractive(scope)) {
+    return;
+  }
   const forward = scope.context.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
   const back = scope.context.dir === "rtl" ? "ArrowRight" : "ArrowLeft";
   switch (event.key) {
@@ -567,7 +577,10 @@ const onContentKeydown = (scope: ScopeLike, event: KeyboardEvent): void => {
 const onContentFocusOut = (scope: ScopeLike, event: FocusEvent): void => {
   if (scope.state !== "open") return;
   const next = event.relatedTarget;
-  if (next instanceof Element && scope.root().contains(next)) return;
+  if (
+    typeof Element !== "undefined" && next instanceof Element &&
+    scope.root().contains(next)
+  ) return;
   reportOutside(scope, "focus", event, false);
   scope.send({ type: "CLOSE", restoreFocus: false });
 };
@@ -597,17 +610,6 @@ type HostFormatFn = (items: readonly (readonly CascadeNode[])[]) => unknown;
 
 const isFormatFn = (value: unknown): value is HostFormatFn =>
   typeof value === "function";
-
-type HostScrollFn = (details: CascadeScrollDetails) => void;
-
-const isScrollFn = (value: unknown): value is HostScrollFn =>
-  typeof value === "function";
-
-const callScroll = (custom: unknown, details: CascadeScrollDetails): void => {
-  if (!isScrollFn(custom)) return;
-  custom(details);
-};
-
 
 const levelOf = (arg: unknown): CascadeLevel => {
   if (!isRecord(arg)) return { depth: 0, path: [], key: "root", items: [] };
@@ -652,7 +654,7 @@ const scrollParam = (
       const at = level === undefined
         ? -1
         : level.items.findIndex((item) => samePath(item.path, path));
-      callScroll(custom, {
+      callIfFn(custom, {
         index: at < 0 ? 0 : at,
         immediate: true,
         depth: level === undefined ? 0 : level.depth,
@@ -1099,7 +1101,23 @@ export const def = {
         context: CascadeContext,
         _state,
         [item]: [item: CascadeItem],
-      ): CascadeItemState => itemStateFrom(context, item),
+      ): CascadeItemState =>
+        itemStateFrom(
+          context,
+          isCascadeItem(item)
+            ? item
+            : {
+              key: "",
+              path: [],
+              value: "",
+              label: "",
+              disabled: false,
+              hasChildren: false,
+              depth: 0,
+              indexInLevel: 0,
+              indexPath: [],
+            },
+        ),
     },
     getValueText: {
       call: (context: CascadeContext, _state, _args, _props): string =>
