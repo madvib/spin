@@ -1,10 +1,7 @@
 import { tokens } from "@spinjs/theme/tokens";
 import { definePrimitive, side, v } from "@spinjs/spinnaret/runtime";
-// A color tile: a rounded square with a strong edge so pale
-// fills stay legible on any surface, sized for inline legends through
-// palette tiles. Fill arrives as a consumer var, transparent until set —
-// point it at a theme color (`--swatch: var(--color-primary)`) and the
-// tile follows the theme.
+// Color tile: strong edge keeps pale fills legible; fill arrives via the
+// --swatch consumer var (transparent until set).
 export const swatch = definePrimitive("swatch", {
   base: {
     display: "inline-block",
