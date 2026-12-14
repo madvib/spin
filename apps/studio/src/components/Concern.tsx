@@ -11,12 +11,6 @@ import {
 } from "../lib/store.ts";
 import { layersOf, leafOrigin, originFile, originLabel } from "../lib/origin.ts";
 
-/**
- * The section furniture is the product's, not the studio's: `@spinjs/kit`
- * exports the marked heading, the note and the fact on the right, and the
- * docs and the reference app read the same component. The pages here import
- * them from this module so a concern page reads as one vocabulary.
- */
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { badge } from "spin/primitives";
@@ -46,42 +40,7 @@ const hintChip = ui({
 });
 export { Marker, Section } from "@spinjs/kit";
 
-/**
- * The furniture every concern page is built from.
- *
- * The overview is the model. It opens with a name and one line saying what
- * the page is for; it marks a section with a bar in the acting colour and
- * carries the fact the section holds on the right; it shows a token as its
- * path beside its value; and it frames a figure in a card, so a figure reads
- * as a figure and not as part of the page around it.
- *
- * These pieces are written down here so the pages that EDIT a concern are
- * made of the same vocabulary as the page that SHOWS it — and so the
- * vocabulary lives in one place instead of in five copies of the same three
- * class strings.
- *
- * The colour means something, and the meanings are the theme's own:
- *
- * - `primary` is the acting colour: the specimen under edit, a scale's
- *   bars, the control that is on.
- * - `accent` is the thing in play: the step a reader has chosen, the curve
- *   being dragged, the family that is not the page's subject.
- * - the semantic colours are statuses, and only statuses: a role the theme
- *   owes and has not declared is an error, a token a component wants and
- *   the theme has never spelled is a warning.
- * - `on-*` is the ink ON a fill, and it is only ever used on a fill: the
- *   theme says what reads on its own colours, and the page asks.
- */
-
-/**
- * The frame a concern page sits in.
- *
- * The overview's frame: the page's own scroll rail, a column that is
- * centred and padded, and a measure wide enough for a table of tokens to
- * sit in. The pane's paper is the project's, because its ink is — the
- * default ink needs no naming, so a header that only agrees with the
- * chrome's surface by luck is a bug in the page, not the chrome.
- */
+/** Scroll rail, centred column, project surface. */
 export function ConcernPage(props: {
   title: string;
   /** One line, in plain words: what the page is for. */
@@ -135,14 +94,7 @@ export function ConcernPage(props: {
   );
 }
 
-/**
- * The frame a figure stands in.
- *
- * A raised card, the way the overview frames a concern: the figure is not
- * part of the page around it, and the card is what says so. The surface, the
- * corner, the edge and the air are the card primitive's decisions, so the
- * studio does not restate them.
- */
+/** Raised card framing a figure; padding skipped when the caller supplies its own. */
 export function Frame(props: { children: JSX.Element; class?: string }) {
   const hasPad = () => /\bp[xytrbl]?-\d|\bp-\[|\bu-padding/.test(props.class ?? "");
   return (
@@ -155,20 +107,40 @@ export function Frame(props: { children: JSX.Element; class?: string }) {
   );
 }
 
-/**
- * One line of a token table.
- *
- * The columns are the same on every table the concern pages draw: the
- * token's path, the utility an author writes, and the editor that changes
- * it. The first two are FIXED widths, so the columns line up down the table
- * and the eye reads a column rather than a row — and the editor follows the
- * name instead of being pushed to the far edge of a wide page, which is what
- * a stretched row is: a name at one end and a control at the other with
- * nothing in between. The editor may SHRINK, so a row whose control is
- * wider than the page wraps inside itself rather than pushing the page
- * sideways — a page that scrolls sideways in a drawer is a page the reader
- * cannot widen.
- */
+function StatusChip(props: {
+  tone: "muted" | "accent" | "primary";
+  textStyle: "code" | "caption";
+  label: () => JSX.Element;
+  hint: () => JSX.Element;
+  title?: () => string | undefined;
+}) {
+  return (
+    <span class={ui({ display: "inline-flex", alignItems: "center" })}>
+      <span
+        tabindex="0"
+        title={props.title?.()}
+        class={ui({
+          borderRadius: tokens.radius.sm,
+          backgroundColor: tokens.color.surface_sunken,
+          paddingInline: tokens.spacing[1],
+          paddingBlock: tokens.spacing[1],
+          textStyle: props.textStyle === "caption" ? "caption" : "code",
+          color:
+            props.tone === "accent"
+              ? tokens.color.accent
+              : props.tone === "primary"
+                ? tokens.color.primary
+                : tokens.color.text_muted,
+        })}
+      >
+        {props.label()}
+      </span>
+      <span class={cx(hintChip, ui({ translate: "none" }))}>{props.hint()}</span>
+    </span>
+  );
+}
+
+/** One token-table row: fixed-width path/utility columns, editor wraps instead of widening the page. */
 export function TokenLine(props: {
   path: string;
   /** The utility an author writes, when the family spends one. */
@@ -219,89 +191,41 @@ export function TokenLine(props: {
         </code>
         <Show when={status().aliasOf}>
           {(target) => (
-            <span class={ui({ display: "inline-flex", alignItems: "center" })}>
-              <span
-                tabindex="0"
-                class={ui({
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: tokens.color.surface_sunken,
-                  paddingInline: tokens.spacing[1],
-                  paddingBlock: tokens.spacing[1],
-                  textStyle: "code",
-                  color: tokens.color.text_muted,
-                })}
-              >
-                → {target()}
-              </span>
-              <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
-                Points at {target()}
-              </span>
-            </span>
+            <StatusChip
+              tone="muted"
+              textStyle="code"
+              label={() => <>→ {target()}</>}
+              hint={() => <>Points at {target()}</>}
+            />
           )}
         </Show>
         <Show when={activeMode() === "dark" && status().restatedInDark}>
-          <span class={ui({ display: "inline-flex", alignItems: "center" })}>
-            <span
-              tabindex="0"
-              class={ui({
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.surface_sunken,
-                paddingInline: tokens.spacing[1],
-                paddingBlock: tokens.spacing[1],
-                textStyle: "code",
-                color: tokens.color.accent,
-              })}
-            >
-              dark
-            </span>
-            <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
-              Overridden in dark mode
-            </span>
-          </span>
+          <StatusChip
+            tone="accent"
+            textStyle="code"
+            label={() => "dark"}
+            hint={() => "Overridden in dark mode"}
+          />
         </Show>
         <Show when={status().modified}>
-          <span class={ui({ display: "inline-flex", alignItems: "center" })}>
-            <span
-              tabindex="0"
-              class={ui({
-                borderRadius: tokens.radius.sm,
-                backgroundColor: tokens.color.surface_sunken,
-                paddingInline: tokens.spacing[1],
-                paddingBlock: tokens.spacing[1],
-                textStyle: "code",
-                color: tokens.color.primary,
-              })}
-            >
-              edited
-            </span>
-            <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
-              Modified in this session
-            </span>
-          </span>
+          <StatusChip
+            tone="primary"
+            textStyle="code"
+            label={() => "edited"}
+            hint={() => "Modified in this session"}
+          />
         </Show>
         <Show when={layers()}>
           {(held) => {
             const origin = () => leafOrigin(props.path.split("."), held());
             return (
-              <span class={ui({ display: "inline-flex", alignItems: "center" })}>
-                <span
-                  tabindex="0"
-                  class={ui({
-                    borderRadius: tokens.radius.sm,
-                    backgroundColor: tokens.color.surface_sunken,
-                    paddingInline: tokens.spacing[1],
-                    paddingBlock: tokens.spacing[1],
-                    textStyle: "caption",
-                    color: tokens.color.text_muted,
-                  })}
-                  title={originFile(origin(), props.path.split("."), held())}
-                >
-                  {originLabel(origin())}
-                </span>
-                <span class={cx(hintChip, ui({ insetInlineStart: 0, translate: "none" }))}>
-                  {originFile(origin(), props.path.split("."), held())}
-                </span>
-              </span>
+              <StatusChip
+                tone="muted"
+                textStyle="caption"
+                label={() => originLabel(origin())}
+                hint={() => originFile(origin(), props.path.split("."), held())}
+                title={() => originFile(origin(), props.path.split("."), held())}
+              />
             );
           }}
         </Show>
@@ -334,10 +258,7 @@ export function TokenLine(props: {
       >
         {props.editor}
       </div>
-      {/* A refused value is said where the value was asked for. The banner
-          at the top of the work says what the studio last refused; a reader
-          scrolled to a token halfway down a page is not looking at it, and
-          the message they need is the one beside the control they hold. */}
+
       <Show when={refusalFor(props.path)}>
         {(message) => (
           <p class={ui({ width: "full", color: tokens.color.semantic.error })} role="alert">
@@ -349,14 +270,7 @@ export function TokenLine(props: {
   );
 }
 
-/**
- * A status, as a pill.
- *
- * The primitive's own badge, with the studio's tone names mapped onto the
- * variants the theme declares. The fill, the ink on it, the radius and the
- * padding are the badge's decisions — the studio does not restate them, so a
- * theme that changes its palette changes every status in the tool.
- */
+/** Status pill, via the badge primitive. */
 const TONE_CLASSES = {
   primary: "primary",
   accent: "accent",
@@ -373,26 +287,7 @@ export function Badge(props: { tone: keyof typeof TONE_CLASSES; children: JSX.El
   );
 }
 
-/**
- * A token, as a chip: its path beside its value.
- *
- * The path is the token's name and the value is what it is worth now; the
- * two are one fact, so they share a line and one chip. The chip is a raised
- * surface with a hairline — the studio's own small chip, the one the count
- * beside a component's name wears — because a token is a fact on the page
- * rather than a control, and the value is the half that gives way when the
- * column is narrow: the path is what identifies the token.
- *
- * The two halves are spans and not `code` elements: the theme draws inline
- * code on a surface of its own, and a chip that carried one would have two
- * fills inside it and read as two things.
- *
- * The chip's own air is the theme's nearest named step. `py-0.5` and
- * `px-1.5` are half steps the scale does not declare, so they generate no
- * CSS at all and the chip would have had no padding whatsoever; the named
- * steps stand in, and the chip is a little more open than the half steps
- * would have made it.
- */
+/** Token chip: path beside value; spans (not `code`) to avoid a nested inline-code fill. */
 export function TokenChip(props: { path: string; value: string }) {
   return (
     <span

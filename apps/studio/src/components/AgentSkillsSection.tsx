@@ -7,12 +7,20 @@ import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "spin/tokens";
 import { button } from "spin/primitives";
 
+const CUSTOM_DIR = "__custom__";
 const SKILL_DIR_ITEMS: readonly StudioSelectItem[] = [
   { value: ".agents/skills", label: ".agents/skills" },
   { value: ".claude/skills", label: ".claude/skills" },
   { value: ".cursor/skills", label: ".cursor/skills" },
-  { value: "__custom__", label: "Custom path…" },
+  { value: CUSTOM_DIR, label: "Custom path…" },
 ];
+const fieldClass = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+  minWidth: rem(14),
+});
+const captionClass = ui({ textStyle: "caption", color: tokens.color.text_muted });
 
 export default function AgentSkillsSection() {
   const [skillDirChoice, setSkillDirChoice] = createSignal<string>(".agents/skills");
@@ -23,7 +31,7 @@ export default function AgentSkillsSection() {
   const [installingSkills, setInstallingSkills] = createSignal<boolean>(false);
 
   const effectiveSkillDir = () =>
-    skillDirChoice() === "__custom__" ? customSkillDir().trim() : skillDirChoice();
+    skillDirChoice() === CUSTOM_DIR ? customSkillDir().trim() : skillDirChoice();
 
   const [skillStatus, { refetch: refetchSkillStatus }] = createResource(
     () => project()?.root,
@@ -86,17 +94,8 @@ export default function AgentSkillsSection() {
               gap: tokens.spacing[4],
             })}
           >
-            <div
-              class={ui({
-                display: "flex",
-                flexDirection: "column",
-                gap: tokens.spacing[1],
-                minWidth: rem(14),
-              })}
-            >
-              <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                Target directory
-              </span>
+            <div class={fieldClass}>
+              <span class={captionClass}>Target directory</span>
               <StudioSelect
                 items={SKILL_DIR_ITEMS}
                 value={skillDirChoice()}
@@ -105,18 +104,9 @@ export default function AgentSkillsSection() {
               />
             </div>
 
-            <Show when={skillDirChoice() === "__custom__"}>
-              <label
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[1],
-                  minWidth: rem(14),
-                })}
-              >
-                <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                  Custom relative path
-                </span>
+            <Show when={skillDirChoice() === CUSTOM_DIR}>
+              <label class={fieldClass}>
+                <span class={captionClass}>Custom relative path</span>
                 <input
                   type="text"
                   placeholder=".windsurf/skills"
