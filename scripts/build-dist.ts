@@ -203,16 +203,33 @@ const SPECIFIER = /\b(?:from|import)\s*\(?\s*(["'])([^"']+)\1/g;
  * own example is one — and rewriting those would corrupt the comment while
  * checking a dependency the program does not have.
  */
+const REGEX_AFTER = new Set(["", "(", "=", ",", "[", "{", ";", ":", "!", "&", "|", "?", "+", "-", "*", "%", "<", ">", "~", "^"]);
+const REGEX_KEYWORDS = new Set(["return", "typeof", "case", "delete", "void", "in", "of", "new", "yield", "await", "else", "do"]);
+
 function commentRanges(text: string): Array<readonly [number, number]> {
   const out: Array<readonly [number, number]> = [];
   let i = 0;
   let string: string | null = null;
+  // Regex literals contain quotes and comment openers that must not flip
+  // the scanner's string parity (a flipped parity swallows real imports
+  // into fake comment ranges). A `/` opens a regex only where a value is
+  // expected: after an operator/opening punctuator or a keyword.
+  let prev = "";
+  let prevWord = "";
+  let word = "";
+  const noteWord = (): void => {
+    if (word !== "") {
+      prevWord = word;
+      word = "";
+    }
+  };
   while (i < text.length) {
     const char = text[i] as string;
     // A `/** */` doc block is documentation in full: fenced examples name
     // imports the file never resolves, and backtick-quoting inside the
     // block must not flip the scanner into string mode.
     if (string === null && char === "/" && text[i + 1] === "*" && text[i + 2] === "*") {
+      noteWord();
       const end = text.indexOf("*/", i + 3);
       const stop = end === -1 ? text.length : end + 2;
       out.push([i, stop]);
@@ -224,16 +241,22 @@ function commentRanges(text: string): Array<readonly [number, number]> {
         i += 2;
         continue;
       }
-      if (char === string) string = null;
+      if (char === string) {
+        string = null;
+        prev = "x";
+        prevWord = "";
+      }
       i += 1;
       continue;
     }
     if (char === '"' || char === "'" || char === "`") {
+      noteWord();
       string = char;
       i += 1;
       continue;
     }
     if (char === "/" && text[i + 1] === "/") {
+      noteWord();
       const end = text.indexOf("\n", i);
       const stop = end === -1 ? text.length : end;
       out.push([i, stop]);
@@ -241,11 +264,42 @@ function commentRanges(text: string): Array<readonly [number, number]> {
       continue;
     }
     if (char === "/" && text[i + 1] === "*") {
+      noteWord();
       const end = text.indexOf("*/", i + 2);
       const stop = end === -1 ? text.length : end + 2;
       out.push([i, stop]);
       i = stop;
       continue;
+    }
+    if (char === "/" && (REGEX_AFTER.has(prev) || REGEX_KEYWORDS.has(word) || REGEX_KEYWORDS.has(prevWord))) {
+      i += 1;
+      let inClass = false;
+      while (i < text.length) {
+        const c = text[i] as string;
+        if (c === "\\") {
+          i += 2;
+          continue;
+        }
+        if (c === "[") inClass = true;
+        else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) {
+          i += 1;
+          break;
+        } else if (c === "\n") break;
+        i += 1;
+      }
+      while (i < text.length && /[a-z]/.test(text[i] as string)) i += 1;
+      prev = "x";
+      prevWord = "";
+      word = "";
+      continue;
+    }
+    if (/[A-Za-z0-9_$]/.test(char)) {
+      word += char;
+      prev = char;
+    } else if (!/\s/.test(char)) {
+      noteWord();
+      prev = char;
     }
     i += 1;
   }

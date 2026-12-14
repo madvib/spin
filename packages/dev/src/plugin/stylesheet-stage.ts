@@ -316,7 +316,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     );
   }
 
-  // Rebuilds brand token/icon modules and their `spin/*.d.ts` editor copies in one pass.
+  // Rebuilds brand token/icon modules and their spin declaration copies in one pass.
   async function refreshBrandTokens(): Promise<void> {
     const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
