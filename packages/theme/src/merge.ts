@@ -5,34 +5,28 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Layer one document over another, without mutating either.
-  *
-  * Token groups recurse so a sparse override keeps the language's siblings;
-  * a leaf (anything carrying `$value`) replaces so an override is total;
-  * `$extensions` merges so a theme keeps the language's fonts while adding its
-  * own; `modes` replaces because the served modes are one decision.
- * `$extends` itself is skipped — expansion strips it, and a plain merge
- * never carries it forward.
+ * Layer `override` over `base`, without mutating either.
+ *
+ * Groups recurse; a leaf carrying `$value` replaces in full; `$extensions`
+ * always merges; `$extends` is skipped (never carried forward).
  */
 export function mergeThemeDocuments(
   base: ThemeDocument,
   override: ThemeDocument,
 ): ThemeDocument {
-  const out: Record<string, unknown> = structuredClone(base);
-  for (const [key, value] of Object.entries(override)) {
+  const out: Record<string, unknown> = structuredClone(
+    isPlainObject(base) ? base : {},
+  );
+  const over: Record<string, unknown> = isPlainObject(override)
+    ? override
+    : {};
+  for (const [key, value] of Object.entries(over)) {
     if (key === "$extends") continue;
     const current = out[key];
     if (
-      key === "$extensions" && isPlainObject(current) && isPlainObject(value)
-    ) {
-      out[key] = mergeThemeDocuments(
-        current as ThemeDocument,
-        value as ThemeDocument,
-      );
-    } else if (
       isPlainObject(current) &&
       isPlainObject(value) &&
-      !Object.hasOwn(value, "$value")
+      (key === "$extensions" || !Object.hasOwn(value, "$value"))
     ) {
       out[key] = mergeThemeDocuments(
         current as ThemeDocument,
@@ -44,4 +38,3 @@ export function mergeThemeDocuments(
   }
   return out;
 }
-
