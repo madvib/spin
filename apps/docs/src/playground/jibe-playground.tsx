@@ -17,7 +17,14 @@ import {
   resolveTheme,
 } from "@spinjs/theme";
 import type { Subject } from "../../examples/subjects.ts";
+import solidMainSource from "../../examples/solid/main.tsx?raw";
+import reactMainSource from "../../examples/react/main.tsx?raw";
+import vueMainSource from "../../examples/vue/main.ts?raw";
+import svelteMainSource from "../../examples/svelte/main.ts?raw";
+import vanillaMainSource from "../../examples/vanilla/main.ts?raw";
 import capacityMeterSource from "../../examples/shared/capacity-meter.spin?raw";
+import dialogComponentSource from "../../examples/shared/dialog.spin?raw";
+import selectComponentSource from "../../examples/shared/select.spin?raw";
 import capacityPrimitiveSource from "../../examples/shared/capacity.primitive.ts?raw";
 import solidShowcaseSource from "../../examples/solid/subjects/Showcase.tsx?raw";
 import reactShowcaseSource from "../../examples/react/subjects/Showcase.tsx?raw";
@@ -82,7 +89,7 @@ const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> =
       statement: 'import vue from "@vitejs/plugin-vue";\n',
       // `badge` is both a primitive export and a custom-element tag: without
       // isCustomElement, Vue resolves <badge> to the imported binding.
-      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" } } })',
+      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") } } })',
     },
     deps: { vue: "3.5.13", "@vitejs/plugin-vue": "6.0.1" },
   },
@@ -158,10 +165,6 @@ export default defineVentConfig({
 
 const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
-const SUBJECT_BUILDER = {
-  showcase: "showcaseSubject",
-} as const satisfies Record<Subject, string>;
-
 const SOLID_SUBJECT_SOURCES: Record<Subject, string> = { showcase: solidShowcaseSource };
 const REACT_SUBJECT_SOURCES: Record<Subject, string> = { showcase: reactShowcaseSource };
 const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = { showcase: vanillaShowcaseSource };
@@ -212,10 +215,14 @@ export function workspaceFiles(
   // are authored against the docs' own brand (`minimal-ui`); the workspace
   // serves the same files under `playground-ui`.
   const ds = (source: string): string => source.replaceAll("minimal-ui/", "playground-ui/");
-  const prelude = `import "playground-ui/styles.css";\nimport "playground-ui/components";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const mainSource = (source: string, from: string, to: string): string =>
+    ds(source).replace(from, to);
   const common = {
     "spin/primitives/capacity.primitive.ts": ds(capacityPrimitiveSource),
     "spin/components/capacity-meter.spin": ds(capacityMeterSource),
+    "spin/components/dialog.spin": ds(dialogComponentSource),
+    "spin/components/select.spin": ds(selectComponentSource),
     "package.json": `${JSON.stringify(
       {
         name: "spin-playground",
@@ -240,34 +247,33 @@ export function workspaceFiles(
     case "solid":
       return {
         ...common,
-        [entry]: `${prelude}import { render } from "solid-js/web";\nimport App from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
+        [entry]: `${prelude}${mainSource(solidMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.tsx": ds(SOLID_SUBJECT_SOURCES[subject]),
       };
     case "react":
       return {
         ...common,
-        [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport App from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
+        [entry]: `${prelude}${mainSource(reactMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.tsx": ds(REACT_SUBJECT_SOURCES[subject]),
       };
     case "vue":
       return {
         ...common,
-        [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
+        [entry]: `${prelude}${mainSource(vueMainSource, "./subjects/Showcase.vue", "./App.vue")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.vue": ds(VUE_SUBJECT_SOURCES[subject]),
       };
     case "svelte":
       return {
         ...common,
-        [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
+        [entry]: `${prelude}${mainSource(svelteMainSource, "./subjects/Showcase.svelte", "./App.svelte")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.svelte": ds(SVELTE_SUBJECT_SOURCES[subject]),
       };
-    case "vanilla": {
-      const builder = SUBJECT_BUILDER[subject];
+    case "vanilla":
       return {
         ...common,
-        [entry]: `${prelude}${ds(VANILLA_SUBJECT_SOURCES[subject])}\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
+        [entry]: `${prelude}${mainSource(vanillaMainSource, "./subjects/showcase.ts", "./showcase.ts")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        "src/showcase.ts": ds(VANILLA_SUBJECT_SOURCES[subject]),
       };
-    }
   }
 }
 
@@ -378,6 +384,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   };
   let appliedFiles: Record<string, string> = {};
   let appliedSignature = "";
+  let mountInFlight: Promise<void> | undefined;
   let disposed = false;
   let updateTail: Promise<void> = Promise.resolve();
   let updateDepth = 0;
@@ -462,7 +469,10 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   ): Promise<void> => {
     if (disposed) return;
     if (activeHandle === undefined) {
-      await mount(node, files, signature);
+      mountInFlight ??= mount(node, files, signature).finally(() => {
+        mountInFlight = undefined;
+      });
+      await mountInFlight;
       return;
     }
     if (signature !== appliedSignature) {

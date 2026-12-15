@@ -26,8 +26,6 @@ function nextHydrateContext() {
 	};
 }
 var equalFn = (a, b) => a === b;
-var $PROXY = Symbol("solid-proxy");
-var SUPPORTS_PROXY = typeof Proxy === "function";
 var $TRACK = Symbol("solid-track");
 var signalOptions = { equals: equalFn };
 var ERROR = null;
@@ -634,300 +632,11 @@ function createComponent(Comp, props) {
 	}
 	return untrack$1(() => Comp(props || {}));
 }
-function trueFn() {
-	return true;
-}
-var propTraps = {
-	get(_, property, receiver) {
-		if (property === $PROXY) return receiver;
-		return _.get(property);
-	},
-	has(_, property) {
-		if (property === $PROXY) return true;
-		return _.has(property);
-	},
-	set: trueFn,
-	deleteProperty: trueFn,
-	getOwnPropertyDescriptor(_, property) {
-		return {
-			configurable: true,
-			enumerable: true,
-			get() {
-				return _.get(property);
-			},
-			set: trueFn,
-			deleteProperty: trueFn
-		};
-	},
-	ownKeys(_) {
-		return _.keys();
-	}
-};
-function resolveSource(s) {
-	return !(s = typeof s === "function" ? s() : s) ? {} : s;
-}
-function resolveSources() {
-	for (let i = 0, length = this.length; i < length; ++i) {
-		const v = this[i]();
-		if (v !== void 0) return v;
-	}
-}
-function mergeProps(...sources) {
-	let proxy = false;
-	for (let i = 0; i < sources.length; i++) {
-		const s = sources[i];
-		proxy = proxy || !!s && $PROXY in s;
-		sources[i] = typeof s === "function" ? (proxy = true, createMemo(s)) : s;
-	}
-	if (SUPPORTS_PROXY && proxy) return new Proxy({
-		get(property) {
-			for (let i = sources.length - 1; i >= 0; i--) {
-				const v = resolveSource(sources[i])[property];
-				if (v !== void 0) return v;
-			}
-		},
-		has(property) {
-			for (let i = sources.length - 1; i >= 0; i--) if (property in resolveSource(sources[i])) return true;
-			return false;
-		},
-		keys() {
-			const keys = [];
-			for (let i = 0; i < sources.length; i++) keys.push(...Object.keys(resolveSource(sources[i])));
-			return [...new Set(keys)];
-		}
-	}, propTraps);
-	const sourcesMap = {};
-	const defined = Object.create(null);
-	for (let i = sources.length - 1; i >= 0; i--) {
-		const source = sources[i];
-		if (!source) continue;
-		const sourceKeys = Object.getOwnPropertyNames(source);
-		for (let i = sourceKeys.length - 1; i >= 0; i--) {
-			const key = sourceKeys[i];
-			if (key === "__proto__" || key === "constructor") continue;
-			const desc = Object.getOwnPropertyDescriptor(source, key);
-			if (!defined[key]) defined[key] = desc.get ? {
-				enumerable: true,
-				configurable: true,
-				get: resolveSources.bind(sourcesMap[key] = [desc.get.bind(source)])
-			} : desc.value !== void 0 ? desc : void 0;
-			else {
-				const sources = sourcesMap[key];
-				if (sources) {
-					if (desc.get) sources.push(desc.get.bind(source));
-					else if (desc.value !== void 0) sources.push(() => desc.value);
-				}
-			}
-		}
-	}
-	const target = {};
-	const definedKeys = Object.keys(defined);
-	for (let i = definedKeys.length - 1; i >= 0; i--) {
-		const key = definedKeys[i], desc = defined[key];
-		if (desc && desc.get) Object.defineProperty(target, key, desc);
-		else target[key] = desc ? desc.value : void 0;
-	}
-	return target;
-}
 function For(props) {
 	const fallback = "fallback" in props && { fallback: () => props.fallback };
 	return createMemo(mapArray(() => props.each, props.children, fallback || void 0));
 }
 // ../../node_modules/.bun/solid-js@1.9.21/node_modules/solid-js/web/dist/web.js
-var Properties = /*#__PURE__*/ new Set([
-	"className",
-	"value",
-	"readOnly",
-	"noValidate",
-	"formNoValidate",
-	"isMap",
-	"noModule",
-	"playsInline",
-	"adAuctionHeaders",
-	"allowFullscreen",
-	"browsingTopics",
-	"defaultChecked",
-	"defaultMuted",
-	"defaultSelected",
-	"disablePictureInPicture",
-	"disableRemotePlayback",
-	"preservesPitch",
-	"shadowRootClonable",
-	"shadowRootCustomElementRegistry",
-	"shadowRootDelegatesFocus",
-	"shadowRootSerializable",
-	"sharedStorageWritable",
-	...[
-		"allowfullscreen",
-		"async",
-		"alpha",
-		"autofocus",
-		"autoplay",
-		"checked",
-		"controls",
-		"default",
-		"disabled",
-		"formnovalidate",
-		"hidden",
-		"indeterminate",
-		"inert",
-		"ismap",
-		"loop",
-		"multiple",
-		"muted",
-		"nomodule",
-		"novalidate",
-		"open",
-		"playsinline",
-		"readonly",
-		"required",
-		"reversed",
-		"seamless",
-		"selected",
-		"adauctionheaders",
-		"browsingtopics",
-		"credentialless",
-		"defaultchecked",
-		"defaultmuted",
-		"defaultselected",
-		"defer",
-		"disablepictureinpicture",
-		"disableremoteplayback",
-		"preservespitch",
-		"shadowrootclonable",
-		"shadowrootcustomelementregistry",
-		"shadowrootdelegatesfocus",
-		"shadowrootserializable",
-		"sharedstoragewritable"
-	]
-]);
-var ChildProperties = /*#__PURE__*/ new Set([
-	"innerHTML",
-	"textContent",
-	"innerText",
-	"children"
-]);
-var Aliases = /*#__PURE__*/ Object.assign(Object.create(null), {
-	className: "class",
-	htmlFor: "for"
-});
-var PropAliases = /*#__PURE__*/ Object.assign(Object.create(null), {
-	class: "className",
-	novalidate: {
-		$: "noValidate",
-		FORM: 1
-	},
-	formnovalidate: {
-		$: "formNoValidate",
-		BUTTON: 1,
-		INPUT: 1
-	},
-	ismap: {
-		$: "isMap",
-		IMG: 1
-	},
-	nomodule: {
-		$: "noModule",
-		SCRIPT: 1
-	},
-	playsinline: {
-		$: "playsInline",
-		VIDEO: 1
-	},
-	readonly: {
-		$: "readOnly",
-		INPUT: 1,
-		TEXTAREA: 1
-	},
-	adauctionheaders: {
-		$: "adAuctionHeaders",
-		IFRAME: 1
-	},
-	allowfullscreen: {
-		$: "allowFullscreen",
-		IFRAME: 1
-	},
-	browsingtopics: {
-		$: "browsingTopics",
-		IMG: 1
-	},
-	defaultchecked: {
-		$: "defaultChecked",
-		INPUT: 1
-	},
-	defaultmuted: {
-		$: "defaultMuted",
-		AUDIO: 1,
-		VIDEO: 1
-	},
-	defaultselected: {
-		$: "defaultSelected",
-		OPTION: 1
-	},
-	disablepictureinpicture: {
-		$: "disablePictureInPicture",
-		VIDEO: 1
-	},
-	disableremoteplayback: {
-		$: "disableRemotePlayback",
-		AUDIO: 1,
-		VIDEO: 1
-	},
-	preservespitch: {
-		$: "preservesPitch",
-		AUDIO: 1,
-		VIDEO: 1
-	},
-	shadowrootclonable: {
-		$: "shadowRootClonable",
-		TEMPLATE: 1
-	},
-	shadowrootdelegatesfocus: {
-		$: "shadowRootDelegatesFocus",
-		TEMPLATE: 1
-	},
-	shadowrootserializable: {
-		$: "shadowRootSerializable",
-		TEMPLATE: 1
-	},
-	sharedstoragewritable: {
-		$: "sharedStorageWritable",
-		IFRAME: 1,
-		IMG: 1
-	}
-});
-function getPropAlias(prop, tagName) {
-	const a = PropAliases[prop];
-	return typeof a === "object" ? a[tagName] ? a["$"] : void 0 : a;
-}
-var DelegatedEvents = /*#__PURE__*/ new Set([
-	"beforeinput",
-	"click",
-	"dblclick",
-	"contextmenu",
-	"focusin",
-	"focusout",
-	"input",
-	"keydown",
-	"keyup",
-	"mousedown",
-	"mousemove",
-	"mouseout",
-	"mouseover",
-	"mouseup",
-	"pointerdown",
-	"pointermove",
-	"pointerout",
-	"pointerover",
-	"pointerup",
-	"touchend",
-	"touchmove",
-	"touchstart"
-]);
-var SVGNamespace = {
-	xlink: "http://www.w3.org/1999/xlink",
-	xml: "http://www.w3.org/XML/1998/namespace"
-};
 function reconcileArrays(parentNode, a, b) {
 	let bLength = b.length, aEnd = a.length, bEnd = bLength, aStart = 0, bStart = 0, after = a[aEnd - 1].nextSibling, map = null;
 	while (aStart < aEnd || bStart < bEnd) {
@@ -975,7 +684,6 @@ function reconcileArrays(parentNode, a, b) {
 		}
 	}
 }
-var $$EVENTS = "_$DX_DELEGATE";
 function render(code, element, init, options = {}) {
 	let disposer;
 	createRoot((dispose) => {
@@ -998,218 +706,18 @@ function template(html, isImportNode, isSVG, isMathML) {
 	fn.cloneNode = fn;
 	return fn;
 }
-function delegateEvents(eventNames, document = window.document) {
-	const e = document[$$EVENTS] || (document[$$EVENTS] = /* @__PURE__ */ new Set());
-	for (let i = 0, l = eventNames.length; i < l; i++) {
-		const name = eventNames[i];
-		if (!e.has(name)) {
-			e.add(name);
-			document.addEventListener(name, eventHandler);
-		}
-	}
-}
-function setAttribute(node, name, value) {
-	if (isHydrating(node)) return;
-	if (value == null) node.removeAttribute(name);
-	else node.setAttribute(name, value);
-}
-function setAttributeNS(node, namespace, name, value) {
-	if (isHydrating(node)) return;
-	if (value == null) node.removeAttributeNS(namespace, name);
-	else node.setAttributeNS(namespace, name, value);
-}
-function setBoolAttribute(node, name, value) {
-	if (isHydrating(node)) return;
-	value ? node.setAttribute(name, "") : node.removeAttribute(name);
-}
 function className(node, value) {
 	if (isHydrating(node)) return;
 	if (value == null) node.removeAttribute("class");
 	else node.className = value;
-}
-function addEventListener(node, name, handler, delegate) {
-	if (delegate) {
-		if (Array.isArray(handler)) {
-			node[`$$${name}`] = handler[0];
-			node[`$$${name}Data`] = handler[1];
-		} else node[`$$${name}`] = handler;
-	} else if (Array.isArray(handler)) {
-		const handlerFn = handler[0];
-		node.addEventListener(name, handler[0] = (e) => handlerFn.call(node, handler[1], e));
-	} else node.addEventListener(name, handler, typeof handler !== "function" && handler);
-}
-function classList(node, value, prev = {}) {
-	const classKeys = Object.keys(value || {}), prevKeys = Object.keys(prev);
-	let i, len;
-	for (i = 0, len = prevKeys.length; i < len; i++) {
-		const key = prevKeys[i];
-		if (!key || key === "undefined" || value[key]) continue;
-		toggleClassKey(node, key, false);
-		delete prev[key];
-	}
-	for (i = 0, len = classKeys.length; i < len; i++) {
-		const key = classKeys[i], classValue = !!value[key];
-		if (!key || key === "undefined" || prev[key] === classValue || !classValue) continue;
-		toggleClassKey(node, key, true);
-		prev[key] = classValue;
-	}
-	return prev;
-}
-function style(node, value, prev) {
-	if (!value) return prev ? setAttribute(node, "style") : value;
-	const nodeStyle = node.style;
-	if (typeof value === "string") return nodeStyle.cssText = value;
-	typeof prev === "string" && (nodeStyle.cssText = prev = void 0);
-	prev || (prev = {});
-	value || (value = {});
-	let v, s;
-	for (s in prev) {
-		value[s] ?? nodeStyle.removeProperty(s);
-		delete prev[s];
-	}
-	for (s in value) {
-		v = value[s];
-		if (v !== prev[s]) {
-			nodeStyle.setProperty(s, v);
-			prev[s] = v;
-		}
-	}
-	return prev;
-}
-function spread(node, props = {}, isSVG, skipChildren) {
-	const prevProps = {};
-	if (!skipChildren) createRenderEffect(() => prevProps.children = insertExpression(node, props.children, prevProps.children));
-	createRenderEffect(() => typeof props.ref === "function" && use(props.ref, node));
-	createRenderEffect(() => assign(node, props, isSVG, true, prevProps, true));
-	return prevProps;
-}
-function use(fn, element, arg) {
-	return untrack$1(() => fn(element, arg));
 }
 function insert(parent, accessor, marker, initial) {
 	if (marker !== void 0 && !initial) initial = [];
 	if (typeof accessor !== "function") return insertExpression(parent, accessor, initial, marker);
 	createRenderEffect((current) => insertExpression(parent, accessor(), current, marker), initial);
 }
-function assign(node, props, isSVG, skipChildren, prevProps = {}, skipRef = false) {
-	props || (props = {});
-	for (const prop in prevProps) if (!(prop in props)) {
-		if (prop === "children") continue;
-		prevProps[prop] = assignProp(node, prop, null, prevProps[prop], isSVG, skipRef, props);
-	}
-	for (const prop in props) {
-		if (prop === "children") {
-			if (!skipChildren) insertExpression(node, props.children);
-			continue;
-		}
-		prevProps[prop] = assignProp(node, prop, props[prop], prevProps[prop], isSVG, skipRef, props);
-	}
-}
 function isHydrating(node) {
 	return !!sharedConfig.context && !sharedConfig.done && (!node || node.isConnected);
-}
-function toPropertyName(name) {
-	return name.toLowerCase().replace(/-([a-z])/g, (_, w) => w.toUpperCase());
-}
-function toggleClassKey(node, key, value) {
-	const classNames = key.trim().split(/\s+/);
-	for (let i = 0, nameLen = classNames.length; i < nameLen; i++) node.classList.toggle(classNames[i], value);
-}
-function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
-	let isCE, isProp, isChildProp, propAlias, forceProp;
-	if (prop === "style") return style(node, value, prev);
-	if (prop === "classList") return classList(node, value, prev);
-	if (value === prev) return prev;
-	if (prop === "ref") {
-		if (!skipRef) value(node);
-	} else if (prop.slice(0, 3) === "on:") {
-		const e = prop.slice(3);
-		prev && node.removeEventListener(e, prev, typeof prev !== "function" && prev);
-		value && node.addEventListener(e, value, typeof value !== "function" && value);
-	} else if (prop.slice(0, 10) === "oncapture:") {
-		const e = prop.slice(10);
-		prev && node.removeEventListener(e, prev, true);
-		value && node.addEventListener(e, value, true);
-	} else if (prop.slice(0, 2) === "on") {
-		const name = prop.slice(2).toLowerCase();
-		const delegate = DelegatedEvents.has(name);
-		if (!delegate && prev) {
-			const h = Array.isArray(prev) ? prev[0] : prev;
-			node.removeEventListener(name, h);
-		}
-		if (delegate || value) {
-			addEventListener(node, name, value, delegate);
-			delegate && delegateEvents([name]);
-		}
-	} else if (prop.slice(0, 5) === "attr:") setAttribute(node, prop.slice(5), value);
-	else if (prop.slice(0, 5) === "bool:") setBoolAttribute(node, prop.slice(5), value);
-	else if ((forceProp = prop.slice(0, 5) === "prop:") || (isChildProp = ChildProperties.has(prop)) || !isSVG && ((propAlias = getPropAlias(prop, node.tagName)) || (isProp = Properties.has(prop))) || (isCE = node.nodeName.includes("-") || "is" in props)) {
-		if (forceProp) {
-			prop = prop.slice(5);
-			isProp = true;
-		} else if (isHydrating(node)) return value;
-		if (prop === "class" || prop === "className") className(node, value);
-		else if (isCE && !isProp && !isChildProp) node[toPropertyName(prop)] = value;
-		else if ((prop === "value" || prop === "defaultValue") && (node.nodeName === "INPUT" || node.nodeName === "TEXTAREA")) node[propAlias || prop] = value ?? "";
-		else node[propAlias || prop] = value;
-	} else {
-		const ns = isSVG && prop.indexOf(":") > -1 && SVGNamespace[prop.split(":")[0]];
-		if (ns) setAttributeNS(node, ns, prop, value);
-		else setAttribute(node, Aliases[prop] || prop, value);
-	}
-	return value;
-}
-function eventHandler(e) {
-	if (sharedConfig.registry && sharedConfig.events) {
-		if (sharedConfig.events.find(([el, ev]) => ev === e)) return;
-	}
-	let node = e.target;
-	const key = `$$${e.type}`;
-	const oriTarget = e.target;
-	const oriCurrentTarget = e.currentTarget;
-	const retarget = (value) => Object.defineProperty(e, "target", {
-		configurable: true,
-		value
-	});
-	const handleNode = () => {
-		const handler = node[key];
-		if (handler && !node.disabled) {
-			const data = node[`${key}Data`];
-			data !== void 0 ? handler.call(node, data, e) : handler.call(node, e);
-			if (e.cancelBubble) return;
-		}
-		node.host && typeof node.host !== "string" && !node.host._$host && node.contains(e.target) && retarget(node.host);
-		return true;
-	};
-	const walkUpTree = () => {
-		while (handleNode() && (node = node._$host || node.parentNode || node.host));
-	};
-	Object.defineProperty(e, "currentTarget", {
-		configurable: true,
-		get() {
-			return node || document;
-		}
-	});
-	if (sharedConfig.registry && !sharedConfig.done) sharedConfig.done = _$HY.done = true;
-	try {
-		if (e.composedPath) {
-			const path = e.composedPath();
-			retarget(path[0]);
-			for (let i = 0; i < path.length - 2; i++) {
-				node = path[i];
-				if (!handleNode()) break;
-				if (node._$host) {
-					node = node._$host;
-					walkUpTree();
-					break;
-				}
-				if (node.parentNode === oriCurrentTarget) break;
-			}
-		} else walkUpTree();
-		retarget(oriTarget);
-	} finally {
-		e = node = null;
-	}
 }
 function insertExpression(parent, value, current, marker, unwrapArray) {
 	const hydrating = isHydrating(parent);
@@ -2282,17 +1790,43 @@ function targetId(scope, target) {
 function ariaDisabled(state) {
 	return { "aria-disabled": state };
 }
-/** The direction a region reads in. */
-function ariaOrientation(dir) {
-	return { "aria-orientation": dir };
+/** A part that is not in the page for a reader. */
+function ariaHidden(state) {
+	return { "aria-hidden": state };
+}
+/** A part whose value is not valid. */
+function ariaInvalid(state) {
+	return { "aria-invalid": state };
+}
+/** A prop's truth, as an ARIA state: only true states anything. */
+function ariaFlag(value) {
+	return value ? true : void 0;
+}
+/** Whether a part must be filled in. */
+function ariaRequired(state) {
+	return { "aria-required": state };
 }
 /** The element that names a part. */
 function ariaLabelledBy(scope, target) {
 	return { "aria-labelledby": targetId(scope, target) };
 }
-/** The region a part controls. */
-function ariaControls(scope, target) {
-	return { "aria-controls": targetId(scope, target) };
+/** A control that opens a region. */
+function disclosureTrigger(scope, init) {
+	return {
+		..."expanded" in init ? { "aria-expanded": init.expanded } : {},
+		..."hasPopup" in init ? { "aria-haspopup": init.hasPopup } : {},
+		..."controls" in init ? { "aria-controls": targetId(scope, init.controls) } : {}
+	};
+}
+/** A surface that holds rows. */
+function listSurface(scope, init) {
+	return {
+		..."labelledBy" in init ? { "aria-labelledby": targetId(scope, init.labelledBy) } : {},
+		..."activeDescendant" in init ? { "aria-activedescendant": targetId(scope, init.activeDescendant) } : {},
+		..."multiSelectable" in init ? { "aria-multiselectable": init.multiSelectable } : {},
+		..."required" in init ? { "aria-required": init.required } : {},
+		..."readOnly" in init ? { "aria-readonly": init.readOnly } : {}
+	};
 }
 /** A row inside a set. */
 function optionRow(init) {
@@ -2341,6 +1875,14 @@ function authoredFor(el) {
 	let set = authoredProps$1.get(el);
 	if (!set) authoredProps$1.set(el, set = /* @__PURE__ */ new Set());
 	return set;
+}
+/** Per-tag counters for generated ids: uniqueness per load is what part-id scoping needs. */
+var idCounters = /* @__PURE__ */ new Map();
+/** A unique id for a `tag` instance, used when the author sets no `id`. */
+function uniqueId(tag) {
+	const next = (idCounters.get(tag) ?? 0) + 1;
+	idCounters.set(tag, next);
+	return `${tag}-${next}`;
 }
 /** Register `tag`; `build` runs in the element's scope on every connection. */
 function define(tag, spec) {
@@ -4223,6 +3765,104 @@ var ACTIONS = {
 	"toast-row": toastRow,
 	"toast-region": toastRegion
 };
+// ../../packages/runtime/src/runtime/directives/for.ts
+function bindFor(opts) {
+	const { anchor, items, key, render } = opts;
+	let cells = [];
+	let index = /* @__PURE__ */ new Map();
+	let last;
+	let stopped = false;
+	const sync = (list) => {
+		if (stopped) return;
+		const host = anchor.parentNode;
+		if (host === null) return;
+		const doc = host.ownerDocument;
+		const active = doc?.activeElement ?? null;
+		const hadFocus = active !== null && host.contains(active) ? active : null;
+		const next = Array.from({ length: list.length });
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i];
+			const k = key(item, i);
+			const bucket = index.get(k);
+			const hit = bucket !== void 0 && bucket.at < bucket.cells.length ? bucket.cells[bucket.at++] : void 0;
+			if (hit !== void 0) {
+				hit.item = item;
+				next[i] = hit;
+			} else {
+				const owner = scope();
+				const rendered = untrack(() => owner.run(() => render(item, i)));
+				const nodes = [...rendered.nodes];
+				for (const n of nodes) host.insertBefore(n, anchor);
+				next[i] = {
+					key: k,
+					item,
+					rendered,
+					nodes,
+					owner
+				};
+			}
+		}
+		const alive = new Set(next);
+		const dead = cells.filter((cell) => !alive.has(cell));
+		let cursor = anchor;
+		for (let idx = next.length - 1; idx >= 0; idx--) {
+			const cell = next[idx];
+			if (cell.nodes.length === 0) continue;
+			for (let k = cell.nodes.length - 1; k >= 0; k--) {
+				const n = cell.nodes[k];
+				if (n.parentNode !== host) host.insertBefore(n, cursor);
+				else if (n.nextSibling !== cursor) host.insertBefore(n, cursor);
+				cursor = n;
+			}
+		}
+		for (let i = 0; i < next.length; i++) {
+			const cell = next[i];
+			cell.rendered.update?.(cell.item, i);
+		}
+		cells = next;
+		const rebuilt = /* @__PURE__ */ new Map();
+		for (const cell of next) {
+			const bucket = rebuilt.get(cell.key);
+			if (bucket === void 0) rebuilt.set(cell.key, {
+				cells: [cell],
+				at: 0
+			});
+			else bucket.cells.push(cell);
+		}
+		index = rebuilt;
+		for (const cell of dead) {
+			for (const n of cell.nodes) if (n.parentNode === host) host.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		if (hadFocus !== null && doc !== null && doc.activeElement !== hadFocus && hadFocus.isConnected && typeof hadFocus.focus === "function") hadFocus.focus();
+	};
+	const listOwner = scope();
+	listOwner.run(() => effect(() => {
+		const v = items();
+		if (v !== last) {
+			last = v;
+			sync(v ?? []);
+		}
+	}));
+	const stop = () => {
+		if (stopped) return;
+		stopped = true;
+		listOwner.dispose();
+		for (const cell of cells) {
+			for (const n of cell.nodes) if (n.parentNode !== null) n.parentNode.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		cells = [];
+		index = /* @__PURE__ */ new Map();
+		last = void 0;
+	};
+	try {
+		own(stop);
+	} catch {}
+	return stop;
+}
 // ../../packages/runtime/src/runtime/core/style.ts
 /** Custom properties pass through untouched (case is their name); written to `style` IDL, never the attribute. */
 /** `{ backgroundColor: "red" }` → `"background-color:red;"`. */
@@ -4384,6 +4024,10 @@ var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
+var inset = (...args) => ({ clip: {
+	kind: "inset",
+	args
+} });
 var text = (s) => ({ text: s });
 var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
 var translateY = (y) => ({ axisFn: ["y", y] });
@@ -4413,6 +4057,7 @@ var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
 	color
 } });
 var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
+var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
 	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
@@ -6430,7 +6075,7 @@ var enterTiming = {
 };
 var viewportGap = sub(vw(100), tokens.spacing[8]);
 var cardWidth = min(tokens.card.width, viewportGap);
-var dialog = defineSlotPrimitive("dialog", { slots: {
+var dialog$1 = defineSlotPrimitive("dialog", { slots: {
 	root: {
 		base: {
 			position: "relative",
@@ -6646,6 +6291,29 @@ var field = definePrimitive("field", {
 		focusVisible: { ...focusRing }
 	}
 });
+// ../../packages/primitives/src/primitives/hide.primitive.ts
+var hide = definePrimitive("hide", {
+	base: {
+		position: "absolute",
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		clipPath: inset(pct(50)),
+		width: tokens.border.width,
+		height: tokens.border.width,
+		transitionProperty: "none",
+		nest: { "&:focus": {
+			position: "static",
+			overflow: "visible",
+			width: "auto",
+			height: "auto",
+			clipPath: "none"
+		} }
+	},
+	states: { focusVisible: {
+		outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+		outlineOffset: tokens.focus.offset
+	} }
+});
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -6734,6 +6402,49 @@ var meter = definePrimitive("meter", {
 		lg: { height: tokens.spacing[3] }
 	} }
 });
+// ../../packages/primitives/src/primitives/panel.primitive.ts
+var panel = defineSlotPrimitive("panel", { slots: {
+	root: { base: {
+		display: "block",
+		width: "full",
+		minWidth: 0,
+		backgroundColor: tokens.color.surface_raised,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.surface,
+		boxShadow: tokens.shadow.lg,
+		padding: tokens.spacing[2],
+		backdropFilter: blur(tokens.surface.blur),
+		WebkitBackdropFilter: blur(tokens.surface.blur),
+		nest: {
+			"&[popover]:not(:popover-open)": { display: "none" },
+			"[data-highlighted]:not([data-disabled]), [data-selected]:not([data-disabled]):not([aria-selected=\"true\"])": { backgroundColor: tokens.color.surface },
+			hr: { marginBlock: tokens.spacing[1] },
+			"[aria-selected=\"true\"]": {
+				backgroundColor: tokens.color.surface_sunken,
+				fontWeight: tokens.font.style.body_emphasized.weight
+			},
+			"[data-disabled]": {
+				color: tokens.color.text_muted,
+				cursor: "not-allowed"
+			},
+			"[role=\"option\"]": {
+				minWidth: 0,
+				overflowWrap: "anywhere",
+				paddingBlock: tokens.spacing[1],
+				paddingInline: tokens.spacing[2],
+				borderRadius: tokens.radius.sm
+			}
+		}
+	} },
+	list: { base: {
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1],
+		minWidth: 0
+	} }
+} });
 // ../../packages/primitives/src/primitives/radio.primitive.ts
 var dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
 var smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
@@ -7079,234 +6790,1022 @@ var table = definePrimitive("table", {
 		}
 	}
 });
-// ../../packages/runtime/src/shared/keyboard.ts
-/** Roving keys on both axes with implicit loop wrap (tabs' model). */
-var ROVING_KEYS = {
-	ArrowRight: { intent: "next" },
-	ArrowDown: { intent: "next" },
-	ArrowLeft: { intent: "prev" },
-	ArrowUp: { intent: "prev" },
-	Home: { intent: "first" },
-	End: { intent: "last" }
-};
-// ../../packages/runtime/src/tabs/tabs.state.ts
-/** Shape raw items into rows: label-from-value, content-to-empty, and a row
-* without a usable value drops out. Shared by `initial` and the field
-* contract, so a host write parses exactly like the seed. */
-function parseItems(raw) {
-	const items = [];
-	const list = Array.isArray(raw) ? raw : [];
-	for (const entry of list) {
-		if (typeof entry !== "object" || entry === null) continue;
-		const row = entry;
-		const value = row["value"];
-		if (typeof value !== "string" || value.length === 0) continue;
-		const label = row["label"];
-		const content = row["content"];
-		const item = {
-			...row,
-			value,
-			label: typeof label === "string" ? label : value,
-			content: typeof content === "string" ? content : ""
-		};
-		if (typeof row["badge"] !== "string") Reflect.deleteProperty(item, "badge");
-		items.push(item);
-	}
-	return items;
+// ../../packages/runtime/src/dialog/dialog.machine.ts
+var SCOPE = "dialog";
+function panelOf(el) {
+	return el.querySelector("dialog");
 }
-/**
-* Shape the arguments into the machine's initial context.
-* Pure shaping only: the rows (label-from-value, content-to-empty, and a
-* row without a usable value drops out), and the first-selected fallback
-* (the host's write, then `defaultValue`, then the first row).
-*
-* The seed twin (`defaultValue`) is the host's write of the selection —
-* the framework resolved it into the args — so it counts as a write too.
-*/
-function initial(args = {}, authored) {
-	const written = (field) => authored(field) || authored(defaultTwin(field)) || args.defaultValue !== void 0;
-	const items = parseItems(args.items ?? []);
-	const hostValue = args.value ?? "";
-	const defaultValue = args.defaultValue ?? "";
+var instanceCounter = 0;
+function attachDialog(el) {
+	let wired = null;
+	const resolvePanel = () => {
+		const panel = panelOf(el);
+		if (panel !== null && wired !== panel) {
+			wired = panel;
+			panel.addEventListener("close", () => updateOpen(false));
+			panel.addEventListener("click", (event) => {
+				if (event.target === panel) hide();
+			});
+		}
+		return panel;
+	};
+	const readOpen = () => resolvePanel()?.open ?? false;
+	const openState = signal(readOpen());
+	let reported;
+	const emit = (open) => {
+		el.dispatchEvent(new CustomEvent("open-change", {
+			detail: { open },
+			bubbles: true
+		}));
+	};
+	const updateOpen = (next) => {
+		openState(next);
+		if (reported === next) return;
+		reported = next;
+		emit(next);
+	};
+	const isOpen = () => openState();
+	function show() {
+		const panel = resolvePanel();
+		if (panel === null || panel.open) return;
+		try {
+			panel.showModal();
+		} catch {
+			if (!panel.open) panel.show();
+		}
+		updateOpen(true);
+	}
+	function hide() {
+		const panel = resolvePanel();
+		if (panel === null || !panel.open) return;
+		panel.close();
+		updateOpen(false);
+	}
+	const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
+	const triggerId = `${instance}:trigger`;
+	const panelId = `${instance}:panel`;
+	const titleId = `${instance}:title`;
+	const trigger = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: triggerId,
+			"data-scope": SCOPE,
+			"data-part": "trigger",
+			"aria-haspopup": "dialog",
+			"aria-controls": panelId,
+			get ["aria-expanded"]() {
+				return isOpen();
+			},
+			"data-state": open ? "open" : "closed",
+			onClick: show
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const content = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: panelId,
+			"data-scope": SCOPE,
+			"data-part": "content",
+			"aria-modal": "true",
+			"aria-labelledby": titleId,
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const title = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: titleId,
+			"data-scope": SCOPE,
+			"data-part": "title",
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const close = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			type: "button",
+			"data-scope": SCOPE,
+			"data-part": "close",
+			"aria-label": "Close",
+			"data-state": open ? "open" : "closed",
+			onClick: hide
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
 	return {
-		value: written("value") ? hostValue || defaultValue || items[0]?.value || "" : items[0]?.value || "",
-		defaultValue,
-		items,
-		orientation: args.orientation ?? "horizontal",
-		activationMode: args.activationMode ?? "automatic",
-		loopFocus: args.loopFocus ?? true,
-		deselectable: args.deselectable ?? false,
-		composite: args.composite ?? true
+		get open() {
+			return isOpen();
+		},
+		show,
+		hide,
+		Trigger: trigger,
+		Content: content,
+		Title: title,
+		Close: close
 	};
 }
-// ../../packages/runtime/src/tabs/tabs.transitions.ts
-var setValue = (_ctx, event) => ({ value: event.value });
-var selectTab = (ctx, event) => event.value.length === 0 || event.value === ctx.value ? {} : { value: event.value };
-// ../../packages/runtime/src/tabs/tabs.fsm.ts
-/** Tabs machine: selection is component state, not platform state. */
-function tabsMachine(args = {}, authored) {
+var dialog = defineComponent({
+	name: SCOPE,
+	attach: {
+		attach: attachDialog,
+		parts: [
+			"trigger",
+			"content",
+			"title",
+			"close"
+		],
+		readers: ["open"],
+		methods: ["show", "hide"],
+		commands: ["show", "hide"]
+	},
+	parts: {},
+	commands: {},
+	events: { "open-change": {
+		prop: "onOpenChange",
+		watch: () => [],
+		detail: () => ({ open: false })
+	} }
+});
+// ../../packages/runtime/src/select/select.state.ts
+var parseKeys = (raw) => {
+	if (Array.isArray(raw)) return raw.filter((v) => typeof v === "string");
+	if (typeof raw !== "string") return [];
+	const trimmed = raw.trim();
+	if (trimmed === "") return [];
+	return trimmed.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+};
+var nullableProp = (raw) => typeof raw === "string" && raw.length > 0 ? raw : null;
+var rowsOf$1 = (raw) => {
+	const rows = [];
+	if (typeof raw === "string") {
+		const keys = parseKeys(raw);
+		for (const k of keys) rows.push({
+			value: k,
+			label: k
+		});
+		return rows;
+	}
+	const arr = Array.isArray(raw) ? raw : [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+function initial(args, authored = () => false) {
+	const written = (field) => authored(field) || authored(defaultTwin(field)) || args[defaultTwin(field)] !== void 0;
+	const rows = rowsOf$1(args.items);
+	const multiple = args.multiple === true;
+	const closeOnSelect = written("closeOnSelect") ? args.closeOnSelect === true : !multiple;
+	const loopFocus = args.loopFocus === true;
+	return {
+		value: parseKeys(args.value),
+		highlightedValue: written("highlightedValue") ? nullableProp(args.highlightedValue) : null,
+		items: rows,
+		order: rows.map((row) => row.value),
+		labels: Object.fromEntries(rows.map((row) => [row.value, row.label])),
+		multiple,
+		closeOnSelect,
+		loopFocus,
+		disabled: args.disabled === true,
+		readOnly: args.readOnly === true,
+		required: args.required === true,
+		invalid: authored("invalid") ? args.invalid === true : void 0,
+		dir: typeof args.dir === "string" && args.dir.length > 0 ? args.dir : "ltr",
+		placement: args.placement,
+		name: typeof args.name === "string" && args.name.length > 0 ? args.name : void 0,
+		form: typeof args.form === "string" && args.form.length > 0 ? args.form : void 0,
+		clearTriggerLabel: typeof args.clearTriggerLabel === "string" && args.clearTriggerLabel.length > 0 ? args.clearTriggerLabel : void 0
+	};
+}
+var selectLabel = (ctx) => {
+	if (ctx.value.length === 0) return "";
+	if (!ctx.multiple) return ctx.labels[ctx.value[0]] ?? "";
+	return ctx.value.map((value) => ctx.labels[value] ?? value).join(", ");
+};
+// ../../packages/runtime/src/select/select.transitions.ts
+var setHighlighted = (ctx, event) => {
+	if (event.type === "HIGHLIGHTED_VALUE.SET") return { highlightedValue: event.highlightedValue };
+	if (event.type === "ITEM.POINTER_MOVE") return { highlightedValue: event.value };
+	return { highlightedValue: ctx.highlightedValue };
+};
+var clearHighlighted = () => ({ highlightedValue: null });
+var clearValue = () => ({ value: [] });
+var selectClicked = (ctx, event) => {
+	if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+	return { value: [event.value] };
+};
+var highlightFirstOrSelected = (ctx) => {
+	const selected = ctx.value.find((value) => ctx.order.includes(value));
+	if (selected !== void 0) return { highlightedValue: selected };
+	return { highlightedValue: ctx.order[0] ?? null };
+};
+var highlightFirst = (ctx) => ({ highlightedValue: ctx.order[0] ?? null });
+var highlightLast = (ctx) => ({ highlightedValue: ctx.order[ctx.order.length - 1] ?? null });
+var single = (ctx) => !ctx.multiple;
+var restoreFocus = (_ctx, event) => {
+	if (event.type === "CONTROLLED.CLOSE" || event.type === "LAYER.INTERACT_OUTSIDE") return event.restoreFocus !== false;
+	return true;
+};
+// ../../packages/runtime/src/select/select.fsm.ts
+function selectMachine(args = {}, authored = () => false) {
 	return createMachine({
-		id: "tabs",
+		id: "select",
 		initial: "idle",
-		context: initial(args, authored),
-		/**
-		* The machine's contract with its hosts: the context fields a host may
-		* write, and the event each write carries. A field with an event is
-		* REPORTED — the machine decides, and the change reaches the host; a
-		* field without one is SILENT.
-		*
-		* The rows are the machine's own configuration: they never change
-		* while the tabs live, so the host may not write them.
-		*/
 		fields: {
 			value: { event: "VALUE.SET" },
-			items: { parse: parseItems },
-			activationMode: {},
-			loopFocus: {},
-			deselectable: {},
-			composite: {}
+			items: { parse: rowsOf$1 },
+			highlightedValue: { event: "HIGHLIGHTED_VALUE.SET" },
+			closeOnSelect: {},
+			disabled: {},
+			readOnly: {},
+			required: {},
+			invalid: {},
+			dir: {},
+			placement: {},
+			name: {},
+			form: {},
+			clearTriggerLabel: {},
+			multiple: {},
+			loopFocus: {}
+		},
+		context: initial(args, authored),
+		on: {
+			"SELECTED_ITEMS.SYNC": { assign: (ctx) => {
+				const value = ctx.value.filter((candidate) => ctx.order.includes(candidate));
+				const highlighted = (() => {
+					if (ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue)) return ctx.highlightedValue;
+					return value[0] ?? null;
+				})();
+				const sameSelection = value.length === ctx.value.length;
+				const sameHighlight = highlighted === ctx.highlightedValue;
+				if (sameSelection && sameHighlight) return {};
+				return {
+					value,
+					highlightedValue: highlighted
+				};
+			} },
+			"HIGHLIGHTED_VALUE.SET": { assign: setHighlighted },
+			"HIGHLIGHTED_VALUE.CLEAR": { assign: clearHighlighted },
+			"ITEM.SELECT": { assign: (ctx, event) => {
+				if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+				return { value: [event.value] };
+			} },
+			"ITEM.CLEAR": { assign: clearValue },
+			"VALUE.SET": { assign: (_ctx, event) => {
+				const raw = event.value;
+				return { value: typeof raw === "string" ? [raw] : [...raw] };
+			} },
+			"VALUE.CLEAR": { assign: clearValue },
+			"CLEAR.CLICK": { assign: () => ({
+				value: [],
+				highlightedValue: null
+			}) }
 		},
 		states: {
 			idle: { on: {
-				"VALUE.SET": {
-					target: "idle",
-					assign: setValue
+				"TRIGGER.FOCUS": { target: "focused" },
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
 				},
-				"TAB.SELECT": {
-					target: "idle",
-					assign: selectTab
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
 				}
 			} },
 			focused: { on: {
-				"VALUE.SET": {
-					target: "focused",
-					assign: setValue
+				"TRIGGER.BLUR": { target: "idle" },
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
 				},
-				"TAB.SELECT": {
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"TRIGGER.ARROW_DOWN": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_UP": [{
+					target: "open",
+					assign: highlightLast
+				}],
+				"TRIGGER.ENTER": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_RIGHT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? -1 : ctx.order.indexOf(ctx.value[0]);
+						const next = ctx.order[at + 1];
+						return next === void 0 ? {} : { value: [next] };
+					}
+				}],
+				"TRIGGER.ARROW_LEFT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? ctx.order.length : ctx.order.indexOf(ctx.value[0]);
+						const previous = ctx.order[at - 1];
+						return previous === void 0 ? {} : { value: [previous] };
+					}
+				}],
+				"TRIGGER.HOME": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[0]] })
+				}],
+				"TRIGGER.END": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[ctx.order.length - 1]] })
+				}],
+				"TRIGGER.TYPEAHEAD": [{
+					cond: single,
+					assign: (ctx, event) => {
+						const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+						return value === void 0 ? {} : { value: [value] };
+					}
+				}]
+			} },
+			open: { on: {
+				"TRIGGER.CLICK": {
 					target: "focused",
-					assign: selectTab
-				}
+					assign: clearHighlighted
+				},
+				"ITEM.CLICK": [{
+					cond: (ctx) => ctx.closeOnSelect,
+					target: "focused",
+					assign: [selectClicked, clearHighlighted]
+				}, { assign: selectClicked }],
+				CLOSE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				TOGGLE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTROLLED.CLOSE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"LAYER.ESCAPE": [{
+					target: "focused",
+					assign: clearHighlighted
+				}],
+				"LAYER.INTERACT_OUTSIDE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTENT.HOME": { assign: highlightFirst },
+				"CONTENT.END": { assign: highlightLast },
+				"CONTENT.ARROW_DOWN": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[0] ?? null };
+					const next = ctx.order[at + 1];
+					if (next === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[0] ?? null } : {};
+					return { highlightedValue: next };
+				} },
+				"CONTENT.ARROW_UP": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[ctx.order.length - 1] ?? null };
+					const previous = ctx.order[at - 1];
+					if (previous === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[ctx.order.length - 1] ?? null } : {};
+					return { highlightedValue: previous };
+				} },
+				"CONTENT.TYPEAHEAD": { assign: (ctx, event) => {
+					const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+					return value === void 0 ? {} : { highlightedValue: value };
+				} },
+				"ITEM.POINTER_MOVE": { assign: setHighlighted },
+				"ITEM.POINTER_LEAVE": { assign: clearHighlighted }
 			} }
 		}
 	});
 }
-// ../../packages/runtime/src/tabs/tabs.machine.ts
-var orientationVariants = (scope) => ({
-	horizontal: scope.context.orientation !== "vertical",
-	vertical: scope.context.orientation === "vertical"
-});
-var selectedVariants = (scope) => {
-	const row = scope.slot;
-	const selected = row !== void 0 && scope.context.value === row.value;
-	return {
-		selected,
-		notSelected: !selected,
-		...orientationVariants(scope)
+// ../../packages/runtime/src/select/select.machine.ts
+var sameKeys = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** Why the panel opened or closed: the prop channel carries no `src`, so
+* the event that produced the move names the reason. */
+var OPEN_REASON = {
+	"TRIGGER.CLICK": "trigger-click",
+	"TRIGGER.ENTER": "trigger-enter",
+	"TRIGGER.ARROW_DOWN": "arrow-key",
+	"TRIGGER.ARROW_UP": "arrow-key",
+	OPEN: "script",
+	CLOSE: "script",
+	"ITEM.CLICK": "item-select",
+	"LAYER.ESCAPE": "escape-key",
+	"LAYER.INTERACT_OUTSIDE": "interact-outside"
+};
+var rowsOf = (parsed) => {
+	const raw = parsed["items"];
+	const arr = Array.isArray(raw) ? raw : [];
+	const rows = [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+var rowsEqual = (a, b) => {
+	if (a.value !== b.value || a.label !== b.label || (a.disabled ?? false) !== (b.disabled ?? false)) return false;
+	let seen = 0;
+	for (const key in a) {
+		if (!Object.hasOwn(a, key)) continue;
+		seen += 1;
+		if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+	}
+	let total = 0;
+	for (const key in b) if (Object.hasOwn(b, key)) total += 1;
+	return seen === total;
+};
+/** The only thing `dir` changes is the arrow mapping. */
+var resolveKey = (event, dir) => {
+	if (dir !== "rtl") return event.key;
+	if (event.key === "ArrowLeft") return "ArrowRight";
+	if (event.key === "ArrowRight") return "ArrowLeft";
+	return event.key;
+};
+var rowHandlersByBridge = /* @__PURE__ */ new WeakMap();
+var rowHandlers = (scope, row) => {
+	let byRow = rowHandlersByBridge.get(scope.send);
+	if (byRow === void 0) {
+		byRow = /* @__PURE__ */ new WeakMap();
+		rowHandlersByBridge.set(scope.send, byRow);
+	}
+	const hit = byRow.get(row);
+	if (hit !== void 0) return hit;
+	const made = {
+		onPointerMove: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.POINTER_MOVE",
+				value: row.value
+			});
+		},
+		onPointerLeave: () => {
+			scope.send({ type: "ITEM.POINTER_LEAVE" });
+		},
+		onClick: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.CLICK",
+				value: row.value
+			});
+		}
 	};
+	byRow.set(row, made);
+	return made;
 };
-var neighbor = (context, value, direction) => {
-	const items = context.items;
-	const idx = items.findIndex((item) => item.value === value);
-	if (idx === -1) return null;
-	const next = idx + direction;
-	if (next < 0 || next >= items.length) return context.loopFocus ? items[(next + items.length) % items.length]?.value ?? null : null;
-	return items[next]?.value ?? null;
+var itemStateFrom = (context, row) => ({
+	selected: context.value.includes(row.value),
+	highlighted: context.highlightedValue === row.value,
+	disabled: row.disabled === true
+});
+var itemStateOf = (scope, row) => itemStateFrom(scope.context, row);
+var onTriggerKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	const open = scope.state === "open";
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_UP" });
+			break;
+		case "ArrowLeft":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_LEFT" });
+			break;
+		case "ArrowRight":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_RIGHT" });
+			break;
+		case "Home":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.HOME" });
+			break;
+		case "End":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.END" });
+			break;
+		case "Enter":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ENTER" });
+			break;
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "TRIGGER.TYPEAHEAD",
+			value: key
+		});
+	}
 };
-var tabs = defineComponent({
-	name: "tabs",
+var onContentKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_UP" });
+			break;
+		case "Home":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.HOME" });
+			break;
+		case "End":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.END" });
+			break;
+		case "Enter": {
+			event.preventDefault();
+			const picked = scope.context.highlightedValue;
+			if (picked !== null) scope.send({
+				type: "ITEM.CLICK",
+				value: picked
+			});
+			break;
+		}
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "CONTENT.TYPEAHEAD",
+			value: key
+		});
+	}
+};
+var select = defineComponent({
+	name: "select",
 	elementProps: {
-		activationMode: coerceAttrValue,
-		composite: attrParsers.bool,
-		defaultValue: coerceAttrValue,
-		deselectable: attrParsers.bool,
+		clearTriggerLabel: coerceAttrValue,
+		closeOnSelect: attrParsers.bool,
+		defaultCloseOnSelect: attrParsers.bool,
+		dir: coerceAttrValue,
+		disabled: attrParsers.bool,
+		form: coerceAttrValue,
+		highlightedValue: coerceAttrValue,
+		invalid: attrParsers.bool,
 		items: attrParsers["object[]"],
 		loopFocus: attrParsers.bool,
-		orientation: coerceAttrValue,
+		multiple: attrParsers.bool,
+		name: coerceAttrValue,
+		placement: coerceAttrValue,
+		readOnly: attrParsers.bool,
+		required: attrParsers.bool,
 		value: coerceAttrValue
 	},
-	machine: (args, authored) => tabsMachine(args, authored),
-	start: "idle",
+	machine: (args, authored) => selectMachine(args, authored),
+	start: (props, authored) => {
+		if (authored("open")) return props["open"] === true ? "open" : "idle";
+		return props["defaultOpen"] === true ? "open" : "idle";
+	},
+	settled: ({ before, after, focus }) => {
+		if (before.state === "open" && after.state === "focused") focus("trigger");
+	},
+	reconcile: ({ context, parsed, send }) => {
+		const ctx = context;
+		const nextItems = rowsOf(parsed);
+		const itemsChanged = nextItems.length !== ctx.items.length || nextItems.some((row, index) => {
+			const current = ctx.items[index];
+			return current === void 0 || !rowsEqual(current, row);
+		});
+		let moved = itemsChanged;
+		if (itemsChanged) ctx.items = nextItems;
+		const order = nextItems.map((row) => row.value);
+		const orderChanged = !sameKeys(ctx.order, order);
+		if (orderChanged) {
+			ctx.order = order;
+			ctx.labels = Object.fromEntries(nextItems.map((row) => [row.value, row.label]));
+			send({ type: "SELECTED_ITEMS.SYNC" });
+		}
+		return moved || orderChanged;
+	},
 	parts: {
-		root: { variants: orientationVariants },
-		list: {
-			variants: orientationVariants,
+		root: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				readonly: scope.context.readOnly === true,
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"data-placeholder": scope.attr(scope.context.value.length === 0)
+				};
+			}
+		},
+		label: {
+			variants: (scope) => ({ disabled: scope.context.disabled === true }),
 			attrs: (scope) => ({
-				role: "tablist",
-				...ariaOrientation(scope.context.orientation === "vertical" ? "vertical" : void 0)
+				dir: scope.context.dir,
+				for: scope.id("trigger"),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
 			})
 		},
+		control: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			"data-state": scope.state === "open" ? "open" : "closed",
+			"data-disabled": scope.attr(scope.context.disabled === true)
+		}) },
 		trigger: {
-			variants: selectedVariants,
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
 			attrs: (scope) => {
-				const row = scope.slot;
-				const isSelected = scope.context.value === row.value;
+				const open = scope.state === "open";
 				return {
-					id: scope.id("trigger", row.value),
 					type: "button",
-					role: "tab",
-					...optionRow({ selected: isSelected ? "true" : "false" }),
-					...ariaControls(scope, {
-						part: "content",
-						slot: row.value
+					dir: scope.context.dir,
+					role: "combobox",
+					...disclosureTrigger(scope, {
+						expanded: open,
+						hasPopup: "listbox",
+						controls: { part: "content" }
 					}),
-					tabindex: isSelected ? 0 : -1,
-					onClick: () => {
-						scope.send({
-							type: "TAB.SELECT",
-							value: row.value
-						});
-					},
-					onKeydown: (event) => {
-						if (event.defaultPrevented) return;
-						if (isComposing(event)) return;
-						const intent = ROVING_KEYS[event.key];
-						if (intent === void 0) return;
-						const items = scope.context.items;
-						const target = intent.intent === "next" ? neighbor(scope.context, row.value, 1) : intent.intent === "prev" ? neighbor(scope.context, row.value, -1) : intent.intent === "first" ? items[0]?.value ?? null : items[items.length - 1]?.value ?? null;
-						if (target === null) return;
-						event.preventDefault();
-						scope.send({
-							type: "TAB.SELECT",
-							value: target
-						});
+					...ariaLabelledBy(scope, { parts: [{ part: "label" }, { part: "valueText" }] }),
+					...ariaRequired(ariaFlag(scope.context.required)),
+					...ariaInvalid(ariaFlag(scope.context.invalid)),
+					disabled: scope.context.disabled || scope.context.readOnly,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"aria-owns": scope.id("list"),
+					onFocus: () => scope.send({ type: "TRIGGER.FOCUS" }),
+					onBlur: () => scope.send({ type: "TRIGGER.BLUR" }),
+					onClick: () => scope.send({ type: "TRIGGER.CLICK" }),
+					onKeyDown: (event) => onTriggerKeydown(scope, event)
+				};
+			}
+		},
+		triggerIndicator: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
+			})
+		},
+		clearTrigger: {
+			variants: (scope) => ({
+				visible: scope.context.value.length > 0,
+				hidden: scope.context.value.length === 0,
+				disabled: scope.context.disabled || scope.context.readOnly
+			}),
+			attrs: (scope) => {
+				const has = scope.context.value.length > 0;
+				return {
+					type: "button",
+					"aria-label": scope.context.clearTriggerLabel ?? "Clear selection",
+					disabled: scope.context.disabled || scope.context.readOnly,
+					hidden: !has,
+					"data-state": has ? "visible" : "hidden",
+					onClick: (event) => {
+						event.stopPropagation();
+						scope.send({ type: "CLEAR.CLICK" });
+						focuser(scope.id)("trigger");
 					}
 				};
 			}
 		},
-		content: {
-			variants: selectedVariants,
+		valueText: {
+			id: "value-text",
+			variants: (scope) => ({
+				placeholder: scope.context.value.length === 0,
+				disabled: scope.context.disabled === true,
+				invalid: scope.context.invalid === true
+			})
+		},
+		positioner: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open"
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					hidden: !open,
+					"data-placement": scope.context.placement
+				};
+			}
+		},
+		content: { attrs: (scope) => {
+			const ctx = scope.context;
+			const open = scope.state === "open";
+			return {
+				dir: scope.context.dir,
+				role: "listbox",
+				...listSurface(scope, {
+					labelledBy: { part: "label" },
+					activeDescendant: ctx.highlightedValue === null ? void 0 : {
+						part: "item",
+						slot: ctx.highlightedValue
+					},
+					multiSelectable: ariaFlag(scope.context.multiple),
+					required: ariaFlag(scope.context.required),
+					readOnly: ariaFlag(scope.context.readOnly)
+				}),
+				hidden: !open,
+				tabIndex: 0,
+				"data-state": open ? "open" : "closed",
+				onKeyDown: (event) => onContentKeydown(scope, event),
+				"use:dismissable": {
+					onOutside: (event) => {
+						const target = event.target;
+						if (target instanceof Element && target.closest(`[id="${scope.id("trigger")}"]`) !== null) return;
+						const focusable = target instanceof Element && target.closest("button, [href], input, select, textarea") !== null;
+						scope.send({
+							type: "LAYER.INTERACT_OUTSIDE",
+							restoreFocus: !(focusable || event.button === 2)
+						});
+					},
+					onEscape: () => scope.send({ type: "LAYER.ESCAPE" })
+				},
+				"use:select-focus": { open },
+				"use:scroll-into-view": { activeId: () => {
+					const highlighted = scope.context.highlightedValue;
+					return highlighted === null ? "" : scope.id("item", highlighted);
+				} }
+			};
+		} },
+		list: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			role: "group",
+			"data-state": scope.state === "open" ? "open" : "closed"
+		}) },
+		hiddenSelect: {
+			id: "hidden",
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				tabIndex: -1,
+				name: scope.context.name || void 0,
+				form: scope.context.form || void 0,
+				disabled: scope.context.disabled,
+				required: scope.context.required,
+				multiple: scope.context.multiple === true,
+				"data-state": "hidden",
+				"use:select-options": {
+					rows: scope.context.items,
+					value: [...scope.context.value],
+					multiple: scope.context.multiple === true
+				},
+				"use:form-control": { onDisabledChange: () => {} }
+			})
+		}
+	},
+	slots: {
+		item: {
+			id: "item",
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected,
+					disabled: state.disabled
+				};
+			},
 			attrs: (scope) => {
 				const row = scope.slot;
-				const isSelected = scope.context.value === row.value;
+				const state = itemStateOf(scope, row);
 				return {
-					id: scope.id("content", row.value),
-					role: "tabpanel",
-					...ariaLabelledBy(scope, {
-						part: "trigger",
-						slot: row.value
-					}),
-					hidden: isSelected ? void 0 : true
+					id: scope.id("item", row.value),
+					role: "option",
+					...optionRow({ selected: state.selected }),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected),
+					"data-highlighted": scope.attr(state.highlighted),
+					"data-disabled": scope.attr(state.disabled),
+					"aria-owns": scope.id("list"),
+					...rowHandlers(scope, row)
+				};
+			}
+		},
+		itemText: {
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected
+				};
+			},
+			attrs: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				const row = scope.slot;
+				return {
+					id: scope.id("itemText", row.value),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected)
+				};
+			}
+		},
+		itemIndicator: {
+			indexes: (context) => context.items,
+			variants: (scope) => ({ selected: itemStateOf(scope, scope.slot).selected }),
+			attrs: (scope) => {
+				const selected = itemStateOf(scope, scope.slot).selected;
+				return {
+					...ariaHidden(true),
+					"data-selected": scope.attr(selected)
 				};
 			}
 		}
 	},
-	commands: { select: { event: ([value]) => ({
-		type: "TAB.SELECT",
-		value
-	}) } },
-	readers: {
-		value: { read: (context) => context.value },
-		items: { read: (context) => context.items }
+	commands: {
+		syncSelectedItems: { event: () => ({ type: "SELECTED_ITEMS.SYNC" }) },
+		selectValue: { event: ([value]) => ({
+			type: "ITEM.SELECT",
+			value
+		}) },
+		setValue: { event: ([value]) => ({
+			type: "VALUE.SET",
+			value: [...value]
+		}) },
+		clearValue: { event: () => ({ type: "VALUE.CLEAR" }) },
+		setHighlightValue: { event: ([value]) => ({
+			type: "HIGHLIGHTED_VALUE.SET",
+			highlightedValue: value
+		}) },
+		clearHighlightValue: { event: () => ({ type: "HIGHLIGHTED_VALUE.CLEAR" }) },
+		setOpen: { event: ([open]) => ({ type: open ? "OPEN" : "CLOSE" }) },
+		close: { event: () => ({ type: "CLOSE" }) },
+		toggle: { event: () => ({ type: "TOGGLE" }) },
+		focus: { event: () => ({ type: "TRIGGER.FOCUS" }) }
 	},
-	events: { "value-change": {
-		prop: "onValueChange",
-		watch: (context) => [context.value],
-		detail: (watched) => ({ value: watched[0] })
-	} },
-	settled: ({ event, focus }) => {
-		if (event.type !== "TAB.SELECT") return;
-		const value = event["value"];
-		if (typeof value === "string") focus("trigger", value);
+	readers: {
+		open: { read: (_context, state) => state === "open" },
+		focused: { read: (_context, state) => state !== "idle" },
+		value: { read: (context) => [...context.value] },
+		valueAsString: { read: (context) => selectLabel(context) },
+		hasSelectedItems: { read: (context) => context.value.length > 0 },
+		highlightedValue: { read: (context) => context.highlightedValue },
+		highlightedItem: { read: (context) => {
+			const highlighted = context.highlightedValue;
+			if (highlighted === null) return null;
+			return context.items.find((row) => row.value === highlighted) ?? null;
+		} },
+		selectedItems: { read: (context) => {
+			const rows = context.items;
+			return context.value.map((value) => rows.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		multiple: { read: (context) => context.multiple },
+		disabled: { read: (context) => context.disabled },
+		empty: { read: (context) => context.items.length === 0 }
+	},
+	methods: {
+		getRows: { call: (context) => [...context.items] },
+		getSelectedRows: { call: (context) => {
+			return context.value.map((value) => context.items.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		getItemState: { call: (context, _state, [row]) => itemStateFrom(context, row) }
+	},
+	events: {
+		"value-change": {
+			prop: "onValueChange",
+			watch: (context) => [...context.value],
+			detail: (watched, _event, _props, context) => {
+				const rows = context === void 0 ? [] : context.items;
+				return {
+					value: [...watched],
+					items: watched.map((item) => rows.find((row) => row.value === item)).filter((row) => row !== void 0)
+				};
+			}
+		},
+		"highlight-change": {
+			prop: "onHighlightChange",
+			watch: (context) => [context.highlightedValue],
+			detail: (watched, _event, _props, context) => {
+				const highlighted = watched[0];
+				const items = context === void 0 ? [] : context.items;
+				return {
+					highlightedValue: highlighted,
+					highlightedItem: highlighted === null ? null : items.find((row) => row.value === highlighted) ?? null
+				};
+			}
+		},
+		"open-change": {
+			prop: "onOpenChange",
+			watch: (_context, state) => [state === "open"],
+			detail: (watched, event) => ({
+				open: watched[0],
+				reason: (event !== void 0 ? OPEN_REASON[event.type] : void 0) ?? "script"
+			})
+		},
+		select: {
+			prop: "onSelect",
+			watch: (context) => [...context.value],
+			detail: (watched) => ({
+				value: [...watched],
+				itemValue: ""
+			}),
+			select: (event, before, after) => {
+				if (event.type !== "ITEM.SELECT" && event.type !== "ITEM.CLICK") return null;
+				const beforeCtx = before;
+				const afterCtx = after;
+				let outcome = null;
+				let itemValue;
+				if (event.type === "ITEM.SELECT") {
+					const v = event["value"];
+					if (typeof v !== "string") return null;
+					itemValue = v;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(itemValue) ? beforeCtx.value.filter((value) => value !== itemValue) : [...beforeCtx.value, itemValue] : [itemValue];
+				} else {
+					const highlighted = beforeCtx.highlightedValue;
+					if (highlighted === null || !beforeCtx.order.includes(highlighted)) return null;
+					itemValue = highlighted;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(highlighted) ? beforeCtx.value.filter((value) => value !== highlighted) : [...beforeCtx.value, highlighted] : [highlighted];
+				}
+				if (outcome === null || !sameKeys(outcome, afterCtx.value)) return null;
+				return {
+					value: [...outcome],
+					itemValue
+				};
+			}
+		}
 	}
 });
 // examples/shared/capacity.primitive.ts
@@ -7336,9 +7835,9 @@ var capacity = definePrimitive("capacity", {
 	} },
 	defaultVariants: { tone: "ok" }
 });
-// public/examples/components.gen.js
-var actions = { ...ACTIONS };
-function create(actions, values, _host) {
+// public/examples/components/capacity-meter.gen.js
+var actions$2 = { ...ACTIONS };
+function create$2(actions, values, _host) {
 	const parts = [];
 	const frag = document.createDocumentFragment();
 	{
@@ -7445,15 +7944,513 @@ define("spin-capacity-meter", {
 		values["capacity"] = capacity;
 		values["meter"] = meter;
 		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$2(actions$2, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/dialog.gen.js
+var actions$1 = { ...ACTIONS };
+var bridgeId$1 = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create$1(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("button");
+		parts.push(bindSpread(e0, () => values.ctl.Trigger({ base: values.button({ tone: "danger" }) })));
+		{
+			const t1 = document.createTextNode("");
+			const t1Fresh = signal(0);
+			effect(() => {
+				t1Fresh();
+				t1.data = String(values.view.trigger ?? "");
+			});
+			parts.push(() => t1Fresh(t1Fresh() + 1));
+			e0.appendChild(t1);
+		}
+		frag.appendChild(e0);
+	}
+	{
+		const e2 = document.createElement("dialog");
+		parts.push(bindSpread(e2, () => values.ctl.Content({ base: values.dialogPrimitive().root })));
+		{
+			const e3 = document.createElement("div");
+			bindAttr(e3, "class", () => values.dialogPrimitive().header);
+			{
+				const e4 = document.createElement("h2");
+				parts.push(bindSpread(e4, () => values.ctl.Title({ base: values.dialogPrimitive().title })));
+				{
+					const t5 = document.createTextNode("");
+					const t5Fresh = signal(0);
+					effect(() => {
+						t5Fresh();
+						t5.data = String(values.view.title ?? "");
+					});
+					parts.push(() => t5Fresh(t5Fresh() + 1));
+					e4.appendChild(t5);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e6 = document.createElement("span");
+				bindAttr(e6, "class", () => values.dialogPrimitive().action);
+				{
+					const e7 = document.createElement("button");
+					parts.push(bindSpread(e7, () => values.ctl.Close({ base: values.button({
+						tone: "ghost",
+						size: "icon"
+					}) })));
+					{
+						const e8 = document.createElement("span");
+						e8.setAttribute("aria-hidden", "true");
+						bindAttr(e8, "class", () => values.icon("close"));
+						e7.appendChild(e8);
+					}
+					e6.appendChild(e7);
+				}
+				e3.appendChild(e6);
+			}
+			e2.appendChild(e3);
+		}
+		{
+			const e9 = document.createElement("div");
+			bindAttr(e9, "class", () => values.dialogPrimitive().content);
+			{
+				const e10 = document.createElement("p");
+				bindAttr(e10, "class", () => values.dialogPrimitive().description);
+				{
+					const t11 = document.createTextNode("");
+					const t11Fresh = signal(0);
+					effect(() => {
+						t11Fresh();
+						t11.data = String(values.view.description ?? "");
+					});
+					parts.push(() => t11Fresh(t11Fresh() + 1));
+					e10.appendChild(t11);
+				}
+				e9.appendChild(e10);
+			}
+			e2.appendChild(e9);
+		}
+		{
+			const e12 = document.createElement("form");
+			e12.setAttribute("method", "dialog");
+			bindAttr(e12, "class", () => values.dialogPrimitive().footer);
+			{
+				const e13 = document.createElement("button");
+				e13.setAttribute("type", "submit");
+				e13.setAttribute("value", "cancel");
+				bindAttr(e13, "class", () => values.button({ tone: "secondary" }));
+				{
+					const t = document.createTextNode("Cancel");
+					e13.appendChild(t);
+				}
+				e12.appendChild(e13);
+			}
+			{
+				const e14 = document.createElement("button");
+				e14.setAttribute("type", "submit");
+				e14.setAttribute("value", "confirm");
+				bindAttr(e14, "class", () => values.button({ tone: "danger" }));
+				{
+					const t15 = document.createTextNode("");
+					const t15Fresh = signal(0);
+					effect(() => {
+						t15Fresh();
+						t15.data = String(values.view.confirm ?? "");
+					});
+					parts.push(() => t15Fresh(t15Fresh() + 1));
+					e14.appendChild(t15);
+				}
+				e12.appendChild(e14);
+			}
+			e2.appendChild(e12);
+		}
+		frag.appendChild(e2);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("spin-dialog", {
+	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
+		"title",
+		"description",
+		"trigger",
+		"confirm"
+	]])],
+	attributes: Object.assign({}, dialog.attributes ?? {}, {
+		"title": attrParsers["string"],
+		"description": attrParsers["string"],
+		"trigger": attrParsers["string"],
+		"confirm": attrParsers["string"]
+	}),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([
+			{
+				"name": "title",
+				"type": "string"
+			},
+			{
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"name": "trigger",
+				"type": "string"
+			},
+			{
+				"name": "confirm",
+				"type": "string"
+			}
+		], {
+			title: "Delete this workspace?",
+			description: "Deployments and settings are removed permanently.",
+			trigger: "Delete workspace",
+			confirm: "Delete workspace"
+		}, () => hostProps);
+		const ctlBridgeEvents = Object.fromEntries(Object.entries(dialog.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const ctlBridgeScript = {};
+		const ctlBridgeProps = () => {
+			const p = { ...ctlBridgeScript };
+			for (const k of dialog.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, ctlBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
+			return p;
+		};
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		values["ctl"] = ctlBridge.api;
+		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["dialogPrimitive"] = dialog$1;
+		values["dialog"] = dialog;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$1(actions$1, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/select.gen.js
+var actions = { ...ACTIONS };
+var bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("div");
+		parts.push(bindSpread(e0, () => values.s.Root({ base: values.ui({
+			position: "relative",
+			width: "full",
+			maxWidth: "full"
+		}) })));
+		{
+			const e1 = document.createElement("label");
+			parts.push(bindSpread(e1, () => values.s.Label({
+				base: `${values.label()} ${values.ui({
+					display: "block",
+					transitionProperty: ["opacity"],
+					transitionDuration: values.tokens.motion.duration.fast,
+					transitionTimingFunction: values.tokens.motion.easing.decelerate
+				})}`,
+				disabled: values.ui({ opacity: .5 })
+			})));
+			{
+				const t2 = document.createTextNode("");
+				const t2Fresh = signal(0);
+				effect(() => {
+					t2Fresh();
+					t2.data = String(values.view.label ?? "");
+				});
+				parts.push(() => t2Fresh(t2Fresh() + 1));
+				e1.appendChild(t2);
+			}
+			e0.appendChild(e1);
+		}
+		{
+			const e3 = document.createElement("div");
+			parts.push(bindSpread(e3, () => values.s.Control({ base: values.ui({
+				display: "flex",
+				alignItems: "center",
+				gap: values.tokens.spacing[1]
+			}) })));
+			{
+				const e4 = document.createElement("button");
+				parts.push(bindSpread(e4, () => values.s.Trigger({
+					base: values.cx(values.field(), values.ui({
+						display: "flex",
+						flex: 1,
+						alignItems: "center",
+						gap: values.tokens.spacing[2],
+						cursor: "pointer"
+					})),
+					open: values.ui({ borderColor: values.tokens.color.focus_ring }),
+					disabled: values.ui({
+						opacity: .5,
+						cursor: "not-allowed"
+					})
+				})));
+				{
+					const e5 = document.createElement("span");
+					parts.push(bindSpread(e5, () => values.s.ValueText({
+						base: values.ui({
+							minWidth: 0,
+							flex: 1,
+							overflowWrap: "anywhere",
+							textAlign: "start"
+						}),
+						placeholder: values.ui({ color: values.tokens.color.text_muted })
+					})));
+					{
+						const t6 = document.createTextNode("");
+						const t6Fresh = signal(0);
+						effect(() => {
+							t6Fresh();
+							t6.data = String((values.s.valueAsString || "Choose a region") ?? "");
+						});
+						parts.push(() => t6Fresh(t6Fresh() + 1));
+						e5.appendChild(t6);
+					}
+					e4.appendChild(e5);
+				}
+				{
+					const e7 = document.createElement("span");
+					parts.push(bindSpread(e7, () => values.s.TriggerIndicator({
+						base: values.ui({
+							flexShrink: 0,
+							color: values.tokens.color.text_muted,
+							transitionProperty: ["transform"],
+							transitionDuration: values.tokens.motion.duration.fast,
+							transitionTimingFunction: values.tokens.motion.easing.decelerate
+						}),
+						open: values.ui({ rotate: 180 })
+					})));
+					{
+						const e8 = document.createElement("span");
+						bindAttr(e8, "class", () => `${values.icon("chevron-down", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+						e8.setAttribute("aria-hidden", "true");
+						e7.appendChild(e8);
+					}
+					e4.appendChild(e7);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e9 = document.createElement("button");
+				parts.push(bindSpread(e9, () => values.s.ClearTrigger({ base: values.cx(values.button({
+					tone: "ghost",
+					size: "sm"
+				}), values.ui({
+					width: values.tokens.height.control_sm,
+					flexShrink: 0,
+					paddingInline: 0,
+					color: values.tokens.color.text_muted
+				})) })));
+				{
+					const e10 = document.createElement("span");
+					bindAttr(e10, "class", () => values.icon("close", { size: "sm" }));
+					e10.setAttribute("aria-hidden", "true");
+					e9.appendChild(e10);
+				}
+				e3.appendChild(e9);
+			}
+			e0.appendChild(e3);
+		}
+		{
+			const e11 = document.createElement("div");
+			parts.push(bindSpread(e11, () => values.s.Positioner({ base: values.ui({
+				position: "absolute",
+				zIndex: values.tokens.z_index.dropdown,
+				insetInlineStart: 0,
+				insetBlockStart: values.pct(100),
+				marginTop: values.tokens.spacing[1],
+				width: "full"
+			}) })));
+			{
+				const e12 = document.createElement("div");
+				parts.push(bindSpread(e12, () => values.s.Content({ base: values.cx(values.panel().root, values.ui({
+					maxHeight: values.min(values.tokens.spacing[56], values.vh(50)),
+					overflowY: "auto",
+					overscrollBehavior: "contain"
+				})) })));
+				{
+					const e13 = document.createElement("div");
+					parts.push(bindSpread(e13, () => values.s.List({ base: values.panel().list })));
+					{
+						const l14 = document.createComment("for");
+						e13.appendChild(l14);
+						bindFor({
+							anchor: l14,
+							items: () => values.s.getRows() ?? [],
+							key: (item, i) => item.value,
+							render: (item, i) => {
+								let row = item;
+								const rowParts = [];
+								const frag = document.createDocumentFragment();
+								{
+									const e15 = document.createElement("div");
+									rowParts.push(bindSpread(e15, () => values.s.Item(row, {
+										base: values.ui({
+											display: "flex",
+											cursor: "default",
+											alignItems: "center",
+											gap: values.tokens.spacing[2],
+											textStyle: "body-sm"
+										}),
+										disabled: values.ui({ opacity: .5 })
+									})));
+									{
+										const e16 = document.createElement("span");
+										rowParts.push(bindSpread(e16, () => values.s.ItemText(row, { base: values.ui({
+											minWidth: 0,
+											flex: 1
+										}) })));
+										{
+											const t17 = document.createTextNode("");
+											const t17Fresh = signal(0);
+											effect(() => {
+												t17Fresh();
+												t17.data = String(row.label ?? "");
+											});
+											rowParts.push(() => t17Fresh(t17Fresh() + 1));
+											e16.appendChild(t17);
+										}
+										e15.appendChild(e16);
+									}
+									{
+										const e18 = document.createElement("span");
+										rowParts.push(bindSpread(e18, () => values.s.ItemIndicator(row, {
+											base: values.ui({
+												flexShrink: 0,
+												color: values.tokens.color.primary,
+												opacity: 0,
+												transitionProperty: ["opacity"],
+												transitionDuration: values.tokens.motion.duration.fast,
+												transitionTimingFunction: values.tokens.motion.easing.decelerate
+											}),
+											selected: values.ui({ opacity: 1 })
+										})));
+										{
+											const e19 = document.createElement("span");
+											bindAttr(e19, "class", () => `${values.icon("check", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+											e19.setAttribute("aria-hidden", "true");
+											e18.appendChild(e19);
+										}
+										e15.appendChild(e18);
+									}
+									frag.appendChild(e15);
+								}
+								return {
+									nodes: [...frag.childNodes],
+									update(item) {
+										row = item;
+										for (const u of rowParts) u();
+									}
+								};
+							}
+						});
+					}
+					e12.appendChild(e13);
+				}
+				e11.appendChild(e12);
+			}
+			e0.appendChild(e11);
+		}
+		{
+			const e20 = document.createElement("select");
+			e20.setAttribute("aria-hidden", "true");
+			parts.push(bindSpread(e20, () => values.s.HiddenSelect({ base: values.hide() })));
+			e0.appendChild(e20);
+		}
+		frag.appendChild(e0);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("spin-select", {
+	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
+	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([{
+			"name": "label",
+			"type": "string"
+		}], { label: "Region" }, () => hostProps);
+		const sBridgeEvents = Object.fromEntries(Object.entries(select.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const sBridgeScript = { items: [
+			{
+				value: "eu-west-1",
+				label: "eu-west-1"
+			},
+			{
+				value: "us-east-1",
+				label: "us-east-1"
+			},
+			{
+				value: "ap-south-1",
+				label: "ap-south-1"
+			}
+		] };
+		const sBridgeProps = () => {
+			const p = { ...sBridgeScript };
+			for (const k of select.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, sBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
+			return p;
+		};
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		values["s"] = sBridge.api;
+		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["field"] = field;
+		values["hide"] = hide;
+		values["label"] = label;
+		values["panel"] = panel;
+		values["cx"] = cx;
+		values["min"] = min;
+		values["pct"] = pct;
+		values["ui"] = ui;
+		values["vh"] = vh;
+		values["tokens"] = tokens;
+		values["select"] = select;
+		values["@@slots"] = projectSlots(el);
 		const { nodes } = create(actions, values, el);
 		for (const node of nodes) el.appendChild(node);
 	}
 });
 // examples/solid/subjects/Showcase.tsx
-var _tmpl$ = /*#__PURE__*/ template(`<main><header><div><span><i></i></span><div><div>Acme Workspace</div><div>Production · all regions healthy</div></div></div><div><button type=button aria-label=Search><i></i></button><button type=button aria-label=Alerts><i></i></button><button type=button><i></i>New deployment</button></div></header><section><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours</div></div></section><div><div></div><div><article><div><div><h3>Recent deployments</h3><p>Latest releases across regions</p></div><div><badge>Live</badge></div></div><div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article><div><div role=status><div><p>Canary analysis passes. Promote when ready.</p></div></div><details><summary>Release notes</summary><div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details></div></div><div></div><div><article><div><div><h3>Release settings</h3><p>How new builds reach production</p></div></div><div><div><div><label for=ws-name>Workspace name</label><input id=ws-name type=text value=Acme></div><div><label for=ws-region>Primary region</label><select id=ws-region><option selected>eu-west-1</option><option>us-east-1</option><option>ap-south-1</option></select></div><label><input type=checkbox role=switch checked>Auto-deploy on green checks</label><div><span>Rollout strategy</span><label><input type=radio name=rollout checked> Canary first</label><label><input type=radio name=rollout> All regions at once</label></div><label><input type=checkbox checked> Notify #releases on promotion</label><div><label for=ws-desc>Description</label><input id=ws-desc type=text aria-invalid=true value="Acme Inc (duplicate)"><span>That name is taken.</span></div><div><button type=button>Save changes</button><button type=button>Reset</button><button type=button>Delete workspace</button></div></div></div></article><dialog><header><h2>Delete this workspace?</h2></header><p>Deployments and settings are removed permanently.</p><footer><button>Cancel</button><button>Delete workspace</button></footer></dialog></div></div><footer><span>Badge tones</span><badge>Primary</badge><badge>Secondary</badge><badge>Neutral</badge><badge>Accent</badge><badge>Success</badge><badge>Warning</badge><badge>Danger</badge><span><i></i><i></i><i>`);
-var _tmpl$2 = /*#__PURE__*/ template(`<button>`);
-var _tmpl$3 = /*#__PURE__*/ template(`<tr><td></td><td></td><td><badge></badge></td><td>`);
-var _tmpl$4 = /*#__PURE__*/ template(`<spin-capacity-meter>`, true, false, false);
+var _tmpl$ = /*#__PURE__*/ template(`<main><header><div><span><i></i></span><div><div>Acme Workspace</div><div>Production · all regions healthy</div></div></div><div><button type=button aria-label=Search><i></i></button><button type=button aria-label=Alerts><i></i></button><button type=button><i></i>New deployment</button></div></header><section><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours</div></div></section><section><article><div><div><h3>Recent deployments</h3><p>Latest releases across regions</p></div><div><badge>Live</badge></div></div><div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article><div><div role=status><div><p>Canary analysis passes. Promote when ready.</p></div></div><details><summary>Release notes</summary><div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details><article><div><div><h3>Capacity</h3><p>Quota usage per region</p></div></div><div><div></div></div></article></div></section><article><div><div><h3>Release settings</h3><p>How new builds reach production</p></div></div><div><div><div><label for=ws-name>Workspace name</label><input id=ws-name type=text value=Acme></div><spin-select label="Primary region"></spin-select><label><input type=checkbox role=switch checked>Auto-deploy on green checks</label><div><span>Rollout strategy</span><label><input type=radio name=rollout checked> Canary first</label><label><input type=radio name=rollout> All regions at once</label></div><label><input type=checkbox checked> Notify #releases on promotion</label><div><label for=ws-desc>Description</label><input id=ws-desc type=text aria-invalid=true value="Acme Inc (duplicate)"><span>That name is taken.</span></div><div><button type=button>Save changes</button><button type=button>Reset</button><spin-dialog></spin-dialog></div></div></div></article><footer><span>Badge tones</span><badge>Primary</badge><badge>Secondary</badge><badge>Neutral</badge><badge>Accent</badge><badge>Success</badge><badge>Warning</badge><badge>Danger</badge><span><i></i><i></i><i>`, true, false, false);
+var _tmpl$2 = /*#__PURE__*/ template(`<tr><td></td><td></td><td><badge></badge></td><td>`);
+var _tmpl$3 = /*#__PURE__*/ template(`<spin-capacity-meter>`, true, false, false);
 var DEPLOYMENTS = [
 	[
 		"v2.4.0",
@@ -7497,115 +8494,34 @@ var REGIONS = [
 		"bad"
 	]
 ];
-var TAB_ITEMS = [
-	{
-		value: "overview",
-		label: "Overview",
-		content: "Deployments and release notes."
-	},
-	{
-		value: "capacity",
-		label: "Capacity",
-		content: "Quota usage per region."
-	},
-	{
-		value: "settings",
-		label: "Settings",
-		content: "Release behavior."
-	}
-];
 function App() {
-	let dialogEl;
-	let rootEl;
-	const { api: page, dispose } = tabs.createBridge(() => ({
-		items: TAB_ITEMS,
-		defaultValue: "overview"
-	}), () => rootEl, "workspace-tabs");
-	onCleanup(dispose);
 	return (() => {
-		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$7 = _el$4.nextSibling.firstChild, _el$8 = _el$7.nextSibling, _el$9 = _el$3.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$0.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$10.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$2.nextSibling, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$16.nextSibling, _el$18 = _el$17.nextSibling, _el$19 = _el$18.nextSibling, _el$20 = _el$15.nextSibling, _el$21 = _el$20.firstChild, _el$22 = _el$21.nextSibling, _el$23 = _el$22.nextSibling, _el$24 = _el$23.nextSibling, _el$25 = _el$20.nextSibling, _el$26 = _el$25.firstChild, _el$27 = _el$26.nextSibling, _el$28 = _el$27.nextSibling, _el$29 = _el$28.nextSibling, _el$30 = _el$14.nextSibling, _el$31 = _el$30.firstChild, _el$32 = _el$31.nextSibling, _el$33 = _el$32.firstChild, _el$34 = _el$33.firstChild, _el$35 = _el$34.firstChild, _el$36 = _el$35.firstChild, _el$37 = _el$36.nextSibling, _el$38 = _el$35.nextSibling, _el$39 = _el$38.firstChild, _el$40 = _el$34.nextSibling, _el$41 = _el$40.firstChild, _el$43 = _el$41.firstChild.nextSibling, _el$44 = _el$33.nextSibling, _el$45 = _el$44.firstChild, _el$46 = _el$45.firstChild, _el$47 = _el$46.firstChild, _el$48 = _el$45.nextSibling, _el$50 = _el$48.firstChild.nextSibling, _el$51 = _el$50.firstChild, _el$52 = _el$51.firstChild, _el$53 = _el$32.nextSibling, _el$54 = _el$53.nextSibling, _el$55 = _el$54.firstChild, _el$56 = _el$55.firstChild, _el$58 = _el$56.firstChild.firstChild, _el$59 = _el$58.nextSibling, _el$60 = _el$56.nextSibling, _el$61 = _el$60.firstChild, _el$62 = _el$61.firstChild, _el$64 = _el$62.firstChild.nextSibling, _el$65 = _el$62.nextSibling, _el$67 = _el$65.firstChild.nextSibling, _el$68 = _el$65.nextSibling, _el$69 = _el$68.firstChild, _el$70 = _el$68.nextSibling, _el$72 = _el$70.firstChild.nextSibling, _el$73 = _el$72.firstChild, _el$74 = _el$72.nextSibling, _el$75 = _el$74.firstChild, _el$76 = _el$70.nextSibling, _el$77 = _el$76.firstChild, _el$78 = _el$76.nextSibling, _el$80 = _el$78.firstChild.nextSibling, _el$81 = _el$80.nextSibling, _el$82 = _el$78.nextSibling, _el$83 = _el$82.firstChild, _el$84 = _el$83.nextSibling, _el$85 = _el$84.nextSibling, _el$86 = _el$55.nextSibling, _el$88 = _el$86.firstChild.nextSibling, _el$90 = _el$88.nextSibling.firstChild, _el$91 = _el$90.nextSibling, _el$92 = _el$30.nextSibling, _el$93 = _el$92.firstChild, _el$94 = _el$93.nextSibling, _el$95 = _el$94.nextSibling, _el$96 = _el$95.nextSibling, _el$97 = _el$96.nextSibling, _el$98 = _el$97.nextSibling, _el$99 = _el$98.nextSibling, _el$100 = _el$99.nextSibling, _el$101 = _el$100.nextSibling, _el$102 = _el$101.firstChild, _el$103 = _el$102.nextSibling, _el$104 = _el$103.nextSibling;
-		var _ref$ = rootEl;
-		typeof _ref$ === "function" ? use(_ref$, _el$30) : rootEl = _el$30;
-		spread(_el$30, mergeProps(() => page.Root()), false, true);
-		spread(_el$31, mergeProps(() => page.List({ base: ui({
-			display: "flex",
-			flexWrap: "wrap",
-			gap: tokens.spacing[1],
-			borderRadius: tokens.radius.lg,
-			backgroundColor: tokens.color.surface_raised,
-			padding: tokens.spacing[1]
-		}) })), false, true);
-		insert(_el$31, createComponent(For, {
-			each: TAB_ITEMS,
-			children: (row) => (() => {
-				var _el$105 = _tmpl$2();
-				use((el) => bindSpread(el, () => page.Trigger(row, {
-					base: ui({
-						display: "flex",
-						alignItems: "center",
-						gap: tokens.spacing[2],
-						borderRadius: tokens.radius.md,
-						paddingInline: tokens.spacing[4],
-						paddingBlock: tokens.spacing[2],
-						textStyle: "body-emphasized",
-						transitionProperty: "colors"
-					}),
-					selected: ui({
-						backgroundColor: tokens.color.surface,
-						boxShadow: tokens.shadow.sm
-					}),
-					notSelected: ui({ color: tokens.color.text_muted })
-				})), _el$105);
-				insert(_el$105, () => row.label);
-				return _el$105;
-			})()
-		}));
-		use((el) => bindSpread(el, () => page.Content(TAB_ITEMS[0], { base: ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "start",
-			gap: tokens.spacing[6],
-			marginTop: tokens.spacing[4]
-		}) })), _el$32);
-		insert(_el$43, createComponent(For, {
+		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$7 = _el$4.nextSibling.firstChild, _el$8 = _el$7.nextSibling, _el$9 = _el$3.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$0.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$10.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$2.nextSibling, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$16.nextSibling, _el$18 = _el$17.nextSibling, _el$19 = _el$18.nextSibling, _el$20 = _el$15.nextSibling, _el$21 = _el$20.firstChild, _el$22 = _el$21.nextSibling, _el$23 = _el$22.nextSibling, _el$24 = _el$23.nextSibling, _el$25 = _el$20.nextSibling, _el$26 = _el$25.firstChild, _el$27 = _el$26.nextSibling, _el$28 = _el$27.nextSibling, _el$29 = _el$28.nextSibling, _el$30 = _el$14.nextSibling, _el$31 = _el$30.firstChild, _el$32 = _el$31.firstChild, _el$33 = _el$32.firstChild, _el$34 = _el$33.firstChild, _el$35 = _el$34.nextSibling, _el$36 = _el$33.nextSibling, _el$37 = _el$36.firstChild, _el$38 = _el$32.nextSibling, _el$39 = _el$38.firstChild, _el$41 = _el$39.firstChild.nextSibling, _el$42 = _el$31.nextSibling, _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild, _el$45 = _el$44.firstChild, _el$46 = _el$43.nextSibling, _el$48 = _el$46.firstChild.nextSibling, _el$49 = _el$48.firstChild, _el$50 = _el$49.firstChild, _el$51 = _el$46.nextSibling, _el$52 = _el$51.firstChild, _el$54 = _el$52.firstChild.firstChild, _el$55 = _el$54.nextSibling, _el$56 = _el$52.nextSibling, _el$57 = _el$56.firstChild, _el$58 = _el$30.nextSibling, _el$59 = _el$58.firstChild, _el$61 = _el$59.firstChild.firstChild, _el$62 = _el$61.nextSibling, _el$63 = _el$59.nextSibling, _el$64 = _el$63.firstChild, _el$65 = _el$64.firstChild, _el$67 = _el$65.firstChild.nextSibling, _el$68 = _el$65.nextSibling, _el$69 = _el$68.nextSibling, _el$70 = _el$69.firstChild, _el$71 = _el$69.nextSibling, _el$73 = _el$71.firstChild.nextSibling, _el$74 = _el$73.firstChild, _el$75 = _el$73.nextSibling, _el$76 = _el$75.firstChild, _el$77 = _el$71.nextSibling, _el$78 = _el$77.firstChild, _el$79 = _el$77.nextSibling, _el$81 = _el$79.firstChild.nextSibling, _el$82 = _el$81.nextSibling, _el$83 = _el$79.nextSibling, _el$84 = _el$83.firstChild, _el$85 = _el$84.nextSibling, _el$86 = _el$85.nextSibling, _el$87 = _el$58.nextSibling, _el$88 = _el$87.firstChild, _el$89 = _el$88.nextSibling, _el$90 = _el$89.nextSibling, _el$91 = _el$90.nextSibling, _el$92 = _el$91.nextSibling, _el$93 = _el$92.nextSibling, _el$94 = _el$93.nextSibling, _el$95 = _el$94.nextSibling, _el$96 = _el$95.nextSibling, _el$97 = _el$96.firstChild, _el$98 = _el$97.nextSibling, _el$99 = _el$98.nextSibling;
+		insert(_el$41, createComponent(For, {
 			each: DEPLOYMENTS,
 			children: ([version, region, status, age]) => (() => {
-				var _el$106 = _tmpl$3(), _el$107 = _el$106.firstChild, _el$108 = _el$107.nextSibling, _el$109 = _el$108.nextSibling, _el$110 = _el$109.firstChild, _el$111 = _el$109.nextSibling;
-				insert(_el$107, version);
-				insert(_el$108, region);
-				insert(_el$110, status);
-				insert(_el$111, age);
-				createRenderEffect(() => className(_el$110, badge({ tone: status === "Healthy" ? "success" : "warning" })));
+				var _el$100 = _tmpl$2(), _el$101 = _el$100.firstChild, _el$102 = _el$101.nextSibling, _el$103 = _el$102.nextSibling, _el$104 = _el$103.firstChild, _el$105 = _el$103.nextSibling;
+				insert(_el$101, version);
+				insert(_el$102, region);
+				insert(_el$104, status);
+				insert(_el$105, age);
+				createRenderEffect(() => className(_el$104, badge({ tone: status === "Healthy" ? "success" : "warning" })));
+				return _el$100;
+			})()
+		}));
+		insert(_el$57, createComponent(For, {
+			each: REGIONS,
+			children: ([region, usage, tone]) => (() => {
+				var _el$106 = _tmpl$3();
+				_el$106.label = region;
+				_el$106.value = usage;
+				_el$106.tone = tone;
+				_el$106._$owner = getOwner();
 				return _el$106;
 			})()
 		}));
-		use((el) => bindSpread(el, () => page.Content(TAB_ITEMS[1], { base: ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4],
-			marginTop: tokens.spacing[4]
-		}) })), _el$53);
-		insert(_el$53, createComponent(For, {
-			each: REGIONS,
-			children: ([region, usage, tone]) => (() => {
-				var _el$112 = _tmpl$4();
-				_el$112.label = region;
-				_el$112.value = usage;
-				_el$112.tone = tone;
-				_el$112._$owner = getOwner();
-				return _el$112;
-			})()
-		}));
-		use((el) => bindSpread(el, () => page.Content(TAB_ITEMS[2], { base: ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[6],
-			marginTop: tokens.spacing[4]
-		}) })), _el$54);
-		_el$85.$$click = () => dialogEl?.showModal();
-		use((el) => dialogEl = el, _el$86);
-		_el$90.$$click = () => dialogEl?.close();
-		_el$91.$$click = () => dialogEl?.close();
+		_el$68._$owner = getOwner();
+		_el$86._$owner = getOwner();
 		createRenderEffect((_p$) => {
 			var _v$ = ui({
 				display: "flex",
@@ -7645,45 +8561,51 @@ function App() {
 				display: "flex",
 				flexWrap: "wrap",
 				gap: tokens.spacing[6]
-			}), _v$14 = stat().root, _v$15 = stat().title, _v$16 = stat().value, _v$17 = stat({ tone: "success" }).delta, _v$18 = stat().desc, _v$19 = stat().root, _v$20 = stat().title, _v$21 = stat().value, _v$22 = stat({ tone: "success" }).delta, _v$23 = stat().desc, _v$24 = stat().root, _v$25 = stat().title, _v$26 = stat().value, _v$27 = stat({ tone: "success" }).delta, _v$28 = stat().desc, _v$29 = `${card().root} ${ui({
+			}), _v$14 = stat().root, _v$15 = stat().title, _v$16 = stat().value, _v$17 = stat({ tone: "success" }).delta, _v$18 = stat().desc, _v$19 = stat().root, _v$20 = stat().title, _v$21 = stat().value, _v$22 = stat({ tone: "success" }).delta, _v$23 = stat().desc, _v$24 = stat().root, _v$25 = stat().title, _v$26 = stat().value, _v$27 = stat({ tone: "success" }).delta, _v$28 = stat().desc, _v$29 = ui({
+				display: "flex",
+				flexWrap: "wrap",
+				alignItems: "start",
+				gap: tokens.spacing[6]
+			}), _v$30 = `${card().root} ${ui({
 				flexGrow: 1,
 				flexBasis: "30rem",
 				minWidth: 0
-			})}`, _v$30 = card().header, _v$31 = card().title, _v$32 = card().description, _v$33 = card().action, _v$34 = badge({ tone: "success" }), _v$35 = card().content, _v$36 = table({ wrap: "true" }), _v$37 = ui({
+			})}`, _v$31 = card().header, _v$32 = card().title, _v$33 = card().description, _v$34 = card().action, _v$35 = badge({ tone: "success" }), _v$36 = card().content, _v$37 = table({ wrap: "true" }), _v$38 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[4],
 				flexGrow: 1,
 				flexBasis: "20rem",
 				minWidth: 0
-			}), _v$38 = alert({ tone: "accent" }).root, _v$39 = alert({}).body, _v$40 = alert({}).description, _v$41 = details().root, _v$42 = details().content, _v$43 = details().inner, _v$44 = ui({ textStyle: "body" }), _v$45 = card({ width: "narrow" }).root, _v$46 = card().header, _v$47 = card().title, _v$48 = card().description, _v$49 = card().content, _v$50 = ui({
+			}), _v$39 = alert({ tone: "accent" }).root, _v$40 = alert({}).body, _v$41 = alert({}).description, _v$42 = details().root, _v$43 = details().content, _v$44 = details().inner, _v$45 = ui({ textStyle: "body" }), _v$46 = card().root, _v$47 = card().header, _v$48 = card().title, _v$49 = card().description, _v$50 = card().content, _v$51 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[4]
-			}), _v$51 = ui({
+			}), _v$52 = card({ width: "narrow" }).root, _v$53 = card().header, _v$54 = card().title, _v$55 = card().description, _v$56 = card().content, _v$57 = ui({
+				display: "flex",
+				flexDirection: "column",
+				gap: tokens.spacing[4]
+			}), _v$58 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[1]
-			}), _v$52 = field(), _v$53 = ui({
+			}), _v$59 = field(), _v$60 = label({}), _v$61 = switchInput({}), _v$62 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[1]
-			}), _v$54 = field(), _v$55 = label({}), _v$56 = switchInput({}), _v$57 = ui({
+			}), _v$63 = label({}), _v$64 = radio({}), _v$65 = label({}), _v$66 = radio({}), _v$67 = label({}), _v$68 = checkbox({}), _v$69 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[1]
-			}), _v$58 = label({}), _v$59 = radio({}), _v$60 = label({}), _v$61 = radio({}), _v$62 = label({}), _v$63 = checkbox({}), _v$64 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[1]
-			}), _v$65 = `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`, _v$66 = ui({
+			}), _v$70 = `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`, _v$71 = ui({
 				color: tokens.color.semantic.error,
 				textStyle: "caption"
-			}), _v$67 = ui({
+			}), _v$72 = ui({
 				display: "flex",
 				flexWrap: "wrap",
+				alignItems: "center",
 				gap: tokens.spacing[2]
-			}), _v$68 = button({ tone: "primary" }), _v$69 = button({ tone: "ghost" }), _v$70 = button({ tone: "ghost" }), _v$71 = dialog({}).root, _v$72 = dialog().description, _v$73 = button({ tone: "ghost" }), _v$74 = button({ tone: "danger" }), _v$75 = ui({
+			}), _v$73 = button({ tone: "primary" }), _v$74 = button({ tone: "ghost" }), _v$75 = ui({
 				display: "flex",
 				flexWrap: "wrap",
 				alignItems: "center",
@@ -7728,65 +8650,65 @@ function App() {
 			_v$26 !== _p$.B && className(_el$27, _p$.B = _v$26);
 			_v$27 !== _p$.v && className(_el$28, _p$.v = _v$27);
 			_v$28 !== _p$.k && className(_el$29, _p$.k = _v$28);
-			_v$29 !== _p$.x && className(_el$33, _p$.x = _v$29);
-			_v$30 !== _p$.j && className(_el$34, _p$.j = _v$30);
-			_v$31 !== _p$.q && className(_el$36, _p$.q = _v$31);
-			_v$32 !== _p$.z && className(_el$37, _p$.z = _v$32);
-			_v$33 !== _p$.P && className(_el$38, _p$.P = _v$33);
-			_v$34 !== _p$.H && className(_el$39, _p$.H = _v$34);
-			_v$35 !== _p$.F && className(_el$40, _p$.F = _v$35);
-			_v$36 !== _p$.M && className(_el$41, _p$.M = _v$36);
-			_v$37 !== _p$.D && className(_el$44, _p$.D = _v$37);
-			_v$38 !== _p$.R && className(_el$45, _p$.R = _v$38);
-			_v$39 !== _p$.E && className(_el$46, _p$.E = _v$39);
-			_v$40 !== _p$.L && className(_el$47, _p$.L = _v$40);
-			_v$41 !== _p$.N && className(_el$48, _p$.N = _v$41);
-			_v$42 !== _p$.G && className(_el$50, _p$.G = _v$42);
-			_v$43 !== _p$.U && className(_el$51, _p$.U = _v$43);
-			_v$44 !== _p$.K && className(_el$52, _p$.K = _v$44);
-			_v$45 !== _p$.V && className(_el$55, _p$.V = _v$45);
-			_v$46 !== _p$.Y && className(_el$56, _p$.Y = _v$46);
-			_v$47 !== _p$.J && className(_el$58, _p$.J = _v$47);
-			_v$48 !== _p$.Q && className(_el$59, _p$.Q = _v$48);
-			_v$49 !== _p$.Z && className(_el$60, _p$.Z = _v$49);
-			_v$50 !== _p$.X && className(_el$61, _p$.X = _v$50);
-			_v$51 !== _p$._ && className(_el$62, _p$._ = _v$51);
-			_v$52 !== _p$.$ && className(_el$64, _p$.$ = _v$52);
-			_v$53 !== _p$.te && className(_el$65, _p$.te = _v$53);
-			_v$54 !== _p$.tt && className(_el$67, _p$.tt = _v$54);
-			_v$55 !== _p$.ta && className(_el$68, _p$.ta = _v$55);
-			_v$56 !== _p$.to && className(_el$69, _p$.to = _v$56);
-			_v$57 !== _p$.ti && className(_el$70, _p$.ti = _v$57);
-			_v$58 !== _p$.tn && className(_el$72, _p$.tn = _v$58);
-			_v$59 !== _p$.ts && className(_el$73, _p$.ts = _v$59);
-			_v$60 !== _p$.th && className(_el$74, _p$.th = _v$60);
-			_v$61 !== _p$.tr && className(_el$75, _p$.tr = _v$61);
-			_v$62 !== _p$.td && className(_el$76, _p$.td = _v$62);
-			_v$63 !== _p$.tl && className(_el$77, _p$.tl = _v$63);
-			_v$64 !== _p$.tu && className(_el$78, _p$.tu = _v$64);
-			_v$65 !== _p$.tc && className(_el$80, _p$.tc = _v$65);
-			_v$66 !== _p$.tw && className(_el$81, _p$.tw = _v$66);
-			_v$67 !== _p$.tm && className(_el$82, _p$.tm = _v$67);
-			_v$68 !== _p$.tf && className(_el$83, _p$.tf = _v$68);
-			_v$69 !== _p$.ty && className(_el$84, _p$.ty = _v$69);
-			_v$70 !== _p$.tg && className(_el$85, _p$.tg = _v$70);
-			_v$71 !== _p$.tp && className(_el$86, _p$.tp = _v$71);
-			_v$72 !== _p$.tb && className(_el$88, _p$.tb = _v$72);
-			_v$73 !== _p$.tT && className(_el$90, _p$.tT = _v$73);
-			_v$74 !== _p$.tA && className(_el$91, _p$.tA = _v$74);
-			_v$75 !== _p$.tO && className(_el$92, _p$.tO = _v$75);
-			_v$76 !== _p$.tI && className(_el$93, _p$.tI = _v$76);
-			_v$77 !== _p$.tS && className(_el$94, _p$.tS = _v$77);
-			_v$78 !== _p$.tW && className(_el$95, _p$.tW = _v$78);
-			_v$79 !== _p$.tC && className(_el$96, _p$.tC = _v$79);
-			_v$80 !== _p$.tB && className(_el$97, _p$.tB = _v$80);
-			_v$81 !== _p$.tv && className(_el$98, _p$.tv = _v$81);
-			_v$82 !== _p$.tk && className(_el$99, _p$.tk = _v$82);
-			_v$83 !== _p$.tx && className(_el$100, _p$.tx = _v$83);
-			_v$84 !== _p$.tj && className(_el$101, _p$.tj = _v$84);
-			_v$85 !== _p$.tq && className(_el$102, _p$.tq = _v$85);
-			_v$86 !== _p$.tz && className(_el$103, _p$.tz = _v$86);
-			_v$87 !== _p$.tP && className(_el$104, _p$.tP = _v$87);
+			_v$29 !== _p$.x && className(_el$30, _p$.x = _v$29);
+			_v$30 !== _p$.j && className(_el$31, _p$.j = _v$30);
+			_v$31 !== _p$.q && className(_el$32, _p$.q = _v$31);
+			_v$32 !== _p$.z && className(_el$34, _p$.z = _v$32);
+			_v$33 !== _p$.P && className(_el$35, _p$.P = _v$33);
+			_v$34 !== _p$.H && className(_el$36, _p$.H = _v$34);
+			_v$35 !== _p$.F && className(_el$37, _p$.F = _v$35);
+			_v$36 !== _p$.M && className(_el$38, _p$.M = _v$36);
+			_v$37 !== _p$.D && className(_el$39, _p$.D = _v$37);
+			_v$38 !== _p$.R && className(_el$42, _p$.R = _v$38);
+			_v$39 !== _p$.E && className(_el$43, _p$.E = _v$39);
+			_v$40 !== _p$.L && className(_el$44, _p$.L = _v$40);
+			_v$41 !== _p$.N && className(_el$45, _p$.N = _v$41);
+			_v$42 !== _p$.G && className(_el$46, _p$.G = _v$42);
+			_v$43 !== _p$.U && className(_el$48, _p$.U = _v$43);
+			_v$44 !== _p$.K && className(_el$49, _p$.K = _v$44);
+			_v$45 !== _p$.V && className(_el$50, _p$.V = _v$45);
+			_v$46 !== _p$.Y && className(_el$51, _p$.Y = _v$46);
+			_v$47 !== _p$.J && className(_el$52, _p$.J = _v$47);
+			_v$48 !== _p$.Q && className(_el$54, _p$.Q = _v$48);
+			_v$49 !== _p$.Z && className(_el$55, _p$.Z = _v$49);
+			_v$50 !== _p$.X && className(_el$56, _p$.X = _v$50);
+			_v$51 !== _p$._ && className(_el$57, _p$._ = _v$51);
+			_v$52 !== _p$.$ && className(_el$58, _p$.$ = _v$52);
+			_v$53 !== _p$.te && className(_el$59, _p$.te = _v$53);
+			_v$54 !== _p$.tt && className(_el$61, _p$.tt = _v$54);
+			_v$55 !== _p$.ta && className(_el$62, _p$.ta = _v$55);
+			_v$56 !== _p$.to && className(_el$63, _p$.to = _v$56);
+			_v$57 !== _p$.ti && className(_el$64, _p$.ti = _v$57);
+			_v$58 !== _p$.tn && className(_el$65, _p$.tn = _v$58);
+			_v$59 !== _p$.ts && className(_el$67, _p$.ts = _v$59);
+			_v$60 !== _p$.th && className(_el$69, _p$.th = _v$60);
+			_v$61 !== _p$.tr && className(_el$70, _p$.tr = _v$61);
+			_v$62 !== _p$.td && className(_el$71, _p$.td = _v$62);
+			_v$63 !== _p$.tl && className(_el$73, _p$.tl = _v$63);
+			_v$64 !== _p$.tu && className(_el$74, _p$.tu = _v$64);
+			_v$65 !== _p$.tc && className(_el$75, _p$.tc = _v$65);
+			_v$66 !== _p$.tw && className(_el$76, _p$.tw = _v$66);
+			_v$67 !== _p$.tm && className(_el$77, _p$.tm = _v$67);
+			_v$68 !== _p$.tf && className(_el$78, _p$.tf = _v$68);
+			_v$69 !== _p$.ty && className(_el$79, _p$.ty = _v$69);
+			_v$70 !== _p$.tg && className(_el$81, _p$.tg = _v$70);
+			_v$71 !== _p$.tp && className(_el$82, _p$.tp = _v$71);
+			_v$72 !== _p$.tb && className(_el$83, _p$.tb = _v$72);
+			_v$73 !== _p$.tT && className(_el$84, _p$.tT = _v$73);
+			_v$74 !== _p$.tA && className(_el$85, _p$.tA = _v$74);
+			_v$75 !== _p$.tO && className(_el$87, _p$.tO = _v$75);
+			_v$76 !== _p$.tI && className(_el$88, _p$.tI = _v$76);
+			_v$77 !== _p$.tS && className(_el$89, _p$.tS = _v$77);
+			_v$78 !== _p$.tW && className(_el$90, _p$.tW = _v$78);
+			_v$79 !== _p$.tC && className(_el$91, _p$.tC = _v$79);
+			_v$80 !== _p$.tB && className(_el$92, _p$.tB = _v$80);
+			_v$81 !== _p$.tv && className(_el$93, _p$.tv = _v$81);
+			_v$82 !== _p$.tk && className(_el$94, _p$.tk = _v$82);
+			_v$83 !== _p$.tx && className(_el$95, _p$.tx = _v$83);
+			_v$84 !== _p$.tj && className(_el$96, _p$.tj = _v$84);
+			_v$85 !== _p$.tq && className(_el$97, _p$.tq = _v$85);
+			_v$86 !== _p$.tz && className(_el$98, _p$.tz = _v$86);
+			_v$87 !== _p$.tP && className(_el$99, _p$.tP = _v$87);
 			return _p$;
 		}, {
 			e: void 0,
@@ -7882,9 +8804,9 @@ function App() {
 		return _el$;
 	})();
 }
-delegateEvents(["click"]);
 // examples/solid/main.tsx
 function mount(root) {
+	root.replaceChildren();
 	return render(() => createComponent(App, {}), root);
 }
 export { mount };

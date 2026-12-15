@@ -98,7 +98,7 @@ async function frameworkPlugins(name: Framework): Promise<unknown[]> {
       const { default: vue } = await import("@vitejs/plugin-vue");
       // Same-name primitive imports shadow custom-element tags in Vue
       // template resolution (see playground wiring).
-      return [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" } } })];
+      return [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") } } })];
     }
     case "svelte": {
       const { svelte } = await import("@sveltejs/vite-plugin-svelte");
@@ -194,14 +194,20 @@ async function generateExamplesCss(): Promise<void> {
   const { transformMarkup, tagForComponentSource } = await import(
     "../../../packages/runtime/src/compiler/transform.ts"
   );
-  const spinKey = "spin/components/capacity-meter.spin";
-  const spinSource = await readFile(resolve(docs, "examples/shared/capacity-meter.spin"), "utf8");
-  const componentCode = transformMarkup(spinSource, {
-    id: spinKey,
-    tag: tagForComponentSource(spinKey, "spin/components", "spin"),
-    actions: { imports: "", entries: [] },
-  });
-  await writeFile(join(out, "components.gen.js"), componentCode, "utf8");
+  await mkdir(join(out, "components"), { recursive: true });
+  const barrel: string[] = [];
+  for (const name of ["capacity-meter", "dialog", "select"]) {
+    const spinKey = `spin/components/${name}.spin`;
+    const spinSource = await readFile(resolve(docs, `examples/shared/${name}.spin`), "utf8");
+    const componentCode = transformMarkup(spinSource, {
+      id: spinKey,
+      tag: tagForComponentSource(spinKey, "spin/components", "spin"),
+      actions: { imports: "", entries: [] },
+    });
+    await writeFile(join(out, "components", `${name}.gen.js`), componentCode, "utf8");
+    barrel.push(`import "./components/${name}.gen.js";`);
+  }
+  await writeFile(join(out, "components.gen.js"), `${barrel.join("\n")}\n`, "utf8");
 }
 
 const steps: Record<string, () => Promise<void>> = {

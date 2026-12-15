@@ -950,17 +950,43 @@ function targetId(scope, target) {
 function ariaDisabled(state) {
 	return { "aria-disabled": state };
 }
-/** The direction a region reads in. */
-function ariaOrientation(dir) {
-	return { "aria-orientation": dir };
+/** A part that is not in the page for a reader. */
+function ariaHidden(state) {
+	return { "aria-hidden": state };
+}
+/** A part whose value is not valid. */
+function ariaInvalid(state) {
+	return { "aria-invalid": state };
+}
+/** A prop's truth, as an ARIA state: only true states anything. */
+function ariaFlag(value) {
+	return value ? true : void 0;
+}
+/** Whether a part must be filled in. */
+function ariaRequired(state) {
+	return { "aria-required": state };
 }
 /** The element that names a part. */
 function ariaLabelledBy(scope, target) {
 	return { "aria-labelledby": targetId(scope, target) };
 }
-/** The region a part controls. */
-function ariaControls(scope, target) {
-	return { "aria-controls": targetId(scope, target) };
+/** A control that opens a region. */
+function disclosureTrigger(scope, init) {
+	return {
+		..."expanded" in init ? { "aria-expanded": init.expanded } : {},
+		..."hasPopup" in init ? { "aria-haspopup": init.hasPopup } : {},
+		..."controls" in init ? { "aria-controls": targetId(scope, init.controls) } : {}
+	};
+}
+/** A surface that holds rows. */
+function listSurface(scope, init) {
+	return {
+		..."labelledBy" in init ? { "aria-labelledby": targetId(scope, init.labelledBy) } : {},
+		..."activeDescendant" in init ? { "aria-activedescendant": targetId(scope, init.activeDescendant) } : {},
+		..."multiSelectable" in init ? { "aria-multiselectable": init.multiSelectable } : {},
+		..."required" in init ? { "aria-required": init.required } : {},
+		..."readOnly" in init ? { "aria-readonly": init.readOnly } : {}
+	};
 }
 /** A row inside a set. */
 function optionRow(init) {
@@ -1009,6 +1035,14 @@ function authoredFor(el) {
 	let set = authoredProps$1.get(el);
 	if (!set) authoredProps$1.set(el, set = /* @__PURE__ */ new Set());
 	return set;
+}
+/** Per-tag counters for generated ids: uniqueness per load is what part-id scoping needs. */
+var idCounters = /* @__PURE__ */ new Map();
+/** A unique id for a `tag` instance, used when the author sets no `id`. */
+function uniqueId(tag) {
+	const next = (idCounters.get(tag) ?? 0) + 1;
+	idCounters.set(tag, next);
+	return `${tag}-${next}`;
 }
 /** Register `tag`; `build` runs in the element's scope on every connection. */
 function define(tag, spec) {
@@ -2891,6 +2925,104 @@ var ACTIONS = {
 	"toast-row": toastRow,
 	"toast-region": toastRegion
 };
+// ../../packages/runtime/src/runtime/directives/for.ts
+function bindFor(opts) {
+	const { anchor, items, key, render } = opts;
+	let cells = [];
+	let index = /* @__PURE__ */ new Map();
+	let last;
+	let stopped = false;
+	const sync = (list) => {
+		if (stopped) return;
+		const host = anchor.parentNode;
+		if (host === null) return;
+		const doc = host.ownerDocument;
+		const active = doc?.activeElement ?? null;
+		const hadFocus = active !== null && host.contains(active) ? active : null;
+		const next = Array.from({ length: list.length });
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i];
+			const k = key(item, i);
+			const bucket = index.get(k);
+			const hit = bucket !== void 0 && bucket.at < bucket.cells.length ? bucket.cells[bucket.at++] : void 0;
+			if (hit !== void 0) {
+				hit.item = item;
+				next[i] = hit;
+			} else {
+				const owner = scope();
+				const rendered = untrack$1(() => owner.run(() => render(item, i)));
+				const nodes = [...rendered.nodes];
+				for (const n of nodes) host.insertBefore(n, anchor);
+				next[i] = {
+					key: k,
+					item,
+					rendered,
+					nodes,
+					owner
+				};
+			}
+		}
+		const alive = new Set(next);
+		const dead = cells.filter((cell) => !alive.has(cell));
+		let cursor = anchor;
+		for (let idx = next.length - 1; idx >= 0; idx--) {
+			const cell = next[idx];
+			if (cell.nodes.length === 0) continue;
+			for (let k = cell.nodes.length - 1; k >= 0; k--) {
+				const n = cell.nodes[k];
+				if (n.parentNode !== host) host.insertBefore(n, cursor);
+				else if (n.nextSibling !== cursor) host.insertBefore(n, cursor);
+				cursor = n;
+			}
+		}
+		for (let i = 0; i < next.length; i++) {
+			const cell = next[i];
+			cell.rendered.update?.(cell.item, i);
+		}
+		cells = next;
+		const rebuilt = /* @__PURE__ */ new Map();
+		for (const cell of next) {
+			const bucket = rebuilt.get(cell.key);
+			if (bucket === void 0) rebuilt.set(cell.key, {
+				cells: [cell],
+				at: 0
+			});
+			else bucket.cells.push(cell);
+		}
+		index = rebuilt;
+		for (const cell of dead) {
+			for (const n of cell.nodes) if (n.parentNode === host) host.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		if (hadFocus !== null && doc !== null && doc.activeElement !== hadFocus && hadFocus.isConnected && typeof hadFocus.focus === "function") hadFocus.focus();
+	};
+	const listOwner = scope();
+	listOwner.run(() => effect$1(() => {
+		const v = items();
+		if (v !== last) {
+			last = v;
+			sync(v ?? []);
+		}
+	}));
+	const stop = () => {
+		if (stopped) return;
+		stopped = true;
+		listOwner.dispose();
+		for (const cell of cells) {
+			for (const n of cell.nodes) if (n.parentNode !== null) n.parentNode.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		cells = [];
+		index = /* @__PURE__ */ new Map();
+		last = void 0;
+	};
+	try {
+		own(stop);
+	} catch {}
+	return stop;
+}
 // ../../packages/runtime/src/runtime/core/style.ts
 /** Custom properties pass through untouched (case is their name); written to `style` IDL, never the attribute. */
 /** `{ backgroundColor: "red" }` → `"background-color:red;"`. */
@@ -3052,6 +3184,10 @@ var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
+var inset = (...args) => ({ clip: {
+	kind: "inset",
+	args
+} });
 var text = (s) => ({ text: s });
 var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
 var translateY = (y) => ({ axisFn: ["y", y] });
@@ -3081,6 +3217,7 @@ var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
 	color
 } });
 var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
+var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
 	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
@@ -5098,7 +5235,7 @@ var enterTiming = {
 };
 var viewportGap = sub(vw(100), tokens.spacing[8]);
 var cardWidth = min(tokens.card.width, viewportGap);
-var dialog = defineSlotPrimitive("dialog", { slots: {
+var dialog$1 = defineSlotPrimitive("dialog", { slots: {
 	root: {
 		base: {
 			position: "relative",
@@ -5314,6 +5451,29 @@ var field = definePrimitive("field", {
 		focusVisible: { ...focusRing }
 	}
 });
+// ../../packages/primitives/src/primitives/hide.primitive.ts
+var hide = definePrimitive("hide", {
+	base: {
+		position: "absolute",
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		clipPath: inset(pct(50)),
+		width: tokens.border.width,
+		height: tokens.border.width,
+		transitionProperty: "none",
+		nest: { "&:focus": {
+			position: "static",
+			overflow: "visible",
+			width: "auto",
+			height: "auto",
+			clipPath: "none"
+		} }
+	},
+	states: { focusVisible: {
+		outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+		outlineOffset: tokens.focus.offset
+	} }
+});
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -5402,6 +5562,49 @@ var meter = definePrimitive("meter", {
 		lg: { height: tokens.spacing[3] }
 	} }
 });
+// ../../packages/primitives/src/primitives/panel.primitive.ts
+var panel = defineSlotPrimitive("panel", { slots: {
+	root: { base: {
+		display: "block",
+		width: "full",
+		minWidth: 0,
+		backgroundColor: tokens.color.surface_raised,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.surface,
+		boxShadow: tokens.shadow.lg,
+		padding: tokens.spacing[2],
+		backdropFilter: blur(tokens.surface.blur),
+		WebkitBackdropFilter: blur(tokens.surface.blur),
+		nest: {
+			"&[popover]:not(:popover-open)": { display: "none" },
+			"[data-highlighted]:not([data-disabled]), [data-selected]:not([data-disabled]):not([aria-selected=\"true\"])": { backgroundColor: tokens.color.surface },
+			hr: { marginBlock: tokens.spacing[1] },
+			"[aria-selected=\"true\"]": {
+				backgroundColor: tokens.color.surface_sunken,
+				fontWeight: tokens.font.style.body_emphasized.weight
+			},
+			"[data-disabled]": {
+				color: tokens.color.text_muted,
+				cursor: "not-allowed"
+			},
+			"[role=\"option\"]": {
+				minWidth: 0,
+				overflowWrap: "anywhere",
+				paddingBlock: tokens.spacing[1],
+				paddingInline: tokens.spacing[2],
+				borderRadius: tokens.radius.sm
+			}
+		}
+	} },
+	list: { base: {
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1],
+		minWidth: 0
+	} }
+} });
 // ../../packages/primitives/src/primitives/radio.primitive.ts
 var dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
 var smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
@@ -5747,234 +5950,1022 @@ var table = definePrimitive("table", {
 		}
 	}
 });
-// ../../packages/runtime/src/shared/keyboard.ts
-/** Roving keys on both axes with implicit loop wrap (tabs' model). */
-var ROVING_KEYS = {
-	ArrowRight: { intent: "next" },
-	ArrowDown: { intent: "next" },
-	ArrowLeft: { intent: "prev" },
-	ArrowUp: { intent: "prev" },
-	Home: { intent: "first" },
-	End: { intent: "last" }
-};
-// ../../packages/runtime/src/tabs/tabs.state.ts
-/** Shape raw items into rows: label-from-value, content-to-empty, and a row
-* without a usable value drops out. Shared by `initial` and the field
-* contract, so a host write parses exactly like the seed. */
-function parseItems(raw) {
-	const items = [];
-	const list = Array.isArray(raw) ? raw : [];
-	for (const entry of list) {
-		if (typeof entry !== "object" || entry === null) continue;
-		const row = entry;
-		const value = row["value"];
-		if (typeof value !== "string" || value.length === 0) continue;
-		const label = row["label"];
-		const content = row["content"];
-		const item = {
-			...row,
-			value,
-			label: typeof label === "string" ? label : value,
-			content: typeof content === "string" ? content : ""
-		};
-		if (typeof row["badge"] !== "string") Reflect.deleteProperty(item, "badge");
-		items.push(item);
-	}
-	return items;
+// ../../packages/runtime/src/dialog/dialog.machine.ts
+var SCOPE = "dialog";
+function panelOf(el) {
+	return el.querySelector("dialog");
 }
-/**
-* Shape the arguments into the machine's initial context.
-* Pure shaping only: the rows (label-from-value, content-to-empty, and a
-* row without a usable value drops out), and the first-selected fallback
-* (the host's write, then `defaultValue`, then the first row).
-*
-* The seed twin (`defaultValue`) is the host's write of the selection —
-* the framework resolved it into the args — so it counts as a write too.
-*/
-function initial(args = {}, authored) {
-	const written = (field) => authored(field) || authored(defaultTwin(field)) || args.defaultValue !== void 0;
-	const items = parseItems(args.items ?? []);
-	const hostValue = args.value ?? "";
-	const defaultValue = args.defaultValue ?? "";
+var instanceCounter = 0;
+function attachDialog(el) {
+	let wired = null;
+	const resolvePanel = () => {
+		const panel = panelOf(el);
+		if (panel !== null && wired !== panel) {
+			wired = panel;
+			panel.addEventListener("close", () => updateOpen(false));
+			panel.addEventListener("click", (event) => {
+				if (event.target === panel) hide();
+			});
+		}
+		return panel;
+	};
+	const readOpen = () => resolvePanel()?.open ?? false;
+	const openState = signal(readOpen());
+	let reported;
+	const emit = (open) => {
+		el.dispatchEvent(new CustomEvent("open-change", {
+			detail: { open },
+			bubbles: true
+		}));
+	};
+	const updateOpen = (next) => {
+		openState(next);
+		if (reported === next) return;
+		reported = next;
+		emit(next);
+	};
+	const isOpen = () => openState();
+	function show() {
+		const panel = resolvePanel();
+		if (panel === null || panel.open) return;
+		try {
+			panel.showModal();
+		} catch {
+			if (!panel.open) panel.show();
+		}
+		updateOpen(true);
+	}
+	function hide() {
+		const panel = resolvePanel();
+		if (panel === null || !panel.open) return;
+		panel.close();
+		updateOpen(false);
+	}
+	const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
+	const triggerId = `${instance}:trigger`;
+	const panelId = `${instance}:panel`;
+	const titleId = `${instance}:title`;
+	const trigger = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: triggerId,
+			"data-scope": SCOPE,
+			"data-part": "trigger",
+			"aria-haspopup": "dialog",
+			"aria-controls": panelId,
+			get ["aria-expanded"]() {
+				return isOpen();
+			},
+			"data-state": open ? "open" : "closed",
+			onClick: show
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const content = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: panelId,
+			"data-scope": SCOPE,
+			"data-part": "content",
+			"aria-modal": "true",
+			"aria-labelledby": titleId,
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const title = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: titleId,
+			"data-scope": SCOPE,
+			"data-part": "title",
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const close = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			type: "button",
+			"data-scope": SCOPE,
+			"data-part": "close",
+			"aria-label": "Close",
+			"data-state": open ? "open" : "closed",
+			onClick: hide
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
 	return {
-		value: written("value") ? hostValue || defaultValue || items[0]?.value || "" : items[0]?.value || "",
-		defaultValue,
-		items,
-		orientation: args.orientation ?? "horizontal",
-		activationMode: args.activationMode ?? "automatic",
-		loopFocus: args.loopFocus ?? true,
-		deselectable: args.deselectable ?? false,
-		composite: args.composite ?? true
+		get open() {
+			return isOpen();
+		},
+		show,
+		hide,
+		Trigger: trigger,
+		Content: content,
+		Title: title,
+		Close: close
 	};
 }
-// ../../packages/runtime/src/tabs/tabs.transitions.ts
-var setValue = (_ctx, event) => ({ value: event.value });
-var selectTab = (ctx, event) => event.value.length === 0 || event.value === ctx.value ? {} : { value: event.value };
-// ../../packages/runtime/src/tabs/tabs.fsm.ts
-/** Tabs machine: selection is component state, not platform state. */
-function tabsMachine(args = {}, authored) {
+var dialog = defineComponent({
+	name: SCOPE,
+	attach: {
+		attach: attachDialog,
+		parts: [
+			"trigger",
+			"content",
+			"title",
+			"close"
+		],
+		readers: ["open"],
+		methods: ["show", "hide"],
+		commands: ["show", "hide"]
+	},
+	parts: {},
+	commands: {},
+	events: { "open-change": {
+		prop: "onOpenChange",
+		watch: () => [],
+		detail: () => ({ open: false })
+	} }
+});
+// ../../packages/runtime/src/select/select.state.ts
+var parseKeys = (raw) => {
+	if (Array.isArray(raw)) return raw.filter((v) => typeof v === "string");
+	if (typeof raw !== "string") return [];
+	const trimmed = raw.trim();
+	if (trimmed === "") return [];
+	return trimmed.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+};
+var nullableProp = (raw) => typeof raw === "string" && raw.length > 0 ? raw : null;
+var rowsOf$1 = (raw) => {
+	const rows = [];
+	if (typeof raw === "string") {
+		const keys = parseKeys(raw);
+		for (const k of keys) rows.push({
+			value: k,
+			label: k
+		});
+		return rows;
+	}
+	const arr = Array.isArray(raw) ? raw : [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+function initial(args, authored = () => false) {
+	const written = (field) => authored(field) || authored(defaultTwin(field)) || args[defaultTwin(field)] !== void 0;
+	const rows = rowsOf$1(args.items);
+	const multiple = args.multiple === true;
+	const closeOnSelect = written("closeOnSelect") ? args.closeOnSelect === true : !multiple;
+	const loopFocus = args.loopFocus === true;
+	return {
+		value: parseKeys(args.value),
+		highlightedValue: written("highlightedValue") ? nullableProp(args.highlightedValue) : null,
+		items: rows,
+		order: rows.map((row) => row.value),
+		labels: Object.fromEntries(rows.map((row) => [row.value, row.label])),
+		multiple,
+		closeOnSelect,
+		loopFocus,
+		disabled: args.disabled === true,
+		readOnly: args.readOnly === true,
+		required: args.required === true,
+		invalid: authored("invalid") ? args.invalid === true : void 0,
+		dir: typeof args.dir === "string" && args.dir.length > 0 ? args.dir : "ltr",
+		placement: args.placement,
+		name: typeof args.name === "string" && args.name.length > 0 ? args.name : void 0,
+		form: typeof args.form === "string" && args.form.length > 0 ? args.form : void 0,
+		clearTriggerLabel: typeof args.clearTriggerLabel === "string" && args.clearTriggerLabel.length > 0 ? args.clearTriggerLabel : void 0
+	};
+}
+var selectLabel = (ctx) => {
+	if (ctx.value.length === 0) return "";
+	if (!ctx.multiple) return ctx.labels[ctx.value[0]] ?? "";
+	return ctx.value.map((value) => ctx.labels[value] ?? value).join(", ");
+};
+// ../../packages/runtime/src/select/select.transitions.ts
+var setHighlighted = (ctx, event) => {
+	if (event.type === "HIGHLIGHTED_VALUE.SET") return { highlightedValue: event.highlightedValue };
+	if (event.type === "ITEM.POINTER_MOVE") return { highlightedValue: event.value };
+	return { highlightedValue: ctx.highlightedValue };
+};
+var clearHighlighted = () => ({ highlightedValue: null });
+var clearValue = () => ({ value: [] });
+var selectClicked = (ctx, event) => {
+	if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+	return { value: [event.value] };
+};
+var highlightFirstOrSelected = (ctx) => {
+	const selected = ctx.value.find((value) => ctx.order.includes(value));
+	if (selected !== void 0) return { highlightedValue: selected };
+	return { highlightedValue: ctx.order[0] ?? null };
+};
+var highlightFirst = (ctx) => ({ highlightedValue: ctx.order[0] ?? null });
+var highlightLast = (ctx) => ({ highlightedValue: ctx.order[ctx.order.length - 1] ?? null });
+var single = (ctx) => !ctx.multiple;
+var restoreFocus = (_ctx, event) => {
+	if (event.type === "CONTROLLED.CLOSE" || event.type === "LAYER.INTERACT_OUTSIDE") return event.restoreFocus !== false;
+	return true;
+};
+// ../../packages/runtime/src/select/select.fsm.ts
+function selectMachine(args = {}, authored = () => false) {
 	return createMachine({
-		id: "tabs",
+		id: "select",
 		initial: "idle",
-		context: initial(args, authored),
-		/**
-		* The machine's contract with its hosts: the context fields a host may
-		* write, and the event each write carries. A field with an event is
-		* REPORTED — the machine decides, and the change reaches the host; a
-		* field without one is SILENT.
-		*
-		* The rows are the machine's own configuration: they never change
-		* while the tabs live, so the host may not write them.
-		*/
 		fields: {
 			value: { event: "VALUE.SET" },
-			items: { parse: parseItems },
-			activationMode: {},
-			loopFocus: {},
-			deselectable: {},
-			composite: {}
+			items: { parse: rowsOf$1 },
+			highlightedValue: { event: "HIGHLIGHTED_VALUE.SET" },
+			closeOnSelect: {},
+			disabled: {},
+			readOnly: {},
+			required: {},
+			invalid: {},
+			dir: {},
+			placement: {},
+			name: {},
+			form: {},
+			clearTriggerLabel: {},
+			multiple: {},
+			loopFocus: {}
+		},
+		context: initial(args, authored),
+		on: {
+			"SELECTED_ITEMS.SYNC": { assign: (ctx) => {
+				const value = ctx.value.filter((candidate) => ctx.order.includes(candidate));
+				const highlighted = (() => {
+					if (ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue)) return ctx.highlightedValue;
+					return value[0] ?? null;
+				})();
+				const sameSelection = value.length === ctx.value.length;
+				const sameHighlight = highlighted === ctx.highlightedValue;
+				if (sameSelection && sameHighlight) return {};
+				return {
+					value,
+					highlightedValue: highlighted
+				};
+			} },
+			"HIGHLIGHTED_VALUE.SET": { assign: setHighlighted },
+			"HIGHLIGHTED_VALUE.CLEAR": { assign: clearHighlighted },
+			"ITEM.SELECT": { assign: (ctx, event) => {
+				if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+				return { value: [event.value] };
+			} },
+			"ITEM.CLEAR": { assign: clearValue },
+			"VALUE.SET": { assign: (_ctx, event) => {
+				const raw = event.value;
+				return { value: typeof raw === "string" ? [raw] : [...raw] };
+			} },
+			"VALUE.CLEAR": { assign: clearValue },
+			"CLEAR.CLICK": { assign: () => ({
+				value: [],
+				highlightedValue: null
+			}) }
 		},
 		states: {
 			idle: { on: {
-				"VALUE.SET": {
-					target: "idle",
-					assign: setValue
+				"TRIGGER.FOCUS": { target: "focused" },
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
 				},
-				"TAB.SELECT": {
-					target: "idle",
-					assign: selectTab
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
 				}
 			} },
 			focused: { on: {
-				"VALUE.SET": {
-					target: "focused",
-					assign: setValue
+				"TRIGGER.BLUR": { target: "idle" },
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
 				},
-				"TAB.SELECT": {
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"TRIGGER.ARROW_DOWN": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_UP": [{
+					target: "open",
+					assign: highlightLast
+				}],
+				"TRIGGER.ENTER": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_RIGHT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? -1 : ctx.order.indexOf(ctx.value[0]);
+						const next = ctx.order[at + 1];
+						return next === void 0 ? {} : { value: [next] };
+					}
+				}],
+				"TRIGGER.ARROW_LEFT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? ctx.order.length : ctx.order.indexOf(ctx.value[0]);
+						const previous = ctx.order[at - 1];
+						return previous === void 0 ? {} : { value: [previous] };
+					}
+				}],
+				"TRIGGER.HOME": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[0]] })
+				}],
+				"TRIGGER.END": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[ctx.order.length - 1]] })
+				}],
+				"TRIGGER.TYPEAHEAD": [{
+					cond: single,
+					assign: (ctx, event) => {
+						const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+						return value === void 0 ? {} : { value: [value] };
+					}
+				}]
+			} },
+			open: { on: {
+				"TRIGGER.CLICK": {
 					target: "focused",
-					assign: selectTab
-				}
+					assign: clearHighlighted
+				},
+				"ITEM.CLICK": [{
+					cond: (ctx) => ctx.closeOnSelect,
+					target: "focused",
+					assign: [selectClicked, clearHighlighted]
+				}, { assign: selectClicked }],
+				CLOSE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				TOGGLE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTROLLED.CLOSE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"LAYER.ESCAPE": [{
+					target: "focused",
+					assign: clearHighlighted
+				}],
+				"LAYER.INTERACT_OUTSIDE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTENT.HOME": { assign: highlightFirst },
+				"CONTENT.END": { assign: highlightLast },
+				"CONTENT.ARROW_DOWN": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[0] ?? null };
+					const next = ctx.order[at + 1];
+					if (next === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[0] ?? null } : {};
+					return { highlightedValue: next };
+				} },
+				"CONTENT.ARROW_UP": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[ctx.order.length - 1] ?? null };
+					const previous = ctx.order[at - 1];
+					if (previous === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[ctx.order.length - 1] ?? null } : {};
+					return { highlightedValue: previous };
+				} },
+				"CONTENT.TYPEAHEAD": { assign: (ctx, event) => {
+					const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+					return value === void 0 ? {} : { highlightedValue: value };
+				} },
+				"ITEM.POINTER_MOVE": { assign: setHighlighted },
+				"ITEM.POINTER_LEAVE": { assign: clearHighlighted }
 			} }
 		}
 	});
 }
-// ../../packages/runtime/src/tabs/tabs.machine.ts
-var orientationVariants = (scope) => ({
-	horizontal: scope.context.orientation !== "vertical",
-	vertical: scope.context.orientation === "vertical"
-});
-var selectedVariants = (scope) => {
-	const row = scope.slot;
-	const selected = row !== void 0 && scope.context.value === row.value;
-	return {
-		selected,
-		notSelected: !selected,
-		...orientationVariants(scope)
+// ../../packages/runtime/src/select/select.machine.ts
+var sameKeys = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** Why the panel opened or closed: the prop channel carries no `src`, so
+* the event that produced the move names the reason. */
+var OPEN_REASON = {
+	"TRIGGER.CLICK": "trigger-click",
+	"TRIGGER.ENTER": "trigger-enter",
+	"TRIGGER.ARROW_DOWN": "arrow-key",
+	"TRIGGER.ARROW_UP": "arrow-key",
+	OPEN: "script",
+	CLOSE: "script",
+	"ITEM.CLICK": "item-select",
+	"LAYER.ESCAPE": "escape-key",
+	"LAYER.INTERACT_OUTSIDE": "interact-outside"
+};
+var rowsOf = (parsed) => {
+	const raw = parsed["items"];
+	const arr = Array.isArray(raw) ? raw : [];
+	const rows = [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+var rowsEqual = (a, b) => {
+	if (a.value !== b.value || a.label !== b.label || (a.disabled ?? false) !== (b.disabled ?? false)) return false;
+	let seen = 0;
+	for (const key in a) {
+		if (!Object.hasOwn(a, key)) continue;
+		seen += 1;
+		if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+	}
+	let total = 0;
+	for (const key in b) if (Object.hasOwn(b, key)) total += 1;
+	return seen === total;
+};
+/** The only thing `dir` changes is the arrow mapping. */
+var resolveKey = (event, dir) => {
+	if (dir !== "rtl") return event.key;
+	if (event.key === "ArrowLeft") return "ArrowRight";
+	if (event.key === "ArrowRight") return "ArrowLeft";
+	return event.key;
+};
+var rowHandlersByBridge = /* @__PURE__ */ new WeakMap();
+var rowHandlers = (scope, row) => {
+	let byRow = rowHandlersByBridge.get(scope.send);
+	if (byRow === void 0) {
+		byRow = /* @__PURE__ */ new WeakMap();
+		rowHandlersByBridge.set(scope.send, byRow);
+	}
+	const hit = byRow.get(row);
+	if (hit !== void 0) return hit;
+	const made = {
+		onPointerMove: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.POINTER_MOVE",
+				value: row.value
+			});
+		},
+		onPointerLeave: () => {
+			scope.send({ type: "ITEM.POINTER_LEAVE" });
+		},
+		onClick: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.CLICK",
+				value: row.value
+			});
+		}
 	};
+	byRow.set(row, made);
+	return made;
 };
-var neighbor = (context, value, direction) => {
-	const items = context.items;
-	const idx = items.findIndex((item) => item.value === value);
-	if (idx === -1) return null;
-	const next = idx + direction;
-	if (next < 0 || next >= items.length) return context.loopFocus ? items[(next + items.length) % items.length]?.value ?? null : null;
-	return items[next]?.value ?? null;
+var itemStateFrom = (context, row) => ({
+	selected: context.value.includes(row.value),
+	highlighted: context.highlightedValue === row.value,
+	disabled: row.disabled === true
+});
+var itemStateOf = (scope, row) => itemStateFrom(scope.context, row);
+var onTriggerKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	const open = scope.state === "open";
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_UP" });
+			break;
+		case "ArrowLeft":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_LEFT" });
+			break;
+		case "ArrowRight":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_RIGHT" });
+			break;
+		case "Home":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.HOME" });
+			break;
+		case "End":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.END" });
+			break;
+		case "Enter":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ENTER" });
+			break;
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "TRIGGER.TYPEAHEAD",
+			value: key
+		});
+	}
 };
-var tabs = defineComponent({
-	name: "tabs",
+var onContentKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_UP" });
+			break;
+		case "Home":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.HOME" });
+			break;
+		case "End":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.END" });
+			break;
+		case "Enter": {
+			event.preventDefault();
+			const picked = scope.context.highlightedValue;
+			if (picked !== null) scope.send({
+				type: "ITEM.CLICK",
+				value: picked
+			});
+			break;
+		}
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "CONTENT.TYPEAHEAD",
+			value: key
+		});
+	}
+};
+var select = defineComponent({
+	name: "select",
 	elementProps: {
-		activationMode: coerceAttrValue,
-		composite: attrParsers.bool,
-		defaultValue: coerceAttrValue,
-		deselectable: attrParsers.bool,
+		clearTriggerLabel: coerceAttrValue,
+		closeOnSelect: attrParsers.bool,
+		defaultCloseOnSelect: attrParsers.bool,
+		dir: coerceAttrValue,
+		disabled: attrParsers.bool,
+		form: coerceAttrValue,
+		highlightedValue: coerceAttrValue,
+		invalid: attrParsers.bool,
 		items: attrParsers["object[]"],
 		loopFocus: attrParsers.bool,
-		orientation: coerceAttrValue,
+		multiple: attrParsers.bool,
+		name: coerceAttrValue,
+		placement: coerceAttrValue,
+		readOnly: attrParsers.bool,
+		required: attrParsers.bool,
 		value: coerceAttrValue
 	},
-	machine: (args, authored) => tabsMachine(args, authored),
-	start: "idle",
+	machine: (args, authored) => selectMachine(args, authored),
+	start: (props, authored) => {
+		if (authored("open")) return props["open"] === true ? "open" : "idle";
+		return props["defaultOpen"] === true ? "open" : "idle";
+	},
+	settled: ({ before, after, focus }) => {
+		if (before.state === "open" && after.state === "focused") focus("trigger");
+	},
+	reconcile: ({ context, parsed, send }) => {
+		const ctx = context;
+		const nextItems = rowsOf(parsed);
+		const itemsChanged = nextItems.length !== ctx.items.length || nextItems.some((row, index) => {
+			const current = ctx.items[index];
+			return current === void 0 || !rowsEqual(current, row);
+		});
+		let moved = itemsChanged;
+		if (itemsChanged) ctx.items = nextItems;
+		const order = nextItems.map((row) => row.value);
+		const orderChanged = !sameKeys(ctx.order, order);
+		if (orderChanged) {
+			ctx.order = order;
+			ctx.labels = Object.fromEntries(nextItems.map((row) => [row.value, row.label]));
+			send({ type: "SELECTED_ITEMS.SYNC" });
+		}
+		return moved || orderChanged;
+	},
 	parts: {
-		root: { variants: orientationVariants },
-		list: {
-			variants: orientationVariants,
+		root: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				readonly: scope.context.readOnly === true,
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"data-placeholder": scope.attr(scope.context.value.length === 0)
+				};
+			}
+		},
+		label: {
+			variants: (scope) => ({ disabled: scope.context.disabled === true }),
 			attrs: (scope) => ({
-				role: "tablist",
-				...ariaOrientation(scope.context.orientation === "vertical" ? "vertical" : void 0)
+				dir: scope.context.dir,
+				for: scope.id("trigger"),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
 			})
 		},
+		control: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			"data-state": scope.state === "open" ? "open" : "closed",
+			"data-disabled": scope.attr(scope.context.disabled === true)
+		}) },
 		trigger: {
-			variants: selectedVariants,
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
 			attrs: (scope) => {
-				const row = scope.slot;
-				const isSelected = scope.context.value === row.value;
+				const open = scope.state === "open";
 				return {
-					id: scope.id("trigger", row.value),
 					type: "button",
-					role: "tab",
-					...optionRow({ selected: isSelected ? "true" : "false" }),
-					...ariaControls(scope, {
-						part: "content",
-						slot: row.value
+					dir: scope.context.dir,
+					role: "combobox",
+					...disclosureTrigger(scope, {
+						expanded: open,
+						hasPopup: "listbox",
+						controls: { part: "content" }
 					}),
-					tabindex: isSelected ? 0 : -1,
-					onClick: () => {
-						scope.send({
-							type: "TAB.SELECT",
-							value: row.value
-						});
-					},
-					onKeydown: (event) => {
-						if (event.defaultPrevented) return;
-						if (isComposing(event)) return;
-						const intent = ROVING_KEYS[event.key];
-						if (intent === void 0) return;
-						const items = scope.context.items;
-						const target = intent.intent === "next" ? neighbor(scope.context, row.value, 1) : intent.intent === "prev" ? neighbor(scope.context, row.value, -1) : intent.intent === "first" ? items[0]?.value ?? null : items[items.length - 1]?.value ?? null;
-						if (target === null) return;
-						event.preventDefault();
-						scope.send({
-							type: "TAB.SELECT",
-							value: target
-						});
+					...ariaLabelledBy(scope, { parts: [{ part: "label" }, { part: "valueText" }] }),
+					...ariaRequired(ariaFlag(scope.context.required)),
+					...ariaInvalid(ariaFlag(scope.context.invalid)),
+					disabled: scope.context.disabled || scope.context.readOnly,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"aria-owns": scope.id("list"),
+					onFocus: () => scope.send({ type: "TRIGGER.FOCUS" }),
+					onBlur: () => scope.send({ type: "TRIGGER.BLUR" }),
+					onClick: () => scope.send({ type: "TRIGGER.CLICK" }),
+					onKeyDown: (event) => onTriggerKeydown(scope, event)
+				};
+			}
+		},
+		triggerIndicator: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
+			})
+		},
+		clearTrigger: {
+			variants: (scope) => ({
+				visible: scope.context.value.length > 0,
+				hidden: scope.context.value.length === 0,
+				disabled: scope.context.disabled || scope.context.readOnly
+			}),
+			attrs: (scope) => {
+				const has = scope.context.value.length > 0;
+				return {
+					type: "button",
+					"aria-label": scope.context.clearTriggerLabel ?? "Clear selection",
+					disabled: scope.context.disabled || scope.context.readOnly,
+					hidden: !has,
+					"data-state": has ? "visible" : "hidden",
+					onClick: (event) => {
+						event.stopPropagation();
+						scope.send({ type: "CLEAR.CLICK" });
+						focuser(scope.id)("trigger");
 					}
 				};
 			}
 		},
-		content: {
-			variants: selectedVariants,
+		valueText: {
+			id: "value-text",
+			variants: (scope) => ({
+				placeholder: scope.context.value.length === 0,
+				disabled: scope.context.disabled === true,
+				invalid: scope.context.invalid === true
+			})
+		},
+		positioner: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open"
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					hidden: !open,
+					"data-placement": scope.context.placement
+				};
+			}
+		},
+		content: { attrs: (scope) => {
+			const ctx = scope.context;
+			const open = scope.state === "open";
+			return {
+				dir: scope.context.dir,
+				role: "listbox",
+				...listSurface(scope, {
+					labelledBy: { part: "label" },
+					activeDescendant: ctx.highlightedValue === null ? void 0 : {
+						part: "item",
+						slot: ctx.highlightedValue
+					},
+					multiSelectable: ariaFlag(scope.context.multiple),
+					required: ariaFlag(scope.context.required),
+					readOnly: ariaFlag(scope.context.readOnly)
+				}),
+				hidden: !open,
+				tabIndex: 0,
+				"data-state": open ? "open" : "closed",
+				onKeyDown: (event) => onContentKeydown(scope, event),
+				"use:dismissable": {
+					onOutside: (event) => {
+						const target = event.target;
+						if (target instanceof Element && target.closest(`[id="${scope.id("trigger")}"]`) !== null) return;
+						const focusable = target instanceof Element && target.closest("button, [href], input, select, textarea") !== null;
+						scope.send({
+							type: "LAYER.INTERACT_OUTSIDE",
+							restoreFocus: !(focusable || event.button === 2)
+						});
+					},
+					onEscape: () => scope.send({ type: "LAYER.ESCAPE" })
+				},
+				"use:select-focus": { open },
+				"use:scroll-into-view": { activeId: () => {
+					const highlighted = scope.context.highlightedValue;
+					return highlighted === null ? "" : scope.id("item", highlighted);
+				} }
+			};
+		} },
+		list: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			role: "group",
+			"data-state": scope.state === "open" ? "open" : "closed"
+		}) },
+		hiddenSelect: {
+			id: "hidden",
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				tabIndex: -1,
+				name: scope.context.name || void 0,
+				form: scope.context.form || void 0,
+				disabled: scope.context.disabled,
+				required: scope.context.required,
+				multiple: scope.context.multiple === true,
+				"data-state": "hidden",
+				"use:select-options": {
+					rows: scope.context.items,
+					value: [...scope.context.value],
+					multiple: scope.context.multiple === true
+				},
+				"use:form-control": { onDisabledChange: () => {} }
+			})
+		}
+	},
+	slots: {
+		item: {
+			id: "item",
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected,
+					disabled: state.disabled
+				};
+			},
 			attrs: (scope) => {
 				const row = scope.slot;
-				const isSelected = scope.context.value === row.value;
+				const state = itemStateOf(scope, row);
 				return {
-					id: scope.id("content", row.value),
-					role: "tabpanel",
-					...ariaLabelledBy(scope, {
-						part: "trigger",
-						slot: row.value
-					}),
-					hidden: isSelected ? void 0 : true
+					id: scope.id("item", row.value),
+					role: "option",
+					...optionRow({ selected: state.selected }),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected),
+					"data-highlighted": scope.attr(state.highlighted),
+					"data-disabled": scope.attr(state.disabled),
+					"aria-owns": scope.id("list"),
+					...rowHandlers(scope, row)
+				};
+			}
+		},
+		itemText: {
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected
+				};
+			},
+			attrs: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				const row = scope.slot;
+				return {
+					id: scope.id("itemText", row.value),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected)
+				};
+			}
+		},
+		itemIndicator: {
+			indexes: (context) => context.items,
+			variants: (scope) => ({ selected: itemStateOf(scope, scope.slot).selected }),
+			attrs: (scope) => {
+				const selected = itemStateOf(scope, scope.slot).selected;
+				return {
+					...ariaHidden(true),
+					"data-selected": scope.attr(selected)
 				};
 			}
 		}
 	},
-	commands: { select: { event: ([value]) => ({
-		type: "TAB.SELECT",
-		value
-	}) } },
-	readers: {
-		value: { read: (context) => context.value },
-		items: { read: (context) => context.items }
+	commands: {
+		syncSelectedItems: { event: () => ({ type: "SELECTED_ITEMS.SYNC" }) },
+		selectValue: { event: ([value]) => ({
+			type: "ITEM.SELECT",
+			value
+		}) },
+		setValue: { event: ([value]) => ({
+			type: "VALUE.SET",
+			value: [...value]
+		}) },
+		clearValue: { event: () => ({ type: "VALUE.CLEAR" }) },
+		setHighlightValue: { event: ([value]) => ({
+			type: "HIGHLIGHTED_VALUE.SET",
+			highlightedValue: value
+		}) },
+		clearHighlightValue: { event: () => ({ type: "HIGHLIGHTED_VALUE.CLEAR" }) },
+		setOpen: { event: ([open]) => ({ type: open ? "OPEN" : "CLOSE" }) },
+		close: { event: () => ({ type: "CLOSE" }) },
+		toggle: { event: () => ({ type: "TOGGLE" }) },
+		focus: { event: () => ({ type: "TRIGGER.FOCUS" }) }
 	},
-	events: { "value-change": {
-		prop: "onValueChange",
-		watch: (context) => [context.value],
-		detail: (watched) => ({ value: watched[0] })
-	} },
-	settled: ({ event, focus }) => {
-		if (event.type !== "TAB.SELECT") return;
-		const value = event["value"];
-		if (typeof value === "string") focus("trigger", value);
+	readers: {
+		open: { read: (_context, state) => state === "open" },
+		focused: { read: (_context, state) => state !== "idle" },
+		value: { read: (context) => [...context.value] },
+		valueAsString: { read: (context) => selectLabel(context) },
+		hasSelectedItems: { read: (context) => context.value.length > 0 },
+		highlightedValue: { read: (context) => context.highlightedValue },
+		highlightedItem: { read: (context) => {
+			const highlighted = context.highlightedValue;
+			if (highlighted === null) return null;
+			return context.items.find((row) => row.value === highlighted) ?? null;
+		} },
+		selectedItems: { read: (context) => {
+			const rows = context.items;
+			return context.value.map((value) => rows.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		multiple: { read: (context) => context.multiple },
+		disabled: { read: (context) => context.disabled },
+		empty: { read: (context) => context.items.length === 0 }
+	},
+	methods: {
+		getRows: { call: (context) => [...context.items] },
+		getSelectedRows: { call: (context) => {
+			return context.value.map((value) => context.items.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		getItemState: { call: (context, _state, [row]) => itemStateFrom(context, row) }
+	},
+	events: {
+		"value-change": {
+			prop: "onValueChange",
+			watch: (context) => [...context.value],
+			detail: (watched, _event, _props, context) => {
+				const rows = context === void 0 ? [] : context.items;
+				return {
+					value: [...watched],
+					items: watched.map((item) => rows.find((row) => row.value === item)).filter((row) => row !== void 0)
+				};
+			}
+		},
+		"highlight-change": {
+			prop: "onHighlightChange",
+			watch: (context) => [context.highlightedValue],
+			detail: (watched, _event, _props, context) => {
+				const highlighted = watched[0];
+				const items = context === void 0 ? [] : context.items;
+				return {
+					highlightedValue: highlighted,
+					highlightedItem: highlighted === null ? null : items.find((row) => row.value === highlighted) ?? null
+				};
+			}
+		},
+		"open-change": {
+			prop: "onOpenChange",
+			watch: (_context, state) => [state === "open"],
+			detail: (watched, event) => ({
+				open: watched[0],
+				reason: (event !== void 0 ? OPEN_REASON[event.type] : void 0) ?? "script"
+			})
+		},
+		select: {
+			prop: "onSelect",
+			watch: (context) => [...context.value],
+			detail: (watched) => ({
+				value: [...watched],
+				itemValue: ""
+			}),
+			select: (event, before, after) => {
+				if (event.type !== "ITEM.SELECT" && event.type !== "ITEM.CLICK") return null;
+				const beforeCtx = before;
+				const afterCtx = after;
+				let outcome = null;
+				let itemValue;
+				if (event.type === "ITEM.SELECT") {
+					const v = event["value"];
+					if (typeof v !== "string") return null;
+					itemValue = v;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(itemValue) ? beforeCtx.value.filter((value) => value !== itemValue) : [...beforeCtx.value, itemValue] : [itemValue];
+				} else {
+					const highlighted = beforeCtx.highlightedValue;
+					if (highlighted === null || !beforeCtx.order.includes(highlighted)) return null;
+					itemValue = highlighted;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(highlighted) ? beforeCtx.value.filter((value) => value !== highlighted) : [...beforeCtx.value, highlighted] : [highlighted];
+				}
+				if (outcome === null || !sameKeys(outcome, afterCtx.value)) return null;
+				return {
+					value: [...outcome],
+					itemValue
+				};
+			}
+		}
 	}
 });
 // examples/shared/capacity.primitive.ts
@@ -6004,9 +6995,9 @@ var capacity = definePrimitive("capacity", {
 	} },
 	defaultVariants: { tone: "ok" }
 });
-// public/examples/components.gen.js
-var actions = { ...ACTIONS };
-function create(actions, values, _host) {
+// public/examples/components/capacity-meter.gen.js
+var actions$2 = { ...ACTIONS };
+function create$2(actions, values, _host) {
 	const parts = [];
 	const frag = document.createDocumentFragment();
 	{
@@ -6113,6 +7104,505 @@ define("spin-capacity-meter", {
 		values["capacity"] = capacity;
 		values["meter"] = meter;
 		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$2(actions$2, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/dialog.gen.js
+var actions$1 = { ...ACTIONS };
+var bridgeId$1 = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create$1(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("button");
+		parts.push(bindSpread(e0, () => values.ctl.Trigger({ base: values.button({ tone: "danger" }) })));
+		{
+			const t1 = document.createTextNode("");
+			const t1Fresh = signal(0);
+			effect$1(() => {
+				t1Fresh();
+				t1.data = String(values.view.trigger ?? "");
+			});
+			parts.push(() => t1Fresh(t1Fresh() + 1));
+			e0.appendChild(t1);
+		}
+		frag.appendChild(e0);
+	}
+	{
+		const e2 = document.createElement("dialog");
+		parts.push(bindSpread(e2, () => values.ctl.Content({ base: values.dialogPrimitive().root })));
+		{
+			const e3 = document.createElement("div");
+			bindAttr(e3, "class", () => values.dialogPrimitive().header);
+			{
+				const e4 = document.createElement("h2");
+				parts.push(bindSpread(e4, () => values.ctl.Title({ base: values.dialogPrimitive().title })));
+				{
+					const t5 = document.createTextNode("");
+					const t5Fresh = signal(0);
+					effect$1(() => {
+						t5Fresh();
+						t5.data = String(values.view.title ?? "");
+					});
+					parts.push(() => t5Fresh(t5Fresh() + 1));
+					e4.appendChild(t5);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e6 = document.createElement("span");
+				bindAttr(e6, "class", () => values.dialogPrimitive().action);
+				{
+					const e7 = document.createElement("button");
+					parts.push(bindSpread(e7, () => values.ctl.Close({ base: values.button({
+						tone: "ghost",
+						size: "icon"
+					}) })));
+					{
+						const e8 = document.createElement("span");
+						e8.setAttribute("aria-hidden", "true");
+						bindAttr(e8, "class", () => values.icon("close"));
+						e7.appendChild(e8);
+					}
+					e6.appendChild(e7);
+				}
+				e3.appendChild(e6);
+			}
+			e2.appendChild(e3);
+		}
+		{
+			const e9 = document.createElement("div");
+			bindAttr(e9, "class", () => values.dialogPrimitive().content);
+			{
+				const e10 = document.createElement("p");
+				bindAttr(e10, "class", () => values.dialogPrimitive().description);
+				{
+					const t11 = document.createTextNode("");
+					const t11Fresh = signal(0);
+					effect$1(() => {
+						t11Fresh();
+						t11.data = String(values.view.description ?? "");
+					});
+					parts.push(() => t11Fresh(t11Fresh() + 1));
+					e10.appendChild(t11);
+				}
+				e9.appendChild(e10);
+			}
+			e2.appendChild(e9);
+		}
+		{
+			const e12 = document.createElement("form");
+			e12.setAttribute("method", "dialog");
+			bindAttr(e12, "class", () => values.dialogPrimitive().footer);
+			{
+				const e13 = document.createElement("button");
+				e13.setAttribute("type", "submit");
+				e13.setAttribute("value", "cancel");
+				bindAttr(e13, "class", () => values.button({ tone: "secondary" }));
+				{
+					const t = document.createTextNode("Cancel");
+					e13.appendChild(t);
+				}
+				e12.appendChild(e13);
+			}
+			{
+				const e14 = document.createElement("button");
+				e14.setAttribute("type", "submit");
+				e14.setAttribute("value", "confirm");
+				bindAttr(e14, "class", () => values.button({ tone: "danger" }));
+				{
+					const t15 = document.createTextNode("");
+					const t15Fresh = signal(0);
+					effect$1(() => {
+						t15Fresh();
+						t15.data = String(values.view.confirm ?? "");
+					});
+					parts.push(() => t15Fresh(t15Fresh() + 1));
+					e14.appendChild(t15);
+				}
+				e12.appendChild(e14);
+			}
+			e2.appendChild(e12);
+		}
+		frag.appendChild(e2);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("spin-dialog", {
+	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
+		"title",
+		"description",
+		"trigger",
+		"confirm"
+	]])],
+	attributes: Object.assign({}, dialog.attributes ?? {}, {
+		"title": attrParsers["string"],
+		"description": attrParsers["string"],
+		"trigger": attrParsers["string"],
+		"confirm": attrParsers["string"]
+	}),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([
+			{
+				"name": "title",
+				"type": "string"
+			},
+			{
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"name": "trigger",
+				"type": "string"
+			},
+			{
+				"name": "confirm",
+				"type": "string"
+			}
+		], {
+			title: "Delete this workspace?",
+			description: "Deployments and settings are removed permanently.",
+			trigger: "Delete workspace",
+			confirm: "Delete workspace"
+		}, () => hostProps);
+		const ctlBridgeEvents = Object.fromEntries(Object.entries(dialog.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const ctlBridgeScript = {};
+		const ctlBridgeProps = () => {
+			const p = { ...ctlBridgeScript };
+			for (const k of dialog.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, ctlBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
+			return p;
+		};
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		values["ctl"] = ctlBridge.api;
+		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["dialogPrimitive"] = dialog$1;
+		values["dialog"] = dialog;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$1(actions$1, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/select.gen.js
+var actions = { ...ACTIONS };
+var bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("div");
+		parts.push(bindSpread(e0, () => values.s.Root({ base: values.ui({
+			position: "relative",
+			width: "full",
+			maxWidth: "full"
+		}) })));
+		{
+			const e1 = document.createElement("label");
+			parts.push(bindSpread(e1, () => values.s.Label({
+				base: `${values.label()} ${values.ui({
+					display: "block",
+					transitionProperty: ["opacity"],
+					transitionDuration: values.tokens.motion.duration.fast,
+					transitionTimingFunction: values.tokens.motion.easing.decelerate
+				})}`,
+				disabled: values.ui({ opacity: .5 })
+			})));
+			{
+				const t2 = document.createTextNode("");
+				const t2Fresh = signal(0);
+				effect$1(() => {
+					t2Fresh();
+					t2.data = String(values.view.label ?? "");
+				});
+				parts.push(() => t2Fresh(t2Fresh() + 1));
+				e1.appendChild(t2);
+			}
+			e0.appendChild(e1);
+		}
+		{
+			const e3 = document.createElement("div");
+			parts.push(bindSpread(e3, () => values.s.Control({ base: values.ui({
+				display: "flex",
+				alignItems: "center",
+				gap: values.tokens.spacing[1]
+			}) })));
+			{
+				const e4 = document.createElement("button");
+				parts.push(bindSpread(e4, () => values.s.Trigger({
+					base: values.cx(values.field(), values.ui({
+						display: "flex",
+						flex: 1,
+						alignItems: "center",
+						gap: values.tokens.spacing[2],
+						cursor: "pointer"
+					})),
+					open: values.ui({ borderColor: values.tokens.color.focus_ring }),
+					disabled: values.ui({
+						opacity: .5,
+						cursor: "not-allowed"
+					})
+				})));
+				{
+					const e5 = document.createElement("span");
+					parts.push(bindSpread(e5, () => values.s.ValueText({
+						base: values.ui({
+							minWidth: 0,
+							flex: 1,
+							overflowWrap: "anywhere",
+							textAlign: "start"
+						}),
+						placeholder: values.ui({ color: values.tokens.color.text_muted })
+					})));
+					{
+						const t6 = document.createTextNode("");
+						const t6Fresh = signal(0);
+						effect$1(() => {
+							t6Fresh();
+							t6.data = String((values.s.valueAsString || "Choose a region") ?? "");
+						});
+						parts.push(() => t6Fresh(t6Fresh() + 1));
+						e5.appendChild(t6);
+					}
+					e4.appendChild(e5);
+				}
+				{
+					const e7 = document.createElement("span");
+					parts.push(bindSpread(e7, () => values.s.TriggerIndicator({
+						base: values.ui({
+							flexShrink: 0,
+							color: values.tokens.color.text_muted,
+							transitionProperty: ["transform"],
+							transitionDuration: values.tokens.motion.duration.fast,
+							transitionTimingFunction: values.tokens.motion.easing.decelerate
+						}),
+						open: values.ui({ rotate: 180 })
+					})));
+					{
+						const e8 = document.createElement("span");
+						bindAttr(e8, "class", () => `${values.icon("chevron-down", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+						e8.setAttribute("aria-hidden", "true");
+						e7.appendChild(e8);
+					}
+					e4.appendChild(e7);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e9 = document.createElement("button");
+				parts.push(bindSpread(e9, () => values.s.ClearTrigger({ base: values.cx(values.button({
+					tone: "ghost",
+					size: "sm"
+				}), values.ui({
+					width: values.tokens.height.control_sm,
+					flexShrink: 0,
+					paddingInline: 0,
+					color: values.tokens.color.text_muted
+				})) })));
+				{
+					const e10 = document.createElement("span");
+					bindAttr(e10, "class", () => values.icon("close", { size: "sm" }));
+					e10.setAttribute("aria-hidden", "true");
+					e9.appendChild(e10);
+				}
+				e3.appendChild(e9);
+			}
+			e0.appendChild(e3);
+		}
+		{
+			const e11 = document.createElement("div");
+			parts.push(bindSpread(e11, () => values.s.Positioner({ base: values.ui({
+				position: "absolute",
+				zIndex: values.tokens.z_index.dropdown,
+				insetInlineStart: 0,
+				insetBlockStart: values.pct(100),
+				marginTop: values.tokens.spacing[1],
+				width: "full"
+			}) })));
+			{
+				const e12 = document.createElement("div");
+				parts.push(bindSpread(e12, () => values.s.Content({ base: values.cx(values.panel().root, values.ui({
+					maxHeight: values.min(values.tokens.spacing[56], values.vh(50)),
+					overflowY: "auto",
+					overscrollBehavior: "contain"
+				})) })));
+				{
+					const e13 = document.createElement("div");
+					parts.push(bindSpread(e13, () => values.s.List({ base: values.panel().list })));
+					{
+						const l14 = document.createComment("for");
+						e13.appendChild(l14);
+						bindFor({
+							anchor: l14,
+							items: () => values.s.getRows() ?? [],
+							key: (item, i) => item.value,
+							render: (item, i) => {
+								let row = item;
+								const rowParts = [];
+								const frag = document.createDocumentFragment();
+								{
+									const e15 = document.createElement("div");
+									rowParts.push(bindSpread(e15, () => values.s.Item(row, {
+										base: values.ui({
+											display: "flex",
+											cursor: "default",
+											alignItems: "center",
+											gap: values.tokens.spacing[2],
+											textStyle: "body-sm"
+										}),
+										disabled: values.ui({ opacity: .5 })
+									})));
+									{
+										const e16 = document.createElement("span");
+										rowParts.push(bindSpread(e16, () => values.s.ItemText(row, { base: values.ui({
+											minWidth: 0,
+											flex: 1
+										}) })));
+										{
+											const t17 = document.createTextNode("");
+											const t17Fresh = signal(0);
+											effect$1(() => {
+												t17Fresh();
+												t17.data = String(row.label ?? "");
+											});
+											rowParts.push(() => t17Fresh(t17Fresh() + 1));
+											e16.appendChild(t17);
+										}
+										e15.appendChild(e16);
+									}
+									{
+										const e18 = document.createElement("span");
+										rowParts.push(bindSpread(e18, () => values.s.ItemIndicator(row, {
+											base: values.ui({
+												flexShrink: 0,
+												color: values.tokens.color.primary,
+												opacity: 0,
+												transitionProperty: ["opacity"],
+												transitionDuration: values.tokens.motion.duration.fast,
+												transitionTimingFunction: values.tokens.motion.easing.decelerate
+											}),
+											selected: values.ui({ opacity: 1 })
+										})));
+										{
+											const e19 = document.createElement("span");
+											bindAttr(e19, "class", () => `${values.icon("check", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+											e19.setAttribute("aria-hidden", "true");
+											e18.appendChild(e19);
+										}
+										e15.appendChild(e18);
+									}
+									frag.appendChild(e15);
+								}
+								return {
+									nodes: [...frag.childNodes],
+									update(item) {
+										row = item;
+										for (const u of rowParts) u();
+									}
+								};
+							}
+						});
+					}
+					e12.appendChild(e13);
+				}
+				e11.appendChild(e12);
+			}
+			e0.appendChild(e11);
+		}
+		{
+			const e20 = document.createElement("select");
+			e20.setAttribute("aria-hidden", "true");
+			parts.push(bindSpread(e20, () => values.s.HiddenSelect({ base: values.hide() })));
+			e0.appendChild(e20);
+		}
+		frag.appendChild(e0);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("spin-select", {
+	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
+	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([{
+			"name": "label",
+			"type": "string"
+		}], { label: "Region" }, () => hostProps);
+		const sBridgeEvents = Object.fromEntries(Object.entries(select.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const sBridgeScript = { items: [
+			{
+				value: "eu-west-1",
+				label: "eu-west-1"
+			},
+			{
+				value: "us-east-1",
+				label: "us-east-1"
+			},
+			{
+				value: "ap-south-1",
+				label: "ap-south-1"
+			}
+		] };
+		const sBridgeProps = () => {
+			const p = { ...sBridgeScript };
+			for (const k of select.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, sBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
+			return p;
+		};
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		values["s"] = sBridge.api;
+		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["field"] = field;
+		values["hide"] = hide;
+		values["label"] = label;
+		values["panel"] = panel;
+		values["cx"] = cx;
+		values["min"] = min;
+		values["pct"] = pct;
+		values["ui"] = ui;
+		values["vh"] = vh;
+		values["tokens"] = tokens;
+		values["select"] = select;
+		values["@@slots"] = projectSlots(el);
 		const { nodes } = create(actions, values, el);
 		for (const node of nodes) el.appendChild(node);
 	}
@@ -6124,8 +7614,7 @@ var array_from = Array.from;
 var define_property = Object.defineProperty;
 var get_descriptor = Object.getOwnPropertyDescriptor;
 var get_descriptors = Object.getOwnPropertyDescriptors;
-var object_prototype = Object.prototype;
-var array_prototype = Array.prototype;
+Array.prototype;
 var get_prototype_of = Object.getPrototypeOf;
 var is_extensible = Object.isExtensible;
 /** @param {Function} fn */
@@ -6188,27 +7677,6 @@ function effect_orphan(rune) {
 function effect_update_depth_exceeded() {
 	throw new Error(`https://svelte.dev/e/effect_update_depth_exceeded`);
 }
-/**
-* Property descriptors defined on `$state` objects must contain `value` and always be `enumerable`, `configurable` and `writable`.
-* @returns {never}
-*/
-function state_descriptors_fixed() {
-	throw new Error(`https://svelte.dev/e/state_descriptors_fixed`);
-}
-/**
-* Cannot set prototype of `$state` object
-* @returns {never}
-*/
-function state_prototype_fixed() {
-	throw new Error(`https://svelte.dev/e/state_prototype_fixed`);
-}
-/**
-* Updating state inside a derived or a template expression is forbidden. If the value should not be reactive, declare it without `$state`
-* @returns {never}
-*/
-function state_unsafe_mutation() {
-	throw new Error(`https://svelte.dev/e/state_unsafe_mutation`);
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/index.js
 var legacy_mode_flag = false;
 function enable_legacy_mode_flag() {
@@ -6216,16 +7684,6 @@ function enable_legacy_mode_flag() {
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/constants.js
 var HYDRATION_ERROR = {};
-var UNINITIALIZED = Symbol();
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/shared/errors.js
-/**
-* `%name%(...)` can only be used during component initialisation
-* @param {string} name
-* @returns {never}
-*/
-function lifecycle_outside_component(name) {
-	throw new Error(`https://svelte.dev/e/lifecycle_outside_component`);
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/context.js
 /** @import { ComponentContext } from '#client' */
 /** @type {ComponentContext | null} */
@@ -6295,163 +7753,6 @@ function pop(component) {
 /** @returns {boolean} */
 function is_runes() {
 	return !legacy_mode_flag || component_context !== null && component_context.l === null;
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/proxy.js
-/** @import { Source } from '#client' */
-/**
-* @template T
-* @param {T} value
-* @returns {T}
-*/
-function proxy(value) {
-	if (typeof value !== "object" || value === null || STATE_SYMBOL in value) return value;
-	const prototype = get_prototype_of(value);
-	if (prototype !== object_prototype && prototype !== array_prototype) return value;
-	/** @type {Map<any, Source<any>>} */
-	var sources = /* @__PURE__ */ new Map();
-	var is_proxied_array = is_array(value);
-	var version = /* @__PURE__ */ state(0);
-	var stack = null;
-	var reaction = active_reaction;
-	/**
-	* @template T
-	* @param {() => T} fn
-	*/
-	var with_parent = (fn) => {
-		var previous_reaction = active_reaction;
-		set_active_reaction(reaction);
-		/** @type {T} */
-		var result = fn();
-		set_active_reaction(previous_reaction);
-		return result;
-	};
-	if (is_proxied_array) sources.set("length", /* @__PURE__ */ state(
-		/** @type {any[]} */
-		value.length,
-		stack
-	));
-	return new Proxy(value, {
-		defineProperty(_, prop, descriptor) {
-			if (!("value" in descriptor) || descriptor.configurable === false || descriptor.enumerable === false || descriptor.writable === false) state_descriptors_fixed();
-			var s = sources.get(prop);
-			if (s === void 0) {
-				s = with_parent(() => /* @__PURE__ */ state(descriptor.value, stack));
-				sources.set(prop, s);
-			} else set(s, with_parent(() => proxy(descriptor.value)));
-			return true;
-		},
-		deleteProperty(target, prop) {
-			var s = sources.get(prop);
-			if (s === void 0) {
-				if (prop in target) sources.set(prop, with_parent(() => /* @__PURE__ */ state(UNINITIALIZED, stack)));
-			} else {
-				if (is_proxied_array && typeof prop === "string") {
-					var ls = sources.get("length");
-					var n = Number(prop);
-					if (Number.isInteger(n) && n < ls.v) set(ls, n);
-				}
-				set(s, UNINITIALIZED);
-				update_version(version);
-			}
-			return true;
-		},
-		get(target, prop, receiver) {
-			if (prop === STATE_SYMBOL) return value;
-			var s = sources.get(prop);
-			var exists = prop in target;
-			if (s === void 0 && (!exists || get_descriptor(target, prop)?.writable)) {
-				s = with_parent(() => /* @__PURE__ */ state(proxy(exists ? target[prop] : UNINITIALIZED), stack));
-				sources.set(prop, s);
-			}
-			if (s !== void 0) {
-				var v = get(s);
-				return v === UNINITIALIZED ? void 0 : v;
-			}
-			return Reflect.get(target, prop, receiver);
-		},
-		getOwnPropertyDescriptor(target, prop) {
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-			if (descriptor && "value" in descriptor) {
-				var s = sources.get(prop);
-				if (s) descriptor.value = get(s);
-			} else if (descriptor === void 0) {
-				var source = sources.get(prop);
-				var value = source?.v;
-				if (source !== void 0 && value !== UNINITIALIZED) return {
-					enumerable: true,
-					configurable: true,
-					value,
-					writable: true
-				};
-			}
-			return descriptor;
-		},
-		has(target, prop) {
-			if (prop === STATE_SYMBOL) return true;
-			var s = sources.get(prop);
-			var has = s !== void 0 && s.v !== UNINITIALIZED || Reflect.has(target, prop);
-			if (s !== void 0 || active_effect !== null && (!has || get_descriptor(target, prop)?.writable)) {
-				if (s === void 0) {
-					s = with_parent(() => /* @__PURE__ */ state(has ? proxy(target[prop]) : UNINITIALIZED, stack));
-					sources.set(prop, s);
-				}
-				if (get(s) === UNINITIALIZED) return false;
-			}
-			return has;
-		},
-		set(target, prop, value, receiver) {
-			var s = sources.get(prop);
-			var has = prop in target;
-			if (is_proxied_array && prop === "length") for (var i = value; i < s.v; i += 1) {
-				var other_s = sources.get(i + "");
-				if (other_s !== void 0) set(other_s, UNINITIALIZED);
-				else if (i in target) {
-					other_s = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED, stack));
-					sources.set(i + "", other_s);
-				}
-			}
-			if (s === void 0) {
-				if (!has || get_descriptor(target, prop)?.writable) {
-					s = with_parent(() => /* @__PURE__ */ state(void 0, stack));
-					set(s, with_parent(() => proxy(value)));
-					sources.set(prop, s);
-				}
-			} else {
-				has = s.v !== UNINITIALIZED;
-				set(s, with_parent(() => proxy(value)));
-			}
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-			if (descriptor?.set) descriptor.set.call(receiver, value);
-			if (!has) {
-				if (is_proxied_array && typeof prop === "string") {
-					var ls = sources.get("length");
-					var n = Number(prop);
-					if (Number.isInteger(n) && n >= ls.v) set(ls, n + 1);
-				}
-				update_version(version);
-			}
-			return true;
-		},
-		ownKeys(target) {
-			get(version);
-			var own_keys = Reflect.ownKeys(target).filter((key) => {
-				var source = sources.get(key);
-				return source === void 0 || source.v !== UNINITIALIZED;
-			});
-			for (var [key, source] of sources) if (source.v !== UNINITIALIZED && !(key in target)) own_keys.push(key);
-			return own_keys;
-		},
-		setPrototypeOf() {
-			state_prototype_fixed();
-		}
-	});
-}
-/**
-* @param {Source<number>} signal
-* @param {1 | -1} [d]
-*/
-function update_version(signal, d = 1) {
-	set(signal, signal.v + d);
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
 /** @import { Derived, Effect } from '#client' */
@@ -6564,17 +7865,6 @@ function source(v, stack) {
 }
 /**
 * @template V
-* @param {V} v
-* @param {Error | null} [stack]
-*/
-/*#__NO_SIDE_EFFECTS__*/
-function state(v, stack) {
-	const s = source(v, stack);
-	push_reaction_value(s);
-	return s;
-}
-/**
-* @template V
 * @param {V} initial_value
 * @param {boolean} [immutable]
 * @returns {Source<V>}
@@ -6585,17 +7875,6 @@ function mutable_source(initial_value, immutable = false) {
 	if (!immutable) s.equals = safe_equals;
 	if (legacy_mode_flag && component_context !== null && component_context.l !== null) (component_context.l.s ??= []).push(s);
 	return s;
-}
-/**
-* @template V
-* @param {Source<V>} source
-* @param {V} value
-* @param {boolean} [should_proxy]
-* @returns {V}
-*/
-function set(source, value, should_proxy = false) {
-	if (active_reaction !== null && !untracking && is_runes() && (active_reaction.f & 18) !== 0 && !reaction_sources?.includes(source)) state_unsafe_mutation();
-	return internal_set(source, should_proxy ? proxy(value) : value);
 }
 /**
 * @template V
@@ -7220,13 +8499,6 @@ function set_active_effect(effect) {
 * @type {null | Source[]}
 */
 var reaction_sources = null;
-/** @param {Value} value */
-function push_reaction_value(value) {
-	if (active_reaction !== null && active_reaction.f & 2097152) {
-		if (reaction_sources === null) reaction_sources = [value];
-		else reaction_sources.push(value);
-	}
-}
 /**
 * The dependencies of the reaction that is currently being executed. In many cases,
 * the dependencies are unchanged between runs, and so this will be `null` unless
@@ -7701,108 +8973,6 @@ function deep_read(value, visited = /* @__PURE__ */ new Set()) {
 		}
 	}
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/utils.js
-/**
-* @param {string} name
-*/
-function is_capture_event(name) {
-	return name.endsWith("capture") && name !== "gotpointercapture" && name !== "lostpointercapture";
-}
-/** List of Element events that will be delegated */
-var DELEGATED_EVENTS = [
-	"beforeinput",
-	"click",
-	"change",
-	"dblclick",
-	"contextmenu",
-	"focusin",
-	"focusout",
-	"input",
-	"keydown",
-	"keyup",
-	"mousedown",
-	"mousemove",
-	"mouseout",
-	"mouseover",
-	"mouseup",
-	"pointerdown",
-	"pointermove",
-	"pointerout",
-	"pointerover",
-	"pointerup",
-	"touchend",
-	"touchmove",
-	"touchstart"
-];
-/**
-* Returns `true` if `event_name` is a delegated event
-* @param {string} event_name
-*/
-function is_delegated(event_name) {
-	return DELEGATED_EVENTS.includes(event_name);
-}
-/**
-* Attributes that are boolean, i.e. they are present or not present.
-*/
-var DOM_BOOLEAN_ATTRIBUTES = [
-	"allowfullscreen",
-	"async",
-	"autofocus",
-	"autoplay",
-	"checked",
-	"controls",
-	"default",
-	"disabled",
-	"formnovalidate",
-	"hidden",
-	"indeterminate",
-	"inert",
-	"ismap",
-	"loop",
-	"multiple",
-	"muted",
-	"nomodule",
-	"novalidate",
-	"open",
-	"playsinline",
-	"readonly",
-	"required",
-	"reversed",
-	"seamless",
-	"selected",
-	"webkitdirectory",
-	"defer",
-	"disablepictureinpicture",
-	"disableremoteplayback"
-];
-/**
-* @type {Record<string, string>}
-* List of attribute names that should be aliased to their property names
-* because they behave differently between setting them as an attribute and
-* setting them as a property.
-*/
-var ATTRIBUTE_ALIASES = {
-	formnovalidate: "formNoValidate",
-	ismap: "isMap",
-	nomodule: "noModule",
-	playsinline: "playsInline",
-	readonly: "readOnly",
-	defaultvalue: "defaultValue",
-	defaultchecked: "defaultChecked",
-	srcobject: "srcObject",
-	novalidate: "noValidate",
-	allowfullscreen: "allowFullscreen",
-	disablepictureinpicture: "disablePictureInPicture",
-	disableremoteplayback: "disableRemotePlayback"
-};
-/**
-* @param {string} name
-*/
-function normalize_attribute(name) {
-	name = name.toLowerCase();
-	return ATTRIBUTE_ALIASES[name] ?? name;
-}
-[...DOM_BOOLEAN_ATTRIBUTES];
 /**
 * Subset of delegated events which should be passive by default.
 * These two are already passive via browser defaults on window, document and body.
@@ -7821,20 +8991,6 @@ function is_passive_event(name) {
 	return PASSIVE_EVENTS.includes(name);
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
-/**
-* @param {HTMLElement} dom
-* @param {boolean} value
-* @returns {void}
-*/
-function autofocus(dom, value) {
-	if (value) {
-		const body = document.body;
-		dom.autofocus = true;
-		queue_micro_task(() => {
-			if (document.activeElement === body) dom.focus();
-		});
-	}
-}
 var listening_to_form_reset = false;
 function add_form_reset_listener() {
 	if (!listening_to_form_reset) {
@@ -7846,76 +9002,11 @@ function add_form_reset_listener() {
 		}, { capture: true });
 	}
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
-/**
-* @template T
-* @param {() => T} fn
-*/
-function without_reactive_context(fn) {
-	var previous_reaction = active_reaction;
-	var previous_effect = active_effect;
-	set_active_reaction(null);
-	set_active_effect(null);
-	try {
-		return fn();
-	} finally {
-		set_active_reaction(previous_reaction);
-		set_active_effect(previous_effect);
-	}
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/events.js
 /** @type {Set<string>} */
 var all_registered_events = /* @__PURE__ */ new Set();
 /** @type {Set<(events: Array<string>) => void>} */
 var root_event_handles = /* @__PURE__ */ new Set();
-/**
-* @param {string} event_name
-* @param {EventTarget} dom
-* @param {EventListener} [handler]
-* @param {AddEventListenerOptions} [options]
-*/
-function create_event(event_name, dom, handler, options = {}) {
-	/**
-	* @this {EventTarget}
-	*/
-	function target_handler(event) {
-		if (!options.capture) handle_event_propagation.call(dom, event);
-		if (!event.cancelBubble) return without_reactive_context(() => {
-			return handler?.call(this, event);
-		});
-	}
-	if (event_name.startsWith("pointer") || event_name.startsWith("touch") || event_name === "wheel") queue_micro_task(() => {
-		dom.addEventListener(event_name, target_handler, options);
-	});
-	else dom.addEventListener(event_name, target_handler, options);
-	return target_handler;
-}
-/**
-* @param {string} event_name
-* @param {Element} dom
-* @param {EventListener} [handler]
-* @param {boolean} [capture]
-* @param {boolean} [passive]
-* @returns {void}
-*/
-function event(event_name, dom, handler, capture, passive) {
-	var options = {
-		capture,
-		passive
-	};
-	var target_handler = create_event(event_name, dom, handler, options);
-	if (dom === document.body || dom === window || dom === document) teardown(() => {
-		dom.removeEventListener(event_name, target_handler, options);
-	});
-}
-/**
-* @param {Array<string>} events
-* @returns {void}
-*/
-function delegate(events) {
-	for (var i = 0; i < events.length; i++) all_registered_events.add(events[i]);
-	for (var fn of root_event_handles) fn(events);
-}
 /**
 * @this {EventTarget}
 * @param {Event} event
@@ -8525,35 +9616,6 @@ function link(state, prev, next) {
 		next.e.prev = prev && prev.e;
 	}
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/actions.js
-/** @import { ActionPayload } from '#client' */
-/**
-* @template P
-* @param {Element} dom
-* @param {(dom: Element, value?: P) => ActionPayload<P>} action
-* @param {() => P} [get_value]
-* @returns {void}
-*/
-function action(dom, action, get_value) {
-	effect(() => {
-		var payload = untrack(() => action(dom, get_value?.()) || {});
-		if (get_value && payload?.update) {
-			var inited = false;
-			/** @type {P} */
-			var prev = {};
-			render_effect(() => {
-				var value = get_value();
-				deep_read_state(value);
-				if (inited && safe_not_equal(prev, value)) {
-					prev = value;
-					/** @type {Function} */ payload.update(value);
-				}
-			});
-			inited = true;
-		}
-		if (payload?.destroy) return () => payload.destroy();
-	});
-}
 // ../../node_modules/.bun/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
 function r(e) {
 	var t, f, n = "";
@@ -8602,90 +9664,6 @@ function to_class(value, hash, directives) {
 	}
 	return classname === "" ? null : classname;
 }
-/**
-*
-* @param {Record<string,any>} styles
-* @param {boolean} important
-*/
-function append_styles(styles, important = false) {
-	var separator = important ? " !important;" : ";";
-	var css = "";
-	for (var key in styles) {
-		var value = styles[key];
-		if (value != null && value !== "") css += " " + key + ": " + value + separator;
-	}
-	return css;
-}
-/**
-* @param {string} name
-* @returns {string}
-*/
-function to_css_name(name) {
-	if (name[0] !== "-" || name[1] !== "-") return name.toLowerCase();
-	return name;
-}
-/**
-* @param {any} value
-* @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [styles]
-* @returns {string | null}
-*/
-function to_style(value, styles) {
-	if (styles) {
-		var new_style = "";
-		/** @type {Record<string,any> | undefined} */
-		var normal_styles;
-		/** @type {Record<string,any> | undefined} */
-		var important_styles;
-		if (Array.isArray(styles)) {
-			normal_styles = styles[0];
-			important_styles = styles[1];
-		} else normal_styles = styles;
-		if (value) {
-			value = String(value).replaceAll(/\s*\/\*.*?\*\/\s*/g, "").trim();
-			/** @type {boolean | '"' | "'"} */
-			var in_str = false;
-			var in_apo = 0;
-			var in_comment = false;
-			var reserved_names = [];
-			if (normal_styles) reserved_names.push(...Object.keys(normal_styles).map(to_css_name));
-			if (important_styles) reserved_names.push(...Object.keys(important_styles).map(to_css_name));
-			var start_index = 0;
-			var name_index = -1;
-			const len = value.length;
-			for (var i = 0; i < len; i++) {
-				var c = value[i];
-				if (in_comment) {
-					if (c === "/" && value[i - 1] === "*") in_comment = false;
-				} else if (in_str) {
-					if (in_str === c) in_str = false;
-				} else if (c === "/" && value[i + 1] === "*") in_comment = true;
-				else if (c === "\"" || c === "'") in_str = c;
-				else if (c === "(") in_apo++;
-				else if (c === ")") in_apo--;
-				if (!in_comment && in_str === false && in_apo === 0) {
-					if (c === ":" && name_index === -1) name_index = i;
-					else if (c === ";" || i === len - 1) {
-						if (name_index !== -1) {
-							var name = to_css_name(value.substring(start_index, name_index).trim());
-							if (!reserved_names.includes(name)) {
-								if (c !== ";") i++;
-								var property = value.substring(start_index, i).trim();
-								new_style += " " + property + ";";
-							}
-						}
-						start_index = i + 1;
-						name_index = -1;
-					}
-				}
-			}
-		}
-		if (normal_styles) new_style += append_styles(normal_styles);
-		if (important_styles) new_style += append_styles(important_styles, true);
-		new_style = new_style.trim();
-		return new_style === "" ? null : new_style;
-	}
-	return value == null ? null : String(value);
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/class.js
 /**
 * @param {Element} dom
@@ -8712,48 +9690,7 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
 	}
 	return next_classes;
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/style.js
-/**
-* @param {Element & ElementCSSInlineStyle} dom
-* @param {Record<string, any>} prev
-* @param {Record<string, any>} next
-* @param {string} [priority]
-*/
-function update_styles(dom, prev = {}, next, priority) {
-	for (var key in next) {
-		var value = next[key];
-		if (prev[key] !== value) {
-			if (next[key] == null) dom.style.removeProperty(key);
-			else dom.style.setProperty(key, value, priority);
-		}
-	}
-}
-/**
-* @param {Element & ElementCSSInlineStyle} dom
-* @param {string | null} value
-* @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [prev_styles]
-* @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [next_styles]
-*/
-function set_style(dom, value, prev_styles, next_styles) {
-	var prev = dom.__style;
-	if (hydrating || prev !== value) {
-		var next_style_attr = to_style(value, next_styles);
-		if (!hydrating || next_style_attr !== dom.getAttribute("style")) {
-			if (next_style_attr == null) dom.removeAttribute("style");
-			else dom.style.cssText = next_style_attr;
-		}
-		dom.__style = value;
-	} else if (next_styles) {
-		if (Array.isArray(next_styles)) {
-			update_styles(dom, prev_styles?.[0], next_styles[0]);
-			update_styles(dom, prev_styles?.[1], next_styles[1], "important");
-		} else update_styles(dom, prev_styles, next_styles);
-	}
-	return next_styles;
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
-var CLASS = Symbol("class");
-var STYLE = Symbol("style");
 var IS_CUSTOM_ELEMENT = Symbol("is custom element");
 var IS_HTML = Symbol("is html");
 /**
@@ -8782,18 +9719,6 @@ function remove_input_defaults(input) {
 	input.__on_r = remove_defaults;
 	queue_idle_task(remove_defaults);
 	add_form_reset_listener();
-}
-/**
-* Sets the `selected` attribute on an `option` element.
-* Not set through the property because that doesn't reflect to the DOM,
-* which means it wouldn't be taken into account when a form is reset.
-* @param {HTMLOptionElement} element
-* @param {boolean} selected
-*/
-function set_selected(element, selected) {
-	if (selected) {
-		if (!element.hasAttribute("selected")) element.setAttribute("selected", "");
-	} else element.removeAttribute("selected");
 }
 /**
 * @param {Element} element
@@ -8838,114 +9763,6 @@ function set_custom_element_data(node, prop, value) {
 	}
 }
 /**
-* Spreads attributes onto a DOM element, taking into account the currently set attributes
-* @param {Element & ElementCSSInlineStyle} element
-* @param {Record<string | symbol, any> | undefined} prev
-* @param {Record<string | symbol, any>} next New attributes - this function mutates this object
-* @param {string} [css_hash]
-* @param {boolean} [skip_warning]
-* @returns {Record<string, any>}
-*/
-function set_attributes(element, prev, next, css_hash, skip_warning = false) {
-	var attributes = get_attributes(element);
-	var is_custom_element = attributes[IS_CUSTOM_ELEMENT];
-	var preserve_attribute_case = !attributes[IS_HTML];
-	let is_hydrating_custom_element = hydrating && is_custom_element;
-	if (is_hydrating_custom_element) set_hydrating(false);
-	var current = prev || {};
-	var is_option_element = element.tagName === "OPTION";
-	for (var key in prev) if (!(key in next)) next[key] = null;
-	if (next.class) next.class = clsx(next.class);
-	else if (css_hash || next[CLASS]) next.class = null;
-	if (next[STYLE]) next.style ??= null;
-	var setters = get_setters(element);
-	for (const key in next) {
-		let value = next[key];
-		if (is_option_element && key === "value" && value == null) {
-			element.value = element.__value = "";
-			current[key] = value;
-			continue;
-		}
-		if (key === "class") {
-			set_class(element, element.namespaceURI === "http://www.w3.org/1999/xhtml", value, css_hash, prev?.[CLASS], next[CLASS]);
-			current[key] = value;
-			current[CLASS] = next[CLASS];
-			continue;
-		}
-		if (key === "style") {
-			set_style(element, value, prev?.[STYLE], next[STYLE]);
-			current[key] = value;
-			current[STYLE] = next[STYLE];
-			continue;
-		}
-		var prev_value = current[key];
-		if (value === prev_value) continue;
-		current[key] = value;
-		var prefix = key[0] + key[1];
-		if (prefix === "$$") continue;
-		if (prefix === "on") {
-			/** @type {{ capture?: true }} */
-			const opts = {};
-			const event_handle_key = "$$" + key;
-			let event_name = key.slice(2);
-			var delegated = is_delegated(event_name);
-			if (is_capture_event(event_name)) {
-				event_name = event_name.slice(0, -7);
-				opts.capture = true;
-			}
-			if (!delegated && prev_value) {
-				if (value != null) continue;
-				element.removeEventListener(event_name, current[event_handle_key], opts);
-				current[event_handle_key] = null;
-			}
-			if (value != null) {
-				if (!delegated) {
-					/**
-					* @this {any}
-					* @param {Event} evt
-					*/
-					function handle(evt) {
-						current[key].call(this, evt);
-					}
-					current[event_handle_key] = create_event(event_name, element, handle, opts);
-				} else {
-					element[`__${event_name}`] = value;
-					delegate([event_name]);
-				}
-			} else if (delegated) element[`__${event_name}`] = void 0;
-		} else if (key === "style") set_attribute(element, key, value);
-		else if (key === "autofocus") autofocus(element, Boolean(value));
-		else if (!is_custom_element && (key === "__value" || key === "value" && value != null)) element.value = element.__value = value;
-		else if (key === "selected" && is_option_element) set_selected(element, value);
-		else {
-			var name = key;
-			if (!preserve_attribute_case) name = normalize_attribute(name);
-			var is_default = name === "defaultValue" || name === "defaultChecked";
-			if (value == null && !is_custom_element && !is_default) {
-				attributes[key] = null;
-				if (name === "value" || name === "checked") {
-					let input = element;
-					const use_default = prev === void 0;
-					if (name === "value") {
-						let previous = input.defaultValue;
-						input.removeAttribute(name);
-						input.defaultValue = previous;
-						input.value = input.__value = use_default ? previous : null;
-					} else {
-						let previous = input.defaultChecked;
-						input.removeAttribute(name);
-						input.defaultChecked = previous;
-						input.checked = use_default ? previous : false;
-					}
-				} else element.removeAttribute(key);
-			} else if (is_default || setters.includes(name) && (is_custom_element || typeof value !== "string")) element[name] = value;
-			else if (typeof value !== "function") set_attribute(element, name, value, skip_warning);
-		}
-	}
-	if (is_hydrating_custom_element) set_hydrating(true);
-	return current;
-}
-/**
 *
 * @param {Element} element
 */
@@ -8971,47 +9788,6 @@ function get_setters(element) {
 		proto = get_prototype_of(proto);
 	}
 	return setters;
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
-/**
-* @param {any} bound_value
-* @param {Element} element_or_component
-* @returns {boolean}
-*/
-function is_bound_this(bound_value, element_or_component) {
-	return bound_value === element_or_component || bound_value?.[STATE_SYMBOL] === element_or_component;
-}
-/**
-* @param {any} element_or_component
-* @param {(value: unknown, ...parts: unknown[]) => void} update
-* @param {(...parts: unknown[]) => unknown} get_value
-* @param {() => unknown[]} [get_parts] Set if the this binding is used inside an each block,
-* 										returns all the parts of the each block context that are used in the expression
-* @returns {void}
-*/
-function bind_this(element_or_component = {}, update, get_value, get_parts) {
-	effect(() => {
-		/** @type {unknown[]} */
-		var old_parts;
-		/** @type {unknown[]} */
-		var parts;
-		render_effect(() => {
-			old_parts = parts;
-			parts = get_parts?.() || [];
-			untrack(() => {
-				if (element_or_component !== get_value(...parts)) {
-					update(element_or_component, ...parts);
-					if (old_parts && is_bound_this(get_value(...old_parts), element_or_component)) update(null, ...old_parts);
-				}
-			});
-		});
-		return () => {
-			queue_micro_task(() => {
-				if (parts && is_bound_this(get_value(...parts), element_or_component)) update(null, ...parts);
-			});
-		};
-	});
-	return element_or_component;
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
 /** @import { ComponentContextLegacy } from '#client' */
@@ -9065,66 +9841,14 @@ function observe_all(context, props) {
 	props();
 }
 if (typeof HTMLElement === "function");
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/index-client.js
-/** @import { ComponentContext, ComponentContextLegacy } from '#client' */
-/** @import { EventDispatcher } from './index.js' */
-/** @import { NotFunction } from './internal/types.js' */
-/**
-* `onMount`, like [`$effect`](https://svelte.dev/docs/svelte/$effect), schedules a function to run as soon as the component has been mounted to the DOM.
-* Unlike `$effect`, the provided function only runs once.
-*
-* It must be called during the component's initialisation (but doesn't need to live _inside_ the component;
-* it can be called from an external module). If a function is returned _synchronously_ from `onMount`,
-* it will be called when the component is unmounted.
-*
-* `onMount` functions do not run during [server-side rendering](https://svelte.dev/docs/svelte/svelte-server#render).
-*
-* @template T
-* @param {() => NotFunction<T> | Promise<NotFunction<T>> | (() => any)} fn
-* @returns {void}
-*/
-function onMount(fn) {
-	if (component_context === null) lifecycle_outside_component("onMount");
-	if (legacy_mode_flag && component_context.l !== null) init_update_callbacks(component_context).m.push(fn);
-	else user_effect(() => {
-		const cleanup = untrack(fn);
-		if (typeof cleanup === "function") return cleanup;
-	});
-}
-/**
-* Schedules a callback to run immediately before the component is unmounted.
-*
-* Out of `onMount`, `beforeUpdate`, `afterUpdate` and `onDestroy`, this is the
-* only one that runs inside a server-side component.
-*
-* @param {() => any} fn
-* @returns {void}
-*/
-function onDestroy(fn) {
-	if (component_context === null) lifecycle_outside_component("onDestroy");
-	onMount(() => () => untrack(fn));
-}
-/**
-* Legacy-mode: Init callbacks object for onMount/beforeUpdate/afterUpdate
-* @param {ComponentContext} context
-*/
-function init_update_callbacks(context) {
-	var l = context.l;
-	return l.u ??= {
-		a: [],
-		b: [],
-		m: []
-	};
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/disclose-version.js
 if (typeof window !== "undefined") ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add("5");
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/legacy.js
 enable_legacy_mode_flag();
 // examples/svelte/subjects/Showcase.svelte
-var root_1 = /* @__PURE__ */ template(`<button type="button"> </button>`);
-var root_2 = /* @__PURE__ */ template(`<tr><td> </td><td> </td><td><badge> </badge></td><td> </td></tr>`);
-var root_3 = /* @__PURE__ */ template(`<spin-capacity-meter></spin-capacity-meter>`, 2);
-var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <div><div></div> <div><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <div><div role="status"><div><p>Canary analysis passes. Promote when ready.</p></div></div> <details><summary>Release notes</summary> <div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details></div></div> <div></div> <div><article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <div><label for="ws-region">Primary region</label> <select id="ws-region"><option selected>eu-west-1</option><option>us-east-1</option><option>ap-south-1</option></select></div> <label><input type="checkbox" role="switch" checked> Auto-deploy on green checks</label> <div><span>Rollout strategy</span> <label><input type="radio" name="rollout" checked> Canary first</label> <label><input type="radio" name="rollout"> All regions at once</label></div> <label><input type="checkbox" checked> Notify #releases on promotion</label> <div><label for="ws-desc">Description</label> <input id="ws-desc" type="text" aria-invalid="true" value="Acme Inc (duplicate)"> <span>That name is taken.</span></div> <div><button type="button">Save changes</button> <button type="button">Reset</button> <button type="button">Delete workspace</button></div></div></div></article> <dialog><header><h2>Delete this workspace?</h2></header> <p>Deployments and settings are removed permanently.</p> <footer><button type="button">Cancel</button> <button type="button">Delete workspace</button></footer></dialog></div></div> <footer><span>Badge tones</span> <badge>Primary</badge> <badge>Secondary</badge> <badge>Neutral</badge> <badge>Accent</badge> <badge>Success</badge> <badge>Warning</badge> <badge>Danger</badge> <span><i></i> <i></i> <i></i></span></footer></main>`);
+var root_1 = /* @__PURE__ */ template(`<tr><td> </td><td> </td><td><badge> </badge></td><td> </td></tr>`);
+var root_2 = /* @__PURE__ */ template(`<spin-capacity-meter></spin-capacity-meter>`, 2);
+var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <section><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <div><div role="status"><div><p>Canary analysis passes. Promote when ready.</p></div></div> <details><summary>Release notes</summary> <div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details> <article><div><div><h3>Capacity</h3> <p>Quota usage per region</p></div></div> <div><div></div></div></article></div></section> <article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <spin-select></spin-select> <label><input type="checkbox" role="switch" checked> Auto-deploy on green checks</label> <div><span>Rollout strategy</span> <label><input type="radio" name="rollout" checked> Canary first</label> <label><input type="radio" name="rollout"> All regions at once</label></div> <label><input type="checkbox" checked> Notify #releases on promotion</label> <div><label for="ws-desc">Description</label> <input id="ws-desc" type="text" aria-invalid="true" value="Acme Inc (duplicate)"> <span>That name is taken.</span></div> <div><button type="button">Save changes</button> <button type="button">Reset</button> <spin-dialog></spin-dialog></div></div></div></article> <footer><span>Badge tones</span> <badge>Primary</badge> <badge>Secondary</badge> <badge>Neutral</badge> <badge>Accent</badge> <badge>Success</badge> <badge>Warning</badge> <badge>Danger</badge> <span><i></i> <i></i> <i></i></span></footer></main>`, 2);
 function Showcase($$anchor, $$props) {
 	push($$props, false);
 	const deployments = [
@@ -9170,73 +9894,6 @@ function Showcase($$anchor, $$props) {
 			"bad"
 		]
 	];
-	const tabItems = [
-		{
-			value: "overview",
-			label: "Overview",
-			content: "Deployments and release notes."
-		},
-		{
-			value: "capacity",
-			label: "Capacity",
-			content: "Quota usage per region."
-		},
-		{
-			value: "settings",
-			label: "Settings",
-			content: "Release behavior."
-		}
-	];
-	let rootEl = /* @__PURE__ */ mutable_source();
-	let dialogEl = /* @__PURE__ */ mutable_source();
-	const { api: page, dispose } = tabs.createBridge(() => ({
-		items: tabItems,
-		defaultValue: "overview"
-	}), () => get(rootEl) ?? document.createElement("div"), "workspace-tabs");
-	onDestroy(dispose);
-	function bindTrigger(node, row) {
-		return { destroy: bindSpread(node, () => page.Trigger(row, {
-			base: ui({
-				display: "flex",
-				alignItems: "center",
-				gap: tokens.spacing[2],
-				borderRadius: tokens.radius.md,
-				paddingInline: tokens.spacing[4],
-				paddingBlock: tokens.spacing[2],
-				textStyle: "body-emphasized",
-				transitionProperty: "colors"
-			}),
-			selected: ui({
-				backgroundColor: tokens.color.surface,
-				boxShadow: tokens.shadow.sm
-			}),
-			notSelected: ui({ color: tokens.color.text_muted })
-		})) };
-	}
-	function bindContent(node, index) {
-		const bases = [
-			ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "start",
-				gap: tokens.spacing[6],
-				marginTop: tokens.spacing[4]
-			}),
-			ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[4],
-				marginTop: tokens.spacing[4]
-			}),
-			ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[6],
-				marginTop: tokens.spacing[4]
-			})
-		];
-		return { destroy: bindSpread(node, () => page.Content(tabItems[index], { base: bases[index] })) };
-	}
 	init();
 	var main = root();
 	var header = child(main);
@@ -9282,119 +9939,112 @@ function Showcase($$anchor, $$props) {
 	var div_19 = sibling(div_18, 2);
 	reset(div_15);
 	reset(section);
-	var div_20 = sibling(section, 2);
-	let attributes;
+	var section_1 = sibling(section, 2);
+	var article = child(section_1);
+	var div_20 = child(article);
 	var div_21 = child(div_20);
-	let attributes_1;
-	each(div_21, 5, () => tabItems, index, ($$anchor, row) => {
-		var button_4 = root_1();
-		var text = child(button_4, true);
-		reset(button_4);
-		action(button_4, ($$node, $$action_arg) => bindTrigger?.($$node, $$action_arg), () => get(row));
-		template_effect(() => set_text(text, get(row).label));
-		append($$anchor, button_4);
-	});
+	var h3 = child(div_21);
+	var p = sibling(h3, 2);
 	reset(div_21);
 	var div_22 = sibling(div_21, 2);
-	var article = child(div_22);
-	var div_23 = child(article);
-	var div_24 = child(div_23);
-	var h3 = child(div_24);
-	var p = sibling(h3, 2);
-	reset(div_24);
-	var div_25 = sibling(div_24, 2);
-	var badge_1 = child(div_25);
-	reset(div_25);
-	reset(div_23);
-	var div_26 = sibling(div_23, 2);
-	var table_1 = child(div_26);
+	var badge_1 = child(div_22);
+	reset(div_22);
+	reset(div_20);
+	var div_23 = sibling(div_20, 2);
+	var table_1 = child(div_23);
 	var tbody = sibling(child(table_1));
 	each(tbody, 5, () => deployments, index, ($$anchor, $$item) => {
 		let version = () => get($$item)[0];
 		let region = () => get($$item)[1];
 		let status = () => get($$item)[2];
 		let age = () => get($$item)[3];
-		var tr = root_2();
+		var tr = root_1();
 		var td = child(tr);
-		var text_1 = child(td, true);
+		var text = child(td, true);
 		reset(td);
 		var td_1 = sibling(td);
-		var text_2 = child(td_1, true);
+		var text_1 = child(td_1, true);
 		reset(td_1);
 		var td_2 = sibling(td_1);
 		var badge_2 = child(td_2);
-		var text_3 = child(badge_2, true);
+		var text_2 = child(badge_2, true);
 		reset(badge_2);
 		reset(td_2);
 		var td_3 = sibling(td_2);
-		var text_4 = child(td_3, true);
+		var text_3 = child(td_3, true);
 		reset(td_3);
 		reset(tr);
 		template_effect(($0) => {
-			set_text(text_1, version());
-			set_text(text_2, region());
+			set_text(text, version());
+			set_text(text_1, region());
 			set_class(badge_2, 1, $0);
-			set_text(text_3, status());
-			set_text(text_4, age());
+			set_text(text_2, status());
+			set_text(text_3, age());
 		}, [() => clsx(badge({ tone: status() === "Healthy" ? "success" : "warning" }))], derived_safe_equal);
 		append($$anchor, tr);
 	});
 	reset(tbody);
 	reset(table_1);
-	reset(div_26);
+	reset(div_23);
 	reset(article);
-	var div_27 = sibling(article, 2);
+	var div_24 = sibling(article, 2);
+	var div_25 = child(div_24);
+	var div_26 = child(div_25);
+	var p_1 = child(div_26);
+	reset(div_26);
+	reset(div_25);
+	var details_1 = sibling(div_25, 2);
+	var div_27 = sibling(child(details_1), 2);
 	var div_28 = child(div_27);
-	var div_29 = child(div_28);
-	var p_1 = child(div_29);
-	reset(div_29);
+	var p_2 = child(div_28);
 	reset(div_28);
-	var details_1 = sibling(div_28, 2);
-	var div_30 = sibling(child(details_1), 2);
-	var div_31 = child(div_30);
-	var p_2 = child(div_31);
-	reset(div_31);
-	reset(div_30);
-	reset(details_1);
 	reset(div_27);
-	reset(div_22);
-	action(div_22, ($$node, $$action_arg) => bindContent?.($$node, $$action_arg), () => 0);
-	var div_32 = sibling(div_22, 2);
+	reset(details_1);
+	var article_1 = sibling(details_1, 2);
+	var div_29 = child(article_1);
+	var div_30 = child(div_29);
+	var h3_1 = child(div_30);
+	var p_3 = sibling(h3_1, 2);
+	reset(div_30);
+	reset(div_29);
+	var div_31 = sibling(div_29, 2);
+	var div_32 = child(div_31);
 	each(div_32, 5, () => regions, index, ($$anchor, $$item) => {
 		let region = () => get($$item)[0];
 		let usage = () => get($$item)[1];
 		let tone = () => get($$item)[2];
-		var spin_capacity_meter = root_3();
+		var spin_capacity_meter = root_2();
 		template_effect(() => set_custom_element_data(spin_capacity_meter, "label", region()));
 		template_effect(() => set_custom_element_data(spin_capacity_meter, "value", usage()));
 		template_effect(() => set_custom_element_data(spin_capacity_meter, "tone", tone()));
 		append($$anchor, spin_capacity_meter);
 	});
 	reset(div_32);
-	action(div_32, ($$node, $$action_arg) => bindContent?.($$node, $$action_arg), () => 1);
-	var div_33 = sibling(div_32, 2);
-	var article_1 = child(div_33);
-	var div_34 = child(article_1);
-	var div_35 = child(div_34);
-	var h3_1 = child(div_35);
-	var p_3 = sibling(h3_1, 2);
-	reset(div_35);
+	reset(div_31);
+	reset(article_1);
+	reset(div_24);
+	reset(section_1);
+	var article_2 = sibling(section_1, 2);
+	var div_33 = child(article_2);
+	var div_34 = child(div_33);
+	var h3_2 = child(div_34);
+	var p_4 = sibling(h3_2, 2);
 	reset(div_34);
-	var div_36 = sibling(div_34, 2);
+	reset(div_33);
+	var div_35 = sibling(div_33, 2);
+	var div_36 = child(div_35);
 	var div_37 = child(div_36);
-	var div_38 = child(div_37);
-	var input = sibling(child(div_38), 2);
-	reset(div_38);
-	var div_39 = sibling(div_38, 2);
-	var select = sibling(child(div_39), 2);
-	reset(div_39);
-	var label_1 = sibling(div_39, 2);
+	var input = sibling(child(div_37), 2);
+	reset(div_37);
+	var spin_select = sibling(div_37, 2);
+	set_custom_element_data(spin_select, "label", "Primary region");
+	var label_1 = sibling(spin_select, 2);
 	var input_1 = child(label_1);
 	remove_input_defaults(input_1);
 	next();
 	reset(label_1);
-	var div_40 = sibling(label_1, 2);
-	var label_2 = sibling(child(div_40), 2);
+	var div_38 = sibling(label_1, 2);
+	var label_2 = sibling(child(div_38), 2);
 	var input_2 = child(label_2);
 	remove_input_defaults(input_2);
 	next();
@@ -9403,38 +10053,26 @@ function Showcase($$anchor, $$props) {
 	var input_3 = child(label_3);
 	next();
 	reset(label_3);
-	reset(div_40);
-	var label_4 = sibling(div_40, 2);
+	reset(div_38);
+	var label_4 = sibling(div_38, 2);
 	var input_4 = child(label_4);
 	remove_input_defaults(input_4);
 	next();
 	reset(label_4);
-	var div_41 = sibling(label_4, 2);
-	var input_5 = sibling(child(div_41), 2);
+	var div_39 = sibling(label_4, 2);
+	var input_5 = sibling(child(div_39), 2);
 	var span_1 = sibling(input_5, 2);
-	reset(div_41);
-	var div_42 = sibling(div_41, 2);
-	var button_5 = child(div_42);
-	var button_6 = sibling(button_5, 2);
-	var button_7 = sibling(button_6, 2);
-	reset(div_42);
-	reset(div_37);
+	reset(div_39);
+	var div_40 = sibling(div_39, 2);
+	var button_4 = child(div_40);
+	var button_5 = sibling(button_4, 2);
+	sibling(button_5, 2);
+	reset(div_40);
 	reset(div_36);
-	reset(article_1);
-	var dialog_1 = sibling(article_1, 2);
-	var p_4 = sibling(child(dialog_1), 2);
-	var footer = sibling(p_4, 2);
-	var button_8 = child(footer);
-	var button_9 = sibling(button_8, 2);
-	reset(footer);
-	reset(dialog_1);
-	bind_this(dialog_1, ($$value) => set(dialogEl, $$value), () => get(dialogEl));
-	reset(div_33);
-	action(div_33, ($$node, $$action_arg) => bindContent?.($$node, $$action_arg), () => 2);
-	reset(div_20);
-	bind_this(div_20, ($$value) => set(rootEl, $$value), () => get(rootEl));
-	var footer_1 = sibling(div_20, 2);
-	var span_2 = child(footer_1);
+	reset(div_35);
+	reset(article_2);
+	var footer = sibling(article_2, 2);
+	var span_2 = child(footer);
 	var badge_3 = sibling(span_2, 2);
 	var badge_4 = sibling(badge_3, 2);
 	var badge_5 = sibling(badge_4, 2);
@@ -9447,9 +10085,9 @@ function Showcase($$anchor, $$props) {
 	var i_5 = sibling(i_4, 2);
 	var i_6 = sibling(i_5, 2);
 	reset(span_3);
-	reset(footer_1);
+	reset(footer);
 	reset(main);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63, $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74, $75, $76, $77, $78, $79, $80, $81, $82, $83, $84, $85, $86, $87, $88, $89, $90) => {
+	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63, $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74, $75, $76, $77, $78, $79, $80, $81, $82, $83, $84, $85, $86, $87, $88) => {
 		set_class(main, 1, $0);
 		set_class(header, 1, $1);
 		set_class(div, 1, $2);
@@ -9480,67 +10118,65 @@ function Showcase($$anchor, $$props) {
 		set_class(div_17, 1, $27);
 		set_class(div_18, 1, $28);
 		set_class(div_19, 1, $29);
-		attributes = set_attributes(div_20, attributes, { ...$30 });
-		attributes_1 = set_attributes(div_21, attributes_1, { ...$31 });
-		set_class(article, 1, $32);
-		set_class(div_23, 1, $33);
-		set_class(h3, 1, $34);
-		set_class(p, 1, $35);
-		set_class(div_25, 1, $36);
-		set_class(badge_1, 1, $37);
-		set_class(div_26, 1, $38);
-		set_class(table_1, 1, $39);
-		set_class(div_27, 1, $40);
-		set_class(div_28, 1, $41);
-		set_class(div_29, 1, $42);
-		set_class(p_1, 1, $43);
-		set_class(details_1, 1, $44);
-		set_class(div_30, 1, $45);
-		set_class(div_31, 1, $46);
-		set_class(p_2, 1, $47);
-		set_class(article_1, 1, $48);
-		set_class(div_34, 1, $49);
-		set_class(h3_1, 1, $50);
-		set_class(p_3, 1, $51);
-		set_class(div_36, 1, $52);
-		set_class(div_37, 1, $53);
-		set_class(div_38, 1, $54);
-		set_class(input, 1, $55);
-		set_class(div_39, 1, $56);
-		set_class(select, 1, $57);
-		set_class(label_1, 1, $58);
-		set_class(input_1, 1, $59);
-		set_class(div_40, 1, $60);
-		set_class(label_2, 1, $61);
-		set_class(input_2, 1, $62);
-		set_class(label_3, 1, $63);
-		set_class(input_3, 1, $64);
-		set_class(label_4, 1, $65);
-		set_class(input_4, 1, $66);
-		set_class(div_41, 1, $67);
-		set_class(input_5, 1, $68);
-		set_class(span_1, 1, $69);
-		set_class(div_42, 1, $70);
-		set_class(button_5, 1, $71);
-		set_class(button_6, 1, $72);
-		set_class(button_7, 1, $73);
-		set_class(dialog_1, 1, $74);
-		set_class(p_4, 1, $75);
-		set_class(button_8, 1, $76);
-		set_class(button_9, 1, $77);
-		set_class(footer_1, 1, $78);
-		set_class(span_2, 1, $79);
-		set_class(badge_3, 1, $80);
-		set_class(badge_4, 1, $81);
-		set_class(badge_5, 1, $82);
-		set_class(badge_6, 1, $83);
-		set_class(badge_7, 1, $84);
-		set_class(badge_8, 1, $85);
-		set_class(badge_9, 1, $86);
-		set_class(span_3, 1, $87);
-		set_class(i_4, 1, $88);
-		set_class(i_5, 1, $89);
-		set_class(i_6, 1, $90);
+		set_class(section_1, 1, $30);
+		set_class(article, 1, $31);
+		set_class(div_20, 1, $32);
+		set_class(h3, 1, $33);
+		set_class(p, 1, $34);
+		set_class(div_22, 1, $35);
+		set_class(badge_1, 1, $36);
+		set_class(div_23, 1, $37);
+		set_class(table_1, 1, $38);
+		set_class(div_24, 1, $39);
+		set_class(div_25, 1, $40);
+		set_class(div_26, 1, $41);
+		set_class(p_1, 1, $42);
+		set_class(details_1, 1, $43);
+		set_class(div_27, 1, $44);
+		set_class(div_28, 1, $45);
+		set_class(p_2, 1, $46);
+		set_class(article_1, 1, $47);
+		set_class(div_29, 1, $48);
+		set_class(h3_1, 1, $49);
+		set_class(p_3, 1, $50);
+		set_class(div_31, 1, $51);
+		set_class(div_32, 1, $52);
+		set_class(article_2, 1, $53);
+		set_class(div_33, 1, $54);
+		set_class(h3_2, 1, $55);
+		set_class(p_4, 1, $56);
+		set_class(div_35, 1, $57);
+		set_class(div_36, 1, $58);
+		set_class(div_37, 1, $59);
+		set_class(input, 1, $60);
+		set_class(label_1, 1, $61);
+		set_class(input_1, 1, $62);
+		set_class(div_38, 1, $63);
+		set_class(label_2, 1, $64);
+		set_class(input_2, 1, $65);
+		set_class(label_3, 1, $66);
+		set_class(input_3, 1, $67);
+		set_class(label_4, 1, $68);
+		set_class(input_4, 1, $69);
+		set_class(div_39, 1, $70);
+		set_class(input_5, 1, $71);
+		set_class(span_1, 1, $72);
+		set_class(div_40, 1, $73);
+		set_class(button_4, 1, $74);
+		set_class(button_5, 1, $75);
+		set_class(footer, 1, $76);
+		set_class(span_2, 1, $77);
+		set_class(badge_3, 1, $78);
+		set_class(badge_4, 1, $79);
+		set_class(badge_5, 1, $80);
+		set_class(badge_6, 1, $81);
+		set_class(badge_7, 1, $82);
+		set_class(badge_8, 1, $83);
+		set_class(badge_9, 1, $84);
+		set_class(span_3, 1, $85);
+		set_class(i_4, 1, $86);
+		set_class(i_5, 1, $87);
+		set_class(i_6, 1, $88);
 	}, [
 		() => clsx(ui({
 			display: "flex",
@@ -9610,15 +10246,12 @@ function Showcase($$anchor, $$props) {
 		() => clsx(stat().value),
 		() => clsx(stat({ tone: "success" }).delta),
 		() => clsx(stat().desc),
-		() => page.Root(),
-		() => page.List({ base: ui({
+		() => clsx(ui({
 			display: "flex",
 			flexWrap: "wrap",
-			gap: tokens.spacing[1],
-			borderRadius: tokens.radius.lg,
-			backgroundColor: tokens.color.surface_raised,
-			padding: tokens.spacing[1]
-		}) }),
+			alignItems: "start",
+			gap: tokens.spacing[6]
+		})),
 		() => `${card().root} ${ui({
 			flexGrow: 1,
 			flexBasis: "30rem",
@@ -9646,6 +10279,16 @@ function Showcase($$anchor, $$props) {
 		() => clsx(details().content),
 		() => clsx(details().inner),
 		() => clsx(ui({ textStyle: "body" })),
+		() => clsx(card().root),
+		() => clsx(card().header),
+		() => clsx(card().title),
+		() => clsx(card().description),
+		() => clsx(card().content),
+		() => clsx(ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[4]
+		})),
 		() => clsx(card({ width: "narrow" }).root),
 		() => clsx(card().header),
 		() => clsx(card().title),
@@ -9656,12 +10299,6 @@ function Showcase($$anchor, $$props) {
 			flexDirection: "column",
 			gap: tokens.spacing[4]
 		})),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1]
-		})),
-		() => clsx(field()),
 		() => clsx(ui({
 			display: "flex",
 			flexDirection: "column",
@@ -9694,15 +10331,11 @@ function Showcase($$anchor, $$props) {
 		() => clsx(ui({
 			display: "flex",
 			flexWrap: "wrap",
+			alignItems: "center",
 			gap: tokens.spacing[2]
 		})),
 		() => clsx(button({ tone: "primary" })),
 		() => clsx(button({ tone: "ghost" })),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(dialog({}).root),
-		() => clsx(dialog().description),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(button({ tone: "danger" })),
 		() => clsx(ui({
 			display: "flex",
 			flexWrap: "wrap",
@@ -9731,14 +10364,12 @@ function Showcase($$anchor, $$props) {
 		() => clsx(icon("search", { size: "md" })),
 		() => clsx(icon("search", { size: "lg" }))
 	], derived_safe_equal);
-	event("click", button_7, () => get(dialogEl)?.showModal());
-	event("click", button_8, () => get(dialogEl)?.close());
-	event("click", button_9, () => get(dialogEl)?.close());
 	append($$anchor, main);
 	pop();
 }
 // examples/svelte/main.ts
 function mount(root) {
+	root.replaceChildren();
 	const app = mount$1(Showcase, { target: root });
 	return () => {
 		unmount(app);
