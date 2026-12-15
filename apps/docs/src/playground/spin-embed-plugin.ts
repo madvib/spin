@@ -159,6 +159,7 @@ export function createSpinPlugin(config) {
           id: "studio",
           title: "Studio",
           stripLabel: "Studio",
+          pinned: true,
           testId: "spin-studio-window",
           tabTestId: "strip-studio-tab",
           defaultRect: { x: 48, y: 48, w: 720, h: 520 },
