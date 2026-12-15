@@ -7,8 +7,10 @@ import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-j
 import type { JSX } from "solid-js";
 import {
   annotateCalls,
+  annotateHovers,
   annotateTokenPaths,
   callSummaries,
+  hoverRangesFor,
   type AnnotatedToken,
   type CodeToken,
   type CodeTokenType,
@@ -19,16 +21,20 @@ import {
 } from "./code.ts";
 import { designLanguages, isDesignLanguage, resolveTheme } from "@spinjs/theme";
 import { CATALOG } from "./shipped-catalog.ts";
+import { CodeTip } from "./code-tip.tsx";
 
 const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
 import { mode, theme } from "./theme-state.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
+export { CodeTip } from "./code-tip.tsx";
 export {
   annotateCalls,
+  annotateHovers,
   annotateTokenPaths,
   callSummaries,
+  hoverRangesFor,
   rewriteExampleImports,
   type AnnotatedToken,
   type CodeToken,
@@ -183,6 +189,7 @@ function StageHost(props: {
  * markup, and a copy control that belongs to the markup.
  */
 export function Specimen(props: SpecimenProps): JSX.Element {
+  let preEl: HTMLElement | undefined;
   const [view, setView] = createSignal<"component" | "code">(props.initial ?? "component");
   const [copied, setCopied] = createSignal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -195,8 +202,12 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     if (source === undefined) return [];
     const name = theme();
     const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
+    const displayed = format(source);
     return annotateCalls(
-      annotateTokenPaths(tokenizeHtml(format(source)), resolveTheme(doc, mode()).values),
+      annotateHovers(
+        annotateTokenPaths(tokenizeHtml(displayed), resolveTheme(doc, mode()).values),
+        hoverRangesFor(displayed),
+      ),
       CALL_SUMMARIES,
     );
   });
@@ -367,17 +378,23 @@ export function Specimen(props: SpecimenProps): JSX.Element {
       <Show when={showCode() ? props.source : undefined}>
         {(source) => (
           <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
-            <pre class={cx(CODE_PRE, props.codeClass ?? "")}>
+            <pre
+              ref={(el) => {
+                preEl = el;
+              }}
+              class={cx(CODE_PRE, props.codeClass ?? "")}
+            >
               <code>
                 <For each={codeTokens()}>
                   {(token) => (
-                    <span class={CODE_INK[token.type]} title={token.title}>
+                    <span class={CODE_INK[token.type]} data-hover={token.title}>
                       {token.value}
                     </span>
                   )}
                 </For>
               </code>
             </pre>
+            <CodeTip target={() => preEl} />
           </div>
         )}
       </Show>

@@ -2,7 +2,7 @@
 import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { annotateCalls, annotateTokenPaths, callSummaries, CODE_INK, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
+import { annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip, hoverRangesFor, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
 import { CATALOG } from "../shell/catalog.ts";
 
 const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
@@ -82,6 +82,7 @@ export function CodeFrame(props: {
   readonly class?: string;
 }): JSX.Element {
   const [copied, setCopied] = createSignal(false);
+  let preEl: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
@@ -104,7 +105,10 @@ export function CodeFrame(props: {
     return resolveTheme(doc, mode()).values;
   });
   const annotatedTokens = createMemo(() =>
-    annotateCalls(annotateTokenPaths(codeTokens(), resolvedValues()), CALL_SUMMARIES),
+    annotateCalls(
+      annotateHovers(annotateTokenPaths(codeTokens(), resolvedValues()), hoverRangesFor(shown())),
+      CALL_SUMMARIES,
+    ),
   );
 
   const onCopy = async () => {
@@ -126,17 +130,23 @@ export function CodeFrame(props: {
       <div class={HEADER_CLASS}>
         <span class={LABEL_CLASS}>{headerLabel()}</span>
       </div>
-      <pre class={PRE_CLASS}>
+      <pre
+        ref={(el) => {
+          preEl = el;
+        }}
+        class={PRE_CLASS}
+      >
         <code class={CODE_CLASS}>
           <For each={annotatedTokens()}>
             {(token) => (
-              <span class={CODE_INK[token.type]} title={token.title}>
+              <span class={CODE_INK[token.type]} data-hover={token.title}>
                 {token.value}
               </span>
             )}
           </For>
         </code>
       </pre>
+      <CodeTip target={() => preEl} />
       <Show when={showCopy()}>
         <button
           type="button"

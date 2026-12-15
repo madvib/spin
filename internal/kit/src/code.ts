@@ -3,6 +3,7 @@
  */
 
 import { MACHINES } from "@spinjs/runtime";
+import hoverData from "./hover-map.json" with { type: "json" };
 import { matchBrace } from "@spinjs/runtime/runtime";
 export { formatExampleHtml } from "@spinjs/runtime/runtime";
 
@@ -28,6 +29,8 @@ export type CodeTokenType =
 export interface CodeToken {
   readonly type: CodeTokenType;
   readonly value: string;
+  readonly start?: number;
+  readonly end?: number;
 }
 
 export interface AnnotatedToken extends CodeToken {
@@ -157,6 +160,84 @@ export function annotateCalls(
   return out;
 }
 
+/** cyrb53 over the displayed text; keys the hover map without node:crypto. */
+export function hashString(source: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${(h2 >>> 0).toString(16).padStart(8, "0")}${(h1 >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+export interface HoverRange {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+interface HoverMapData {
+  readonly texts: readonly string[];
+  readonly byHash: Readonly<Record<string, readonly (readonly [number, number, number])[]>>;
+}
+
+const HOVER_MAP = hoverData as unknown as HoverMapData;
+
+/** Compiler hover ranges for a displayed snippet, keyed by its exact text. */
+export function hoverRangesFor(displayed: string): readonly HoverRange[] {
+  const ranges = HOVER_MAP.byHash[hashString(displayed)];
+  if (ranges === undefined) return [];
+  return ranges.map(([start, end, textId]) => ({ start, end, text: HOVER_MAP.texts[textId] ?? "" }));
+}
+
+/** Title token spans covered by compiler hover ranges, splitting host tokens. */
+export function annotateHovers(
+  tokens: readonly AnnotatedToken[],
+  ranges: readonly HoverRange[],
+): readonly AnnotatedToken[] {
+  if (ranges.length === 0) return tokens;
+  const sorted = [...ranges].sort((a, b) => a.start - b.start);
+  const out: AnnotatedToken[] = [];
+  let at = 0;
+  for (const token of tokens) {
+    const start = at;
+    const end = at + token.value.length;
+    at = end;
+    if (token.type === "string" || token.type === "code-string" || token.type === "comment") {
+      out.push(token);
+      continue;
+    }
+    const inside = sorted.filter((r) => r.start >= start && r.end <= end);
+    if (inside.length === 0) {
+      out.push(token);
+      continue;
+    }
+    const points = new Set<number>([start, end]);
+    for (const range of inside) {
+      points.add(range.start);
+      points.add(range.end);
+    }
+    const cuts = [...points].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < cuts.length; i += 1) {
+      const from = cuts[i]!;
+      const to = cuts[i + 1]!;
+      const hit = inside.find((r) => r.start <= from && r.end >= to);
+      const piece: AnnotatedToken =
+        hit !== undefined
+          ? { type: token.type, value: token.value.slice(from - start, to - start), title: hit.text }
+          : from === start && to === end
+            ? token
+            : { type: token.type, value: token.value.slice(from - start, to - start) };
+      out.push(piece);
+    }
+  }
+  return out;
+}
+
 const WHITESPACE = /\s/;
 const NAME_STOP = /[\s=/>]/;
 
@@ -241,20 +322,29 @@ export function rewriteExampleImports(source: string): string {
   );
 }
 
+function withOffsets(tokens: readonly CodeToken[], source: string): readonly CodeToken[] {
+  let at = 0;
+  return tokens.map((token) => {
+    const start = at;
+    at += token.value.length;
+    return { ...token, start, end: at };
+  });
+}
+
 export function tokenizeCode(
   source: string,
   lang: string,
 ): readonly CodeToken[] {
-  if (lang === "html" || lang === "spin") return tokenizeHtml(source);
-  if (lang === "css") return tokenizeCss(source);
+  if (lang === "html" || lang === "spin") return withOffsets(tokenizeHtml(source), source);
+  if (lang === "css") return withOffsets(tokenizeCss(source), source);
   if (
     lang === "ts" || lang === "tsx" || lang === "js" ||
     lang === "javascript" || lang === "json" || lang === "bash" ||
     lang === "sh"
   ) {
-    return lang === "json" ? tokenizeJson(source) : tokenizeTs(source);
+    return withOffsets(lang === "json" ? tokenizeJson(source) : tokenizeTs(source), source);
   }
-  return [{ type: "plain", value: source }];
+  return withOffsets([{ type: "plain", value: source }], source);
 }
 
 function tokenizeJson(source: string): readonly CodeToken[] {

@@ -1,9 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { rewriteExampleImports, tokenizeCode } from "./code.ts";
 
+const tok = (source: string, lang: string) =>
+  tokenizeCode(source, lang).map(({ type, value }) => ({ type, value }));
+
+test("tokens carry offsets that slice back to the source", () => {
+  const source = 'const x = button({ tone: "primary" }); // go';
+  const tokens = tokenizeCode(source, "ts");
+  expect(tokens.map((t) => t.value).join("")).toBe(source);
+  for (const token of tokens) {
+    expect(source.slice(token.start, token.end)).toBe(token.value);
+  }
+});
+
 describe("tokenizeCode", () => {
   test("ts: keyword, type, number, comment", () => {
-    const tokens = tokenizeCode("const answer: number = 42; // note", "ts");
+    const tokens = tok("const answer: number = 42; // note", "ts");
     expect(tokens).toContainEqual({ type: "keyword", value: "const" });
     expect(tokens).toContainEqual({ type: "type", value: "number" });
     expect(tokens).toContainEqual({ type: "number", value: "42" });
@@ -11,14 +23,14 @@ describe("tokenizeCode", () => {
   });
 
   test("ts: import keyword and code-string", () => {
-    const tokens = tokenizeCode('import { spin } from "@spinjs/dev/plugin";', "ts");
+    const tokens = tok('import { spin } from "@spinjs/dev/plugin";', "ts");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
     expect(tokens).toContainEqual({ type: "code-string", value: '"@spinjs/dev/plugin"' });
   });
 
   test("html: tag-name, attr, string, lossless roundtrip", () => {
     const source = '<button class="button">Save</button>';
-    const tokens = tokenizeCode(source, "html");
+    const tokens = tok(source, "html");
     expect(tokens).toContainEqual({ type: "attr", value: "class" });
     expect(tokens).toContainEqual({ type: "string", value: '"button"' });
     expect(tokens.map((t) => t.value).join("")).toBe(source);
@@ -26,7 +38,7 @@ describe("tokenizeCode", () => {
 
   test("css: at-rule keyword, attr selector, property, lossless roundtrip", () => {
     const source = '[data-part="item"] {\n  @apply w-4;\n  opacity: 1;\n}';
-    const tokens = tokenizeCode(source, "css");
+    const tokens = tok(source, "css");
     expect(tokens).toContainEqual({ type: "keyword", value: "@apply" });
     expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
     expect(tokens).toContainEqual({ type: "property", value: "opacity" });
@@ -35,7 +47,7 @@ describe("tokenizeCode", () => {
 
   test("html: script and style bodies highlight as ts and css, lossless", () => {
     const source = '<script lang="ts">import x from "y";</script><style>[data-part="item"] { opacity: 1; }</style>';
-    const tokens = tokenizeCode(source, "html");
+    const tokens = tok(source, "html");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
     expect(tokens).toContainEqual({ type: "code-string", value: '"y"' });
     expect(tokens).toContainEqual({ type: "attr", value: "data-part" });
@@ -47,7 +59,7 @@ describe("tokenizeCode", () => {
 describe("spin sources", () => {
   test("spin: script highlights as ts, lossless", () => {
     const source = '<script lang="ts">import { slider } from "../slider.machine.ts";</script><button class={button({})}>Go</button>';
-    const tokens = tokenizeCode(source, "spin");
+    const tokens = tok(source, "spin");
     expect(tokens).toContainEqual({ type: "keyword", value: "import" });
     expect(tokens).toContainEqual({ type: "code-string", value: '"../slider.machine.ts"' });
     expect(tokens).toContainEqual({ type: "function", value: "button" });
@@ -57,7 +69,7 @@ describe("spin sources", () => {
 
   test("spin: spread, attribute and text expressions tokenize inside the braces, lossless", () => {
     const source = '<div {...s.Root({ base: "x" })} show = {s.ready && !s.empty}>{s.label /* sr */}</div>';
-    const tokens = tokenizeCode(source, "spin");
+    const tokens = tok(source, "spin");
     expect(tokens).toContainEqual({ type: "punct", value: "..." });
     expect(tokens).toContainEqual({ type: "function", value: "Root" });
     expect(tokens).toContainEqual({ type: "property", value: "base" });
@@ -71,7 +83,7 @@ describe("spin sources", () => {
 
   test("spin: braces inside JavaScript comments do not end an expression", () => {
     const source = '<div class={ui({/* } */ display: "grid" // }\n })}>{`a ${ /* } */ s.label } b`}</div>';
-    const tokens = tokenizeCode(source, "spin");
+    const tokens = tok(source, "spin");
     expect(tokens).toContainEqual({ type: "comment", value: "/* } */" });
     expect(tokens).toContainEqual({ type: "comment", value: "// }" });
     expect(tokens).toContainEqual({ type: "property", value: "display" });
@@ -81,7 +93,7 @@ describe("spin sources", () => {
 
   test("ts: a template interpolation tokenizes as code, lossless", () => {
     const source = "const x = `${ui({ width: 1 })} done`;";
-    const tokens = tokenizeCode(source, "ts");
+    const tokens = tok(source, "ts");
     expect(tokens).toContainEqual({ type: "code-string", value: "`" });
     expect(tokens).toContainEqual({ type: "punct", value: "${" });
     expect(tokens).toContainEqual({ type: "function", value: "ui" });

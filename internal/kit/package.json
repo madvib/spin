@@ -21,5 +21,12 @@
     "@spinjs/theme": "workspace:*",
     "animejs": "4.5.0",
     "solid-js": "^1.9.3"
+  },
+  "devDependencies": {
+    "typescript": "5.9.2"
+  },
+  "scripts": {
+    "hover": "bun tooling/hover.ts",
+    "hover:check": "bun tooling/hover.ts --check"
   }
 }
