@@ -1,6 +1,6 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { installProjectSkills, projectSkillStatus, renderBrandSkill } from "./skill.ts";
@@ -81,12 +81,32 @@ describe("project agent skill installation", () => {
     const dir = join(root, ".agents/skills/spin");
     const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
     assert(skill.includes("spin/acme/"));
+    assert(skill.includes('from "acme-ui/tokens"'));
     assert(skill.includes("references/components.md"));
     assert(skill.includes("references/primitives.md"));
     const components = readFileSync(join(dir, "references/components.md"), "utf8");
     assert(components.includes("s.Trigger("));
+    assert(components.includes('import "acme-ui/components"'));
     const primitives = readFileSync(join(dir, "references/primitives.md"), "utf8");
     assert(primitives.includes("button"));
+  });
+
+  it("shows the package imports a shared design system exposes", async () => {
+    const project = mkdtempSync(join(tmpdir(), "spin-package-skill-"));
+    try {
+      writeFileSync(
+        join(project, "spin.ts"),
+        'export default { themes: { shop: {} }, brand: "shop", specifierPrefix: "@team/ui" };',
+      );
+      await installProjectSkills({ root: project, skillDir: ".agents/skills" });
+      const dir = join(project, ".agents/skills/spin");
+      const read = (file: string) => readFileSync(join(dir, file), "utf8");
+      assert(read("SKILL.md").includes('from "@team/ui/tokens"'));
+      assert(read("references/components.md").includes('import "@team/ui/components"'));
+      assert(read("references/primitives.md").includes("`@team/ui/primitives`"));
+    } finally {
+      rmSync(project, { recursive: true, force: true });
+    }
   });
 
   it("describes a custom brand directory and names facts the files do not specify", async () => {
@@ -113,7 +133,6 @@ describe("project agent skill installation", () => {
   it("renders spent values resolved through the $extends chain", async () => {
     const skill = await renderBrandSkill(root);
     assert(skill !== null);
-    assert(skill.text.includes("## Spent Values"));
     assert(skill.text.includes("primary(#c8102e"));
     assert(skill.text.includes("40rem"));
   });

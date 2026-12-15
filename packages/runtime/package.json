@@ -1,7 +1,7 @@
 {
   "name": "@spinjs/runtime",
   "version": "0.4.0-dev.135",
-  "description": "The machine components: headless statecharts with typed bridges and framework adapters.",
+  "description": "Typed styling functions and interactive web components for React, Solid, Vue, Svelte and plain JavaScript.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,7 +14,10 @@
   ],
   "type": "module",
   "sideEffects": [
-    "*.spin"
+    "*.spin",
+    "./src/examples.ts",
+    "./dist/examples.js",
+    "./dist/*/examples/*.js"
   ],
   "exports": {
     ".": {

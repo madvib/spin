@@ -1,8 +1,8 @@
 # Machine components reference
 
-The shared `.spin` component model, framework controllers, and agent tools. For
-per-component contracts and examples, use `npx spin component contract <name>` or
-the project's component catalog.
+Use a native control when it fits. For custom keyboard navigation, focus
+management or selection, start from a working example. Keep the behavior
+when you edit the markup.
 
 ## CLI workflow
 
@@ -22,7 +22,8 @@ and refreshes `src/spin-components.d.ts`.
 
 ```ts
 // src/main.tsx
-import "spin/components";
+import "<brand>-ui/styles.css";
+import "<brand>-ui/components";
 ```
 
 Registration must happen before framework render or hydration when object props
@@ -30,14 +31,17 @@ are involved. Otherwise assign object properties after mount.
 
 ## `.spin` syntax
 
-A `.spin` component combines a setup block and reactive markup. Part and slot
-bags carry behavior; the object passed to them carries theme-backed utility
-classes:
+A `.spin` template connects a control's behavior to HTML. For a select
+named `s`, `s.Trigger()` supplies the button's attributes and handlers.
+Keep that spread and pass styles to it. This excerpt uses `button` from
+`<brand>-ui/primitives`, `tokens` from `<brand>-ui/tokens` and `ui` from
+`@spinjs/runtime`:
 
 ```html
-<button {...s.Trigger({ base: "bare flex gap-2", open: "bg-surface-raised" })}>
-  Options
-</button>
+<button {...s.Trigger({
+  base: button({ tone: "secondary" }),
+  open: ui({ borderColor: tokens.color.focus_ring }),
+})}>{s.valueAsString || "Choose fruit"}</button>
 ```
 
 - `base` always applies.
@@ -54,7 +58,7 @@ Do not add `<style>` blocks inside `.spin`.
 // React 19
 <acme-select-basic
   items={[{ value: "apple", label: "Apple" }]}
-  value="apple"
+  value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
@@ -63,7 +67,7 @@ Do not add `<style>` blocks inside `.spin`.
 // Solid
 <acme-select-basic
   prop:items={[{ value: "apple", label: "Apple" }]}
-  prop:value="apple"
+  prop:value={["apple"]}
   on:value-change={(event) => console.log(event.detail.value)}
 />
 ```
@@ -72,7 +76,7 @@ Do not add `<style>` blocks inside `.spin`.
 <!-- Vue -->
 <acme-select-basic
   :items="[{ value: 'apple', label: 'Apple' }]"
-  value="apple"
+  :value="['apple']"
   @value-change="(event) => console.log(event.detail.value)"
 />
 ```
@@ -81,7 +85,7 @@ Do not add `<style>` blocks inside `.spin`.
 <!-- Svelte -->
 <acme-select-basic
   items={[{ value: "apple", label: "Apple" }]}
-  value="apple"
+  value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
@@ -110,35 +114,19 @@ disposes it with itself.
 
 ## Authoring your own element
 
-"@spinjs/runtime"
+Import a component's behavior from its package subpath, for example
+`import { select } from "@spinjs/runtime/select"`. Keep the setup script
+to imports, types and declarations such as `const s = select({ items: [...] })`.
+Put application logic outside the template.
 
-The `<script>` block is an allowlist, enforced silently: imports, type
-declarations, and `const ctl = factory(...)` calls survive; everything else
-is stripped. Which calls become machine bridges is decided by the factory's
-import: from a style package (`@spinjs/runtime`, `spin/primitives`,
-`spin/icons`) a call is a plain binding wired as a value; from a relative
-path or an `@spinjs/runtime/<machine>` subpath it is a machine factory,
-bridged through `watch` to `attach(el)` (or `createBridge` when the def
-provides one). `spin component copy` rewrites example imports to the bare
-package subpath form — that form is a machine binding too.
+Use `props()` for inputs the template needs in addition to the component's
+own properties. For example, `const view = props({ label: "Fruit" })` lets
+the app change the label rendered by `{view.label}`. Give arrays and objects
+to the element as properties. Keep loading and error state in the app
+unless the control already exposes those inputs.
 
-The element's surface is its machine's surface plus its own declared
-props: `const props = props<Props>({ ...defaults })` in the script
-declares SFC-level props (typed by the interface, defaulted by the
-object) that register alongside machine fields — forward them explicitly
-into machine calls. Declared events arrive as CustomEvents; view commands
-install as element methods and event commands go through the exported
-controller. Shipped machines expose exactly their
-declared fields — there is no `loading`-style extension prop beyond what
-the SFC itself declares. Async host data flows in by setting the
-documented props from the host (property writes are reactive); pending
-state the machine does not model belongs in the host UI around the element.
-The exported machine controller is for host frameworks consuming element
-state and sending commands — it plays no part in authoring the `.spin`
-file itself.
-The build writes typed bindings for registered tags into
-`src/spin-components.d.ts`, so editor errors about a new tag until the
-first build are expected.
+Refresh the generated tag types by starting the dev server or building.
+Use the element's methods and events from the app, not a second machine.
 
 ## Actions
 
@@ -167,7 +155,7 @@ They write no visual styles and release every acquired resource.
 
 ## MCP equivalents
 
-- `component` — list, contract, examples, copy, primitive diff/update.
+- `component` — list, contract, examples, copy.
 - `findings` — list and fix source findings.
 - `issues` — annotated UI issue inbox.
 - `brand_draft` — stage a Studio draft for human review.

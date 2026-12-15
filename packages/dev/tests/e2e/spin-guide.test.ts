@@ -18,9 +18,7 @@ async function tutorialComponent(): Promise<string> {
   const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!);
   const component = blocks.find((b) => b.includes("<script") && b.includes("on:click"));
   assert.ok(component, "tutorial must fence one .spin example with a script and an on:click handler");
-  // The tutorial spells the design-system namespace as `<brand>-ui`; this
-  // project's brand is `brand`.
-  return `${component.replaceAll("<brand>", "brand").trimEnd()}\n`;
+  return component;
 }
 
 test("the tutorial component compiles and switches tabs on click", async () => {
@@ -34,17 +32,17 @@ test("the tutorial component compiles and switches tabs on click", async () => {
     );
     await mkdir(join(root, "src"), { recursive: true });
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const made = await initProject({ root, prefix: "acme", name: "brand", language: "editorial", bundler: "vite" });
+    const made = await initProject({ root, prefix: "acme", name: "acme", language: "minimal", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
     await mkdir(join(root, "spin/components"), { recursive: true });
     await writeFile(join(root, "spin/components/desk.spin"), await tutorialComponent());
     await writeFile(
       join(root, "src/main.ts"),
-      `import "brand-ui/styles.css";\nimport "brand-ui/components";\n`,
+      `import "acme-ui/styles.css";\nimport "acme-ui/components";\n`,
     );
     await writeFile(
       join(root, "index.html"),
-      `<!doctype html>\n<html lang="en" data-theme="brand" data-mode="light"><body>\n<acme-desk></acme-desk>\n<script type="module" src="/src/main.ts"></script></body></html>`,
+      `<!doctype html>\n<html lang="en"><body>\n<acme-desk></acme-desk>\n<script type="module" src="/src/main.ts"></script></body></html>`,
     );
     await build({
       root,

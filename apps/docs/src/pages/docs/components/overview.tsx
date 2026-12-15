@@ -16,15 +16,15 @@ export default function AuthoringComponents(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Interactive components"
-        lede="Portable behavior, styled by your theme."
+        lede="Add a working picker, then change the way it looks without rewriting its keyboard controls."
         playgroundExample="components-select"
       />
       <Markdown text={componentsMd} />
 
       <Section id="copy" title="Start with one component">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The catalog owns the per-component contracts and examples. This guide owns the workflow
-          you use with any of them.
+          Try the select in a new project. If you already copied it in the quickstart, edit
+          your existing file rather than copying it again.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code

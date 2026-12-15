@@ -2,7 +2,9 @@ A `.spin` file contains a setup script and the markup for one component. Spin co
 
 ```html
 <script lang="ts">
-import { tabs } from "@spinjs/runtime";
+import { tabs } from "@spinjs/runtime/tabs";
+import { ui } from "@spinjs/runtime";
+import { tokens } from "acme-ui/tokens";
 
 const s = tabs({
   items: [
@@ -13,20 +15,20 @@ const s = tabs({
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
-  <div {...s.List({ base: "mb-4 flex gap-1 rounded-lg bg-surface-raised p-1" })}>
+<div {...s.Root({ base: ui({ maxWidth: tokens.breakpoint.md }) })}>
+  <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1] }) })}>
     <template for={s.items} as={row} key={row.value}>
       <button
         {...s.Trigger(row, {
-          base: "bare rounded-md px-4 py-2 type-label transition-all",
-          selected: "bg-surface shadow-sm",
-          notSelected: "text-muted",
+          base: ui({ padding: tokens.spacing[2], textStyle: "label" }),
+          selected: ui({ backgroundColor: tokens.color.surface_raised }),
+          notSelected: ui({ color: tokens.color.text_muted }),
         })}
       >{row.label}</button>
     </template>
   </div>
   <template for={s.items} as={row} key={row.value}>
-    <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+    <p {...s.Content(row, { base: ui({ color: tokens.color.text_muted }) })}>{row.content}</p>
   </template>
 </div>
 ```
@@ -39,7 +41,7 @@ The script supports imports, type and interface declarations, and bindings in th
 
 ```html
 <script lang="ts">
-import { avatar } from "@spinjs/runtime";
+import { avatar } from "@spinjs/runtime/avatar";
 
 const machine = avatar({ label: "Paula Aster", fallback: "PA", src: "https://i.pravatar.cc/80?img=1" });
 </script>
@@ -54,7 +56,7 @@ Template expressions can read script bindings (`s`, `machine`), the current loop
 In a template whose script binds `const s = pagination({ count: 100, pageSize: 10 })`, this line shows the user `1–10 of 100` and updates when the page changes:
 
 ```html
-<div class="type-body text-muted">{s.pageRange.start + 1}–{s.pageRange.end} of {s.count}</div>
+<div class={ui({ textStyle: "body", color: tokens.color.text_muted })}>{s.pageRange.start + 1}–{s.pageRange.end} of {s.count}</div>
 ```
 
 A plain `attr={expr}` always writes a content attribute, on any element: the value is stringified, `true` sets an empty attribute, and `null`, `undefined`, or `false` removes the attribute. A plain `attr="text"` stays static.
@@ -75,12 +77,12 @@ To pass an object or array to a nested custom element, use a spread rather than 
 
 ## Part spreads and style configs
 
-`{...s.Trigger(...)}` spreads the part's attributes onto the element: roles, ARIA attributes, ids, keyboard handling, focus management, and directives. Keep the spread on the right element and do not re-implement what it gives you. The object passed to the part holds theme-backed utility classes only: `base` always applies, and the other keys are state variants the component turns on and off, typed per part.
+`{...s.Trigger(...)}` spreads the part's attributes onto the element: roles, ARIA attributes, ids, keyboard handling, focus management, and directives. Keep the spread on the right element and do not re-implement what it gives you. Use typed calls to style a part: `base` always applies, and the other keys are state variants the component turns on and off, typed per part.
 
 ```html
 <button {...s.Trigger({
-  base: "bare flex h-8 items-center gap-2 rounded-md border bg-surface px-3",
-  open: "bg-surface-raised",
+  base: ui({ display: "flex", alignItems: "center", padding: tokens.spacing[3] }),
+  open: ui({ backgroundColor: tokens.color.surface_raised }),
 })}>Choose</button>
 ```
 
@@ -92,15 +94,17 @@ For a repeated part, pass the row first, then any styling. This example uses the
 </template>
 ```
 
-`class` takes the same list shape the style config does: an array of class strings and condition objects whose truthy keys are in.
-
-In the page-size row, the user sees the active size highlighted and the rest plain:
+On an ordinary button you can choose between two complete style calls. For example, import `button` from `acme-ui/primitives` to highlight the current page size:
 
 ```html
-<button class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== 10 }]}>10</button>
+<button
+  class={s.pageSize === 10 ? button({ tone: "primary" }) : button({ tone: "secondary" })}
+  aria-pressed={s.pageSize === 10 ? "true" : "false"}
+  on:click={() => s.setPageSize(10)}
+>10</button>
 ```
 
-Static variant groups such as `disabled:opacity-40` work in plain class strings. A `<style>` block inside `.spin` is a compile error, so visual decisions live in the style config as utilities — inline visual styles and hardcoded colors or font sizes get flagged by the lints.
+A `<style>` block inside `.spin` is a compile error. Use `ui()` with theme values or customize the primitive instead.
 
 ## Events and actions
 
@@ -170,7 +174,7 @@ The tag derives from the project prefix and the file path: `spin/components/sele
 
 ```ts
 // src/main.tsx
-import "<brand>-ui/components";
+import "acme-ui/components";
 ```
 
 The next dev start or build also refreshes `src/spin-components.d.ts` with types for the detected frameworks. Props travel down — object props as properties — and component events arrive back as `CustomEvent`s whose payload lives in `detail`. In React:

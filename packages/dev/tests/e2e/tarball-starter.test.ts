@@ -28,10 +28,15 @@ import { createRoot } from "react-dom/client";
 import "default-ui/styles.css";
 import "default-ui/components";
 import { ui } from "@spinjs/runtime";
-import { button } from "../spin/primitives/index.js";
+import { button, panel } from "default-ui/primitives";
+import { tokens } from "default-ui/tokens";
+import { icon } from "default-ui/icons";
+
+const rootClass: string = panel().root;
+const checkClass: string = icon("check");
 
 createRoot(document.getElementById("root")!).render(
-  <main className={ui({ display: "flex", flexDirection: "column", gap: 16, padding: ${paddingExpr} })}>
+  <main className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: ${paddingExpr} })}>
     <h1>Create a release</h1>
     <release-check-select-basic />
     <button type="button" className={button({ tone: "primary" })}>Create release</button>
@@ -91,7 +96,24 @@ test("installed tarballs build a styled and interactive starter and reject inval
     ]);
     const spin = join(root, "node_modules", ".bin", "spin");
     await run(root, [spin, "init", "--yes", "--bundler", "vite", "--linter", "none"]);
+    const contract = join(root, "src/contract.ts");
+    await writeFile(contract, `import { button, panel } from "default-ui/primitives";
+import { tokens } from "default-ui/tokens";
+import { icon } from "default-ui/icons";
+// @ts-expect-error The tone is misspelled.
+button({ tone: "primray" });
+// @ts-expect-error Only declared axes are accepted.
+button({ nonexistentAxis: "primary" });
+// @ts-expect-error Only declared slots have classes.
+panel().missingSlot;
+// @ts-expect-error The brand has no such color.
+tokens.color.missingColor;
+// @ts-expect-error The brand has no such icon.
+icon("typo-icon");
+`);
     await run(root, [spin, "component", "copy", "select", "basic"]);
+    await run(root, [join(root, "node_modules/.bin/tsc"), "--noEmit"]);
+    await rm(contract);
     await run(root, ["npm", "run", "build"]);
 
     const server = Bun.serve({
@@ -131,6 +153,10 @@ test("installed tarballs build a styled and interactive starter and reject inval
       await server.stop(true);
     }
 
+    await writeFile(entry, starter("16").replace('tone: "primary"', 'tone: "primray"'));
+    const diagnostic = await run(root, [join(root, "node_modules/.bin/vite"), "build"], 1);
+    assert.match(diagnostic, /primray/);
+
     await writeFile(entry, starter('"huge"'));
     const output = await run(root, ["npm", "run", "build"], 1);
     assert.match(output, /"huge"/);
@@ -154,11 +180,11 @@ test("the installed toolchain builds a preset-only project", async () => {
     await mkdir(join(root, "src"));
     await writeFile(
       join(root, "index.html"),
-      '<!doctype html><html lang="en"><body><main>Preset only</main><script type="module" src="/src/main.ts"></script></body></html>',
+      '<!doctype html><html lang="en"><body><main>Preset only</main><accordion-basic></accordion-basic><script type="module" src="/src/main.ts"></script></body></html>',
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "default-ui/styles.css";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport "@spinjs/runtime/examples";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await run(root, [
       "npm",
@@ -199,6 +225,9 @@ test("the installed toolchain builds a preset-only project", async () => {
         await page.goto(server.url.href);
         const main = page.getByRole("main");
         assert.equal(await main.textContent(), "Preset only");
+        const shipping = page.getByRole("button", { name: "Shipping details" });
+        await shipping.click();
+        assert.equal(await shipping.getAttribute("aria-expanded"), "true");
         assert.equal(await main.evaluate((element) => getComputedStyle(element).padding), "16px");
       } finally {
         await browser.close();

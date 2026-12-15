@@ -20,7 +20,7 @@ const s = splitter({
     <div
       show={row.type === "handle"}
       {...s.Item(row, {
-        base: ui({ display: "grid", width: tokens.spacing[2], flexShrink: 0, cursor: "col-resize", placeItems: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: "transparent", backgroundColor: "transparent", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } }),
+        base: ui({ display: "grid", width: tokens.spacing[2], flexShrink: 0, cursor: "col-resize", placeItems: "center", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: "transparent", backgroundColor: "transparent", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface_sunken } } }),
       })}
     >
       <span {...s.ItemIndicator(row, { base: ui({ display: "block", height: tokens.spacing[8], width: tokens.spacing[1], borderRadius: tokens.radius.full, backgroundColor: tokens.color.border_strong }) })}></span>

@@ -61,23 +61,19 @@ export default function ThemesModes(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Light & Dark Modes"
-        lede="A new resolution of the same design, not a second theme."
+        lede="Use one set of styles and switch colors without moving the layout."
       />
 
-      <Section id="model" title="Markup names roles; the mode supplies values">
+      <Section id="model" title="Try dark mode on just one card">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A dark theme is not a pile of <code class={ui({ textStyle: "code" })}>dark:</code> overrides. It is the same semantic design
-          resolved with different color, shadow, and focus values.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Markup keeps using <code class={ui({ textStyle: "code" })}>bg-surface</code>, <code class={ui({ textStyle: "code" })}>text-muted</code>, and{" "}
-          <code class={ui({ textStyle: "code" })}>border</code>. Set <code class={ui({ textStyle: "code" })}>data-mode="dark"</code> on the document or a container and
-          the CSS custom properties update in place. Everything inside that subtree repaints without
-          changing the markup.
+          Set <code>data-mode="dark"</code> on the card. Everything inside it uses the theme’s
+          dark colors, shadows and focus styles. Move that attribute to the document element to
+          change the whole page. Your calls still use <code>tokens.color.surface</code> and
+          <code> tokens.color.text_muted</code> in either mode.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <SplitExample
-            title={`Live subtree scoping — page is ${mode()}, inner card is ${oppositeMode()}`}
+            title={`The page is ${mode()}, inner card is ${oppositeMode()}`}
             code={THEMES_SNIPPETS.subtreeMode}
             lang="html"
             playgroundExample="themes-dual-mode"

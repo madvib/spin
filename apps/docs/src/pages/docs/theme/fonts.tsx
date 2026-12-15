@@ -33,18 +33,17 @@ export default function ThemesFonts(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Typography"
-        lede="A hierarchy of named styles, not a collection of one-off utilities."
+        lede="Choose styles for headings, body text and labels, and load your own fonts."
       />
 
-      <Section id="styles" title="Spend a complete type style at once">
+      <Section id="styles" title="Apply a complete type style">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A heading is more than a font size. It is a family, weight, size, tracking, and line
-          height that work together. Spin declares that tuple as a named style and you spend it
-          whole with one <code class={ui({ textStyle: "code" })}>textStyle</code> property.
+          A heading needs a font family, weight, size, letter spacing and line height that work
+          together. A named style sets all five. Try <code>{'ui({ textStyle: "heading" })'}</code>.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Native elements already read their default style. Spend a named style when a component needs
-          a different level of hierarchy.
+          Choose your heading level for the structure of the document. You can change how large
+          a heading looks without changing its place in that structure.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={TEXT_UTILITY_EXAMPLE} lang="ts" title="Using named type styles" />

@@ -8,6 +8,7 @@ import { test } from "bun:test";
  */
 import { strict as assert } from "node:assert";
 import { type Page } from "playwright-core";
+import { button } from "@spinjs/runtime/primitives";
 import {
   delay,
   openComponent,
@@ -307,11 +308,22 @@ test("component interactions: batch 2", () =>
         assert.equal(await trigger.getAttribute("aria-haspopup"), "menu");
       });
 
-      await step("menu: the trigger keeps its quoted size token verbatim", async () => {
+      await step("menu: the trigger uses the theme’s small secondary button", async () => {
         const trigger = page.locator("menu-basic button[data-part='trigger']").first();
-        const tokens = ((await trigger.getAttribute("class")) ?? "").split(/\s+/);
-        assert.ok(tokens.includes("secondary"));
-        assert.ok(tokens.includes("s-sm"));
+        const { actual, expected } = await trigger.evaluate((element, classes) => {
+          const probe = document.createElement("button");
+          probe.className = classes;
+          element.after(probe);
+          const read = (el: Element) => {
+            const { minHeight, backgroundColor } = getComputedStyle(el);
+            return { minHeight, backgroundColor };
+          };
+          const expected = read(probe);
+          probe.remove();
+          return { actual: read(element), expected };
+        }, button({ tone: "secondary", size: "sm" }));
+        assert.ok(parseFloat(expected.minHeight) > 0);
+        assert.deepEqual(actual, expected);
       });
 
       await step("menu: ArrowDown on the trigger opens and highlights the first row", async () => {
@@ -482,42 +494,34 @@ test("component interactions: batch 2", () =>
         );
       });
 
-      // --------------------------------------------------------------
-      // theme-picker: the dropdown example's trigger/listbox contract,
-      // plus the inline swatches' selected-class token.
-      // --------------------------------------------------------------
+      // The site header has its own theme picker, backed by the live theme list.
+      const picker = page.locator("main theme-picker-basic");
       await step("theme-picker: closed trigger reports the machine's current theme", async () => {
-        await openComponent(page, PORT, "theme-picker", "theme-picker-basic");
-        const trigger = page.locator(
-          "theme-picker-basic button[data-part='trigger']",
-        ).first();
+        await openComponent(page, PORT, "theme-picker", "main theme-picker-basic");
+        const trigger = picker.getByRole("button");
         await trigger.waitFor({ state: "attached", timeout: 5000 });
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-        const label = page.locator("theme-picker-basic [data-part='triggerLabel']").first();
+        const label = picker.locator("[data-part='triggerLabel']");
         assert.equal((await label.textContent() ?? "").trim(), "Minimal");
       });
 
       await step("theme-picker: opening the listbox and clicking another theme updates the label", async () => {
-        const trigger = page.locator(
-          "theme-picker-basic button[data-part='trigger']",
-        ).first();
-        const label = page.locator("theme-picker-basic [data-part='triggerLabel']").first();
+        const trigger = picker.getByRole("button");
+        const label = picker.locator("[data-part='triggerLabel']");
         await trigger.click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "true");
-        await page.locator("theme-picker-basic").getByRole("option", { name: "Material" }).click();
+        await picker.getByRole("option", { name: "Material" }).click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "false");
         assert.equal((await label.textContent() ?? "").trim(), "Material");
       });
 
       await step("theme-picker: Escape closes the listbox without changing the theme", async () => {
-        const trigger = page.locator(
-          "theme-picker-basic button[data-part='trigger']",
-        ).first();
-        const label = page.locator("theme-picker-basic [data-part='triggerLabel']").first();
+        const trigger = picker.getByRole("button");
+        const label = picker.locator("[data-part='triggerLabel']");
         const before = (await label.textContent() ?? "").trim();
         await trigger.click();
         assert.equal(await trigger.getAttribute("aria-expanded"), "true");
-        const listbox = page.locator("theme-picker-basic [role='listbox']").first();
+        const listbox = picker.getByRole("listbox");
         await listbox.focus();
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Escape");
@@ -531,25 +535,14 @@ test("component interactions: batch 2", () =>
 
       await step("theme-picker: inline swatches move the selected ring on click", async () => {
         await openComponent(page, PORT, "theme-picker", "theme-picker-swatches");
-        const swatches = page.locator("theme-picker-swatches [role='option']");
-        await swatches.first().waitFor({ state: "attached", timeout: 5000 });
-        const states = await swatches.evaluateAll((els) => els.map((el) => ({
-          value: el.getAttribute("data-value") ?? "",
-          selected: el.classList.contains("ring-1"),
-        })));
-        assert.ok(states.length >= 2, "the specimen renders several swatches");
-        const target = states.find((state) =>
-          state.value.length > 0 && !state.selected);
-        assert.ok(target !== undefined, "an unselected swatch is available");
-        const swatch = page.locator(
-          `theme-picker-swatches [role='option'][data-value='${target.value}']`,
-        );
-        await swatch.click();
-        assert.equal(
-          await swatch.evaluate((el) => el.classList.contains("ring-1")),
-          true,
-          "the clicked swatch carries the selected ring",
-        );
+        const host = page.locator("theme-picker-swatches");
+        const selected = host.getByRole("option", { selected: true });
+        const ring = await selected.evaluate((el) => getComputedStyle(el).boxShadow);
+        const next = host.getByRole("option", { selected: false }).first();
+        const value = await next.getAttribute("data-value");
+        await next.click();
+        assert.equal(await selected.getAttribute("data-value"), value);
+        assert.equal(await selected.evaluate((el) => getComputedStyle(el).boxShadow), ring);
       });
 
       // --------------------------------------------------------------

@@ -17,7 +17,7 @@ import { tokens } from "@spinjs/theme/tokens";
       <button {...s.CancelTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex" })}`, preview: ui({ display: "none" }) })}><span class={`${icon("close", { size: "sm" })} ${ui({ textStyle: "caption" })}`} aria-hidden="true"></span></button>
     </div>
   </div>
-  <div {...s.Area({ base: ui({ marginTop: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderStyle: "solid", borderColor: "transparent" }) })}>
+  <div {...s.Area({ base: ui({ marginTop: tokens.spacing[1], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: "transparent" }) })}>
     <span show={!s.editing} {...s.Preview({ base: ui({ display: "block", cursor: "text", paddingBlock: tokens.spacing[1], textStyle: "body-emphasized" }), hidden: ui({ visibility: "invisible" }) })}>{s.valueText}</span>
     <input show={s.editing} {...s.Input({ base: `field-bare ${ui({ width: "full", paddingBlock: tokens.spacing[1] })}`, hidden: ui({ visibility: "invisible" }) })} />
   </div>

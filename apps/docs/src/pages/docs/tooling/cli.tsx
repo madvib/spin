@@ -14,13 +14,13 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin init",
     badge: "scaffold",
     description:
-      "Detects the bundler, creates the first brand, wires the plugin, writes the design-system entry and stylesheet, and scaffolds optional lint, MCP, and skill config.",
+      "Sets up your first theme, adds the bundler plugin and configures optional linting and agent tools.",
     detail:
-      "Flags: --root, --name, --language, --bundler, --prefix, --linter, --skill, --skill-dir, --brand-skill, --no-skill, --vendor, --from, --url, -y / --yes",
+      "Flags: --root, --name, --language, --bundler, --prefix, --specifier-prefix, --primitives, --linter, --skill, --skill-dir, --brand-skill, --no-skill, --vendor, --from, --url, -y / --yes",
   },
   {
     name: "spin studio",
-    badge: "workbench",
+    badge: "theme editor",
     description: "Opens the standalone Studio and its project API.",
     detail: "Flags: --root, --port (default 7463), --host (default 127.0.0.1)",
   },
@@ -28,7 +28,7 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin brand",
     badge: "inspect · rename",
     description:
-      "Lists brands, analyzes one brand or the corpus, compares contracts, migrates missing scale keys, and renames a brand.",
+      "Lists, analyzes and renames brands. Compare scales across themes and list missing steps.",
     detail:
       "Actions: list, analyze, rename. Flags: --root, --url, --format text|json, --contract[=a,b], --migrate",
   },
@@ -36,15 +36,20 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin component",
     badge: "list · contract · copy",
     description:
-      "Lists machine components, prints a component contract, and copies an example into spin/components/.",
+      "Lists interactive controls, shows their properties and events, and copies an example into spin/components/.",
     detail: "Actions: list, contract, copy. Flags: --root, --url, --format text|json",
   },
   {
     name: "spin primitive",
-    badge: "list · expand · copy · diff · update",
+    badge: "list · copy",
     description:
       "Lists typed primitives and copies a shipped definition into the project.",
-    detail: "Actions: list, expand, copy, diff, update. Flags: --root, --url, --format text|json",
+    detail: "Actions: list, copy. Flags: --root, --url, --format text|json",
+  },
+  {
+    name: "spin icons audit",
+    badge: "icons",
+    description: "Checks which icons your project uses and shows unused aliases and missing styles.",
   },
   {
     name: "spin skill",
@@ -57,7 +62,7 @@ const COMMANDS: readonly PropEntry[] = [
     name: "spin mcp",
     badge: "agent server",
     description:
-      "Starts the MCP server over stdio, reading the project in-process or dialing a running Studio.",
+      "Starts the MCP server over stdio, reading your project directly or connecting to a running Studio.",
     detail: "Flags: --root, --url",
   },
   {
@@ -95,11 +100,9 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
       "Fails production builds on classes the project cannot produce. Development reports the same finding and keeps serving.",
   },
   {
-    name: "safelist",
-    badge: "boolean",
-    defaultValue: "false",
-    description:
-      "Emits the full utility catalog so classes named only as data still resolve. Ordinary apps leave it off and ship only what their sources name.",
+    name: "specifierPrefix",
+    badge: "string",
+    description: "Sets the import name for generated modules, for example @acme/ds instead of acme-ui.",
   },
   {
     name: "examples",
@@ -146,10 +149,9 @@ const PLUGIN_OPTIONS: readonly PropEntry[] = [
 
 const DEV_SUBPATHS: readonly PropEntry[] = [
   {
-    name: "@spinjs/dev",
+    name: "@spinjs/dev/plugin",
     badge: "plugin",
-    description:
-      "Plugin entry for Vite, Rspack, webpack, Rollup, Rolldown, esbuild, and Bun. The /vite entry remains an alias.",
+    description: "Bundler plugins for Vite, Rspack, webpack, Rollup, Rolldown, esbuild and Bun.",
   },
   {
     name: "@spinjs/dev/theme",
@@ -164,7 +166,7 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
   {
     name: "@spinjs/dev/diagnostics",
     badge: "lints",
-    description: "The six spin/* rules and shared diagnostics engine.",
+    description: "Spin’s oxlint plugin and diagnostic rules.",
   },
   {
     name: "@spinjs/dev/eslint",
@@ -199,9 +201,9 @@ const DEV_SUBPATHS: readonly PropEntry[] = [
     description: "Primitive authoring reference generation.",
   },
   {
-    name: "@spinjs/dev/compositions",
-    badge: "shortcuts",
-    description: "Project-declared utility compositions.",
+    name: "@spinjs/dev/vent",
+    badge: "plugin",
+    description: "Spin integration for Vent builds.",
   },
   { name: "@spinjs/dev/examples", badge: "examples", description: "Component example recipes." },
   {
@@ -235,7 +237,7 @@ const COMPONENT_SUBPATHS: readonly PropEntry[] = [
   {
     name: "@spinjs/runtime/primitives",
     badge: "primitives",
-    description: "Shipped primitive definitions.",
+    description: "Built-in definitions for tooling. In an app, import primitives from your brand, for example acme-ui/primitives.",
   },
   {
     name: "@spinjs/runtime/testing",
@@ -263,7 +265,7 @@ export default function ToolingCli(): JSX.Element {
         </p>
         <PropList items={COMMANDS} />
       </Section>
-      <Section id="plugin" title="SpinPluginOptions">
+      <Section id="plugin" title="Bundler plugin options">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Every bundler plugin accepts the same options object. Import the plugin from <code class={ui({ textStyle: "code" })}>@spinjs/dev/plugin</code> — there is no per-bundler entry.
         </p>

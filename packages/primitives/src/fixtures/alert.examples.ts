@@ -78,17 +78,19 @@ ${inner}
 export const alertFixtureNote =
   "A tinted panel in its tone (solid), a paler wash (muted), or the solid tone itself (filled). `role=status` is polite, `role=alert` is assertive; the tone carries the look either way.";
 
-const line = (tone: string, role: string, text: string, source: boolean): string =>
+type AlertTone = (typeof TONES)[number][0];
+
+const line = (tone: AlertTone, role: string, text: string, source: boolean): string =>
   source
     ? `<div role="${role}" class={alert({ tone: "${tone}" }).root}><div class={alert({}).body}><p class={alert({}).description}>${text}</p></div></div>`
     : `<div role="${role}" class="${alert({ tone }).root}"><div class="${alert({}).body}"><p class="${alert({}).description}">${text}</p></div></div>`;
 
-const mutedLine = (tone: string, role: string, text: string, source: boolean): string =>
+const mutedLine = (tone: AlertTone, role: string, text: string, source: boolean): string =>
   source
     ? `<div role="${role}" class={alert({ tone: "${tone}", style: "muted" }).root}><div class={alert({}).body}><p class={alert({}).description}>${text}</p></div></div>`
     : `<div role="${role}" class="${alert({ tone, style: "muted" }).root}"><div class="${alert({}).body}"><p class="${alert({}).description}">${text}</p></div></div>`;
 
-const TONES: readonly (readonly [string, string, string])[] = [
+const TONES = [
   ["accent", "status", "Canary is at 10% of traffic"],
   ["success", "status", "Deploy #4821 finished in 4m 12s"],
   ["warning", "status", "p95 latency is 812 ms in eu-west-1"],
@@ -96,7 +98,7 @@ const TONES: readonly (readonly [string, string, string])[] = [
   ["primary", "status", "Maintenance window at 02:00 UTC"],
   ["secondary", "status", "v4.11.2 is ready to roll back to"],
   ["neutral", "status", "3 regions are running v4.12.0"],
-];
+] as const;
 
 export const ALERT_EXAMPLES: readonly AlertExample[] = [
   {

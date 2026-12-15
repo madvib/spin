@@ -19,7 +19,7 @@ const NEXT: readonly {
   {
     title: "Quickstart",
     href: "/docs/getting-started/quickstart",
-    blurb: "Add Spin to any app and build a form.",
+    blurb: "Make a working fruit picker with plain TypeScript or React.",
   },
   {
     title: "Design systems",
@@ -53,22 +53,22 @@ export default function GettingStartedOverview(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="What is Spin?"
-        lede="Design systems and component libraries for any framework — with a visual editor and agent tooling built in."
+        lede="Spin turns your design choices into styles and components that you and your coding agent can use, and your build can check."
         playgroundExample="elements-form"
       />
       <Markdown text={startMd} />
 
-      <Section id="live-preview" title="Interactive preview">
+      <Section id="live-preview" title="Try a second theme on the same form">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Switch themes and light or dark mode in the top bar to see how semantic HTML and Spin
-          elements adapt live, or open the example in the full Playground.
+          Use the appearance controls at the top of this page. Watch the field borders, button
+          and spacing change. The form code stays the same.
         </p>
         <div class={ui({ marginTop: tokens.spacing[3] })}>
           <PlaygroundEmbed exampleId="elements-form" compact />
         </div>
       </Section>
 
-      <Section id="next-steps" title="Explore Getting Started">
+      <Section id="next-steps" title="Where to go next">
         <div
           class={ui({
             marginTop: tokens.spacing[2],

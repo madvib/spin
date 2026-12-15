@@ -15,7 +15,7 @@ const ctl = hoverCard();
     <span class={ui({ textStyle: "label" })}>@johndoe</span>
   </span>
 
-  <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(20), width: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[6], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+  <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, width: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[6], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
       <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[3] })}>
         <span

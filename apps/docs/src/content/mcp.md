@@ -1,19 +1,30 @@
-Use the MCP server to give a coding agent the project's themes, component contracts, and lint findings. The agent reads the contracts, writes the screen, and runs the lints before handing back.
+Try asking your coding agent to add a delivery picker to an order form. It needs to know more than how to write a select: which colors does this app use? Is there already a picker? What should it do if the build reports an error?
 
-MCP is optional. Building and shipping a Spin app needs only the bundler plugin and the production build — MCP is the agent integration surface, configured in `.mcp.json`, for agents working from the same facts the build uses.
+Spin offers two ways to give it that context. The **skill** is a set of instructions and examples the agent can read from your project. The **MCP server** lets an agent look things up in the current project and take actions. You can use either or both.
 
-## First outcome: verify a screen before handing back
+## Give the agent a first task
 
-Once the client is connected (setup below), the loop an agent runs looks like this:
+Start with a read-only request so you can check that the agent is looking at the right project:
 
-1. Read `spin://project` to learn the theme names and wiring.
-2. Call `utility` with a theme — it requires one, e.g. `{ "theme": "acme" }` — and `component` with `action: "contract"` to get the exact classes and markup.
-3. Write the screen, then call `findings` with `action: "list"` to surface lint findings on the project's source.
-4. Call `findings` with `action: "fix"` (needs `file`, `ruleId`, `line`, `column`) for each supported fix, or edit by hand for the rest. Re-list until clean, then run the production build as a shell check.
+> Find our active theme and the components we already use. Show me how you’d add a fruit picker to the order form using our existing styles. Don’t edit files yet.
 
-## Quick setup
+Check the brand name, imports and proposed tag. When you’re ready, ask the agent to make the change, run the production build and try the picker with the keyboard. If you want to review a palette change before it’s saved, ask for a Studio draft instead of a direct file edit.
 
-`npx spin init` writes `.mcp.json` when the file does not already exist. If you have an existing file, or your client uses another configuration, add Spin to that client's MCP config:
+## Install or refresh the skill
+
+From an initialized project, run:
+
+```bash
+npx spin skill install --brand-skill
+```
+
+The default location is `.agents/skills/spin/`. The instructions include examples for your project’s import names. `--brand-skill` also writes a separate description of the current brand. Refresh it when the theme or available components change. Reinstalling replaces the generated instructions and references.
+
+Use `--skill-dir` if your client looks elsewhere, for example `npx spin skill install --skill-dir .claude/skills`. Check that your agent has actually loaded the skill. For a new app, you can ask for it during setup with `npx spin init --skill --brand-skill`.
+
+## Connect the MCP server
+
+MCP stands for Model Context Protocol. If your client supports it, check the project’s `.mcp.json` first. The initializer creates this file if one doesn’t already exist. Otherwise, add the Spin entry to your client’s existing server settings:
 
 ```json
 {
@@ -26,62 +37,30 @@ Once the client is connected (setup below), the loop an agent runs looks like th
 }
 ```
 
-`spin mcp` is a long-lived stdio server: connect it through an MCP client, don't run it by hand. The same applies to `spin lsp` for editor diagnostics. Shell checks — your configured linter and the production build — still run as plain commands.
+Let the client launch the process from your project directory. It communicates over standard input and output, so running it in a terminal by itself will look like it’s waiting. If the client starts elsewhere, add `"--root"` and the path to your app to `args`.
 
-## Give the agent the project skill
+## What can the agent do?
 
-For a new project:
+| Tool | What to ask for | Effect |
+| --- | --- | --- |
+| `utility` | Which properties and values can I use for this theme? | Reads styles and resolved values by mode. Pass the theme name, for example `{ "theme": "acme" }`. |
+| `component` | Find a select, explain its events or copy the basic example. | Reads options and examples. The `copy` action writes a file in the project. |
+| `icon` | Find a delivery icon in the installed collections. | Searches names or returns an SVG body and its dimensions. |
+| `findings` | Explain the lint results and apply one supported fix. | Lists findings. The `fix` action edits a source file. |
+| `issues` | Show UI feedback on checkout or mark an issue resolved. | Reads and updates `.spin/issues.json`. |
+| `brand_draft` | Preview a new primary color in Studio. | Stages a change for review without writing the theme file. |
 
-```bash
-npx spin init --skill
-```
+## Use a tool directly
 
-For an existing project, install or refresh without rerunning initialization:
+- **Components:** start with `list`. Use `contract` with a `name` for properties and events, then `examples` to find a starting point. `copy` takes a `name` and `example`. The default `kind` is `spin` for interactive components; `css` copies a typed primitive definition. Use the returned file and tag rather than guessing a prefix. Existing component files are protected from replacement.
+- **Icons:** `search` accepts `query`, `collection` and `limit`. Use `body` with `collection` and `name` for an individual glyph.
+- **Findings:** use `list` first, then pass `file`, `ruleId`, `line` and `column` from the result to `fix`. Review the change and run the build.
+- **Issues:** use `list`, `create`, `resolve` or `reopen`. To create an issue include a route and at least one annotation with `selector`, `boundingBox`, `route`, `tag` and `comment`. To resolve or reopen it, pass the issue ID.
 
-```bash
-npx spin skill install
-```
+## Review a proposed theme change
 
-Add `--brand-skill` to install a separate snapshot of the project's brand and components, and regenerate it after those project facts change. Use `--skill-dir` to choose another client-supported directory.
+Open Studio and connect the MCP server to the same running project with `--url` when needed. `brand_draft` requires an active Studio. Pass `brand` and one or more of `tokensJson` (a complete token document), `palette` (a primary color and optional neutral) or `type` (display, body and monospace families). Preview the result in Studio. Only **Approve & Save** writes the staged changes to disk.
 
-That installs the Spin skill and its component and primitive references under `.agents/skills/spin/`, alongside the project's brand directory. Installing the package alone does not activate the skill — the agent must discover or load it. Reinstalling replaces the installed instructions and references with the current package's versions.
+## Read-only resources
 
-## Common agent workflows
-
-### Add an interactive component
-
-The agent reads the machine contract with `component` (`action: "contract"`, plus `action: "examples"` for the example list), copies the example with `action: "copy"` — `kind` is `"spin"` by default for machine examples, `"css"` for shipped typed primitives — and uses the returned file and custom-element tag. The default directory is `spin/components/`; projects can configure another directory or prefix. Copy refuses to replace an existing component. Props and events stay on the element; controllers are only for commands and state reads.
-
-### Find and use icons
-
-The agent calls `icon` with `action: "search"` (optional `query` substring, `collection` prefix, `limit` up to 200, default 40) to find glyph names across the installed collections, then `action: "body"` (requires `collection` and `name`) to fetch a glyph's inline SVG body and box for rendering at the theme's icon sizes.
-
-### Resolve project findings
-
-The agent calls `findings` with `action: "list"`, or applies one supported fix with `action: "fix"` (requires `file` as the project spells it, plus `ruleId`, `line`, `column`). An optional `root` defaults to the daemon root.
-
-### Work through UI issues
-
-The agent calls `issues` with `action: "list"` to read the inbox, `action: "create"` (requires `route` and at least one annotation with `selector`, `boundingBox`, `route`, `tag`, and `comment`) to file, and `action: "resolve"` or `"reopen"` (each requires the issue `id`) as work progresses. All of it is stored in `.spin/issues.json`.
-
-### Stage a brand draft in Studio
-
-When Studio is active, `brand_draft` stages token, palette, or typography changes into the in-memory overlay — `brand` plus any of `tokensJson` (a complete DTCG document), `palette` (`primary` seed with optional `neutral`), or `type` (`display`, `body`, `mono` families). Nothing is written to disk until a human reviews the draft in Studio and chooses **Approve & Save**. Calling it while Studio is inactive returns an error telling you to start Studio.
-
-## Tools
-
-- **`component`** — list primitives and machines (`list`); read one contract (`contract` needs `name`); list a machine's examples (`examples` needs `name`); copy an example or primitive definition (`copy` needs `name` and `example`, optional `kind` and `root`).
-- **`utility`** — list the utility classes a selected theme can produce, grouped by intent. Requires `theme`.
-- **`icon`** — search installed collections (`search`) or fetch a glyph's inline SVG body and box (`body` needs `collection` and `name`).
-- **`findings`** — list lint findings (`list`) or apply one fix (`fix`). See the resolve-findings workflow for required arguments.
-- **`issues`** — list, create, resolve, or reopen annotated UI issues in `.spin/issues.json`.
-- **`brand_draft`** — stage a brand draft in Studio's overlay. Available only while Studio is active.
-
-## Resources
-
-Read-only clients can query:
-
-- `spin://project` — the project summary and wiring.
-- `spin://themes/{name}` — one theme as DTCG JSON.
-- `spin://findings` — the current project findings.
-- `spin://issues` — the annotated UI issue inbox.
+Clients that support resources can read `spin://project` for the project summary, `spin://themes/{name}` for the token document, `spin://findings` for the latest diagnostics and `spin://issues` for annotated feedback.

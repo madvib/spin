@@ -4,11 +4,13 @@ import { createProjectCache } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
 import { extractStyle } from "@spinjs/runtime/runtime";
 import {
   COMPONENTS_DIR,
+  brandThemesDir,
+  brandTokenModule,
   cachedIntegration,
   clearIntegrationCache,
   designSystemPrefixes,
@@ -22,6 +24,7 @@ import {
   onOverlayChange,
   projectPrimitiveExports,
   resolveProjectPrimitiveDirs,
+  resolveThemes,
   splitIncludeGlobs,
   type SpinIntegration,
 } from "@spinjs/server/project";
@@ -332,29 +335,6 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       .filter((name): name is string => typeof name === "string");
   }
 
-  /** Every project theme expanded over its parent and unioned, first brand winning — same inputs/order as the stylesheet. */
-  async function mergedProjectTree(): Promise<TokenTree | undefined> {
-    const { expandExtends, mergeThemeDocuments, parseTokens } = await import("@spinjs/theme");
-    const { themes } = await loadThemes();
-    const names = Object.keys(themes);
-    if (names.length === 0) return undefined;
-    let merged: ThemeDocument = {};
-    for (const name of [...names].reverse()) {
-      merged = mergeThemeDocuments(merged, expandExtends(themes[name] as ThemeDocument));
-    }
-    const parsed = parseTokens(merged);
-    if (!parsed.ok) {
-      console.warn(`[spin] failed to parse merged project tokens: ${parsed.error}`);
-      return undefined;
-    }
-    return parsed.tree;
-  }
-
-  /**
-   * The browser copy of the generated tokens module: type declarations and
-   * annotations stripped, because plugin `load` results reach the browser
-   * untransformed in dev (the build pipeline transpiles them either way).
-   */
   async function primitivesVirtualModule(): Promise<string> {
     const entries = await projectPrimitiveExports(root);
     return (
@@ -373,50 +353,31 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
 
   // Rebuilds brand token/icon modules and their spin declaration copies in one pass.
   async function refreshBrandTokens(): Promise<void> {
-    const { generateTokens } = await import("../theme.ts");
     const { writeBrandFile } = await import("@spinjs/server/project");
     const { resolveBrandIcons, parseLibraryMapping } = await import("./brand-icons.ts");
     const {
       MINIMAL_ICONS: starterDoc,
       PH_ICONS: phDoc,
       TABLER_ICONS: tablerDoc,
-    } = await import("./icon-maps.ts");
+    } = await import("@spinjs/theme");
     const { themes, moduleIntegration } = await loadThemes();
-    const tree = await mergedProjectTree();
-    if (tree === undefined) {
+    const prefixes = dsPrefixes();
+    const tokens = brandTokenModule(themes, prefixes);
+    if (tokens === undefined) {
       cachedBrandTokens = null;
       cachedBrandIcons = null;
       return;
     }
-    // dsRoot may be the themes dir itself or the package root containing it.
-    const dsRootAbs =
-      moduleIntegration?.dsRoot === undefined
-        ? undefined
-        : isAbsolute(moduleIntegration.dsRoot)
-          ? moduleIntegration.dsRoot
-          : resolve(root, moduleIntegration.dsRoot);
-    const themesDirAbs =
-      dsRootAbs === undefined
-        ? resolve(root, PROJECT_DIR)
-        : basename(dsRootAbs) === PROJECT_DIR
-          ? dsRootAbs
-          : join(dsRootAbs, PROJECT_DIR);
-    const generated = generateTokens(tree);
-    const head = generated.split("export const tokens")[0] ?? generated;
-    const prefixes = dsPrefixes();
-    const tokenModules = prefixes.map((prefix) => `${prefix}/tokens`);
-    const dts = tokenModules
-      .map((id) => `declare module "${id}" {\n${head}export const tokens: Tokens;\n}\n`)
-      .join("");
-    cachedBrandTokens = { js: stripTokenTypes(generated), dts };
-    await writeBrandFile(themesDirAbs, "tokens.d.ts", dts);
+    const themesDirAbs = brandThemesDir(root, moduleIntegration?.dsRoot);
+    cachedBrandTokens = { js: stripTokenTypes(tokens.source), dts: tokens.dts };
+    await writeBrandFile(themesDirAbs, "tokens.d.ts", tokens.dts);
     const starter = starterDoc as BrandIconMap;
     const mappings: Record<string, LibraryMapping> = {};
     const tabler = parseLibraryMapping(tablerDoc);
     mappings[tabler.set] = tabler;
     const ph = parseLibraryMapping(phDoc);
     mappings[ph.set] = ph;
-    const sizes = iconSizesOf(tree);
+    const sizes = iconSizesOf(tokens.tree);
     const icons = await resolveBrandIcons({
       // Brand maps live with the design system (its `<brand>/` dirs under
       // the themes dir); a package DS has no brand dir under the app root.
@@ -546,8 +507,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   }
 
   async function generate(): Promise<string> {
-    const { themes, palettes, spacings, moduleIntegration } = await loadThemes();
-    noteDiskDocuments(themes);
+    const { themes: diskThemes, palettes, spacings, moduleIntegration } = await loadThemes();
+    noteDiskDocuments(diskThemes);
+    // The studio's overlay edits land in the generated sheet; disk stays as
+    // noted above, so the dirty set still compares against it.
+    const themes = resolveThemes(diskThemes);
     const include = moduleIntegration?.include;
     const scopeConfig = { include };
     const declaredComponentsDir = moduleIntegration?.componentsDir ?? COMPONENTS_DIR;

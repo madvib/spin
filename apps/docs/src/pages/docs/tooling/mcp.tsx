@@ -12,7 +12,7 @@ export default function Mcp(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="MCP & coding agents"
-        lede="Setup, skill install, and the tools and resources an agent can call."
+        lede="Give your agent the actual colors, styles and components in your project so it doesn’t have to guess."
       />
       <Markdown text={mcpMd} />
     </main>

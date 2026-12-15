@@ -3,9 +3,7 @@
  */
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
-import { select } from "@spinjs/runtime";
 import { Markdown } from "../../../markdown/markdown.tsx";
-import { Code } from "@docs/ui/code-frame.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import elementApiMd from "../../../content/element-api.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
@@ -17,15 +15,6 @@ const ITEMS = [
   { value: "npm", label: "npm" },
   { value: "pnpm", label: "pnpm" },
 ] as const;
-
-const CORE_API = `let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
-
-<acme-select-basic
-  ref={(node) => {
-    el = node;
-  }}
-/>;
-el?.setOpen(true);`;
 
 function ElementApiDemo(): JSX.Element {
   let el: HTMLElementTagNameMap["docs-select"] | undefined;
@@ -117,14 +106,6 @@ export default function ComponentElementApi(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader title="Element API" lede="Commands are methods on the element; state arrives as events." />
       <Markdown text={elementApiMd} />
-      <Section id="core" title="Held by ref, called by name">
-        <Code code={CORE_API} lang="ts" title="Core element API" />
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The component creates its machine inside the element and disposes it with itself.
-          Holding the element is holding the instance: there is no lookup and no second
-          object to keep in sync.
-        </p>
-      </Section>
       <Section id="demo" title="Commands and state, live">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           The buttons below call methods on this select element. Its value and open state

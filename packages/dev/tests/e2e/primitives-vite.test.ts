@@ -1,12 +1,12 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { chromium } from "playwright-core";
 import { build } from "vite";
-import { initProject } from "@spinjs/server/project";
+import { initProject, writeNewProjectComponent } from "@spinjs/server/project";
 import { spin } from "../../src/plugin/plugin.ts";
 import { PRIMITIVES } from "@spinjs/primitives/definitions";
 
@@ -68,8 +68,8 @@ test("translate utilities compose their axes and negate exactly once through Vit
       join(root, "src", "main.ts"),
       [
         'import "brand-ui/styles.css";',
-        'import { mul, pct, translate, translateX, ui } from "@spinjs/spinnaret/runtime";',
-        'import { tokens } from "@spinjs/theme/tokens";',
+        'import { mul, pct, translate, translateX, ui } from "@spinjs/runtime";',
+        'import { tokens } from "brand-ui/tokens";',
         "const paint = (id: string, cls: string): void => {",
         "  document.getElementById(id)?.classList.add(...cls.split(\" \"));",
         "};",
@@ -162,7 +162,7 @@ test("translate utilities compose their axes and negate exactly once through Vit
       await browser.close();
     }
   } finally {
-    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    server?.close();
     await rm(root, { recursive: true, force: true });
   }
 }, 120_000);
@@ -332,15 +332,16 @@ test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", 
       root, name: "brand", prefix: "demo", language: "minimal", bundler: "vite",
     });
     assert.equal(project.error, null);
-    const components = join(root, "spin/components");
-    await mkdir(components, { recursive: true });
     const shipped = new URL("../../../runtime/src/", import.meta.url);
-    await Promise.all([
-      copyFile(new URL("select/examples/basic.spin", shipped), join(components, "basic.spin")),
-      copyFile(new URL("select/examples/multiple.spin", shipped), join(components, "multiple.spin")),
-      copyFile(new URL("angle-slider/examples/labeled.spin", shipped), join(components, "dial.spin")),
-      copyFile(new URL("steps/examples/basic.spin", shipped), join(components, "steps.spin")),
-    ]);
+    for (const [example, target] of [
+      ["select/examples/basic.spin", "basic.spin"],
+      ["select/examples/multiple.spin", "multiple.spin"],
+      ["angle-slider/examples/labeled.spin", "dial.spin"],
+      ["steps/examples/basic.spin", "steps.spin"],
+    ] as const) {
+      const content = await readFile(new URL(example, shipped), "utf8");
+      await writeNewProjectComponent(root, join("spin/components", target), content);
+    }
     await mkdir(join(root, "src"), { recursive: true });
     await writeFile(join(root, "index.html"), `<!doctype html>
 <html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">

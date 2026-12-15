@@ -17,7 +17,7 @@ unmount → destroy()`;
 export default function ComponentActions(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Actions" lede="Reusable DOM behavior with an element-scoped lifecycle." />
+      <PageHeader title="Actions" lede="Run code when an element appears, update it as data changes and clean up when it leaves." />
       <Markdown text={actionsMd} />
       <Section id="lifecycle" title="One lifecycle, no reattachment">
         <Code code={LIFECYCLE} lang="bash" title="Action lifecycle" />

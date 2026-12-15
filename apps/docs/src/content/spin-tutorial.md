@@ -12,7 +12,7 @@ Copy this into `spin/components/desk.spin`:
 <script lang="ts">
 import { ui } from "@spinjs/runtime";
 import { tabs } from "@spinjs/runtime/tabs";
-import { tokens } from "<brand>-ui/tokens";
+import { tokens } from "acme-ui/tokens";
 
 const s = tabs({
   items: [
@@ -46,17 +46,23 @@ The script imports the `tabs` behavior and creates one instance named `s` with t
 
 ## Compile, register, render
 
-The next dev start or build compiles the file and refreshes `src/spin-components.d.ts`, which types the new tag. Add the registration import to `src/main.tsx`, before React renders:
+Restart the dev server or run a build. Spin updates `src/spin-components.d.ts` so your editor knows the new tag. If you’ve already added the fruit picker, you have the imports you need. Otherwise, add this next to the stylesheet import, before you render:
 
 ```ts
-import "<brand>-ui/components";
+import "acme-ui/components";
 ```
 
-Then render the tag from the existing React project. Replace `src/App.tsx` with:
+In the plain TypeScript project, keep the stylesheet and component imports in `src/main.ts` and replace the rest with:
+
+```ts
+document.querySelector("#app")!.innerHTML = "<h1>Cafe board</h1><acme-desk></acme-desk>";
+```
+
+In the React project, keep the imports in `src/main.tsx` and replace `src/App.tsx` with:
 
 ```tsx
 import { ui } from "@spinjs/runtime";
-import { tokens } from "<brand>-ui/tokens";
+import { tokens } from "acme-ui/tokens";
 
 export default function App() {
   return (
@@ -82,6 +88,6 @@ An expression in braces re-evaluates when the state it reads changes. `{row.labe
 
 ## Where the styling goes
 
-Styling goes in the part spread's config object: `base` applies always, and keys such as `selected` and `notSelected` apply when that state holds. Write `ui()` calls over your theme: `textStyle` voices (`"label"`, `"body"`) instead of size classes, and `tokens.spacing[...]` / `tokens.color.*` instead of utility names. The syntax guide lists the markup restrictions that keep visual decisions in the theme; interaction handling such as focus, keyboard, and ARIA comes from the spread, so keep the spread on the element and do not add your own.
+Try changing `tokens.spacing[4]` in the trigger to `tokens.spacing[2]`. Both tabs get narrower because `base` applies all the time. Change the background in `selected` instead and only the active tab changes. Keep `s.Trigger()` on the button so keyboard navigation and accessibility attributes still work.
 
 Next steps: browse the [component catalog](/components) for a behavior to copy, read [Interactive components](/docs/components/overview) for props and events, and [Actions](/docs/components/actions) when one node needs direct DOM work.

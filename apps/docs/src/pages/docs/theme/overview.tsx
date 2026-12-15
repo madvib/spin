@@ -8,7 +8,7 @@ import { Chip, PageHeader, Section } from "@docs/ui/page-header.tsx";
 import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
 import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
 import { THEMES_SNIPPETS } from "./themes.snippets.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 
@@ -23,19 +23,19 @@ const MODEL_ITEMS: readonly PropEntry[] = [
     name: "Brand",
     badge: "spin/<brand>/",
     description:
-      "The decisions your product owns. A sparse tokens.json names its design language and states only the overrides that make the design yours.",
+      "Your starting design plus the changes you save in tokens.json. Keep just the values you want to change.",
   },
   {
     name: "Facet",
-    badge: "optional overlay",
+    badge: "optional",
     description:
-      "A palette or spacing scale that changes one axis while inheriting the rest of the brand. Use it for seasonal colorways, compact tools, or scoped sections.",
+      "An alternative palette or spacing scale. Use one to make a compact sidebar without changing spacing on the rest of the page.",
   },
   {
     name: "Resolved theme",
-    badge: "what the browser wears",
+    badge: "what the browser uses",
     description:
-      "The brand plus the active palette, density, and mode, resolved into CSS custom properties. Markup reads roles; the browser receives concrete values.",
+      "The current values after Spin combines the brand, palette, density and light or dark mode. These reach the browser as CSS custom properties.",
   },
 ];
 
@@ -71,24 +71,19 @@ export default function ThemesOverview(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Themes & Tokens"
-        lede="One source of truth for everything the browser paints."
+        lede="Choose a starting look and change the colors, type and spacing your screens share."
       />
 
-      <Section id="contract" title="The theme is the design contract">
+      <Section id="contract" title="Change a choice once">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A Spin theme is not a stylesheet. It is the set of decisions that every stylesheet,
-          utility, primitive, and copied component reads.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          This is the design system the rest of Spin spends. Start with the{" "}
-          <A href="/docs/getting-started/design-systems">Design systems guide</A> for the model, or
-          use <A href="/studio">Studio</A> to shape it visually.
+          A theme is a collection of named values called tokens. For example, <code>color.primary</code>
+          sets the color of your main actions. Change that token to update every button that uses
+          it, including buttons on screens you haven’t opened in months.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Colors, typography, spacing, radii, shadows, motion, and element defaults are declared
-          once as universal tokens. Change a token at the source and every layer that spends it
-          follows. That is how design stays close to code without turning each screen into a new
-          design exercise.
+          Try the examples below, then <A href="/studio">open Studio</A> to customize a theme.
+          The <A href="/docs/getting-started/design-systems">design systems guide</A> shows how
+          to share it with another app.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <PropList items={MODEL_ITEMS} />

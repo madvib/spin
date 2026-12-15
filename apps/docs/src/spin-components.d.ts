@@ -1,4 +1,6 @@
 /// <reference path="./spin-virtual-modules.d.ts" />
+/// <reference path="../spin/tokens.d.ts" />
+/// <reference path="../spin/icons.d.ts" />
 /**
  * The project's own components, for TypeScript — every framework, and none.
  *

@@ -1,97 +1,62 @@
-Run `npx spin --help` for the full usage text. The CLI scaffolds projects (`spin init`), inspects and copies brands, components, and typed primitives, installs agent skills, and starts Studio and the MCP and LSP servers over stdio. Project scope lives in `spin.ts`; the bundler plugin in the app config accepts the same `SpinPluginOptions` object from `@spinjs/dev` for every supported bundler.
+Run `npx spin --help` from your app’s root. Most commands accept `--root <directory>` when you’re working from another folder. The CLI returns `0` on success, `1` for a reported error and `2` when it can’t read your request.
 
 ## Commands
 
-```text
-spin init        scaffold a project and its first brand
-spin studio      open the standalone workbench
-spin brand       list, analyze, or rename brands
-spin component   list, inspect, or copy machine components
-spin primitive   list or copy typed primitives
-spin skill       install or refresh agent skills in an existing project
-spin mcp         run the coding-agent server over stdio
-spin lsp         run the language server over stdio
-```
+| Task | Command |
+| --- | --- |
+| Add Spin to an app | `npx spin init` |
+| Open the theme editor | `npx spin studio` |
+| Inspect a theme | `npx spin brand analyze acme` |
+| Find a control | `npx spin component list` |
+| View a select’s properties, methods and events | `npx spin component contract select` |
+| Add a select to your app | `npx spin component copy select basic` |
+| Find native element styles | `npx spin primitive list` |
+| Customize the button | `npx spin primitive copy button` |
+| Check icon usage | `npx spin icons audit` |
+| Refresh agent instructions | `npx spin skill install --brand-skill` |
 
-Exit codes: `0` when clean or warnings only, `1` on validation or lint errors, and `2` on invalid arguments or unreadable files.
+### spin init
 
-### `spin init`
+Run once in the project root. The initializer sets up a brand, adds the bundler plugin, writes `spin.ts` and creates the files under `spin/`. Use `--yes` to accept defaults without prompts.
 
-Flags: `--root`, `--name`, `--language`, `--bundler`, `--prefix`, `--linter oxlint|eslint|none`, `--skill`, `--skill-dir`, `--brand-skill`, `--no-skill`, `--vendor`, `--from`, `--url`, `-y / --yes`.
+- `--name acme` names the brand. Its default import name is `acme-ui`. The default brand is `default`.
+- `--prefix acme` names custom elements, for example `<acme-select-basic>`. Without it, Spin derives the prefix from your package name, falling back to `app`.
+- `--specifier-prefix @acme/ds` changes the import name instead of the tag name.
+- `--language` chooses `minimal` (default), `editorial`, `material`, `neobrutalist`, `neumorphic`, `glassmorphic` or `cyberpunk`. Use `--from` to start from an existing brand instead. `--vendor` copies the whole starting theme instead of just your overrides.
+- `--bundler` chooses `vite`, `rspack`, `webpack`, `rollup`, `rolldown`, `esbuild` or `bun`. `--linter` chooses `oxlint`, `eslint` or `none`.
+- `--primitives` accepts `all`, `none` or comma-separated names. `--skill`, `--no-skill`, `--skill-dir` and `--brand-skill` control [agent instructions](/docs/tooling/mcp).
 
-The initializer writes the bundler wiring, `spin.ts`, `spin/index.ts`, `spin/manifest.gen.ts`, `spin/<brand>/`, `spin/styles.css`, `.mcp.json`, and optional lint or skill config. Generated manifests and declarations are not hand-edited.
+### spin studio
 
-### `spin studio`
+The standalone editor listens on `127.0.0.1:7463` by default. Use `--host` or `--port` to change the address.
 
-Flags: `--root`, `--port` (default `7463`), `--host` (default `127.0.0.1`).
+### spin brand
 
-### `spin brand`
+Use `list`, `analyze` or `rename`. Analyze a named brand or omit the name for all brands. `--contract` compares scale keys; `--migrate` lists missing steps and their neighbors when comparing. It doesn’t edit the files for you.
 
-Actions: `list`, `analyze`, `rename`. Flags: `--root`, `--url`, `--format text|json`, `--contract[=a,b]`, `--migrate`.
+### spin component and spin primitive
 
-### `spin component`
+`component` supports `list`, `contract` and `copy`. The default copy location is `spin/components/`. `primitive` supports `list` and `copy`. The copy goes in `spin/primitives/` and takes precedence over the built-in definition. Use `--format json` for scripts, or `--format text` for the terminal.
 
-Actions: `list`, `contract`, `copy`. Flags: `--root`, `--url`, `--format text|json`.
+### spin skill install
 
-### `spin primitive`
+Refresh the instructions without reinitializing the project. `--skill-dir` changes the parent directory from `.agents/skills`. `--brand-skill` adds a separate description of the project’s brand.
 
-Actions: `list`, `expand`, `copy`, `diff`, `update`. Flags: `--root`, `--url`, `--format text|json`.
+### spin mcp and spin lsp
 
-### `spin skill`
+Your agent client starts `spin mcp`; your editor starts `spin lsp`. Both use standard input and output. For commands that support `--url`, supply the server address to connect to an existing Studio project instead of opening it separately.
 
-Run `spin skill install` to install the current Spin skill and its references in
-`.agents/skills/spin/` without reinitializing the project. Repeating the command
-replaces those files with the current package's versions. Use `--skill-dir` to
-choose another project-relative skills directory, and `--brand-skill` to also
-generate a snapshot of the project's brand. Flags: `--root`, `--url`,
-`--skill-dir`, `--brand-skill`.
+## Plugin options
 
-If a requested brand skill cannot be generated, the command reports an error;
-the general skill may already have been installed.
+Import `{ spin }` from `@spinjs/dev/plugin`. Choose your [bundler](/docs/getting-started/install), for example `spin.vite({ studio: false })`. Most projects only need `spin.vite()` and a `spin.ts` file.
 
-### `spin mcp`
+- `config` selects the project configuration or its path. `themes` provides explicit theme documents.
+- `content` controls which source files the plugin scans. `strictClasses` defaults to `true` and makes unknown classes fail a production build. `examples` includes the example sources when building a gallery.
+- `studio` and `launcher` control the Vite editor and its launcher. `mount`, `apiBase` and `studioUrl` customize how you serve Studio.
+- `prefix` changes the element prefix. `specifierPrefix` changes the generated imports.
 
-Flags: `--root`, `--url`.
+## Package imports
 
-### `spin lsp`
+Choose `@spinjs/dev/plugin` for bundlers, `@spinjs/dev/design-system` for shared configuration, `@spinjs/dev/theme` for token processing, `@spinjs/dev/diagnostics` for oxlint and `@spinjs/dev/eslint` for ESLint.
 
-Flags: `--root`.
-
-## SpinPluginOptions
-
-Every bundler plugin accepts the same options object. Import the plugin from `@spinjs/dev/plugin` — there is no per-bundler entry:
-
-- `config` — explicit integration value or module path; omitted, discover `spin.ts`.
-- `themes` — explicit theme documents served instead of the integration's brand layer.
-- `content` — filesystem globs and pipeline include/exclude filters.
-- `strictClasses` — fail production builds on classes the project cannot produce. Default `true`.
-- `safelist` — emit the full utility catalog for classes named only as data. Default `false`.
-- `examples` — scan the toolchain's example and taxonomy modules as content. Default `false`; gallery apps pass `true`.
-- `studio` — mount Studio and its API. Default `true`.
-- `mount` — override the Studio mount.
-- `apiBase` — override the API address injected into the launcher.
-- `studioUrl` — load Studio from a separate dev server.
-- `launcher` — inject the floating launcher. Default `true`.
-- `prefix` — custom-element prefix for compiled project components.
-
-Name repeated layouts with pattern calls — `Stack`, `Row`, `Box`, `Grid` from `@spinjs/runtime`.
-
-## Published subpaths
-
-### @spinjs/dev
-
-- `/plugin` — plugin entry for all supported bundlers.
-- `/theme`, `/theme/base`, `/theme/theme-types` — token engine, base reference, and generated token types.
-- `/design-system` — built-in system and `createDesignSystem`.
-- `/diagnostics`, `/eslint` — diagnostics engine and ESLint plugin.
-- `/cli`, `/mcp`, `/lsp` — command, agent server, and language server.
-- `/api`, `/api/client` — project procedures and typed client.
-- `/skill`, `/skill/authoring` — shipped skill and reference generation.
-- `/examples`, `/vent` — component examples and the vent stylesheet stage.
-
-### @spinjs/runtime
-
-- `/<name>` — individual machine and component definitions.
-- `/runtime`, `/fsm` — reactive runtime and statecharts; the root also carries `ui()` and the style helpers.
-- `/primitives` — shipped primitive definitions.
-- `/testing`, `/compiler`, `/examples` — test helpers, `.spin` transform, and the example catalog.
+In the app, use `@spinjs/runtime` for `ui`, `cx`, layout patterns and actions. Inside `.spin` files use a component subpath such as `@spinjs/runtime/select`. Get primitives, tokens, icons, styles and component registration from the generated brand imports, such as `acme-ui/primitives`.

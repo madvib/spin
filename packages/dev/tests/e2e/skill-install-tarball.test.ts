@@ -57,10 +57,10 @@ test("the installed CLI adds and refreshes a skill without reinitializing a proj
     const skill = join(root, ".cursor/skills/spin/SKILL.md");
     const original = await readFile(skill, "utf8");
     assert.match(original, /spin\/acme\//);
-    assert.match(
-      await readFile(join(root, ".cursor/skills/spin/references/components.md"), "utf8"),
-      /s\.Trigger/,
-    );
+    const reference = await readFile(join(root, ".cursor/skills/spin/references/components.md"), "utf8");
+    assert.match(reference, /s\.Trigger/);
+    assert.match(reference, /import "acme-ui\/components"/);
+    assert.match(original, /from "acme-ui\/primitives"/);
     assert.match(await readFile(join(root, ".cursor/skills/acme-brand/SKILL.md"), "utf8"), /acme/);
     await writeFile(skill, "outdated");
     await invoke(root, [spin, "skill", "install", "--skill-dir", ".cursor/skills"]);

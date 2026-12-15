@@ -289,6 +289,8 @@ function rewriteSpecifier(
   compiled: boolean,
   text: string,
 ): string {
+  // Compiled examples run after bundling, which folds the internal barrel into the public runtime.
+  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/runtime/runtime";
   if (copySrc !== null && specifier.startsWith("@spinjs/")) {
     for (const [internalDir, internal] of internalManifests) {
       if (specifier === internal.name || specifier.startsWith(internal.name + "/")) {
@@ -636,7 +638,7 @@ async function writeCompiledExamples(
       packageDir,
       manifests,
       internalManifests,
-      null,
+      dist,
       true,
     );
     await mkdir(dirname(target), { recursive: true });

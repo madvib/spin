@@ -71,7 +71,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
     );
     await writeFile(
       join(root, "src", "app.ts"),
-      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "brand-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
       "utf8",
     );
     const fork = JSON.parse(JSON.stringify(designLanguages.editorial)) as Record<

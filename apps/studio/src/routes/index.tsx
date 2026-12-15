@@ -1329,7 +1329,7 @@ function MotionCard(props: { durations: readonly TokenRow[]; fill: string | unde
                           "--motion-duration": row.value,
                         }}
                       >
-                        <code class={ui({ flexShrink: 0 })}>{row.value}</code>
+                        <code class={ui({ flexShrink: 0, color: tokens.color.on_accent })}>{row.value}</code>
                       </div>
                     </div>
                   </div>

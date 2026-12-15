@@ -14,7 +14,7 @@ import {
   statedValue,
   TYPES,
 } from "../../../markdown/theme-docs.ts";
-import { ch, cx, ui } from "@spinjs/spinnaret/runtime";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { badge } from "minimal-ui/primitives";
 
@@ -66,7 +66,7 @@ const RESERVED_KEYS: readonly PropEntry[] = [
 const GROUP_DESCRIPTIONS: Readonly<Record<string, string>> = {
   color:
     "Surfaces, inks, primary/secondary/accent actions, semantic status pairs, borders, and raw palette ramps.",
-  font: "Font family stacks, the named type styles (font.style.* — the styles type-<name> spends, each a composite $type typography tuple), and the size/weight/tracking/leading scales the styles alias.",
+  font: "Font families, named text styles and the sizes, weights, letter spacing and line heights they use.",
   spacing: "Monotonic spatial scale (0, 1..64) consumed by padding, margin, and gap utilities.",
   radius:
     "Corner radius steps (none, sm, md, lg, full) consumed by rounded-* utilities and element rules.",
@@ -171,7 +171,7 @@ function fontStyleEntries(): readonly PropEntry[] {
         badge: "style",
         description: (
           <>
-            {note} Spend it with <code class={ui({ textStyle: "code" })}>type-{name}</code>.
+            {note} Use <code class={ui({ textStyle: "code" })}>textStyle: "{name}"</code>.
           </>
         ),
       };
@@ -310,12 +310,9 @@ export default function ThemesReference(): JSX.Element {
 
       <Section id="styles" title="Named type styles">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Write <code class={ui({ textStyle: "code" })}>type-&lt;name&gt;</code> to spend one of these {fontStyleEntries().length}{" "}
-          styles — the face, the size, the weight, the tracking, the leading, all at once, each
-          declared as a composite <code class={ui({ textStyle: "code" })}>$type: "typography"</code> tuple in{" "}
-          <code class={ui({ textStyle: "code" })}>font.style.&lt;name&gt;</code>. The table reads the active language, so switching
-          languages rewrites it; every style, its element default, and a live specimen lives in the{" "}
-          <A href="/docs/theme/long-form">long-form content guide</A>.
+          Use <code>textStyle</code> to set the font family, size, weight, letter spacing and line
+          height together. This table shows the {fontStyleEntries().length} styles in the current
+          theme. See them in context in the <A href="/docs/theme/long-form">long-form content guide</A>.
         </p>
         <PropList items={fontStyleEntries()} />
       </Section>

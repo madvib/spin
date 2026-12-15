@@ -82,7 +82,7 @@ export default function StylingMotion(): JSX.Element {
         lede="Timing and easing from the theme, with reduced-motion protection built in."
       />
 
-      <Section id="model" title="Motion is part of the design contract">
+      <Section id="model" title="Use the same timing across controls">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A transition is not just a millisecond value. Duration and easing decide how an interface
           feels. Spin names both in the theme, so a state change uses the same motion language as
@@ -264,7 +264,7 @@ export default function StylingMotion(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="reduced-motion" title="Reduced motion is the default contract">
+      <Section id="reduced-motion" title="Respect reduced motion preferences">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin's preflight collapses animations and transitions when the visitor asks for reduced
           motion. Components do not need a separate media-query class, and looping motion is

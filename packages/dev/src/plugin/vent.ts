@@ -38,7 +38,7 @@ import {
   parseSvgFile,
   type LibraryMapping,
 } from "./brand-icons.ts";
-import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "./icon-maps.ts";
+import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "@spinjs/theme";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__spin.css";

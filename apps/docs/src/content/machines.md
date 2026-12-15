@@ -21,7 +21,7 @@ const raw = untrack(() => count());
 const owner = scope();
 ```
 
-Effects re-run only when a signal they read changes. Compiled `.spin` templates use the same primitives for loops, conditionals, classes, and part bags.
+Effects re-run only when a signal they read changes. Compiled `.spin` templates use the same primitives for loops, conditional content, styles and component attributes.
 
 ## Model states and transitions
 
@@ -62,7 +62,7 @@ actor.state.context;
 
 ## Turn a machine into a component
 
-`defineComponent` turns a machine, parts, slots, readers, commands, and events into the definition a `.spin` template or framework controller uses:
+Use `defineComponent` to decide what a template can read and what an app can call. For example, expose a press count, a reset command and an event for each change:
 
 ```ts
 import { defineComponent } from "@spinjs/runtime/runtime";
@@ -98,10 +98,10 @@ export const toggle = defineComponent({
 });
 ```
 
-Parts describe behavior bags and typed visual variants. Slots describe repeated identities such as rows or thumbs. Readers project state, commands send events or perform view-only work, and events turn watched state into `CustomEvent` payloads.
+A part such as the trigger supplies attributes and styles for one element. A slot can repeat for each row or slider thumb. In this example, the template can read `presses`, and the app can call `reset()` or listen for `press-change` on the element.
 
 ## When the browser runs the behavior
 
-When the browser already handles the state—native `<dialog>`, popover, `<details>`, or tooltip behavior—give the definition an `attach` backing instead of a machine: `attach(el)` wires the native behavior and returns the api the template spreads.
+For native controls such as `<dialog>` or `<details>`, you can use `attach(el)` instead of a state machine. Connect the browser’s events to your component and return the methods and attributes the template uses.
 
 Reusable DOM behavior lives in [Actions](/docs/components/actions). Calling commands and following events is covered in the [Element API](/docs/components/element-api).

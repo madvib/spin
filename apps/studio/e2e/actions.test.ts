@@ -297,11 +297,14 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
             );
             if (!card) return "no-card";
             const menu = card.querySelector("studio-theme-menu");
-            const trigger = menu ? menu.querySelector("button") : null;
+            const trigger = menu ? menu.querySelector('[data-testid="theme-menu"]') : null;
             if (!trigger) return "no-menu";
             trigger.click();
-            await wait(400);
-            const item = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === verb);
+            let item = undefined;
+            for (let i = 0; i < 50 && !item; i++) {
+              await wait(100);
+              item = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === verb);
+            }
             if (!item) return missing;
             item.click();
             await wait(800);
@@ -328,8 +331,11 @@ test("overview: create by copy, fork, reload, seat, delete", async () => {
           const trigger = menu ? menu.querySelector('[data-testid="theme-menu"]') : null;
           if (!(trigger instanceof HTMLElement)) return "no-menu";
           trigger.click();
-          await wait(400);
-          const dup = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Duplicate");
+          let dup = undefined;
+          for (let i = 0; i < 30 && !dup; i++) {
+            await wait(100);
+            dup = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="option"]')].find((b) => (b.textContent ?? "").trim() === "Duplicate");
+          }
           if (!dup) return "no-fork";
           dup.click();
           return "forked";
@@ -965,7 +971,7 @@ test("component detail: code switch both ways, copy to project", async () => {
     );
     assert(switched === "switched", `the code switch never flipped: ${switched}`);
 
-    await page.goto(`${studioUrl()}/components/slider`);
+    await page.goto(`${studioUrl()}/components/component-slider?scope=library`);
 
     const declarations = join(root, "src", "spin-components.d.ts");
     const declaredBefore = await readFile(declarations, "utf8");

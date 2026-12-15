@@ -537,7 +537,7 @@ function RangeControl(props: {
             style={{ "--range-progress": progress() }}
             class={cx(
               rangePrimitive({}),
-              ui({ minWidth: 0, maxWidth: tokens.spacing[36], flex: 1, flexShrink: 1 }),
+              ui({ minWidth: tokens.spacing[16], maxWidth: tokens.spacing[36], flex: 1, flexShrink: 1 }),
             )}
             onInput={(event) => {
               const next = formatStepped(

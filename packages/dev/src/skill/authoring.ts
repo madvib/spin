@@ -59,10 +59,10 @@ export function renderAuthoringSkill(_template: string): string {
   const lines: string[] = [
     "# Spin primitives reference",
     "",
-    "Generated from the primitives, patterns, and utilities reference",
-    "(`@spinjs/spinnaret`) and the design languages' `font.style` entries",
-    "(`@spinjs/theme`). Do not edit by hand — run `bun run skill` in",
-    "`packages/dev` to regenerate.",
+    "Use the imports below in your app. A project can choose which primitives",
+    "to include and customize them. Check the types in your editor for local changes.",
+    "Pass variant names as options, for example `button({ tone: \"primary\" })`.",
+    "For a primitive with slots, use the returned properties, for example `card().title`.",
     "",
     "## Primitives",
     "",
@@ -82,7 +82,7 @@ function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   const callName =
     PRIMITIVES.find((row) => row.name === primitive.name)?.exportName ?? primitive.name;
   lines.push(
-    `Call \`${callName}()\` from \`<brand>-ui/primitives\` — your brand's design-system namespace; a direct \`@spinjs/runtime/primitives\` import is a build error by design.`,
+    `Call \`${callName}()\` from \`<brand>-ui/primitives\`.`,
     "",
   );
   if (primitive.slots !== undefined && primitive.slots.length > 0) {
@@ -91,12 +91,12 @@ function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
   const variants = [...primitive.variants];
   lines.push(
     variants.length > 0
-      ? `Closed variants: ${variants.map((variant) => `\`${variant}\``).join(", ")}.`
+      ? `Options: ${variants.map((variant) => `\`${variant}\``).join(", ")}.`
       : "No variants.",
   );
   const tokens = [...primitive.component];
   if (tokens.length > 0) {
-    lines.push("", "Brand tokens a brand states for this primitive:");
+    lines.push("", "Theme settings for this primitive:");
     for (const token of tokens) {
       lines.push(`- \`${token.path}\` (${token.type}).`);
     }
@@ -107,7 +107,7 @@ function renderPrimitive(primitive: RecipePrimitiveSummary): string[] {
 /** Every named text style with its declared tuple. */
 function renderStyles(): string[] {
   const lines: string[] = ["## Named text styles", ""];
-  lines.push('Spend `textStyle: "<name>"` to read in that voice.', "");
+  lines.push('Use `ui({ textStyle: "label" })` to apply a complete type style. Your theme can change the values below.', "");
   for (const name of authoringStyles()) {
     const tuple = authoringStyleTuple(name);
     lines.push(
@@ -115,7 +115,7 @@ function renderStyles(): string[] {
       "",
       tuple === undefined
         ? "The theme declares this style."
-        : `Tuple: ${Object.entries(tuple)
+        : `Defaults: ${Object.entries(tuple)
             .map(([key, value]) => `${key} ${value}`)
             .join(", ")}.`,
       "",
@@ -127,9 +127,9 @@ function renderStyles(): string[] {
 /** Role molecules for corners, elevation, and control edges. */
 function renderMolecules(): string[] {
   return [
-    "## Semantic role molecules",
+    "## Corners, shadows and borders",
     "",
-    "Spend the role, not the value: the theme states each molecule per language.",
+    "Choose a token by what it styles so it follows changes to the theme.",
     "",
     "- `tokens.radius.control` — corners for interactive controls.",
     "- `tokens.radius.surface` — corners for cards, panels, and dialogs.",

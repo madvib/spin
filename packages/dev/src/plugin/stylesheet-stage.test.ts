@@ -5,6 +5,11 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import { createServer } from "vite";
+import {
+  clearOverlay,
+  overlayDirty,
+  setOverlay,
+} from "@spinjs/server/project";
 import { spin } from "./plugin.ts";
 import { spinStylesheetStage } from "./stylesheet-stage.ts";
 import type { SpinPluginOptions } from "./project-sources.ts";
@@ -130,6 +135,29 @@ async function sheetFor(root: string, html: string, options: SpinPluginOptions):
   assert.equal(typeof css, "string");
   return css as string;
 }
+
+test("an overlay edit lands in the generated sheet without touching disk notes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-emission-overlay-"));
+  try {
+    const themes = probeThemes();
+    const before = await sheetFor(root, "<main>Hello</main>", { themes });
+    assert.match(before, /--color-primary:\s*#1c62c2/i, "the disk sheet carries the disk value");
+
+    const edited = JSON.parse(JSON.stringify(themes.halide)) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    ((edited.color as Record<string, Record<string, unknown>>).primary!).$value = "#b91c1c";
+    setOverlay({ halide: edited as unknown as ThemeDocument });
+
+    const after = await sheetFor(root, "<main>Hello</main>", { themes });
+    assert.match(after, /--color-primary:\s*#b91c1c/i, "the sheet ignores the overlay edit");
+    assert.deepEqual(overlayDirty(), ["halide"], "generating filed the edit as the disk document");
+  } finally {
+    clearOverlay();
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("gallery mode emits toolchain examples and catalog glyphs", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-emission-examples-"));

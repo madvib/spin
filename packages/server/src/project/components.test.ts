@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeProjectComponentsDts } from "./components.ts";
@@ -16,17 +16,30 @@ import { writeProjectComponentsDts } from "./components.ts";
  */
 
 /** A project root with a manifest and one component. */
-async function project(manifest: Record<string, unknown>): Promise<string> {
+async function project(
+  manifest: Record<string, unknown>,
+  options: { readonly theme?: boolean } = {},
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "spin-dts-"));
   await mkdir(join(root, "src"), { recursive: true });
   await mkdir(join(root, "spin", "components", "greet"), { recursive: true });
   await writeFile(join(root, "package.json"), JSON.stringify(manifest));
   await writeFile(join(root, "spin", "components", "greet", "basic.spin"), "<button>Hi</button>\n");
+  if (options.theme === true) {
+    await mkdir(join(root, "spin", "probe"), { recursive: true });
+    await writeFile(
+      join(root, "spin", "probe", "tokens.json"),
+      JSON.stringify({
+        $extends: "minimal",
+        brand: { signature: { $type: "color", $value: "#b02a1e" } },
+      }),
+    );
+  }
   return root;
 }
 
 function declaredModules(dts: string): string[] {
-  return [...dts.matchAll(/^declare module "([^"]+)" \{/gm)].map((m) => m[1]!);
+  return [...dts.matchAll(/^declare module "([^"]+)"/gm)].map((m) => m[1]!);
 }
 
 test("a React project is typed for React, not Solid", async () => {
@@ -68,48 +81,50 @@ test("a manifest that names no framework falls back to React and Solid", async (
   deepStrictEqual(declaredModules(dts), ["react", "solid-js"]);
 });
 
-test("generated declarations resolve virtual imports and project element types", async () => {
-  const root = await project({ name: "probe", dependencies: { react: "^19.0.0" } });
-  try {
-    await writeProjectComponentsDts(root);
-    await writeFile(
-      join(root, "src", "main.ts"),
-      [
-        'import "spin/styles.css";',
-        'import "spin.css";',
-        'import "spin/components";',
-        'import "./greet.spin";',
-        'const element = document.createElement("probe-greet-basic");',
-        "const cls: string | undefined = element.class;",
-        "",
-      ].join("\n"),
-    );
-    await writeFile(
-      join(root, "tsconfig.json"),
-      JSON.stringify({
+for (const prefix of ["probe-ui", "@acme/ds"]) {
+  test(`src-only projects get the brand and local primitives under ${prefix} before bundling`, async () => {
+    const root = await project({ name: "probe" }, { theme: true });
+    try {
+      const modules = join(import.meta.dir, "../../../../node_modules");
+      await symlink(modules, join(root, "node_modules"), "dir");
+      if (prefix === "@acme/ds") {
+        await writeFile(join(root, "spin.ts"),
+          'export default { themes: { probe: { $extends: "minimal" } }, specifierPrefix: "@acme/ds" };\n');
+      }
+      await writeFile(join(root, "spin/probe/icons.json"), JSON.stringify({ icons: { publish: "upload" } }));
+      await mkdir(join(root, "spin/primitives"));
+      await writeFile(join(root, "spin/primitives/extra.primitive.ts"),         'import { definePrimitive } from "@spinjs/runtime";\n' +
+        'export const extra = definePrimitive("extra", { variants: { tone: { quiet: { display: "block" } } } });\n');
+      await writeProjectComponentsDts(root);
+      await writeFile(join(root, "tsconfig.json"), JSON.stringify({
         compilerOptions: {
-          module: "ESNext",
-          moduleResolution: "Bundler",
-          target: "ES2022",
-          strict: true,
-          noEmit: true,
+          module: "esnext", moduleResolution: "bundler", target: "es2022", types: [],
+          strict: true, noEmit: true, skipLibCheck: true, allowImportingTsExtensions: true,
           noUncheckedSideEffectImports: true,
-          types: [],
         },
         include: ["src"],
-      }),
-    );
-    const child = Bun.spawn(
-      [join(import.meta.dir, "../../../../node_modules/.bin/tsc"), "-p", root],
-      { stdout: "pipe", stderr: "pipe" },
-    );
-    const [code, stdout, stderr] = await Promise.all([
-      child.exited,
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-    ]);
-    deepStrictEqual(code, 0, stdout + stderr);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
+      }));
+      await writeFile(join(root, "src/main.ts"), `import "${prefix}/styles.css";
+import "${prefix}/components";
+import { tokens } from "${prefix}/tokens";
+import { icon } from "${prefix}/icons";
+import { button, panel, extra } from "${prefix}/primitives";
+const classes: string[] = [button({ tone: "primary" }), panel().root, extra({ tone: "quiet" }), icon("publish"), icon("check")];
+const paths: string[] = [tokens.brand.signature.token, tokens.color.primary.token];
+// @ts-expect-error Local variants are limited to those in the project definition.
+extra({ tone: "loud" });
+// @ts-expect-error An unknown color is not a token.
+tokens.color.missingColor;
+// @ts-expect-error An icon must be in the brand map.
+icon("typo-icon");
+`);
+      const child = Bun.spawn([join(modules, ".bin/tsc"), "-p", root], { stdout: "pipe", stderr: "pipe" });
+      const [exit, stdout, stderr] = await Promise.all([
+        child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),
+      ]);
+      deepStrictEqual(exit, 0, stdout + stderr);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 15000);
+}

@@ -607,14 +607,6 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       ...(options.brandSkill === undefined ? {} : { brandSkill: options.brandSkill }),
       brandDir: `${themesDir}/${options.name}`,
     });
-    await writeProjectComponentsDts(
-      options.root,
-      {
-        componentsDir,
-        ...(prefix === undefined ? {} : { prefix }),
-      },
-      { onlyIfSrcExists: true },
-    );
     if (options.from === undefined && options.vendor !== true) {
       const stamped = await setBrandDesignLanguage(
         options.root,
@@ -624,6 +616,16 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       );
       if (stamped.error !== null) return stamped;
     }
+    // After the brand's theme exists: the declaration writer reads it for
+    // the token and icon modules a src-only consumer imports.
+    await writeProjectComponentsDts(
+      options.root,
+      {
+        componentsDir,
+        ...(prefix === undefined ? {} : { prefix }),
+      },
+      { onlyIfSrcExists: true },
+    );
     return { error: null };
   } catch (err) {
     return { error: errorMessage(err) };

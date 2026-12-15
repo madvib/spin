@@ -21,6 +21,8 @@ export interface RecipesSheetInput {
   readonly themes: Record<string, ThemeDocument>;
   /** False when the styles manifest omits reset. */
   readonly emitReset: boolean;
+  /** False for isolated specimens: no `:where(:root)` defaults, so host inheritance drives theme vars. */
+  readonly emitRootTheme?: boolean;
   /** The caller's compile memory, held across generates; required so no caller slow-paths by accident. */
   readonly cache: ProjectCache;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
@@ -192,6 +194,7 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
     ...(input?.specifierPrefix === undefined ? {} : { specifierPrefix: input.specifierPrefix }),
     emitTheme: true,
     emitReset: input?.emitReset ?? false,
+    ...(input?.emitRootTheme === undefined ? {} : { emitRootTheme: input.emitRootTheme }),
     animationExists: (name) => KEYFRAME_NAMES.has(name),
   }, cache);
   let keyframes = "";

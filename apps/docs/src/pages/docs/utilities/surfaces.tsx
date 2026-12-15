@@ -15,18 +15,18 @@ const SURFACE_CARDS: readonly {
   readonly name: string;
   readonly usage: string;
   readonly boxClass: string;
-  readonly classes: readonly string[];
+  readonly roles: readonly string[];
 }[] = [
   {
     name: "Page canvas",
-    usage: "The default ground for the application and its reading ink.",
+    usage: "The background behind the main content of the page.",
     boxClass: ui({
       borderWidth: tokens.border.width,
       borderStyle: "solid",
       borderColor: tokens.color.border,
       backgroundColor: tokens.color.surface,
     }),
-    classes: ["bg-surface", "border"],
+    roles: ["tokens.color.surface", "tokens.color.border"],
   },
   {
     name: "Raised surface",
@@ -38,7 +38,7 @@ const SURFACE_CARDS: readonly {
       backgroundColor: tokens.color.surface_raised,
       boxShadow: tokens.shadow.sm,
     }),
-    classes: ["bg-surface-raised", "shadow-sm"],
+    roles: ["tokens.color.surface_raised", "tokens.shadow.sm"],
   },
   {
     name: "Sunken well",
@@ -49,7 +49,7 @@ const SURFACE_CARDS: readonly {
       borderColor: tokens.color.border,
       backgroundColor: tokens.color.surface_sunken,
     }),
-    classes: ["bg-surface-sunken", "text-muted"],
+    roles: ["tokens.color.surface_sunken"],
   },
 ];
 
@@ -65,7 +65,7 @@ const ALPHA_STEPS: readonly {
   { pct: 80, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.8 }) },
   { pct: 100, swatchClass: ui({ backgroundColor: tokens.color.primary }) },
 ].map((step) => ({
-  utility: step.pct === 100 ? "bg-primary" : `bg-primary/${step.pct}`,
+  utility: `opacity: ${step.pct / 100}`,
   swatchClass: step.swatchClass,
   pct: `${step.pct}%`,
 }));
@@ -74,7 +74,7 @@ const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({ borderRadius: tok
   <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
     <div>
       <strong>Scoped dark preview</strong>
-      <small class={ui({ display: "block" })}>Same utility classes, inverted subtree</small>
+      <small class={ui({ display: "block" })}>Same styles, different mode</small>
     </div>
     <badge class={badge({ tone: "success" })}>Live</badge>
   </div>
@@ -91,13 +91,12 @@ export default function StylingSurfaces(): JSX.Element {
 
       <Section id="layers" title="Surfaces create hierarchy">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Most interfaces need three grounds: the page canvas, raised surfaces above it, and sunken
-          wells inside it. Spin names those roles so markup stays semantic and the theme can change
-          the geometry of the hierarchy.
+          Use <code>tokens.color.surface</code> for a page. Choose a raised surface for a menu
+          that sits above the page or a sunken surface for a recessed panel.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Body text inherits the default foreground. Add <code class={ui({ textStyle: "code" })}>text-muted</code> for secondary
-          labels, or pair a colored fill with its declared <code class={ui({ textStyle: "code" })}>text-on-*</code> role.
+          Use <code>tokens.color.text_muted</code> for secondary labels. Pair a primary background
+          with <code>tokens.color.on_primary</code> so the text remains readable when the palette changes.
         </p>
         <div
           class={ui({
@@ -150,7 +149,7 @@ export default function StylingSurfaces(): JSX.Element {
                     paddingBottom: tokens.spacing[1],
                   })}
                 >
-                  <For each={item.classes}>{(className) => <code class={ui({ textStyle: "code" })}>{className}</code>}</For>
+                  <For each={item.roles}>{(role) => <code class={ui({ textStyle: "code", overflowWrap: "anywhere" })}>{role}</code>}</For>
                 </div>
               </div>
             )}
@@ -158,11 +157,12 @@ export default function StylingSurfaces(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="alpha" title="Opacity modifies a role; it does not invent one">
+      <Section id="alpha" title="Choose what becomes transparent">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Add a percentage from <code class={ui({ textStyle: "code" })}>/0</code> to <code class={ui({ textStyle: "code" })}>/100</code> to a color utility. Use{" "}
-          <code class={ui({ textStyle: "code" })}>bg-surface/80</code> for a translucent header or <code class={ui({ textStyle: "code" })}>bg-primary/10</code> for a
-          quiet highlight. The underlying role still comes from the theme.
+          These swatches all use the primary color. The <code>opacity</code> property fades the
+          entire element, including any text inside. To fade just the background, import
+          <code> mix</code> from <code>@spinjs/runtime</code> and set <code>backgroundColor</code>
+          to <code>{'mix(tokens.color.primary, "transparent", 20)'}</code>.
         </p>
         <div
           class={ui({
@@ -226,16 +226,15 @@ export default function StylingSurfaces(): JSX.Element {
       <Section id="modes" title="Modes change the values, not the markup">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Write each color role once. Light and dark mode resolve it differently through{" "}
-          <code class={ui({ textStyle: "code" })}>data-mode</code>, so there is no second set of <code class={ui({ textStyle: "code" })}>dark:</code> classes to
-          maintain.
+          <code>data-mode</code>, so the same calls work in both modes.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Set <code class={ui({ textStyle: "code" })}>data-mode</code> on a container when one part of the page needs the opposite
-          appearance. The same utilities repaint inside that subtree.
+          appearance. Elements inside it use the mode you chose.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen
-            title="Scoped subtree mode"
+            title="Dark mode on one panel"
             code={SCOPED_MODE_SNIPPET}
             controls={
               <>
@@ -295,7 +294,7 @@ export default function StylingSurfaces(): JSX.Element {
                   <div>
                     <strong>Scoped {activeScopedMode()} preview</strong>
                     <small class={ui({ display: "block" })}>
-                      Same utilities, different resolution
+                      Same styles, different mode
                     </small>
                   </div>
                   <badge class={badge({ tone: "success" })}>Live</badge>

@@ -7,7 +7,7 @@ import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs
 import { createRequire } from "node:module";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
 import { COMPONENTS_DIR, PROJECT_DIR } from "./facts.ts";
-import { loadSpinIntegration } from "./integration.ts";
+import { designSystemPrefixes, loadSpinIntegration } from "./integration.ts";
 import { projectComponentFiles } from "./components.ts";
 import {
   aliasTarget,
@@ -159,10 +159,13 @@ function spentValues(tokensDoc: unknown): string[] {
 async function declaredProjectFacts(root: string): Promise<{
   brand?: string;
   componentsDir?: string;
+  importPrefix?: string;
 }> {
   try {
     const { integration } = await loadSpinIntegration(root);
+    const [importPrefix] = designSystemPrefixes(integration);
     return {
+      ...(importPrefix === undefined ? {} : { importPrefix }),
       ...(integration.brand === undefined ? {} : { brand: integration.brand }),
       ...(integration.componentsDir === undefined ? {} : { componentsDir: integration.componentsDir }),
     };
@@ -223,7 +226,7 @@ export async function renderBrandSkill(
     `description: Project-specific Spin brand facts for ${brand}.`,
     `---`,
     ``,
-    `# ${brand} Brand Contract`,
+    `# ${brand} theme`,
     ``,
     `- **Brand directory:** \`${posix(relative(root, dir))}/\``,
     `- **Design language:** ${language ? `\`${language}\`` : "not declared in brand files"}`,
@@ -235,7 +238,7 @@ export async function renderBrandSkill(
 
   const values = spentValues(tokensDoc);
   if (values.length > 0) {
-    lines.push(``, `## Spent Values`, ``, ...values);
+    lines.push(``, `## Theme values`, ``, ...values);
   }
 
   if (componentFiles.length > 0) {
@@ -282,11 +285,15 @@ export async function installProjectSkills(options: {
       })),
     );
     const dir = join(resolved.path, "spin");
+    const brand = basename(brandDir);
+    const prefix = facts.importPrefix ?? `${brand}-ui`;
+    const forProject = (text: string) =>
+      text.replaceAll("<brand>-ui/", `${prefix}/`).replaceAll("<brand>-brand/", `${brand}-brand/`);
     await mkdir(join(dir, REFERENCES_DIR), { recursive: true });
-    await writeFileAtomic(join(dir, SKILL_FILENAME), projectSkillText(brandDir, template));
+    await writeFileAtomic(join(dir, SKILL_FILENAME), forProject(projectSkillText(brandDir, template)));
     written.push(`${resolved.relative}/spin/${SKILL_FILENAME}`);
     for (const reference of references) {
-      await writeFileAtomic(join(dir, REFERENCES_DIR, reference.name), reference.content);
+      await writeFileAtomic(join(dir, REFERENCES_DIR, reference.name), forProject(reference.content));
       written.push(`${resolved.relative}/spin/${REFERENCES_DIR}/${reference.name}`);
     }
   }

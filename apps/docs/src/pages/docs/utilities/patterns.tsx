@@ -35,7 +35,8 @@ const AFTER = `<div class={cx(Stack({ gap: tokens.spacing[4] }), ui({ borderRadi
 
 const PATTERNS_TABLE = `Stack({ gap })          column of items with a gap
 Row({ align, gap })    centered row with a gap (wrap: "wrap" for clusters)
-Box({ display, ... })  one box: display, alignment, gap, padding, width`;
+Box({ display, ... })  one box: display, alignment, gap, padding, width
+Grid({ columns, gap }) columns of items with a gap`;
 
 export default function StylingPatterns(): JSX.Element {
   return (
@@ -45,11 +46,11 @@ export default function StylingPatterns(): JSX.Element {
         lede="Four named layouts for the arrangements a project repeats."
       />
 
-      <Section id="model" title="A pattern is still made of atoms">
+      <Section id="model" title="Put actions side by side">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Compose utilities directly while a layout is taking shape. When the same arrangement
-          appears across screens, name it with a pattern call. The pattern expands to the same
-          theme-backed declarations; it does not create a second styling system.
+          You can arrange a panel with <code>ui()</code> alone. When several panels have the same
+          layout, try <code>Stack</code> for the vertical arrangement and <code>Row</code> for the
+          buttons. Compare the two examples below.
         </p>
         <div
           class={ui({
@@ -136,10 +137,11 @@ export default function StylingPatterns(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="authoring" title="Four patterns, closed at four">
+      <Section id="authoring" title="Choose a layout">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Import the patterns from <code class={ui({ textStyle: "code" })}>@spinjs/spinnaret</code>. New layout needs compose{" "}
-          <code class={ui({ textStyle: "code" })}>ui()</code> calls — never a fifth pattern.
+          Import <code>Stack</code>, <code>Row</code>, <code>Box</code> and <code>Grid</code> from
+          <code> @spinjs/runtime</code>. To add another style, combine the pattern with a
+          <code> ui()</code> call using <code>cx()</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={PATTERNS_TABLE} lang="text" title="patterns" />
@@ -151,17 +153,17 @@ export default function StylingPatterns(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="rules" title="Keep the vocabulary honest">
+      <Section id="rules" title="Adjust spacing across panels">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Every value inside a pattern still spends the theme. If a <code class={ui({ textStyle: "code" })}>Stack</code> carries{" "}
+          If a <code>Stack</code> uses{" "}
           <code class={ui({ textStyle: "code" })}>tokens.spacing[4]</code>, a density or theme change that updates{" "}
           <code class={ui({ textStyle: "code" })}>spacing.4</code> updates every use of the pattern.
         </p>
       </Section>
 
       <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        For the atomic vocabulary itself, start with{" "}
-        <A href="/docs/utilities/overview">Utility Classes</A>. The complete generated list lives in
+        For individual styles, start with{" "}
+        <A href="/docs/utilities/overview">Styling with ui()</A>. Look up a property in
         the <A href="/docs/utilities/catalog">Utility Catalog</A>.
       </p>
     </main>

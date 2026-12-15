@@ -9,7 +9,7 @@ const s = listbox({});
   <template for={s.getBlocks()} as={block} key={block.id}>
     <template for={s.getRows(block)} as={row} key={row.value}>
       <div {...s.Item(row, {
-        base: ui({ display: "flex", minHeight: 0, width: "full", alignItems: "center", justifyContent: "start", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderColor: "transparent", backgroundColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface_sunken } } }),
+        base: ui({ display: "flex", minHeight: 0, width: "full", alignItems: "center", justifyContent: "start", gap: tokens.spacing[2], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: "transparent", backgroundColor: "transparent", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textAlign: "left", color: tokens.color.text_muted, states: { hover: { backgroundColor: tokens.color.surface_sunken } } }),
         highlighted: ui({ backgroundColor: tokens.color.surface_sunken }),
         selected: ui({ backgroundColor: tokens.color.surface_sunken }),
       })}>

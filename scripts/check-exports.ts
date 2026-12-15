@@ -107,7 +107,7 @@ async function checkExampleRegistration(
   pkg: Manifest,
   findings: Findings,
 ): Promise<void> {
-  if (name !== "components") return;
+  if (name !== "runtime") return;
   if (!pkg.sideEffects?.includes("./dist/examples.js")) {
     findings.fail(`${name}: the packed example gallery is not marked as a side effect`);
   }
@@ -337,12 +337,6 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   for (const specifier of imports) {
     // The package's own subpaths are self-references, not dependencies.
     if (specifier === pkg.name || specifier.startsWith(pkg.name + "/")) {
-      continue;
-    }
-    // `spin/*` is the host-provided generated surface (tokens, icons,
-    // primitives): the consuming app's plugin serves it, so it is never
-    // an npm dependency — shipped example modules import it legitimately.
-    if (specifier.startsWith("spin/")) {
       continue;
     }
     const packageName = specifier.startsWith("@")

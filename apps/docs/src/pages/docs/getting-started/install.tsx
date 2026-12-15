@@ -201,7 +201,7 @@ const PACKAGE_ITEMS: readonly PropEntry[] = [
     name: "@spinjs/runtime",
     badge: "dependency",
     description:
-      "Portable statechart components and the lightweight runtime behind React, Solid, Vue, Svelte, and DOM adapters.",
+      "Style functions and interactive controls for React, Solid, Vue, Svelte and plain JavaScript.",
   },
 ];
 
@@ -220,10 +220,11 @@ export default function Install(): JSX.Element {
         <PropList items={PACKAGE_ITEMS} />
       </Section>
 
-      <Section id="wire" title="2. Let init write the plugin for your bundler">
+      <Section id="wire" title="2. Add Spin to your bundler">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          <code class={ui({ textStyle: "code" })}>npx spin init</code> detects your bundler and writes the plugin wiring for you. Use
-          the picker below when you are configuring a bundler by hand.
+          Run <code class={ui({ textStyle: "code" })}>npx spin init</code> in the directory with your
+          package.json. If the initializer has already added the plugin, skip the manual config
+          below. Otherwise, add the plugin to your existing list and keep your other plugins.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           For Bun or esbuild, init writes <code class={ui({ textStyle: "code" })}>spin.config.ts</code> exporting a{" "}
@@ -264,7 +265,19 @@ export default function Install(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="lifecycle" title="4. Know which files to edit">
+      <Section id="entry" title="4. Load the stylesheet">
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          Add this import once in your app entry for the manual setup above:
+        </p>
+        <Code code={'import "minimal-ui/styles.css";'} lang="ts" title="App entry" />
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          If you used the initializer, substitute your brand name for <code>minimal</code>. The
+          default is <code>default-ui/styles.css</code>. If you supplied <code>--specifier-prefix</code>,
+          use that instead of <code>minimal-ui</code>. Start your dev server to generate types for
+          these imports. If the editor can’t find them, check that it includes <code>src/spin-components.d.ts</code>.
+        </p>
+      </Section>
+      <Section id="lifecycle" title="Which files should I edit?">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Edit the files that hold your design choices and your app code. Spin rewrites the
           generated files itself, so leave those alone.
@@ -284,10 +297,10 @@ export default function Install(): JSX.Element {
                 "Holds your token overrides. Change design decisions here or use Studio; both write the same source of truth.",
             },
             {
-              name: "minimal-ui/styles.css",
-              badge: "edit when adopting",
+              name: "spin/primitives/",
+              badge: "created on copy",
               description:
-                "Controls which reset, theme, primitive, and utility layers ship. Remove or expand primitive imports during migration.",
+                "Holds your own definitions for native controls, including any you customize with spin primitive copy.",
             },
             {
               name: "spin/index.ts + manifest.gen.ts",

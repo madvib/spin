@@ -100,8 +100,7 @@ export default function SpacingPage() {
       .sort((a, b) => (a.px ?? Infinity) - (b.px ?? Infinity)),
   );
   // Track ends at twice the longest bar, leaving drag room past the widest step.
-  const rampMax = () =>
-    2 * Math.max(toPx(tokens.spacing[4]) ?? 0, ...ramp().map((s) => s.px ?? 0));
+  const rampMax = () => 2 * Math.max(1, ...ramp().map((s) => s.px ?? 0));
 
   const [selectedPath, setSelectedPath] = createSignal<string | undefined>(undefined);
   const selected = createMemo(() => {

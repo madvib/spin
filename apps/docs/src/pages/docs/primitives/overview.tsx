@@ -17,9 +17,9 @@ const PRIMITIVE_COUNT = Object.keys(primitiveContracts).length;
 export default function PrimitivesOverview(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Primitives" lede="Semantic HTML with a designed baseline." />
+      <PageHeader title="Primitives" lede="Style native controls without replacing them. The browser keeps handling input, focus and form submission." />
 
-      <Section id="model" title="Spin styles the element for you">
+      <Section id="model" title="Give an HTML element your theme’s styles">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A primitive is Spin&apos;s CSS for one HTML element. The <code class={ui({ textStyle: "code" })}>button</code> primitive
           styles <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> with the theme&apos;s height, padding, rounded corners,
@@ -31,8 +31,8 @@ export default function PrimitivesOverview(): JSX.Element {
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A primitive is a typed call that returns its classes:{" "}
           <code class={ui({ textStyle: "code" })}>button({"{"} tone: "primary" {"}"})</code>. The build compiles the definitions
-          behind the calls you make — nothing is imported as a stylesheet, and an unused primitive
-          costs nothing. Utilities such as <code class={ui({ textStyle: "code" })}>ui({"{"} display: "flex" {"}"})</code> handle layout
+          behind these calls. Import the generated stylesheet once in your app entry.
+          Calls such as <code class={ui({ textStyle: "code" })}>ui({"{"} display: "flex" {"}"})</code> handle layout
           around the element; tokens in the brand handle colors, type, and spacing.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
@@ -63,8 +63,8 @@ export default function PrimitivesOverview(): JSX.Element {
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Each label wraps its control, so clicking the text focuses the field. Fields render their
           own box and show validity through <code class={ui({ textStyle: "code" })}>aria-invalid</code>; buttons submit the form. The
-          form stacks its rows with <code class={ui({ textStyle: "code" })}>flex flex-col gap-4</code>, and the inner <code class={ui({ textStyle: "code" })}>div</code>{" "}
-          lines the buttons up with <code class={ui({ textStyle: "code" })}>flex flex-wrap gap-2</code>.
+          form uses <code>flexDirection</code> to stack the fields. A second container keeps the
+          buttons side by side until there’s too little room, then wraps them onto two lines.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
@@ -92,7 +92,7 @@ export default function PrimitivesOverview(): JSX.Element {
                 </label>
                 <label class={ui({ textStyle: "label" })}>
                   <span>Reason</span>
-                  <textarea rows={2} placeholder="Why are you rolling back?" />
+                  <textarea class={field()} rows={2} placeholder="Why are you rolling back?" />
                 </label>
                 <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
                   <button type="submit" class={button({ tone: "primary" })}>
@@ -112,12 +112,10 @@ export default function PrimitivesOverview(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="ship" title={`${PRIMITIVE_COUNT} recipes, compiled from your calls`}>
+      <Section id="ship" title={`Choose from ${PRIMITIVE_COUNT} primitives`}>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Spin ships {PRIMITIVE_COUNT} primitive recipes for controls, surfaces, tables, dialogs,
-          badges, alerts, and document typography. Import the calls you use; the plugin compiles
-          the definitions behind them against your brand's tokens. No stylesheet manifest to edit,
-          and no hidden registry to keep in sync.
+          Spin includes styles for controls, tables, dialogs, badges, alerts and text.
+          Import the functions you need from your brand. For the quickstart project:
         </p>
         <div
           class={ui({
@@ -151,14 +149,12 @@ export default function PrimitivesOverview(): JSX.Element {
           })}
         >
           <Code code={SNIPS.typed} lang="ts" title="Call a primitive" />
-          <Code code={SNIPS.vendor} lang="bash" title="Vendor when it must differ" />
+          <Code code={SNIPS.copyCmd} lang="bash" title="Customize the button" />
         </div>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Utilities-only keeps every native tag unstyled until you are ready. Calling a primitive
-          adopts that element everywhere you call it, so a page migrates tag by tag. When a
-          shipped recipe must differ, vendor it: the copy lands in your primitives directory and
-          overrides the shipped definition by name, tracked against upstream. All of it reads the
-          same theme, so migrated and unmigrated pages still share colors, type, and spacing.
+          Adding a button style to one form doesn’t automatically apply it to every other button.
+          To change all buttons that use the function, edit your theme or copy the definition.
+          Your copy takes precedence over the built-in version.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
           Scope build checks and lints to migrated folders with <code class={ui({ textStyle: "code" })}>include</code> in{" "}

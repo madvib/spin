@@ -350,8 +350,8 @@ test("a fix applied from the panel changes the file, and the finding goes away",
         "the fix on the disk",
       );
       assert(
-        !written.includes(fixableClass) && written.includes("type-lead"),
-        "the file on disk still carries the class the rule said to replace",
+        !written.includes(fixableClass),
+        "the file on disk still carries the class the rule said to drop",
       );
 
       // and the lints have nothing to say about it any more
@@ -372,20 +372,31 @@ test("a fix applied from the panel changes the file, and the finding goes away",
   });
 });
 
-/** One part of a composite, as the editor shows it. */
-interface CompositeRow {
-  readonly path: string;
-  readonly value: string;
-  readonly parts: Record<string, string>;
+/** The glyph the library test keeps, and the collection it comes from. */
+const GLYPH = "flame";
+const COLLECTION = "lucide";
+
+/** The file one saved icon is written to. */
+function iconFile(root: string, name: string): string {
+  return join(root, "spin", "icons", `${name}.json`);
 }
 
-/**
- * The composite token's row, read off the type page.
- *
- * The row carries the token's path, the value the theme holds for it, and the
- * four parts the editor took it apart into — each named by the step the theme
- * calls that part.
- */
+/** The icons the project holds on disk, by name. */
+async function iconsOnDisk(root: string): Promise<string[]> {
+  const dir = join(root, "spin", "icons");
+  const names: string[] = [];
+  try {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        names.push(entry.name.replace(/\.json$/, ""));
+      }
+    }
+  } catch {
+    // A project with no library has no directory.
+  }
+  return names.sort();
+}
+
 test("the saved icons library keeps what the studio saved, and the api lists it", async () => {
   await withPage(async (page) => {
     const root = await openProject(page);
@@ -625,7 +636,9 @@ test("the colours page's picker opens for the role the swatch names, and writes 
     const role = await page.eval<{ chip: string; box: string }>(
       `(() => {
         const picker = document.querySelector('[data-testid="color-inspector"]');
-        const chip = picker?.querySelector("span.row-sm.rounded-sm");
+        const chip = [...(picker?.querySelectorAll("span") ?? [])].find((s) =>
+          (s.textContent ?? "").trim().startsWith("Follows ")
+        );
         const box = picker?.querySelector("studio-token-combobox input");
         return {
           chip: chip?.textContent?.trim() ?? "",

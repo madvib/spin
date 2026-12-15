@@ -13,26 +13,24 @@ import { tokens } from "minimal-ui/tokens";
 const MAPPING_ITEMS: readonly PropEntry[] = [
   {
     name: "color.primary → --color-primary",
-    badge: "bg-primary / text-primary / border-primary",
-    description:
-      "A color role becomes a CSS variable and the utilities that spend it. Markup names the role; the theme supplies the value.",
+    badge: "tokens.color.primary",
+    description: "Use this color with backgroundColor, color or borderColor.",
   },
   {
     name: "spacing.4 → --spacing-4",
-    badge: "p-4 / m-4 / gap-4",
+    badge: "tokens.spacing[4]",
     description:
       "A spatial step becomes the shared value for padding, margin, gap, sizing, and inset utilities.",
   },
   {
     name: "radius.md → --radius-md",
-    badge: "rounded-md",
-    description: "A shape step becomes the value spent by rounded-* utilities and element rules.",
+    badge: "tokens.radius.md",
+    description: "Use this value with borderRadius to round the corners of a container.",
   },
   {
     name: "shadow.md → --shadow-md",
-    badge: "shadow-md",
-    description:
-      "An elevation step becomes the value spent by shadow-* utilities and floating surfaces.",
+    badge: "tokens.shadow.md",
+    description: "Use this value with boxShadow to lift a menu above the page.",
   },
 ];
 
@@ -41,7 +39,7 @@ export default function ThemesCustomization(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Theme Files"
-        lede="Edit the design contract directly; Spin compiles it into CSS."
+        lede="Edit the same values Studio saves, directly in your project."
       />
 
       <Section id="layout" title="One brand directory, focused layers">
@@ -78,9 +76,9 @@ export default function ThemesCustomization(): JSX.Element {
 
       <Section id="mapping" title="Tokens become variables and utilities">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The token path is the contract. Its segments become the CSS custom property name, and the
-          closed utility vocabulary spends that property. Learn these four patterns and the rest of
-          the theme reads the same way.
+          Import <code>tokens</code> from your brand, for example <code>acme-ui/tokens</code>.
+          Here’s how a name in the JSON file maps to a property in your code and a CSS variable
+          in the browser.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <PropList items={MAPPING_ITEMS} />

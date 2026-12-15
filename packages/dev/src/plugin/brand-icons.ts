@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
-import { loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
+import { brandIconDeclarations, loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
 import { closest } from "@spinjs/spinnaret";
 
 /** A shipped library mapping: style suffixes per set. */
@@ -202,22 +202,10 @@ export async function resolveBrandIcons(options: {
     sizes: options.sizes,
     fileGlyphs: files,
   });
-  const union = [...resolver.names].sort().map((name) => `"${name}"`).join(" | ");
-  const styleUnion = [...new Set(Object.values(options.mappings).flatMap((m) => m.styles))]
-    .sort()
-    .map((style) => `"${style}"`)
-    .join(" | ");
-  const js = iconModuleJs(resolver.defaultStyle);
-  const prefixes = options.specifierPrefixes ?? [];
-  const moduleBody = [
-    `  /** Semantic icon names the brand serves. */`,
-    `  export type IconName = ${union || "never"};`,
-    `  /** Glyph styles the mappings ship. */`,
-    `  export type IconStyle = ${styleUnion || "never"};`,
-    `  /** One icon, one atomic class. */`,
-    `  export function icon(name: IconName, opts?: { style?: IconStyle; size?: string }): string;`,
-  ];
-  const modules = prefixes.map((prefix) => `${prefix}/icons`);
-  const dts = modules.flatMap((id) => [`declare module "${id}" {`, ...moduleBody, `}`, ``]).join("\n");
-  return { resolver, js, dts };
+  const dts = brandIconDeclarations(
+    options.specifierPrefixes ?? [],
+    resolver.names,
+    Object.values(options.mappings).flatMap((mapping) => mapping.styles),
+  );
+  return { resolver, js: iconModuleJs(resolver.defaultStyle), dts };
 }

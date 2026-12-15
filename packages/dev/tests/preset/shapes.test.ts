@@ -36,6 +36,9 @@ const OPTIONS: SpinPluginOptions = {
   // with a fixture theme over the whole monorepo, so the class gate
   // would judge every surface by one fixture's vocabulary.
   strictClasses: false,
+  // No project content: the sheet alone is under test, and scanning the
+  // monorepo would judge unrelated internal fixtures by the fixture brand.
+  content: { filesystem: [`${import.meta.dir}/.tmp-shapes-none/**/*.ts`] },
 };
 
 interface Stage {
@@ -122,7 +125,7 @@ describe("every bundler shape", () => {
         resolveId: (id: string) => Promise<string | null> | string | null;
         load: (id: string) => Promise<string | null> | string | null;
       };
-      const id = await sheet.resolveId("spin/styles.css");
+      const id = await sheet.resolveId("halide-ui/styles.css");
       assert.equal(id, "/__spin.css");
       const css = await sheet.load(id!);
       assert.equal(typeof css, "string");
@@ -141,6 +144,7 @@ describe("every bundler shape", () => {
     const stages = stagesOf(spin.vite({
       themes: {},
           strictClasses: false,
+          content: { filesystem: [`${import.meta.dir}/.tmp-shapes-none/**/*.ts`] },
     }));
     const sheet = stages.find((stage) =>
       stage.name === "spin"

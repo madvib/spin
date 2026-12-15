@@ -38,6 +38,7 @@ import {
 import { createLockstep, type Lockstep } from "../lib/lockstep.ts";
 import { activeMode, activeTree } from "../lib/store.ts";
 import { groupTokens } from "../lib/tokens.ts";
+import { cssVarName } from "@spinjs/theme";
 
 import { autoFill, cx, inset, pct, rem, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
@@ -728,8 +729,9 @@ export default function IconsPage() {
 
   const box = createMemo(() => {
     const named = steps().find((step) => step.step === size());
-    const raw = named ? iconSizes.shown(`icon.${named.step}`, named.value) : tokens.icon.md;
-    return cssLength(raw);
+    return named
+      ? cssLength(iconSizes.shown(`icon.${named.step}`, named.value))
+      : `var(${cssVarName(tokens.icon.md.token.split("."))})`;
   });
 
   const kept = createMemo(() =>
@@ -896,9 +898,10 @@ export default function IconsPage() {
               aria-label="Glyph size"
             >
               <For each={steps()}>
-                {(step) => (
+                  {(step) => (
                   <button
                     type="button"
+                    aria-pressed={size() === step.step}
                     class={cx(
                       button({ tone: "secondary", size: "sm" }),
                       size() === step.step
@@ -928,9 +931,10 @@ export default function IconsPage() {
             })}
           >
             <For each={["", ...collections()]}>
-              {(collection) => (
+                {(collection) => (
                 <button
                   type="button"
+                  aria-pressed={picked() === collection}
                   class={cx(button({ tone: "bare" }), PILL_BASE, picked() === collection ? PILL_ON : PILL_OFF)}
                   onClick={() => setPicked(collection)}
                 >

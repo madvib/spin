@@ -257,7 +257,7 @@ test("component interactions batch 1", () =>
 
     await step("pagination: choosing a page from the dropdown moves the page", async () => {
       const host = page.locator("pagination-dropdown");
-      const readout = host.locator("div.type-body");
+      const readout = host.getByText(/^Page \d+ of \d+$/);
       await readout.waitFor({ state: "attached" });
       assert.equal((await readout.textContent())?.trim(), "Page 1 of 10");
       await host.locator("select[aria-label='Go to page']").selectOption("4");
@@ -288,7 +288,7 @@ test("component interactions batch 1", () =>
       assert.equal(await fourth.getAttribute("aria-checked"), "true");
       assert.equal(await fourth.getAttribute("data-checked"), "");
       assert.equal(
-        (await page.locator("rating-group-basic .type-label").textContent())?.trim(),
+        (await page.locator("rating-group-basic").getByText(/^You rated this /).textContent())?.trim(),
         "You rated this 3.5 stars",
       );
     });
@@ -338,7 +338,7 @@ test("component interactions batch 1", () =>
         "true",
       );
       assert.equal(
-        (await page.locator("rating-group-basic .type-label").textContent())?.trim(),
+        (await page.locator("rating-group-basic").getByText(/^You rated this /).textContent())?.trim(),
         "You rated this 4 stars",
       );
       await command("rating-group-basic", "clearValue");
@@ -426,7 +426,7 @@ test("component interactions batch 1", () =>
       assert.equal(await triggers.nth(1).getAttribute("data-state"), "current");
       assert.equal(await triggers.nth(2).getAttribute("data-state"), "upcoming");
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 2 of 4",
       );
       // The example's base class hides panels via CSS too, so assert the
@@ -444,13 +444,13 @@ test("component interactions batch 1", () =>
       await page.locator("steps-basic [data-part='next-trigger']").click();
       assert.equal(await triggers.nth(2).getAttribute("data-state"), "current");
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 3 of 4",
       );
       await page.locator("steps-basic [data-part='prev-trigger']").click();
       assert.equal(await triggers.nth(1).getAttribute("data-state"), "current");
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 2 of 4",
       );
     });
@@ -460,7 +460,7 @@ test("component interactions batch 1", () =>
       await triggers.nth(3).click();
       assert.equal(await triggers.nth(3).getAttribute("data-state"), "current");
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 4 of 4",
       );
       assert.equal(
@@ -484,13 +484,13 @@ test("component interactions batch 1", () =>
       const progress = page.locator("steps-basic [role='progressbar']");
       await command("steps-basic", "setStep", 2);
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 3 of 4",
       );
       assert.equal(await progress.getAttribute("aria-valuenow"), "50");
       await command("steps-basic", "resetStep");
       assert.equal(
-        (await page.locator("steps-basic .type-caption").textContent())?.trim(),
+        (await page.locator("steps-basic").getByText(/^Step \d+ of \d+$/).textContent())?.trim(),
         "Step 1 of 4",
       );
       assert.equal(await progress.getAttribute("aria-valuenow"), "0");

@@ -15,7 +15,7 @@ const ctl = hoverCard();
 
   <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
     <span aria-hidden="true"
-      class={ui({ position: "absolute", top: neg(tokens.spacing[1]), left: tokens.spacing[6], height: tokens.spacing[2], width: tokens.spacing[2], rotate: 45, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderLeftWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderTopWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised })}></span>
+      class={ui({ position: "absolute", top: neg(tokens.spacing[1]), left: tokens.spacing[6], height: tokens.spacing[2], width: tokens.spacing[2], rotate: 45, borderBottomWidth: 0, borderStyle: "solid", borderColor: tokens.color.border, borderRightWidth: 0, borderLeftWidth: tokens.border.width, borderTopWidth: tokens.border.width, backgroundColor: tokens.color.surface_raised })}></span>
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
       <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
         <span class={`${icon("info", { size: "sm" })} ${ui({ color: tokens.color.primary })}`}

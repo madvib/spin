@@ -1,42 +1,32 @@
 ---
 name: spin
 description: |
-  Build and verify UI in a Spin project from its design system: semantic
-  primitives, atomic utilities, portable components, Studio, MCP, and the
-  production build gate.
+  Build and check UI in a Spin project. Use the project's theme, style
+  functions, components and production build.
 ---
 
 # Spin UI authoring
 
-Spin starts with a design system. Tokens define the visual contract; utilities,
-primitives, and components spend it. Markup never repaints the design system.
+Start with what the user is trying to do. Use the same controls, spacing,
+and interactions as nearby screens. Keep application logic in the app.
 
 ## Start with the project
 
-- Read the root `spin.ts` integration. It selects the design system, brand,
-  utilities, component directories, and governance scope.
-- Use Studio for visual authoring and review. It is the intended human surface;
-  do not begin by inventing DTCG JSON.
-- Use `@spinjs/dev/design-system` for the built-in system or
-  `createDesignSystem(manifest)` for a custom package.
-- Your brand's stylesheet entry (`<brand>-ui/styles.css`) is the import manifest.
-  It selects reset, theme, primitives, utilities, and local primitive sheets;
-  authored rules belong in `spin/primitives/*.css`. The generated design-system
-  modules live under each brand's namespace — `<brand>-ui/tokens`,
-  `<brand>-ui/primitives`, `<brand>-ui/icons`, `<brand>-ui/components` — so
-  with brand `acme` they read `acme-ui/tokens` and friends.
-- Read `<brand>-brand/SKILL.md` for this project's resolved values — colors,
-  fonts, spacing, breakpoints — under `## Spent Values`. If it is missing or
-  stale, refresh it with `spin skill install --brand-skill`. Never read
-  values out of built `dist/` output: the skill carries them.
+- Read `spin.ts` for the selected brand, component directories, and files to check.
+- Import `"<brand>-ui/styles.css"` once in the app entry. Use
+  `<brand>-ui/primitives` for controls, `<brand>-ui/tokens` for theme values,
+  `<brand>-ui/icons` for icons and `<brand>-ui/components` to register components.
+  These imports come from Spin, not additional npm packages. A project with a
+  `specifierPrefix` uses that prefix instead of the brand name plus `-ui`.
+- Read `<brand>-brand/SKILL.md` for colors, fonts, spacing and breakpoints.
+  Refresh a missing or stale copy with `npx spin skill install --brand-skill`.
+  Use the token names in code, not their current values.
+- Use Studio to preview changes to the whole theme. Changing a shared color
+  to fix one screen changes every other place that uses it too.
 
 While Spin coexists with another UI system, `include` in `spin.ts` can scope
-governance to Spin-owned files. An excluded file is not verified by Spin.
-When migration is complete, remove exclusions for the migrated code. Omitted
-`include` governs every app file; design-system files are always governed.
-
-For example, keep the project's existing `brand` and add the scope to its
-`spin.ts` integration:
+checks to the files that use Spin. Without `include`, Spin checks the whole
+app. Keep the existing brand when adding a migration scope, for example:
 
 ```ts
 import designSystem from "./spin/index.ts";
@@ -49,30 +39,30 @@ export default designSystem({
 
 ## Primitives first
 
-Primitives are typed calls, not tags or class strings. Import them from your
-brand's namespace (`<brand>-ui/primitives`), tokens from `<brand>-ui/tokens`,
-and recipes helpers from `@spinjs/runtime`. Selections are literal — the
-compiler proves every variant it emits; a dynamic selection is a build error.
+A primitive is a function that styles an HTML element. Apply its result to
+`className` (React or DOM) or `class`. A bare button does not get the button
+styles. Use literal options so Spin can generate the CSS at build time.
 
 ```ts
 import { button, card } from "<brand>-ui/primitives";
 import { tokens } from "<brand>-ui/tokens";
-import { cx, ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/runtime";
 
-const el = (tag, cls, text) => {
-  const n = document.createElement(tag);
-  n.className = cls;
-  if (text) n.textContent = text;
-  return n;
-};
-
-const save = el("button", button({ tone: "primary", size: "md" }), "Save change");
-const panel = el("article", card().root);
-panel.append(el("h3", card().title, "Release"));
+const panel = document.createElement("article");
+panel.className = card().root;
+const row = document.createElement("div");
+row.className = ui({ display: "flex", gap: tokens.spacing[2] });
+const save = document.createElement("button");
+save.type = "submit";
+save.className = button({ tone: "primary" });
+save.textContent = "Save changes";
+row.append(save);
+panel.append(row);
 ```
 
-In `.spin` markup the same calls ride `class={}` expressions. For an
-exclusive accordion, let the browser own disclosure state:
+In `.spin` markup, use the same calls inside `class={}`. Prefer native
+behavior when it meets the need. For example, disclosures with a shared
+`name` allow just one panel to stay open:
 
 ```html
 <details name="faq">
@@ -81,38 +71,17 @@ exclusive accordion, let the browser own disclosure state:
 </details>
 ```
 
-A primitive owns its visual baseline. Use its declared variants and size steps;
-do not repaint its skin or typography with utilities. Change the theme token when
-the decision should apply everywhere.
-
-Reach for a primitive by what it is for; selections carry the skin:
-
-- Actions: `button` (tones `primary`/`secondary`/`outline`/`ghost`/`danger`/…,
-  sizes `xs`/`sm`/`md`/`lg`/`icon`), `kbd`, `join`, `breadcrumbs`
-- Inputs: `input`, `select`, `label`, `checkbox`, `radio`, `switchInput`,
-  `range`, `meter`, `fieldset` (a textarea is `field()` on a native
-  `<textarea>`)
-- Containers: `card` (slot primitive: root/header/title/description/action/
-  content/footer/figure), `details`/`summary`, `dialog` (slot primitive),
-  `fieldset`, `panel`, `hr`
-- Display: `table`, `stat`, `swatch`
-- Feedback: `alert` (slot primitive: root/icon/body/title/description/action), `badge`, `progress`, `skeleton`
-- Typography: `prose` for long-form, `hide` for visually-hidden text
-
-For each primitive's slots, variants, and tokens, read
-[references/primitives.md](references/primitives.md).
-
-Slot calls are independent: variants selected on the root call do not
-carry into separate slot calls — select per call what that slot declares.
+Use `field()` on native inputs, selects and textareas. Use `button()` for
+actions. For a control with several parts, keep the result of one call, such
+as `const notice = alert({ tone: "warning" })`, and apply `notice.root`,
+`notice.title` and `notice.description` to the corresponding elements.
+Find the available options in [references/primitives.md](references/primitives.md).
 
 ## Utilities compose the layout
 
-Layout is typed calls, not class strings: `ui({...})` for one-off surfaces,
-`Row`/`Stack`/`Box`/`Grid` patterns for arrangement (containment defaults
-included), `cx(...)` to compose. Values are token refs, keywords from the
-closed sets, numbers for geometry, or `pct()`/`rem()` steps:
-`Row({…})` and kin return class strings — put them on a plain element's
-`className`, never as JSX components.
+Use `ui({...})` for individual styles, `Row`/`Stack`/`Box`/`Grid` for
+layouts and `cx(...)` to combine results. Import these from `@spinjs/runtime`.
+They return class names, not JSX components.
 
 ```ts
 const bar = ui({
@@ -129,7 +98,7 @@ const bar = ui({
 
 Every value must resolve through the theme: a token ref, a closed-set
 keyword, or a number. Raw CSS strings, hex, and `var(--…)` literals do not
-resolve — put design values in the theme and spend them through tokens.
+resolve. Put design values in the theme and refer to them by name.
 Responsive values are `{ base, sm, md, lg, xl }` objects (mobile first);
 state variants are `states: { hover, focusVisible, groupHover, … }`. There
 is no `dark:` variant: dark mode is a theme mode selected with
@@ -152,35 +121,21 @@ Compose branches from whole typed calls: `cx(cond && ui({ display: "none" }))`
 or one literal primitive call per variant — the compiler expands static
 ternaries/logicals and rejects dynamic selections. Hang runtime state on
 `data-*` attributes where a selector needs it; toggle visibility with a
-recipe class. The `style` attribute is for values the compiler cannot
-see — measured geometry and runtime colors (see Runtime values); the
-static skin still lives in the typed calls.
+class returned by `ui()`. For measured geometry, see Runtime values.
 
-Containment is layout's first rule, and most layout defects are its
-violations: a region that scrolls owns exactly the axes it scrolls
-(`scrollArea({ axis: "horizontal" })` for wide tables — content clipped
-on a non-scrolling axis is invisible, not scrolled); scrolling flex/grid
-children carry `minHeight: 0` / `minWidth: 0` or they force the
-scrollport wider/taller than its box; a canvas or stage scales by
-transform, never by laying out at desktop size inside a phone viewport;
-rows that must hold one line at 390px set flex bases that fit
-(measured: bases + gaps ≤ ~330px) or shrink with `minWidth: 0`. Verify
-at 390px before calling layout done.
+For wide tables, use `scrollArea({ axis: "horizontal" })`. A scrolling
+child in flex or grid may need `minWidth: 0` or `minHeight: 0` to shrink.
+Check narrow screens with real text and data.
 
-Do not guess vocabulary. There are no `font-*`/`text-*` size utilities, no
-`dark:` variant, no arbitrary CSS values: spend `textStyle` voices
-(`"body"`, `"label"`, `"title"`), `tokens.spacing[*]` steps, and closed-set
-keywords (`justifyContent: "between"`, not `"space-between"`). Durations and
-easings are motion tokens (`tokens.motion.duration.fast`,
-`tokens.motion.easing.standard`), never milliseconds or CSS easing strings.
-A misguessed name is corrected by the build gate's did-you-mean suggestion —
-run the build and read it.
+Use `textStyle` for typography (`"body"`, `"label"`, `"title"`).
+For alignment use `justifyContent: "between"`, not `"space-between"`.
+Use motion tokens (`tokens.motion.duration.fast`,
+`tokens.motion.easing.standard`) for transition timing.
 
 ## Runtime values
 
-Default static. Typed calls compile at build time; a variable in a value
-position is a build error, not a runtime style. Spend the token or number
-and let the rule bake it.
+Spin generates CSS before the page runs. For a finite set of choices,
+branch between complete calls rather than passing a variable as an option.
 
 When a value genuinely moves at runtime — measured geometry, drag
 position, pan/zoom, a machine's live number — read it through a custom
@@ -213,11 +168,6 @@ width, a drag ghost size) reads `width: v("--sidebar-w", tokens.spacing[64])`
 while pointer state writes the custom property; the compiled rule carries
 the static fallback until the first write.
 
-When the value is a measured number rather than a var (tooltip or ring
-geometry from `getBoundingClientRect()`), split the styling: the numbers
-ride the `style` attribute, the static skin (border, radius, shadow) stays
-in the `ui()` class.
-
 On a primitive rule, declare the defaults in `vars` and reference them
 without a fallback. A `v()` with no fallback and no `vars` assignment on
 the same rule is a compile error:
@@ -240,20 +190,8 @@ ghostEl.style.setProperty("--x", `${x}px`);
 ghostEl.style.setProperty("--y", `${y}px`);
 ```
 
-`el.style.color`, `.width`, `.transform`, `.backgroundImage` and their kin
-bypass the theme and the lint. Setting `--*` is lint-clean; that is the
-one runtime write.
-
-Tokens are the vars. `tokens.color.primary` compiles to
-`var(--color-primary)`, so setting `--color-primary` on a subtree root
-rebinds every descendant that spends the token — live, scoped, and
-without touching the theme build:
-
-```ts
-subtree.style.setProperty("--color-primary", value);
-```
-
-The dot-grid canvas is a radial stop over a token-sized background:
+Do not overwrite theme variables or write visual properties directly.
+For example, keep even a dot grid tied to the theme:
 
 ```ts
 const canvas = ui({
@@ -261,10 +199,6 @@ const canvas = ui({
   backgroundSize: tokens.spacing[4],
 });
 ```
-
-`apps/studio` is the specimen for interactive surfaces — copy its
-surfaces (the canvas stage, the preview paint in `src/lib/preview.ts`)
-rather than inventing an escape.
 
 ### Anti-patterns: runtime escapes
 
@@ -277,7 +211,7 @@ rather than inventing an escape.
 - **Hand-rolled DOM/CSS bypassing recipes.** Manual class strings,
   interpolated fragments, inline `style=` with raw values, or a bespoke
   stylesheet for one screen. Replacement: `ui()`, a pattern, or a
-  primitive call; a custom primitive sheet only for a reusable baseline.
+  primitive call. Define a custom primitive for a repeated style.
 
 ## Components carry interaction
 
@@ -291,20 +225,12 @@ The host framework supplies layout, application data, and orchestration; the
 native element or Spin component owns widget state, focus, keyboard behavior,
 and ARIA. Render compiled elements directly and listen for their events.
 
-### Split the work by plane
+### Where behavior belongs
 
-Interaction logic is Spin's; composition and application logic are the
-host's. A novel interaction — canvas pan/zoom, drag-to-rebind, a selection
-model, undo history — is a machine consumed from a `.spin` component, not
-state, effects, and event arithmetic in the host framework. The host
-renders the element, passes props, reads events, and owns data and
-networking.
-
-Keep authored files under ~300 lines (`spin/max-file-lines` warns past
-that). The split is the plane boundary: machines and `.spin` components
-under `spin/`, primitives under `spin/primitives/`, one feature's
-composition per host module. A file growing past the limit is usually two
-planes fused — separate them rather than raising the limit.
+Your app owns data, navigation and network requests. Put reusable interaction
+logic in a machine and its `.spin` template. For example, a picker controls
+its highlight and keyboard navigation; the app decides which items to load
+and what happens after a selection.
 
 Copy an example:
 
@@ -325,8 +251,8 @@ import "<brand>-ui/components";
 ```
 
 Props and `CustomEvent`s live on the element. A part call such as `s.Trigger()`
-returns its behavior bag; the object passed to it carries theme-backed utility
-classes.
+returns attributes and event handlers. Keep the spread when changing the
+styles passed to it.
 
 Commands are methods on the element itself. Hold the element by ref and call
 the command by name; read state back from the events it reports:
@@ -376,12 +302,12 @@ long-lived stdio server, not as a one-shot shell check:
 or your client uses a different configuration, add the Spin server to that
 client's configuration.
 
-- `component` — list, inspect, copy, diff, and update components.
-- `utility` — list the classes a named theme can produce. Find names from
+- `component` — list and inspect controls, see examples, and copy them.
+- `utility` — look up style properties and theme values by mode. Find names from
   `spin://project` or the `spin://themes/{name}` resource list, then pass the
   required `theme` argument, for example `{ "theme": "acme" }`.
 - `icon` — search collections and fetch SVG bodies.
-- `findings` — list, fix, and derive from lint findings.
+- `findings` — list lint issues or apply a supported fix.
 - `issues` — work through annotated UI issues.
 - `brand_draft` — stage changes in Studio for human review; available only while
   Studio is active.
@@ -404,10 +330,8 @@ a one-shot shell check:
   paired inks, and handwritten theme values. They are outside the build gate,
   but generated oxlint and recommended ESLint settings enable most as errors.
   Respect the project's configured severities.
-- `spin/max-file-lines` warns past 300 lines in an authored file. Treat it
-  as the split-by-plane signal above, not noise to silence.
-- Studio, MCP, and the LSP can also report theme and primitive CSS diagnostics
-  such as `spin/themed-css`; those are service findings, not linter rule names.
+- `spin/max-file-lines` warns past 300 lines. Consider separating the
+  component's behavior from the screen that uses it.
 
 Then look at the screen. Screenshot it at a desktop width and at 390px and
 inspect both: fix truncated or overflowing text, cramped or overlapping

@@ -14,19 +14,14 @@ export default function PrimitivesCustomCss(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Custom primitives"
-        lede="Copy or write a typed recipe that still reads its values from the theme."
+        lede="Give every button a new option or create a reusable style for another element."
       />
 
-      <Section id="decide" title="Theme first, copy second, author last">
+      <Section id="decide" title="Do I need a custom primitive?">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Most changes never touch a definition. A token change in the brand repaints every
-          instance; a utility on the markup moves one instance. Only change a definition when the
-          primitive's own visual contract must differ — a new tone, a new shape, a new element
-          entirely.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          <A href="/docs/primitives/using">Using primitives</A> walks through the three layers. What
-          follows is the third one.
+          For a new primary color, change the theme. For extra space around one button,
+          <A href="/docs/primitives/using"> use a layout style</A>. Copy the button definition
+          when you need a new option on the button itself, such as another tone.
         </p>
       </Section>
 
@@ -37,20 +32,20 @@ export default function PrimitivesCustomCss(): JSX.Element {
           overrides the shipped definition by name.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The copy is plain owned source — no registry, no tracking. Re-copying overwrites it
-          explicitly; git is your diff.
+          Commit your copy alongside your app. When you upgrade Spin, review any changes you want
+          from the built-in version before replacing your edits.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={SNIPS.copyCmd} lang="bash" title="Copy a shipped primitive" />
         </div>
       </Section>
 
-      <Section id="write" title="Author a primitive as a typed recipe">
+      <Section id="write" title="Write a callout from scratch">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A primitive is a <code class={ui({ textStyle: "code" })}>definePrimitive</code> call in a{" "}
           <code class={ui({ textStyle: "code" })}>.primitive.ts</code> file under{" "}
-          <code class={ui({ textStyle: "code" })}>spin/primitives/</code>. Base styles and variants spend theme tokens for every
-          value the theme owns; structural CSS (display, position) is spelled directly.
+          <code class={ui({ textStyle: "code" })}>spin/primitives/</code>. Use theme values for colors and
+          spacing. For layout properties like display and position, use CSS keywords.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={SNIPS.customTyped} lang="ts" title="spin/primitives/callout.primitive.ts" />
@@ -62,7 +57,7 @@ export default function PrimitivesCustomCss(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="boundary" title="The primitives directory is the registry">
+      <Section id="boundary" title="How Spin finds your definition">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           There is no import manifest to edit. Every{" "}
           <code class={ui({ textStyle: "code" })}>.primitive.ts</code> in the primitives directory is picked up by convention, in

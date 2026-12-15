@@ -145,7 +145,7 @@ describe("docs routes", () => {
       ).toContain("Upgrading from 0.2 alpha");
       const text = await page.locator("main").innerText();
       expect(text).toContain("src/lib/components");
-      expect(text).toContain("minimal-ui/components");
+      expect(text).toContain("acme-ui/components");
       expect(text).toContain(".spin");
       expect(text).toContain("getTriggerProps()");
       expect(text).toContain("Trigger()");
@@ -360,7 +360,8 @@ describe("bundler picker", () => {
     }
   }, 60000);
 
-  test("the quickstart builds and updates React state when a fruit is selected", async () => {
+  async function tryQuickstart(framework: "vanilla" | "React") {
+    const vanilla = framework === "vanilla";
     const root = await mkdtemp(join(tmpdir(), "spin-docs-quickstart-"));
     const repo = resolve(import.meta.dir, "../../../..");
     let preview: Bun.Server<unknown> | undefined;
@@ -371,10 +372,15 @@ describe("bundler picker", () => {
       for (const name of ["@spinjs", "vite"]) {
         await symlink(join(repo, "node_modules", name), join(root, "node_modules", name), "dir");
       }
-      for (const name of ["react", "react-dom", "@types"]) {
-        await symlink(join(repo, "apps/docs/node_modules", name), join(root, "node_modules", name), "dir");
+      if (!vanilla) {
+        for (const name of ["react", "react-dom", "@types"]) {
+          await symlink(join(repo, "apps/docs/node_modules", name), join(root, "node_modules", name), "dir");
+        }
       }
-      await writeFile(join(root, "package.json"), JSON.stringify({ name: "quickstart-check", private: true, type: "module" }));
+      await writeFile(join(root, "package.json"), JSON.stringify({
+        name: "quickstart-check", private: true, type: "module",
+        dependencies: vanilla ? {} : { react: "^19" },
+      }));
       await writeFile(join(root, "tsconfig.json"), JSON.stringify({
         compilerOptions: {
           target: "ES2022", module: "ESNext", moduleResolution: "bundler",
@@ -383,17 +389,22 @@ describe("bundler picker", () => {
         },
         include: ["src"],
       }));
-      await writeFile(join(root, "vite.config.ts"), 'import { defineConfig } from "vite";\nexport default defineConfig({});\n');
-      await writeFile(join(root, "index.html"), '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>');
+      if (!vanilla) {
+        await writeFile(join(root, "vite.config.ts"), 'import { defineConfig } from "vite";\nexport default defineConfig({});\n');
+      }
+      await writeFile(join(root, "index.html"), vanilla
+        ? GETTING_STARTED_SNIPPETS.vanillaHtml
+        : '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>');
       const messages: string[] = [];
-      const command = async (sample: string, extra: string[] = []) => {
+      const command = async (sample: string) => {
         const args = sample.replace(/^npx spin\s+/, "").split(/\s+/);
-        const exit = await runSpin([...args, ...extra, "--root", root], (line) => messages.push(line), (line) => messages.push(line));
+        const exit = await runSpin([...args, "--root", root], (line) => messages.push(line), (line) => messages.push(line));
         expect(exit, messages.join("\n")).toBe(0);
       };
-      await command(GETTING_STARTED_SNIPPETS.initAcme, ["--yes", "--bundler", "vite", "--linter", "none"]);
-      await writeFile(join(root, "src/main.tsx"), GETTING_STARTED_SNIPPETS.reactEntry);
-      await writeFile(join(root, "src/App.tsx"), GETTING_STARTED_SNIPPETS.reactScreen);
+      await command(GETTING_STARTED_SNIPPETS.initAcme);
+      const screen = join(root, vanilla ? "src/main.ts" : "src/App.tsx");
+      if (!vanilla) await writeFile(join(root, "src/main.tsx"), GETTING_STARTED_SNIPPETS.reactEntry);
+      await writeFile(screen, vanilla ? GETTING_STARTED_SNIPPETS.vanillaScreen : GETTING_STARTED_SNIPPETS.reactScreen);
       await build({ root, logLevel: "silent" });
       preview = Bun.serve({
         hostname: "127.0.0.1",
@@ -406,16 +417,18 @@ describe("bundler picker", () => {
       });
       page = await newPage();
       await page.goto(preview.url.href);
-      expect(await page.getByLabel("Order name").inputValue()).toBe("Weekly fruit box");
+      const name = page.getByLabel("Order name");
+      await name.fill("One-off delivery");
+      await page.getByRole("button", { name: "Reset name" }).click();
+      expect(await name.inputValue()).toBe("Weekly fruit box");
       await command(GETTING_STARTED_SNIPPETS.selectCopy);
-      const entry = GETTING_STARTED_SNIPPETS.reactEntry.replace(
-        'import App from "./App.tsx";',
-        `${GETTING_STARTED_SNIPPETS.componentsEntry}\nimport App from "./App.tsx";`,
-      );
-      await writeFile(join(root, "src/main.tsx"), entry);
-      await writeFile(join(root, "src/App.tsx"), GETTING_STARTED_SNIPPETS.selectScreen);
+      if (!vanilla) {
+        const entry = `${GETTING_STARTED_SNIPPETS.componentsEntry}\n${GETTING_STARTED_SNIPPETS.reactEntry}`;
+        await writeFile(join(root, "src/main.tsx"), entry);
+      }
+      await writeFile(screen, vanilla ? GETTING_STARTED_SNIPPETS.vanillaSelectScreen : GETTING_STARTED_SNIPPETS.selectScreen);
       await build({ root, logLevel: "silent" });
-      const typecheck = Bun.spawn([process.execPath, join(repo, "node_modules/typescript/bin/tsc"), "-p", root], { stdout: "pipe", stderr: "pipe" });
+      const typecheck = Bun.spawn([join(repo, "node_modules/.bin/tsc"), "-p", root], { stdout: "pipe", stderr: "pipe" });
       const [exit, stdout, stderr] = await Promise.all([
         typecheck.exited, new Response(typecheck.stdout).text(), new Response(typecheck.stderr).text(),
       ]);
@@ -430,7 +443,15 @@ describe("bundler picker", () => {
       await preview?.stop(true);
       await rm(root, { recursive: true, force: true });
     }
-  }, 120000);
+  }
+
+  for (const framework of ["vanilla", "React"] as const) {
+    test(
+      `the ${framework} quickstart builds and updates the order when a fruit is selected`,
+      () => tryQuickstart(framework),
+      120000,
+    );
+  }
 
   const TABS = [
     "Vite",
@@ -442,7 +463,7 @@ describe("bundler picker", () => {
     "Bun",
   ] as const;
   for (const href of ["/docs/getting-started/install"] as const) {
-    test(`${href} switches between all 8 bundlers`, async () => {
+    test(`${href} switches between all supported bundlers`, async () => {
       const page = await newPage();
       await page.goto(`${URL}${href}`, { waitUntil: "networkidle" });
       const tablist = page.getByRole("tablist", { name: "Bundler" });

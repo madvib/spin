@@ -142,10 +142,14 @@ createEffect(() => {
   if (fallback === undefined) return;
   if (!seated) {
     seated = true;
-    const firstLocal = local[0];
-    if (firstLocal !== undefined && !local.some((theme) => theme.name === activeName())) {
-      setActiveName(firstLocal.name);
-      return;
+    // A restored seat stands while the registry still serves it, local or
+    // not; only an absent seat falls to the first local theme.
+    if (!served.has(activeName())) {
+      const firstLocal = local[0];
+      if (firstLocal !== undefined) {
+        setActiveName(firstLocal.name);
+        return;
+      }
     }
   }
   if (!served.has(activeName())) setActiveName(fallback.name);
@@ -208,8 +212,10 @@ function remember(key: string, value: string): void {
   }
 }
 
-const THEME_KEY = "spin-theme";
-const MODE_KEY = "spin-mode";
+// Studio's own keys: the overlay iframe shares the host app's origin, so
+// these must never collide with a host app's theme-storage keys.
+const THEME_KEY = "spin-studio-theme";
+const MODE_KEY = "spin-studio-mode";
 
 const [activeName, setActiveNameSignal] = createSignal(stored(THEME_KEY) ?? "");
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "studio-ui/icons";
 import { tokens } from "studio-ui/tokens";
-import { button } from "studio-ui/primitives";
+import { button, swatch } from "studio-ui/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { combobox } from "@spinjs/runtime/combobox";
 
@@ -38,7 +38,7 @@ export const s = combobox({});
               <span {...s.ItemGroupLabel(block, { base: ui({ display: "block", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "caption-emphasized", color: tokens.color.text_muted }) })}>{block.label}</span>
               <template for={s.getRows(block)} as={row} key={row.value}>
                 <div {...s.Item(row, { base: ui({ position: "relative", display: "flex", cursor: "pointer", userSelect: "none", alignItems: "center", gap: tokens.spacing[3], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], textStyle: "body", states: { hover: { backgroundColor: tokens.color.surface_sunken } } }) })}>
-                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class={ui({ flexShrink: 0 })} aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
+                  <swatch show={!row.meta?.kind || row.meta?.kind === "color"} class={cx(swatch({ size: "sm" }), ui({ flexShrink: 0 }))} aria-hidden="true" style={'--swatch: ' + (row.meta?.swatch ?? 'transparent')}></swatch>
                   <span show={row.meta?.kind === "family"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'font-family: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
                   <span show={row.meta?.kind === "size"} class={ui({ flexShrink: 0 })} aria-hidden="true" style={'font-size: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>
                   <span show={row.meta?.kind === "weight"} class={ui({ flexShrink: 0, textStyle: "body" })} aria-hidden="true" style={'font-weight: ' + (row.meta?.sample ?? 'inherit')}>Ag</span>

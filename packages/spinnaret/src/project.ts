@@ -420,6 +420,8 @@ export interface ProjectOptions {
   readonly animationExists?: (name: string) => boolean;
   /** Emit every theme's custom properties under `@layer theme`. */
   readonly emitTheme?: boolean;
+  /** Emit the first theme's properties under `:where(:root)` defaults. Defaults to true; isolated specimens clear it so host inheritance drives the vars. */
+  readonly emitRootTheme?: boolean;
   /** Emit the reset floor. Defaults to true; the plugin clears it when the manifest omits reset. */
   readonly emitReset?: boolean;
   /** Brand icon resolver. Absent: icon() calls diagnose. */
@@ -930,7 +932,7 @@ export function compileProject(
             loaded.map(({ name, theme }) => [name, pruneTokens(theme.tree, usedTokens)]),
           ),
           {
-            rootTheme: loaded[0]!.name,
+            rootTheme: options.emitRootTheme === false ? undefined : loaded[0]!.name,
             modes: Object.fromEntries(
               Object.entries(themes).map(([name, doc]) => [
                 name,

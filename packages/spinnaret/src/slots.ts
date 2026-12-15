@@ -116,15 +116,25 @@ export function compileSlotPrimitive(
 
 export type SlotClasses = Record<string, string>;
 
-export type CallableSlotPrimitive = ((sel?: Record<string, string>) => SlotClasses) & {
+export type CallableSlotPrimitive<Selection = Record<string, string>, Classes = SlotClasses> =
+  ((sel?: Selection) => Classes) & {
   readonly definition: SlotPrimitiveDef;
   readonly primitiveName: string;
 };
 
-export function defineSlotPrimitive(
+// Distribute over slots: an axis or value may be defined on just one of them.
+type Axes<Slot> = Slot extends { variants: infer V } ? keyof V : never;
+type Values<Slot, Axis> = Slot extends { variants: infer V }
+  ? Axis extends keyof V ? keyof V[Axis] & string : never
+  : never;
+type SlotSelection<Slot> = [Axes<Slot>] extends [never]
+  ? Record<string, never>
+  : { [Axis in Axes<Slot>]?: Values<Slot, Axis> };
+
+export function defineSlotPrimitive<S extends SlotPrimitiveDef["slots"]>(
   name: string,
-  definition: SlotPrimitiveDef,
-): CallableSlotPrimitive {
+  definition: SlotPrimitiveDef & { readonly slots: S },
+): CallableSlotPrimitive<SlotSelection<S[keyof S]>, Record<keyof S, string>> {
   const fn = ((sel: Record<string, string> = {}) => {
     const full = { ...definition.defaultVariants, ...sel };
     const out: Record<string, string> = {};
@@ -136,7 +146,7 @@ export function defineSlotPrimitive(
       ].join(" ");
     }
     return out;
-  }) as CallableSlotPrimitive;
+  }) as CallableSlotPrimitive<SlotSelection<S[keyof S]>, Record<keyof S, string>>;
   (fn as { definition: SlotPrimitiveDef }).definition = definition;
   (fn as { primitiveName: string }).primitiveName = name;
   return fn;

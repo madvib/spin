@@ -159,27 +159,24 @@ test("component interactions: batch5", () =>
       );
     });
 
-    await step("floating-panel: dragging the header moves the box", async () => {
+    await step("floating-panel: dragging the header stops at the bottom of the positioner", async () => {
       const host = page.locator("floating-panel-basic");
       const header = host.locator("[data-part='drag']");
+      const area = await host.locator("[data-part='positioner']").boundingBox();
       const box = await header.boundingBox();
+      assert.ok(area);
       assert.ok(box, "the drag header has a box");
       await page.mouse.move(box.x + 60, box.y + box.height / 2);
       await page.mouse.down();
-      await page.mouse.move(box.x + 120, box.y + box.height / 2 + 40, {
+      await page.mouse.move(box.x + 120, area.y + area.height, {
         steps: 5,
       });
       await page.mouse.up();
 
-      const content = host.locator("[data-part='content']");
-      assert.equal(
-        await content.evaluate((el) => (el as HTMLElement).style.left),
-        "60px",
-      );
-      assert.equal(
-        await content.evaluate((el) => (el as HTMLElement).style.top),
-        "40px",
-      );
+      const moved = await host.locator("[data-part='content']").boundingBox();
+      assert.ok(moved);
+      assert.equal(moved.x - area.x, 60);
+      assert.equal(moved.y + moved.height, area.y + area.height);
     });
 
     await step("floating-panel: stage triggers maximize, minimize, restore", async () => {

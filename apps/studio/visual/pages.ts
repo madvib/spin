@@ -41,8 +41,8 @@ export function renderReady(): boolean {
  * the seed closes it first and the combos measure the files on disk.
  */
 export function seedTheme(seed: { theme: string; mode: string }): Promise<void> {
-  localStorage.setItem("spin-theme", seed.theme);
-  localStorage.setItem("spin-mode", seed.mode);
+  localStorage.setItem("spin-studio-theme", seed.theme);
+  localStorage.setItem("spin-studio-mode", seed.mode);
   return fetch("/__spin/rpc/overlay/clear", {
     method: "POST",
     headers: { "content-type": "application/json" },

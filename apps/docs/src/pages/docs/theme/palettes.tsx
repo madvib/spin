@@ -20,7 +20,7 @@ const COLOR_FAMILIES: readonly PropEntry[] = [
     name: "Actions",
     badge: "primary · secondary · accent",
     description:
-      "The colors that carry brand emphasis and interaction. Each fill owns a matching foreground ink.",
+      "Colors for actions and highlights. Each background has a matching text color.",
   },
   {
     name: "Status",
@@ -128,8 +128,8 @@ export default function ThemesPalettes(): JSX.Element {
           fill with a foreground role and validates the pair in every mode the theme declares.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Markup spends the pair directly: <code class={ui({ textStyle: "code" })}>bg-primary text-on-primary</code>. Change the
-          palette or flip to dark mode and both sides resolve from the same contract.
+          Set both together in <code>ui()</code>: <code>{"{ backgroundColor: tokens.color.primary, color: tokens.color.on_primary }"}</code>.
+          When you switch to dark mode, both colors change together.
         </p>
         <div
           class={ui({

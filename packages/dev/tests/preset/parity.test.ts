@@ -90,7 +90,7 @@ test("a project without themes in config reads brand directories from disk", asy
   await mkdir(`${root}/src`, { recursive: true });
   await writeFile(
     `${root}/src/app.ts`,
-    'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
+    'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "brand-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
   );
   const stages = spin.vite() as unknown as ViteOptions[];
   for (const stage of stages) {

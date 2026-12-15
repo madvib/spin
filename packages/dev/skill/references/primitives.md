@@ -1,44 +1,44 @@
 # Spin primitives reference
 
-Generated from the primitives, patterns, and utilities reference
-(`@spinjs/spinnaret`) and the design languages' `font.style` entries
-(`@spinjs/theme`). Do not edit by hand — run `bun run skill` in
-`packages/dev` to regenerate.
+Use the imports below in your app. A project can choose which primitives
+to include and customize them. Check the types in your editor for local changes.
+Pass variant names as options, for example `button({ tone: "primary" })`.
+For a primitive with slots, use the returned properties, for example `card().title`.
 
 ## Primitives
 
 ### alert
 
-Call `alert()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `alert()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `icon`, `body`, `title`, `description`, `action`.
 
-Closed variants: `style: filled`, `style: muted`, `style: outline`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+Options: `style: filled`, `style: muted`, `style: outline`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
 ### badge
 
-Call `badge()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `badge()` from `<brand>-ui/primitives`.
 
-Closed variants: `dot: true`, `pill: true`, `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+Options: `dot: true`, `pill: true`, `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `badge.edge` (dimension).
 
 ### breadcrumbs
 
-Call `breadcrumbs()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `breadcrumbs()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `list`.
 
-Closed variants: `arrow: true`, `box: true`.
+Options: `arrow: true`, `box: true`.
 
 ### button
 
-Call `button()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `button()` from `<brand>-ui/primitives`.
 
-Closed variants: `shape: pill`, `shape: square`, `size: icon`, `size: lg`, `size: md`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: danger-outline`, `tone: danger-subtle`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`, `width: full`.
+Options: `shape: pill`, `shape: square`, `size: icon`, `size: lg`, `size: md`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: danger-outline`, `tone: danger-subtle`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`, `width: full`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `button.active-x` (dimension).
 - `button.active-y` (dimension).
 - `button.hover-lift-x` (dimension).
@@ -46,30 +46,30 @@ Brand tokens a brand states for this primitive:
 
 ### card
 
-Call `card()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `card()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
 
-Closed variants: `align: between`, `align: end`, `ghost: true`, `interactive: true`, `padding: compact`, `padding: spacious`, `radius: round`, `radius: sharp`, `width: default`, `width: narrow`, `width: wide`.
+Options: `align: between`, `align: end`, `ghost: true`, `interactive: true`, `padding: compact`, `padding: spacious`, `radius: round`, `radius: sharp`, `width: default`, `width: narrow`, `width: wide`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `card.padding` (dimension).
 - `card.width` (dimension).
 
 ### checkbox
 
-Call `checkbox()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `checkbox()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `checkbox.checked-border` (color).
 - `checkbox.depth` (number).
 - `checkbox.shadow` (shadow).
 
 ### details
 
-Call `details()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `details()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `content`, `inner`.
 
@@ -77,15 +77,15 @@ No variants.
 
 ### dialog
 
-Call `dialog()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `dialog()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### field-group
 
-Call `fieldGroup()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `fieldGroup()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `label`, `control`, `icon`, `action`, `helper`, `error`.
 
@@ -93,63 +93,63 @@ No variants.
 
 ### field
 
-Call `field()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `field()` from `<brand>-ui/primitives`.
 
-Closed variants: `bare: true`, `size: lg`, `size: md`, `size: sm`.
+Options: `bare: true`, `size: lg`, `size: md`, `size: sm`.
 
 ### fieldset
 
-Call `fieldset()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `fieldset()` from `<brand>-ui/primitives`.
 
 No variants.
 
 ### hide
 
-Call `hide()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `hide()` from `<brand>-ui/primitives`.
 
 No variants.
 
 ### hr
 
-Call `hr()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `hr()` from `<brand>-ui/primitives`.
 
-Closed variants: `style: dashed`, `style: vertical`.
+Options: `style: dashed`, `style: vertical`.
 
 ### join
 
-Call `join()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `join()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `item`.
 
-Closed variants: `orientation: vertical`.
+Options: `orientation: vertical`.
 
 ### kbd
 
-Call `kbd()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `kbd()` from `<brand>-ui/primitives`.
 
 No variants.
 
 ### label
 
-Call `label()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `label()` from `<brand>-ui/primitives`.
 
-Closed variants: `required: true`.
+Options: `required: true`.
 
 ### loader
 
-Call `loader()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `loader()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### meter
 
-Call `meter()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `meter()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### panel
 
-Call `panel()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `panel()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `list`.
 
@@ -157,61 +157,61 @@ No variants.
 
 ### progress
 
-Call `progress()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `progress()` from `<brand>-ui/primitives`.
 
-Closed variants: `indeterminate: true`, `size: lg`, `size: md`, `size: sm`, `striped: true`.
+Options: `indeterminate: true`, `size: lg`, `size: md`, `size: sm`, `striped: true`.
 
 ### prose
 
-Call `prose()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `prose()` from `<brand>-ui/primitives`.
 
 No variants.
 
 ### radio
 
-Call `radio()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `radio()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### range
 
-Call `range()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `range()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### scroll-area
 
-Call `scrollArea()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `scrollArea()` from `<brand>-ui/primitives`.
 
-Closed variants: `axis: horizontal`.
+Options: `axis: horizontal`.
 
 ### skeleton
 
-Call `skeleton()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `skeleton()` from `<brand>-ui/primitives`.
 
-Closed variants: `shape: circle`, `shape: text`.
+Options: `shape: circle`, `shape: text`.
 
 ### stat
 
-Call `stat()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `stat()` from `<brand>-ui/primitives`.
 
 Slots: `root`, `row`, `title`, `value`, `delta`, `desc`.
 
-Closed variants: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warning`.
+Options: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warning`.
 
 ### swatch
 
-Call `swatch()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `swatch()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### switch
 
-Call `switchInput()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `switchInput()` from `<brand>-ui/primitives`.
 
-Closed variants: `size: lg`, `size: md`, `size: sm`.
+Options: `size: lg`, `size: md`, `size: sm`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `switch.checked-border` (color).
 - `switch.radius` (dimension).
 - `switch.shadow` (shadow).
@@ -219,13 +219,13 @@ Brand tokens a brand states for this primitive:
 
 ### table
 
-Call `table()` from `<brand>-ui/primitives` — your brand's design-system namespace; a direct `@spinjs/runtime/primitives` import is a build error by design.
+Call `table()` from `<brand>-ui/primitives`.
 
-Closed variants: `bordered: true`, `density: compact`, `density: spacious`, `striped: true`, `wrap: true`.
+Options: `bordered: true`, `density: compact`, `density: spacious`, `striped: true`, `wrap: true`.
 
-## Semantic role molecules
+## Corners, shadows and borders
 
-Spend the role, not the value: the theme states each molecule per language.
+Choose a token by what it styles so it follows changes to the theme.
 
 - `tokens.radius.control` — corners for interactive controls.
 - `tokens.radius.surface` — corners for cards, panels, and dialogs.
@@ -236,72 +236,72 @@ Spend the role, not the value: the theme states each molecule per language.
 
 ## Named text styles
 
-Spend `textStyle: "<name>"` to read in that voice.
+Use `ui({ textStyle: "label" })` to apply a complete type style. Your theme can change the values below.
 
 ### "brand"
 
-Tuple: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.none}.
+Defaults: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.none}.
 
 ### "display"
 
-Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.semibold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
+Defaults: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.semibold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
 ### "title"
 
-Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.medium}, tracking {font.tracking.tight}, leading {font.leading.tight}.
+Defaults: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.medium}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
 ### "heading"
 
-Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.tight}.
+Defaults: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.tight}.
 
 ### "subtitle"
 
-Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
 ### "subtitle-emphasized"
 
-Tuple: family {font.style.subtitle.family}, size {font.style.subtitle.size}, weight {font.weight.semibold}, tracking {font.style.subtitle.tracking}, leading {font.style.subtitle.leading}.
+Defaults: family {font.style.subtitle.family}, size {font.style.subtitle.size}, weight {font.weight.semibold}, tracking {font.style.subtitle.tracking}, leading {font.style.subtitle.leading}.
 
 ### "lead"
 
-Tuple: family {font.family.body}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.family.body}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
 ### "body"
 
-Tuple: family {font.family.body}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.family.body}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
 ### "body-sm"
 
-Tuple: family {font.style.body.family}, size {font.size.sm}, weight {font.style.body.weight}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
+Defaults: family {font.style.body.family}, size {font.size.sm}, weight {font.style.body.weight}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
 ### "quote"
 
-Tuple: family {font.family.serif}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.family.serif}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
 ### "code"
 
-Tuple: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.normal}.
+Defaults: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.normal}.
 
 ### "label"
 
-Tuple: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
 
 ### "label-regular"
 
-Tuple: family {font.style.label.family}, size {font.style.label.size}, weight {font.style.body.weight}, tracking {font.style.label.tracking}, leading {font.style.label.leading}.
+Defaults: family {font.style.label.family}, size {font.style.label.size}, weight {font.style.body.weight}, tracking {font.style.label.tracking}, leading {font.style.label.leading}.
 
 ### "caption"
 
-Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.xs}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
 ### "overline"
 
-Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semibold}, tracking {font.tracking.wider}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semibold}, tracking {font.tracking.wider}, leading {font.leading.snug}.
 
 ### "body-emphasized"
 
-Tuple: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.medium}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
+Defaults: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.medium}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
 ### "caption-emphasized"
 
-Tuple: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.medium}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.
+Defaults: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.medium}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.

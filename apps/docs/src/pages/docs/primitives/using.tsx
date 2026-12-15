@@ -23,12 +23,12 @@ export default function PrimitivesUsing(): JSX.Element {
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Use <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> for an action, <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code> for a field, and{" "}
           <code class={ui({ textStyle: "code" })}>&lt;table&gt;</code> for tabular data. The browser supplies behavior and
-          accessibility semantics; the primitive supplies the visual baseline. A bare tag with no
-          class is already the default treatment — variants only change how it looks.
+          accessibility semantics. Call <code>button()</code> on a button to get its default Spin
+          styles. Pass options when you want a different look.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
-            title="Treatments are calls on the tag, not components"
+            title="Choose the tone and size for each action"
             code={`<button type="button" class={button({ tone: "primary" })}>Save change</button>
 <button type="button" class={button({ tone: "secondary" })}>Cancel</button>
 <button type="button" class={button({ tone: "danger" })}>Delete service</button>
@@ -80,7 +80,7 @@ export default function PrimitivesUsing(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="variants" title="Variants are a fixed set of selections">
+      <Section id="variants" title="Choose a tone or size">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Each primitive declares the treatments it supports. Buttons accept tones such as{" "}
           <code class={ui({ textStyle: "code" })}>primary</code>, <code class={ui({ textStyle: "code" })}>secondary</code>, <code class={ui({ textStyle: "code" })}>contrast</code>, <code class={ui({ textStyle: "code" })}>danger</code>,{" "}
@@ -90,27 +90,22 @@ export default function PrimitivesUsing(): JSX.Element {
           it off for the default.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          These selections are ordinary call arguments in markup and a fixed set in tooling. Editors
-          can suggest them, and the build reports values it cannot resolve. To see which variants an
-          element supports, check the catalog, the CLI list, or editor suggestions — all three read
-          the same contract.
+          Your editor can suggest the available options. The build reports a typo if the
+          primitive doesn’t support the tone or size you chose.
         </p>
       </Section>
 
       <Section id="discovery" title="Find the variants that exist">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Discover a primitive's contract three ways: browse the live specimens in{" "}
-          <A href="/components?kind=primitives">the component catalog</A>, list the shipped set from
-          the command line, or lean on editor suggestions backed by the same contract the build
-          enforces.
+          Browse the examples in <A href="/components?kind=primitives">the component catalog</A>
+          or list the available names from the command line.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Code code={SNIPS.listCmd} lang="bash" title="List the shipped primitives" />
         </div>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The catalog shows every variant with example markup you can copy; the CLI names every
-          primitive you can import, copy, or diff. Guessing a class name is the slowest path — look
-          it up first.
+          Import the name you need from your brand. For example, the quickstart project uses
+          <code> acme-ui/primitives</code>.
         </p>
       </Section>
 
@@ -136,7 +131,7 @@ export default function PrimitivesUsing(): JSX.Element {
         </p>
         <div class={ui({ marginBlock: tokens.spacing[4] })}>
           <Specimen
-            title="The control keeps its design; mt-4 changes only placement"
+            title="Use marginTop to move the button without changing its appearance"
             code={SNIPS.overrides}
             preview={
               <button
@@ -149,9 +144,7 @@ export default function PrimitivesUsing(): JSX.Element {
           />
         </div>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Theme tokens carry the shared design, utilities on the markup handle instance layout, and
-          only a genuinely new visual design needs its own stylesheet. If the primitive itself needs
-          to change, <A href="/docs/primitives/custom-css">copy or replace its stylesheet</A>.
+          If you need a new button variant, <A href="/docs/primitives/custom-css">customize its definition</A>.
         </p>
       </Section>
     </main>

@@ -59,6 +59,7 @@ export interface SpinComponentsOptions {
    * absent, the integration's per-brand `<brand>-ui` namespaces.
    */
   readonly specifierPrefix?: string;
+  readonly stylesheetStage?: boolean;
 }
 
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
@@ -220,7 +221,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       await projectFrameworks(projectRoot),
       primitiveCustomTags(),
     );
-    await writeComponentDeclarations(out, body, projectRoot);
+    await writeComponentDeclarations(out, body, projectRoot, options);
   };
   return {
     name: "spin-components",

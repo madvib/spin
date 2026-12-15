@@ -178,15 +178,24 @@ test("the component view is as tall as its specimen", async () => {
     await open(page, "/components/card");
 
     const gaps = await page.evaluate((selector) => {
-      const sections = [...document.querySelectorAll(selector)]
-        .filter((section) => section.querySelector("[data-spin-preview]") !== null);
+      const qualifying = [...document.querySelectorAll(selector)]
+        .filter((section) =>
+          section.querySelector("[data-spin-preview]") !== null &&
+          [...section.querySelectorAll("button[aria-pressed]")].some((button) =>
+            ["Preview", "Code"].includes((button.textContent ?? "").trim())
+          )
+        );
+        const sections = qualifying.filter(
+          (section) => !qualifying.some((other) => other !== section && section.contains(other)),
+        );
       return sections.map((section) => {
         const specimen = section.querySelector("[data-spin-preview]")!;
         const panel = specimen.parentElement!;
-        const title = section.querySelector(".type-label")!;
-        // The header row directly holds the title and the controls div, so
-        // its bottom edge is the designed rhythm the gap is measured against.
-        const header = title.parentElement!;
+        // The header row directly precedes the panel and holds the title
+        // span and the controls div, so its bottom edge is the designed
+        // rhythm the gap is measured against.
+        const header = panel.previousElementSibling!;
+        const title = header.querySelector("span")!;
         const panelStyle = getComputedStyle(panel);
         const headerStyle = getComputedStyle(header);
         return {
@@ -549,15 +558,13 @@ async function restore(files: ReadonlyMap<string, string | null>): Promise<void>
   }
 }
 
-test("copy css to project, then a local primitive styles the app", async () => {
+test("copy to project, then a local primitive styles the app", async () => {
   await withPage(async (page) => {
     await open(page.page, "/components/button?scope=library");
     const root = await projectRoot(page);
     assert(root !== "", "the daemon names no project for the studio to edit");
-    const primitiveFile = join(root, "spin/primitives/button.css");
-    const stylesFile = join(root, "studio-ui/styles.css");
-    const registryFile = join(root, "spin/primitives.json");
-    const before = await snapshot([primitiveFile, stylesFile, registryFile]);
+    const primitiveFile = join(root, "spin/primitives/button.primitive.ts");
+    const before = await snapshot([primitiveFile]);
     let app: Page | undefined;
     try {
       const opened = await page.eval<string>(`(async () => {
@@ -569,7 +576,7 @@ test("copy css to project, then a local primitive styles the app", async () => {
           if (tab instanceof HTMLButtonElement) {
             tab.click();
             await wait(400);
-            if (document.querySelector('aside[aria-label="Inspector"]')?.textContent?.includes("Custom element tags") === true) return "opened";
+            if (document.querySelector('aside[aria-label="Inspector"]')?.textContent?.includes("copy css to project") === true) return "opened";
           }
           await wait(200);
         }
@@ -577,7 +584,7 @@ test("copy css to project, then a local primitive styles the app", async () => {
       })()`);
       assert.equal(opened, "opened", "the Source tab never opened");
       const copy = page.page.getByRole("button", { name: "copy css to project" });
-      assert.equal(await copy.count(), 1, "the shipped CSS primitive offers a copy");
+      assert.equal(await copy.count(), 1, "the shipped primitive offers a copy");
       const copiedTo = await page.eval<string>(`(async () => {
         const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         const button = [...document.querySelectorAll("button")].find((node) =>
@@ -592,27 +599,28 @@ test("copy css to project, then a local primitive styles the app", async () => {
         }
         return "never-answered";
       })()`);
-      assert.equal(copiedTo, "spin/primitives/button.css");
+      assert.ok(copiedTo.endsWith("button.primitive.ts"), `the copy landed at ${copiedTo}`);
       const copied = await readFile(primitiveFile, "utf8");
-      assert(copied.includes("@apply"), "the copied sheet is the shipped primitive CSS");
+      assert(copied.includes('definePrimitive("button"'), "the vendored file is the shipped primitive definition");
 
-      await writeFile(
-        primitiveFile,
-        "button {\n  @apply bg-accent text-on-accent;\n  margin-top: 0;\n}\n",
-        "utf8",
+      const edited = copied.replace(
+        "backgroundColor: tokens.color.surface_raised",
+        "backgroundColor: tokens.color.accent",
       );
+      assert(edited !== copied, "the vendored base background was not found to edit");
+      await writeFile(primitiveFile, edited, "utf8");
       app = await page.page.context().newPage();
       await app.goto(`${appUrl()}/#/components/button`, { waitUntil: "load" });
-      await app.waitForSelector("button:not([class]):not([style])", { timeout: 15_000 });
+      await app.waitForSelector("main section button", { timeout: 15_000 });
       await app.waitForFunction(() => {
-        const button = document.querySelector("button:not([class]):not([style])");
-        if (button === null) return false;
         const probe = document.createElement("div");
         document.body.append(probe);
         probe.style.backgroundColor = "var(--color-accent)";
-        const matches = getComputedStyle(button).backgroundColor === getComputedStyle(probe).backgroundColor;
+        const accent = getComputedStyle(probe).backgroundColor;
         probe.remove();
-        return matches;
+        return [...document.querySelectorAll("main section button")].some(
+          (button) => getComputedStyle(button).backgroundColor === accent,
+        );
       }, undefined, { timeout: 15_000 });
     } finally {
       await app?.close();

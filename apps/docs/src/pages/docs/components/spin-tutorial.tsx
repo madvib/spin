@@ -12,7 +12,7 @@ export default function SpinTutorial(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Write a .spin component"
-        lede="Create a tabs component, render it in React, and change its state."
+        lede="Build a tabbed café board and use it with plain TypeScript or React."
       />
       <Markdown text={tutorialMd} />
     </main>

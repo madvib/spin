@@ -104,7 +104,7 @@ test("explicit options.themes wins over spin.ts", async () => {
   const root = await fixture({
     "spin.ts": spinTs(""),
     "src/App.tsx":
-      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "minimal-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
   });
   const override = JSON.parse(JSON.stringify(designLanguages.minimal)) as Record<string, unknown>;
   ((override["color"] as Record<string, unknown>)["primary"] as Record<string, unknown>)["$value"] = "#123456";
@@ -123,9 +123,9 @@ test("spin.ts utility tiers leave component skin and host layout compiling", asy
   const root = await fixture({
     "spin.ts": spinTs(`, utilities: ["layout", "spacing"]`),
     "spin/components/panel.spin":
-      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "spin/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
+      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "minimal-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
     "src/App.tsx":
-      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const App = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel /></div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "minimal-ui/tokens";\nexport const App = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel /></div>;\n',
   });
   try {
     await loadCss(root);

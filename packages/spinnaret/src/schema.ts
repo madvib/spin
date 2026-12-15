@@ -348,18 +348,25 @@ export interface Primitive {
   readonly states?: Partial<Record<StateKey, StyleDecls>>;
 }
 
-export type CallablePrimitive = ((sel?: Record<string, string>) => string) & {
+export type CallablePrimitive<Selection = Record<string, string>> = ((sel?: Selection) => string) & {
   readonly definition: Primitive;
   readonly primitiveName: string;
 };
 
-export function definePrimitive(name: string, definition: Primitive): CallablePrimitive {
+type Selection<V> = keyof V extends never
+  ? Record<string, never>
+  : { [Axis in keyof V]?: keyof V[Axis] & string };
+
+export function definePrimitive<V extends NonNullable<Primitive["variants"]> = Record<never, never>>(
+  name: string,
+  definition: Omit<Primitive, "variants"> & { readonly variants?: V },
+): CallablePrimitive<Selection<V>> {
   const fn = ((sel: Record<string, string> = {}) => {
     const full = { ...definition.defaultVariants, ...sel };
     return [name, ...Object.entries(full).map(([axis, value]) => `${name}--${axis}-${value}`)].join(
       " ",
     );
-  }) as CallablePrimitive;
+  }) as CallablePrimitive<Selection<V>>;
   (fn as { definition: Primitive }).definition = definition;
   (fn as { primitiveName: string }).primitiveName = name;
   return fn;

@@ -32,11 +32,11 @@ const t = tags({
       highlighted: ui({ color: tokens.color.primary }),
      })}><span class={icon("close")} aria-hidden="true"></span></button>
     </span>
-    <input {...t.ItemInput(row, { base: `${field({ bare: true })} ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[0], textStyle: "caption" })}` })}>
+    <input {...t.ItemInput(row, { base: `${field({ bare: "true" })} ${ui({ width: tokens.spacing[20], borderRadius: tokens.radius.sm, paddingInline: tokens.spacing[1], paddingBlock: tokens.spacing[0], textStyle: "caption" })}` })}>
    </span>
   </template>
   <input {...t.Input({
-   base: `${field({ bare: true })} ${ui({ minWidth: tokens.spacing[12], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], textStyle: "caption", outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
+   base: `${field({ bare: "true" })} ${ui({ minWidth: tokens.spacing[12], flex: 1, backgroundColor: "transparent", paddingBlock: tokens.spacing[1], textStyle: "caption", outlineWidth: tokens.focus.width, outlineStyle: "solid", outlineColor: "transparent" })}`,
   })}>
   <button aria-label="Clear tags" {...t.ClearTrigger({ base: cx(button({ tone: "ghost", size: "icon" }), ui({ width: tokens.spacing[6], height: tokens.spacing[6], minWidth: 0, minHeight: 0, flexShrink: 0, padding: 0 })) })}><span class={icon("close")} aria-hidden="true"></span></button>
  </div>

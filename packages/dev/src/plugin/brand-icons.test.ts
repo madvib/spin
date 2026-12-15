@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
 import { parseLibraryMapping, resolveBrandIcons } from "./brand-icons.ts";
-import { TABLER_ICONS } from "./icon-maps.ts";
+import { TABLER_ICONS } from "@spinjs/theme";
 import type { BrandIconMap } from "@spinjs/server/project";
 
 const STARTER: BrandIconMap = {

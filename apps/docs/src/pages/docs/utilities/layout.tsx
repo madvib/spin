@@ -18,22 +18,22 @@ interface IconStep {
 }
 
 const ICON_STEPS: readonly IconStep[] = [
-  { sizeLabel: "icon-sm", glyphClass: icon("compass", { size: "sm" }), label: "Compact inline glyph" },
-  { sizeLabel: "icon-md", glyphClass: icon("layers", { size: "md" }), label: "Default control glyph" },
-  { sizeLabel: "icon-lg", glyphClass: icon("sparkles", { size: "lg" }), label: "Section header glyph" },
+  { sizeLabel: "sm", glyphClass: icon("calendar", { size: "sm" }), label: "Compact inline glyph" },
+  { sizeLabel: "md", glyphClass: icon("layers", { size: "md" }), label: "Default control glyph" },
+  { sizeLabel: "lg", glyphClass: icon("sparkles", { size: "lg" }), label: "Section header glyph" },
 ];
 
 const SWATCH_STEPS: readonly { readonly label: string; readonly swatchClass: string }[] = [
   {
-    label: "w-4",
+    label: "width: tokens.spacing[4]",
     swatchClass: ui({ height: tokens.spacing[3], width: tokens.spacing[4], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
   },
   {
-    label: "h-4",
+    label: "height: tokens.spacing[4]",
     swatchClass: ui({ height: tokens.spacing[4], width: tokens.spacing[4], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
   },
   {
-    label: "w-8",
+    label: "width: tokens.spacing[8]",
     swatchClass: ui({ height: tokens.spacing[4], width: tokens.spacing[8], borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }),
   },
 ];
@@ -174,13 +174,9 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="scale" title="Space comes from the scale">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          <code class={ui({ textStyle: "code" })}>p-4</code>, <code class={ui({ textStyle: "code" })}>gap-2</code>, <code class={ui({ textStyle: "code" })}>m-0</code>, and step-sized widths and heights
-          all read the same <code class={ui({ textStyle: "code" })}>spacing.*</code> tokens. Change the scale in the theme and the
-          whole layout follows.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use a declared step whenever the scale has a name. A missing step is an unknown class, not
-          an invitation to invent a one-off value.
+          Use the same scale for padding inside a card, gaps between controls and margins around
+          a section. For example, <code>{"ui({ padding: tokens.spacing[4], gap: tokens.spacing[2] })"}</code>
+          uses two steps from your theme. Below are their values in the current theme.
         </p>
         <div
           class={ui({
@@ -219,9 +215,9 @@ export default function StylingLayout(): JSX.Element {
               </small>
             </div>
             <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
-              <code class={ui({ textStyle: "code" })}>p-4 → {readGroupStep("spacing", "4", "1rem")}</code>
-              <code class={ui({ textStyle: "code" })}>gap-2 → {readGroupStep("spacing", "2", "0.5rem")}</code>
-              <code class={ui({ textStyle: "code" })}>m-0 → {readGroupStep("spacing", "0", "0")}</code>
+              <code class={ui({ textStyle: "code" })}>tokens.spacing[4] → {readGroupStep("spacing", "4", "1rem")}</code>
+              <code class={ui({ textStyle: "code" })}>tokens.spacing[2] → {readGroupStep("spacing", "2", "0.5rem")}</code>
+              <code class={ui({ textStyle: "code" })}>tokens.spacing[0] → {readGroupStep("spacing", "0", "0")}</code>
             </div>
           </div>
           <div
@@ -254,7 +250,7 @@ export default function StylingLayout(): JSX.Element {
         </p>
       </Section>
 
-      <Section id="density" title="Density is a subtree decision">
+      <Section id="density" title="Make one part of a page more compact">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A compact spacing facet changes rhythm without changing color, type, or shape. Put{" "}
           <code class={ui({ textStyle: "code" })}>data-spacing="compact"</code> on a dense tool, table, or sidebar while the rest of
@@ -286,14 +282,13 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="responsive" title="Responsive behavior reads the theme's breakpoints">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Prefix a utility with <code class={ui({ textStyle: "code" })}>sm:</code>, <code class={ui({ textStyle: "code" })}>md:</code>, <code class={ui({ textStyle: "code" })}>lg:</code>, or{" "}
-          <code class={ui({ textStyle: "code" })}>xl:</code> to apply it at that width. Use <code class={ui({ textStyle: "code" })}>max-md:</code> for the range below
-          it. The widths come from the theme's <code class={ui({ textStyle: "code" })}>breakpoint.*</code> tokens.
+          Start with one column, then add more at wider breakpoints. For example,
+          <code>{" gridTemplateColumns: { base: 1, sm: 2, lg: 3 }"}</code> uses two columns from
+          the small breakpoint and three from the large one.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Cap a column explicitly with <code class={ui({ textStyle: "code" })}>mx-auto w-full max-w-screen-lg</code>. The stopping
-          edge stays visible in markup instead of hiding inside an automatic <code class={ui({ textStyle: "code" })}>container</code>{" "}
-          rule.
+          To keep the content readable on very wide screens, set <code>maxWidth</code> to
+          <code> tokens.breakpoint.lg</code> and <code>marginInline</code> to <code>auto</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen
@@ -381,14 +376,9 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="positioning" title="Positioning and anchors">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use <code class={ui({ textStyle: "code" })}>relative</code>, <code class={ui({ textStyle: "code" })}>absolute</code>, and <code class={ui({ textStyle: "code" })}>fixed</code> for local
-          placement, with spacing-scale offsets and named <code class={ui({ textStyle: "code" })}>z-*</code> layers instead of magic
-          numbers.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A native popover or top-layer panel has no ordinary offset parent. Name its trigger with{" "}
-          <code class={ui({ textStyle: "code" })}>anchor-&lt;name&gt;</code>, then pin the panel with{" "}
-          <code class={ui({ textStyle: "code" })}>position-anchor-&lt;name&gt;</code> and a <code class={ui({ textStyle: "code" })}>position-area-*</code> placement.
+          For a menu that follows its button, give the button an <code>anchorName</code> and
+          use the same name for <code>positionAnchor</code> on the menu. Choose which side of the
+          button it appears on with <code>positionArea</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen
@@ -466,7 +456,7 @@ export default function StylingLayout(): JSX.Element {
                     })}
                   >
                     <strong>Pinned above trigger</strong>
-                    <code class={ui({ textStyle: "code" })}>position-area-top</code>
+                    <code class={ui({ textStyle: "code" })}>positionArea: "top"</code>
                   </div>
                 </Show>
                 <div
@@ -518,7 +508,7 @@ export default function StylingLayout(): JSX.Element {
                     })}
                   >
                     <strong>Pinned below trigger</strong>
-                    <code class={ui({ textStyle: "code" })}>position-area-bottom-span-right</code>
+                    <code class={ui({ textStyle: "code" })}>positionArea: "bottom span-right"</code>
                   </div>
                 </Show>
               </div>
@@ -529,8 +519,8 @@ export default function StylingLayout(): JSX.Element {
 
       <Section id="icons" title="Icons share the type scale">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Size any <code class={ui({ textStyle: "code" })}>i-*</code> glyph with <code class={ui({ textStyle: "code" })}>icon-sm</code>, <code class={ui({ textStyle: "code" })}>icon-md</code>, or{" "}
-          <code class={ui({ textStyle: "code" })}>icon-lg</code>. The box comes from the theme and aligns with the surrounding text.
+          Import <code>icon</code> from <code>acme-ui/icons</code> for the quickstart brand.
+          Choose the size to match nearby text, for example <code>{'icon("calendar", { size: "sm" })'}</code>.
         </p>
         <div
           class={ui({
@@ -584,15 +574,11 @@ export default function StylingLayout(): JSX.Element {
         </div>
       </Section>
 
-      <Section id="bare" title="Use bare when the primitive owns too much">
+      <Section id="bare" title="Choose between a quiet button and a custom trigger">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          <code class={ui({ textStyle: "code" })}>ghost</code> keeps the control's shape and behavior with less paint.{" "}
-          <code class={ui({ textStyle: "code" })}>bare</code> removes the primitive's visual chrome entirely while preserving native
-          semantics, keyboard behavior, and focus.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Reach for <code class={ui({ textStyle: "code" })}>bare</code> only when a custom trigger needs full control. If it adds a
-          fill, it must also name the paired foreground role.
+          The <code>ghost</code> tone keeps the button’s shape with a quieter background. Use
+          <code> bare</code> if you’re supplying the appearance yourself. Pair any new background
+          with its matching text color, and check that keyboard focus is easy to see.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>
           <Specimen

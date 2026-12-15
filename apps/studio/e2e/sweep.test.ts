@@ -203,7 +203,7 @@ async function settledCount(
     const pending = probe.pending === undefined
       ? 0
       : await studio.eval<number>(`(() => ${probe.pending})()`);
-    if (pending === 0 && count === previous) {
+    if (pending === 0 && count > 0 && count === previous) {
       if (++quiet >= 3) return count;
     } else {
       quiet = 0;
@@ -381,7 +381,7 @@ for (const route of ROUTE_PATHS) {
  */
 test("Gate D: every routed specimen upgrades in the studio bundle", async () => {
   await withPage(async (studio) => {
-    await open(studio, "/components/button");
+    await open(studio, "/components/button?scope=library");
     const routes = await studio.eval<string[]>(
       `(() => {
         const links = [...document.querySelectorAll('nav[aria-label="Components"] a[href*="/components/"]')];

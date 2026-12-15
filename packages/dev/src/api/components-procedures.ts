@@ -873,12 +873,19 @@ const specimen = os.components.specimen.handler(async ({ input }) => {
       };
     }
     const files: Record<string, string> = { "__specimen__.tsx": synth };
+    // Shipped definitions first: the synth's calls resolve against them,
+    // and project definitions after them win by name.
+    for (const [name, source] of Object.entries(PRIMITIVE_SOURCES)) {
+      files[`__shipped__/${name}.primitive.ts`] = source;
+    }
     for (const file of defFiles) files[file.file] = file.source;
     const used = defFiles.map((f) => f.file);
     const out = compileRecipesSheet({
       files,
       themes: loaded.integration.themes,
       emitReset: false,
+      emitRootTheme: false,
+      specifierPrefix: designSystemPrefixes(loaded.integration),
       cache: createProjectCache(),
     });
     const errors = out.diagnostics

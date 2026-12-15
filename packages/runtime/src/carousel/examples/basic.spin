@@ -47,8 +47,7 @@ const s = carousel({
     <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "between", gap: tokens.spacing[1] })}>
       <div class={ui({ display: "flex", alignItems: "center" })}>
       <button {...s.PrevTrigger({
-        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
-        disabled: ui({ cursor: "not-allowed" }),
+        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { cursor: "not-allowed" } } })),
         focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
       })}>‹</button>
       </div>
@@ -57,8 +56,7 @@ const s = carousel({
         <span {...s.ProgressText({ base: ui({ textStyle: "caption", color: tokens.color.text_muted, whiteSpace: "nowrap" }) })}>{row.value}</span>
       </template>
       <button {...s.NextTrigger({
-        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1 })),
-        disabled: ui({ cursor: "not-allowed" }),
+        base: cx(button({ tone: "ghost", size: "sm" }), ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, states: { disabled: { cursor: "not-allowed" } } })),
         focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) }),
       })}>›</button>
       </div>

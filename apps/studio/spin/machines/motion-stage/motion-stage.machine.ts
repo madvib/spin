@@ -39,6 +39,11 @@ function laneWidth(
 
 export const def = {
   name: "motion-stage",
+  // JS-property only: the host writes lanes after mount, and the machine's
+  // `lanes` field sync turns each write into LANES.SET.
+  elementProps: {
+    lanes: null,
+  },
   machine: (args: Partial<MotionStageContext>, _authored) =>
     motionStageMachine(args),
   start: "idle",

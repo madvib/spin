@@ -1,18 +1,14 @@
-A pattern is a project-owned name for a repeated arrangement. It expands into the same theme-backed CSS; it does not create a second styling system.
-
-## Name repeated layouts with pattern calls
+Use `Stack` to arrange fields vertically, `Row` to put actions side by side, `Grid` for columns and `Box` for a container. They return class names you can reuse with `class` or `className`.
 
 ```ts
-import { Row, Stack } from "@spinjs/spinnaret/runtime";
-import { tokens } from "minimal-ui/tokens";
+import { Grid, Row, Stack } from "@spinjs/runtime";
+import { tokens } from "acme-ui/tokens";
 
-const stack = Stack({ gap: tokens.spacing[4] });
-const row = Row({ align: "center", gap: tokens.spacing[4] });
-const split = Row({ align: "center", justify: "between", gap: tokens.spacing[4] });
+const fields = Stack({ gap: tokens.spacing[4] });
+const actions = Row({ align: "center", gap: tokens.spacing[2] });
+const addresses = Grid({ columns: 2, gap: tokens.spacing[4] });
 ```
 
-The build checks every call, so a pattern name and every value inside it are validated together. An unknown value fails with a location.
+The spacing steps come from your theme. Changing step four changes the gaps between fields and between addresses. To change just the actions, choose another step for `actions`.
 
-Four patterns cover the space: `Stack`, `Row`, `Box`, and `Grid`. Anything else composes `ui()` calls — never a fifth pattern.
-
-Every value inside a pattern still spends the theme. If a `Stack` carries `tokens.spacing[4]`, changing `spacing.4` changes every use of the pattern.
+If you need another property, combine a pattern with a `ui()` call using `cx()` from `@spinjs/runtime`. See [Styling with ui()](/docs/utilities/overview).

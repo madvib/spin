@@ -2,7 +2,7 @@ An action is reusable DOM behavior with an element-scoped lifecycle: pointer han
 
 ## Attach a built-in action
 
-Use a `use:name` entry in markup or in a part's behavior bag:
+Attach an action to the element with `use:name`, or include it in a component part’s attributes:
 
 ```html
 <div {...s.Content()} use:dismissable={{

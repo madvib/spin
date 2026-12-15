@@ -125,15 +125,15 @@ test("a script-bound bridge renders its seed items", async () => {
 
 test("project tags carry the prefix and the path under the components dir", () => {
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/color-picker.spin", "minimal-ui/components", "studio"),
+    tagForProjectFile("/root/spin/components/color-picker.spin", "spin/components", "studio"),
     "studio-color-picker",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/forms/login.spin", "minimal-ui/components", "studio"),
+    tagForProjectFile("/root/spin/components/forms/login.spin", "spin/components", "studio"),
     "studio-forms-login",
   );
   deepStrictEqual(
-    tagForProjectFile("/root/spin/components/spin-modal.spin", "minimal-ui/components", "studio"),
+    tagForProjectFile("/root/spin/components/spin-modal.spin", "spin/components", "studio"),
     "spin-modal",
   );
 });
@@ -222,16 +222,16 @@ test(".spin components reject <style> blocks", () => {
 test("tagForComponentSource resolves example and project .spin paths uniformly", () => {
   deepStrictEqual(
     tagForComponentSource(
-      "/repo/packages/components/src/carousel/examples/basic.spin",
-      "minimal-ui/components",
+      "/repo/packages/runtime/src/carousel/examples/basic.spin",
+      "spin/components",
       "app",
     ),
     "carousel-basic",
   );
   deepStrictEqual(
     tagForComponentSource(
-      "/repo/packages/components/src/spin-tree-view/examples/async.spin",
-      "minimal-ui/components",
+      "/repo/packages/runtime/src/spin-tree-view/examples/async.spin",
+      "spin/components",
       "app",
     ),
     "tree-view-async",
@@ -239,15 +239,15 @@ test("tagForComponentSource resolves example and project .spin paths uniformly",
   deepStrictEqual(
     tagForComponentSource(
       "/proj/spin/components/billing/color-picker.spin",
-      "minimal-ui/components",
+      "spin/components",
       "acme",
     ),
     "acme-billing-color-picker",
   );
   deepStrictEqual(
     tagForComponentSource(
-      "/repo/packages/components/src/color-picker/color-picker.spin",
-      "minimal-ui/components",
+      "/repo/packages/runtime/src/color-picker/color-picker.spin",
+      "spin/components",
       "app",
     ),
     "spin-color-picker",

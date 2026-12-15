@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { build } from "vite";
-import { initProject } from "@spinjs/server/project";
+import { initProject, writeNewProjectComponent } from "@spinjs/server/project";
 import { spin } from "@spinjs/dev/plugin";
 
 const repo = resolve(import.meta.dir, "../../../..");
@@ -35,11 +35,7 @@ test("element commands drive only their instance, and declared props route after
       join(repo, "packages/runtime/src/select/examples/basic.spin"),
       "utf8",
     );
-    await mkdir(join(root, "spin/components/select"), { recursive: true });
-    await writeFile(
-      join(root, "spin/components/select/basic.spin"),
-      source.replace('from "../select.machine.ts"', 'from "@spinjs/runtime"'),
-    );
+    await writeNewProjectComponent(root, "spin/components/select/basic.spin", source);
     await writeFile(
       join(root, "spin/components/rows-select.spin"),
       `<script lang="ts">
@@ -59,8 +55,8 @@ const s = select({ get items() { return props.rows; } });
     );
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";
-import "spin/components";
+      `import "brand-ui/styles.css";
+import "brand-ui/components";
 import type { SpinElementCommands, SpinElementProps } from "@spinjs/runtime/runtime";
 import { select } from "@spinjs/runtime";
 

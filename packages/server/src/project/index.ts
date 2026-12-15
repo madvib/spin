@@ -53,7 +53,14 @@ export {
 } from "./service.ts";
 
 export { resolveProjectDir } from "./resolve-dir.ts";
-export { writeBrandFile, writeBrandTypes } from "./brand-types.ts";
+export {
+  brandIconDeclarations,
+  brandThemesDir,
+  brandTokenModule,
+  writeBrandFile,
+  writeBrandTypes,
+  writeProjectBrandTypes,
+} from "./brand-types.ts";
 export { loadBrandMap, mergeBrandIconMaps } from "./brand-icons.ts";
 export type { BrandIconMap } from "./brand-icons.ts";
 export {

@@ -51,7 +51,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Quickstart",
         href: "/docs/getting-started/quickstart",
-        summary: "Add Spin to a React app and build a form.",
+        summary: "Build a working form with Vite and plain TypeScript or React.",
       },
       {
         title: "How Spin Works",
@@ -93,12 +93,12 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "Colors",
         href: "/docs/theme/palettes",
         summary:
-          "Semantic surfaces, actions, status colors, paired inks, and contrast-checked palettes.",
+          "Choose background and text colors that work together in light and dark mode.",
       },
       {
         title: "Typography",
         href: "/docs/theme/fonts",
-        summary: "Named type styles, font loading, and hierarchy without one-off utility stacks.",
+        summary: "Load fonts and choose styles for headings, labels and body text.",
       },
       {
         title: "Long-form content",
@@ -108,7 +108,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Light & Dark Modes",
         href: "/docs/theme/modes",
-        summary: "Resolve one design for light and dark without dark: overrides or layout shift.",
+        summary: "Switch modes without changing your markup or flashing the wrong theme.",
       },
       {
         title: "Alternate Palettes",
@@ -132,9 +132,9 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Styling & Utilities",
     items: [
       {
-        title: "Utility Classes",
+        title: "Styling with ui()",
         href: "/docs/utilities/overview",
-        summary: "Use utility classes backed by your theme.",
+        summary: "Use your theme for spacing, colors, layout and responsive styles.",
       },
       {
         title: "Layout",
@@ -176,7 +176,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Custom primitives",
         href: "/docs/primitives/custom-css",
-        summary: "Copy or write a stylesheet for an element.",
+        summary: "Copy a primitive and customize its styles for your project.",
       },
     ],
   },
@@ -221,7 +221,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Tooling & Agents",
     items: [
       {
-        title: "Build gate & lints",
+        title: "Build checks & lints",
         href: "/docs/tooling/lints",
         summary: "Run build checks and configure linting and editor support.",
       },
@@ -229,7 +229,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
         title: "MCP & coding agents",
         href: "/docs/tooling/mcp",
         summary:
-          "Connect agents to real component, utility, icon, finding, issue, and Studio draft data.",
+          "Let an agent look up styles, fix reported problems and propose changes in Studio.",
       },
     ],
   },
@@ -246,7 +246,7 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
       {
         title: "Utility Catalog",
         href: "/docs/utilities/catalog",
-        summary: "Searchable reference of every utility class available in Spin.",
+        summary: "Search the style properties you can pass to ui().",
       },
       {
         title: "CLI Reference",

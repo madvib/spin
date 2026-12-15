@@ -58,9 +58,9 @@ export default function ThemeLongForm(): JSX.Element {
 
       <Section id="document" title="Write an article">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Wrap long-form content in <code class={ui({ textStyle: "code" })}>&lt;prose&gt;</code> to give it a readable width and space
-          between blocks. Headings and paragraphs receive their type styles from the theme; the
-          wrapper also styles document features such as quotations, figures, and code blocks.
+          Import <code>prose</code> from your brand’s primitives, for example <code>acme-ui/primitives</code>.
+          Put the result of <code>prose()</code> on the article wrapper for a readable line length,
+          consistent spacing, and styles for headings, quotations and code blocks.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3], maxWidth: tokens.prose.measure })}>
           <Specimen
@@ -92,9 +92,8 @@ export default function ThemeLongForm(): JSX.Element {
 
       <Section id="styles" title="Apply a named type style">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          One <code class={ui({ textStyle: "code" })}>type-&lt;name&gt;</code> class applies family, size, weight, tracking, and
-          leading together. Use a named style when a custom element needs the same hierarchy as a
-          document element.
+          Use the <code>textStyle</code> property in <code>ui()</code> to choose the font family,
+          size, weight, letter spacing and line height together.
         </p>
         <div
           class={ui({
@@ -105,7 +104,7 @@ export default function ThemeLongForm(): JSX.Element {
           })}
         >
           <TypeRow
-            title="type-display — the loudest statement"
+            title="display — a page title"
             description="from font.style.display"
             code={DISPLAY_SNIPPET}
             previewClass={ui({ textStyle: "display", maxWidth: tokens.prose.measure, textAlign: "start" })}
@@ -113,7 +112,7 @@ export default function ThemeLongForm(): JSX.Element {
             {DISPLAY_SAMPLE}
           </TypeRow>
           <TypeRow
-            title="type-heading — a subsection head"
+            title="heading — a subsection title"
             description="from font.style.heading"
             code={HEADING_SNIPPET}
             previewClass={ui({ textStyle: "heading", maxWidth: tokens.prose.measure, textAlign: "start" })}
@@ -121,7 +120,7 @@ export default function ThemeLongForm(): JSX.Element {
             {HEADING_SAMPLE}
           </TypeRow>
           <TypeRow
-            title="type-body — the reading style"
+            title="body — regular paragraphs"
             description="from font.style.body"
             code={BODY_SNIPPET}
             previewClass={ui({ textStyle: "body", maxWidth: tokens.prose.measure, textAlign: "start" })}
@@ -129,7 +128,7 @@ export default function ThemeLongForm(): JSX.Element {
             {BODY_SAMPLE}
           </TypeRow>
           <Specimen
-            title="type-code — machine text beside prose"
+            title="code — a value inside a sentence"
             description="from font.style.code"
             code={CODE_SNIPPET}
             preview={
@@ -166,11 +165,8 @@ export default function ThemeLongForm(): JSX.Element {
 
       <Section id="lists" title="Plain lists for documents, utilities for UI lists">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Bare <code class={ui({ textStyle: "code" })}>&lt;ul&gt;</code> and <code class={ui({ textStyle: "code" })}>&lt;ol&gt;</code> carry document markers and prose
-          spacing. When a list becomes navigation, tabs, breadcrumbs, or a card grid, add{" "}
-          <code class={ui({ textStyle: "code" })}>flex</code>, <code class={ui({ textStyle: "code" })}>inline-flex</code>, <code class={ui({ textStyle: "code" })}>grid</code>, <code class={ui({ textStyle: "code" })}>inline-grid</code>,
-          or <code class={ui({ textStyle: "code" })}>row-list</code>. Spin clears the document-only marker, indentation, and sibling
-          margin so the items align as UI.
+          In an article, keep the list markers. For a navigation bar, set the layout explicitly,
+          for example <code>{'ui({ display: "flex", gap: tokens.spacing[2], listStyleType: "none", padding: 0 })'}</code>.
         </p>
       </Section>
 

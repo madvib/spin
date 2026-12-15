@@ -265,13 +265,11 @@ test("batch 3 component interactions e2e", () =>
 
     await step("number-input: the field advertises its seeded value and bounds", async () => {
       const root = page.locator("number-input-basic").first();
-      const input = root.locator("[data-part='input']");
+      const input = root.getByRole("spinbutton", { name: "Quantity" });
       assert.equal(await input.inputValue(), "3");
-      assert.equal(await input.getAttribute("role"), "spinbutton");
       assert.equal(await input.getAttribute("aria-valuenow"), "3");
       assert.equal(await input.getAttribute("aria-valuemin"), "0");
       assert.equal(await input.getAttribute("aria-valuemax"), "10");
-      assert.equal((await root.locator("[data-part='valueText']").textContent())?.trim(), "3");
     });
 
     await step("number-input: arrows step while Home and End jump to bounds", async () => {
@@ -305,12 +303,11 @@ test("batch 3 component interactions e2e", () =>
     });
 
     await step("number-input: a scrubber drag shows its cursor and steps the value", async () => {
-      const root = page.locator("number-input-basic").first();
+      const root = page.locator("number-input-scrubber");
+      const input = root.getByRole("spinbutton");
       const scrubber = root.locator("[data-part='scrubber']");
-      await root.locator("[data-part='input']").focus();
-      await page.keyboard.press("Home");
-      assert.equal(await root.locator("[data-part='input']").inputValue(), "0");
-
+      assert.equal(await input.inputValue(), "42");
+      await scrubber.scrollIntoViewIfNeeded();
       const box = await scrubber.boundingBox();
       assert.ok(box, "the scrubber has a measurable box");
       const x = box.x + box.width / 3;
@@ -320,9 +317,9 @@ test("batch 3 component interactions e2e", () =>
       assert.equal(await root.locator("[data-part='cursor']").isVisible(), true);
 
       await page.mouse.move(x + 30, y);
-      assert.equal(await root.locator("[data-part='input']").inputValue(), "1");
+      assert.equal(await input.inputValue(), "43");
       await page.mouse.move(x + 60, y);
-      assert.equal(await root.locator("[data-part='input']").inputValue(), "2");
+      assert.equal(await input.inputValue(), "44");
       await page.mouse.up();
     });
 

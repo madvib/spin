@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { build } from "vite";
-import { initProject } from "@spinjs/server/project";
+import { initProject, writeNewProjectComponent } from "@spinjs/server/project";
 import { spin } from "@spinjs/dev/plugin";
 
 const repo = resolve(import.meta.dir, "../../../..");
@@ -50,15 +50,8 @@ test("popover and tooltip panels sit off their triggers at content width", async
 
     const fromExample = async (path: string, dest: string): Promise<void> => {
       const source = await readFile(join(repo, path), "utf8");
-      await writeFile(
-        join(root, dest),
-        source.replace(
-          /from "\.\.\/[a-z-]+\.presentation\.ts"/,
-          'from "@spinjs/runtime"',
-        ),
-      );
+      await writeNewProjectComponent(root, dest, source);
     };
-    await mkdir(join(root, "spin/components"), { recursive: true });
     await fromExample(
       "packages/runtime/src/popover/examples/user.spin",
       "spin/components/popover-user.spin",
@@ -67,12 +60,13 @@ test("popover and tooltip panels sit off their triggers at content width", async
       "packages/runtime/src/tooltip/examples/positioning.spin",
       "spin/components/tooltip-positioning.spin",
     );
-    await writeFile(
-      join(root, "spin/components/tooltip-long.spin"),
+    await writeNewProjectComponent(
+      root,
+      "spin/components/tooltip-long.spin",
       `<script lang="ts">
 import { button } from "@spinjs/runtime/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/runtime";
-import { tokens } from "spin/tokens";
+import { tokens } from "brand-ui/tokens";
 import { tooltip } from "@spinjs/runtime";
 
 const ctl = tooltip();
@@ -88,8 +82,13 @@ const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_ra
     );
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";
-import "spin/components";
+      `import "brand-ui/styles.css";
+import "brand-ui/components";
+import { rem, ui } from "@spinjs/runtime";
+
+document.getElementById("pu-wrap")!.className = ui({ marginBlockStart: rem(7.5), marginInlineStart: rem(8.75) });
+document.getElementById("tp-wrap")!.className = ui({ marginBlockStart: rem(11.25), marginInlineStart: rem(20) });
+document.getElementById("tl-wrap")!.className = ui({ marginBlockStart: rem(10), marginInlineStart: rem(26.25) });
 
 // The positioning example's mount glue, as the docs gallery wires it:
 // the placement buttons call the element's setPlacement command and
@@ -118,13 +117,13 @@ document.querySelectorAll("geom-tooltip-positioning").forEach((host) => {
       join(root, "index.html"),
       `<!doctype html>
 <html lang="en" data-theme="brand" data-mode="light"><body>
-<div style="margin:120px 0 0 140px">
+<div id="pu-wrap">
   <geom-popover-user id="pu"></geom-popover-user>
 </div>
-<div style="margin:180px 0 0 320px">
+<div id="tp-wrap">
   <geom-tooltip-positioning id="tp"></geom-tooltip-positioning>
 </div>
-<div style="margin:160px 0 0 420px">
+<div id="tl-wrap">
   <geom-tooltip-long id="tl" placement="right"></geom-tooltip-long>
 </div>
 <script type="module" src="/src/main.ts"></script></body></html>`,

@@ -1,7 +1,7 @@
 {
   "name": "@spinjs/dev",
   "version": "0.4.0-dev.135",
-  "description": "The Spin toolchain: bundler plugins, theme engine, Studio, CLI, LSP, lints, and MCP server.",
+  "description": "Design your theme in Spin Studio and check the styles you and your coding agent write as you build.",
   "license": "MIT",
   "repository": {
     "type": "git",

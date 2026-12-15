@@ -28,7 +28,7 @@ import {
 } from "@spinjs/kit";
 import { blur, cx, dvh, mix, rem, sub, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { badge, button } from "minimal-ui/primitives";
+import { badge, button, kbd, progress, switchInput } from "minimal-ui/primitives";
 const STAGE_COUNT = 7;
 const WHEEL_THRESHOLD = 62;
 const STEP_COOLDOWN_MS = 650;
@@ -977,18 +977,17 @@ export default function Home(): JSX.Element {
                   })}
                 />
                 <span class={TRUNCATED_CLASS}>
-                  Design system · Atomic CSS · Primitives · Portable behavior
+                  UI for developers and coding agents
                 </span>
               </span>
 
               <div class={HEADING_BOX_CLASS}>
-                <h1 class={ui({ textStyle: "display" })}>Design, code, and agents. One system.</h1>
+                <h1 class={ui({ textStyle: "display" })}>A design system your build can check.</h1>
 
                 <p class={MUTED_CLASS}>
-                  Spin turns your design into a closed, executable contract: universal tokens,
-                  atomic utilities, semantic primitives, and portable components. Humans shape it
-                  in Studio; coding agents build inside it. The result is beautiful, consistent UI
-                  without a design-to-development handoff.
+                  Choose your colors, type and spacing in Studio. Spin gives you and your coding
+                  agent the same styles and components. If either of you uses a button style that
+                  doesn’t exist, the build points to the line.
                 </p>
               </div>
 
@@ -1241,11 +1240,11 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                "01 · Appearance · Language · Palette · Density · Mode",
+                "01 · Themes",
                 "Change colors and fonts in one place.",
                 <>
-                  Set colors, typefaces, radii, and shadows in your theme. Elements, utilities, and
-                  components use those values wherever they reference them.
+                  Try another theme or switch to dark mode. The same controls take on a different
+                  look without a change to their markup.
                 </>,
               )}
 
@@ -1388,15 +1387,14 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                "02 · Styling · Typed calls",
-                "Arrange a page with typed calls.",
+                "02 · Layout",
+                "Use the spacing you picked.",
                 <>
-                  Use calls such as{" "}
+                  Choose a step on your spacing scale with{" "}
                   <code class={ui({ textStyle: "code" })}>
                     ui({"{"} padding: tokens.spacing[4] {"}"})
                   </code>
-                  . Their values come from your theme. The production build reports values it cannot
-                  generate.
+                  . Try a different step below, then introduce a typo to see what Spin catches.
                 </>,
               )}
 
@@ -1509,14 +1507,12 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                "03 · Elements · Styled HTML",
-                "Use HTML elements with built-in styles.",
+                "03 · Native controls",
+                "Keep the HTML you know.",
                 <>
-                  Write <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code>,{" "}
-                  <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
-                  <code class={ui({ textStyle: "code" })}>&lt;dialog&gt;</code>, or{" "}
-                  <code class={ui({ textStyle: "code" })}>&lt;table&gt;</code> without an extra
-                  wrapper. Their default styles come from your theme.
+                  Put <code class={ui({ textStyle: "code" })}>button()</code> on a button or{" "}
+                  <code class={ui({ textStyle: "code" })}>field()</code> on an input to give it
+                  your theme’s styles. The browser still handles forms and keyboard input.
                 </>,
               )}
 
@@ -1538,6 +1534,7 @@ export default function Home(): JSX.Element {
                     <input
                       type="checkbox"
                       role="switch"
+                      class={switchInput()}
                       checked={switchChecked()}
                       onChange={(e) => setSwitchChecked(e.currentTarget.checked)}
                     />
@@ -1551,7 +1548,8 @@ export default function Home(): JSX.Element {
                     <progress
                       value={progressVal()}
                       max={100}
-                      class={ui({ width: { base: tokens.spacing[16], sm: tokens.spacing[20] } })}
+                      aria-label="Deployment progress"
+                      class={cx(progress(), ui({ width: { base: tokens.spacing[16], sm: tokens.spacing[20] } }))}
                     />
                     <button
                       type="button"
@@ -1575,7 +1573,7 @@ export default function Home(): JSX.Element {
                   <div class={ROW_GROUP_CLASS}>
                     <badge class={badge({ tone: "success" })}>Ready</badge>
                     <badge class={badge({ tone: "neutral" })}>CSS</badge>
-                    <kbd>⌘K</kbd>
+                    <kbd class={kbd()}>⌘K</kbd>
                   </div>
                   <code class={ui({ flexShrink: 0 })}>&lt;badge&gt; · &lt;kbd&gt;</code>
                 </div>
@@ -1585,7 +1583,7 @@ export default function Home(): JSX.Element {
                     {ELEMENT_COUNT} styled elements
                   </span>
                   <A
-                    href="/components?kind=elements"
+                    href="/components?kind=primitives"
                     class={PRIMARY_LINK_CLASS}
                   >
                     Explore elements →
@@ -1601,7 +1599,7 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                `04 · Components · ${MACHINE_COUNT} Interactive Widgets`,
+                `04 · ${MACHINE_COUNT} interactive components`,
                 "Add a select, menu, or dialog.",
                 <>
                   Copy a component into your project and edit its markup. The component handles
@@ -1696,11 +1694,11 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                "05 · Verification · Lints, CLI & MCP",
-                "Find styling mistakes before shipping.",
+                "05 · Build checks",
+                "Catch mistakes before code review.",
                 <>
-                  The build reports unknown classes. Lints can also flag hardcoded colors and other
-                  issues while you work.
+                  Spin checks your styles during the build. Your editor and coding agent can also
+                  point out problems and suggest fixes while you work.
                 </>,
               )}
 
@@ -1723,7 +1721,7 @@ export default function Home(): JSX.Element {
                       : `${remainingFindings()} errors`}
                   </badge>
                   <button type="button" onClick={fixAllFindings} class={button({ size: "sm" })}>
-                    Autofix all
+                    Show fixes
                   </button>
                 </div>
 
@@ -1793,7 +1791,7 @@ export default function Home(): JSX.Element {
               class={SECTION_CLASS}
             >
               {sectionHeading(
-                "06 · Workbench · Spin Studio",
+                "06 · Spin Studio",
                 "Edit your theme in Studio.",
                 <>
                   Open Studio from your development server to change colors, fonts, and spacing.

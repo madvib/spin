@@ -667,7 +667,12 @@ test("a motion commit survives navigation", async () => {
     await page.goto(`${studioUrl()}/themes/motion`);
     const committed = await page.eval<string>(
       `(async () => {
-        const track = document.querySelector('input[type="range"][aria-label="motion.duration.fast"]');
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let track = null;
+        for (let i = 0; i < 100 && !track; i++) {
+          track = document.querySelector('input[type="range"][aria-label="motion.duration.fast"]');
+          if (!track) await wait(100);
+        }
         if (!track) return "no-track";
         track.value = "100";
         track.dispatchEvent(new Event("input", { bubbles: true }));
@@ -887,8 +892,6 @@ test("a classless control behaves the theme's way on every route", async () => {
 
     const trigger =
       `[...document.querySelectorAll('[data-theme="neobrutalist"] button')].find((b) => b.textContent.trim() === "New palette")`;
-    const specimen =
-      `document.querySelector('[data-theme="neobrutalist"] button.secondary')`;
     const read = (element: string) =>
       `(() => {
         const b = ${element};
@@ -896,6 +899,18 @@ test("a classless control behaves the theme's way on every route", async () => {
         const s = getComputedStyle(b);
         return { transform: s.transform, shadow: s.boxShadow, background: s.backgroundColor, border: s.borderTopColor + " " + s.borderTopWidth };
       })()`;
+    // The specimen mounts in an isolated shadow sheet; the locator reaches
+    // across it where a document query cannot.
+    const specimenSnap = async (): Promise<Snap | null> =>
+      page.page.locator('button:text-is("Secondary")').first().evaluate((b) => {
+        const s = getComputedStyle(b);
+        return {
+          transform: s.transform,
+          shadow: s.boxShadow,
+          background: s.backgroundColor,
+          border: `${s.borderTopColor} ${s.borderTopWidth}`,
+        };
+      });
 
     const triggerRest = await page.eval<Snap | null>(read(trigger));
     const reachedTrigger = await page.hover('button:text-is("New palette")');
@@ -917,15 +932,13 @@ test("a classless control behaves the theme's way on every route", async () => {
     );
     // Park: pointer may already hover the specimen this page renders first.
     await page.parkPointer();
-    const specimenRest = await page.eval<Snap | null>(read(specimen));
-    const reachedSpecimen = await page.hover(
-      '[data-theme="neobrutalist"] button.secondary',
-    );
+    const specimenRest = await specimenSnap();
+    const reachedSpecimen = await page.hover('button:text-is("Secondary")');
     assert(
       reachedSpecimen === "hovered",
       `the pointer reached the specimen: ${reachedSpecimen}`,
     );
-    const specimenHover = await page.eval<Snap | null>(read(specimen));
+    const specimenHover = await specimenSnap();
 
     if (
       triggerRest === null || triggerHover === null || specimenRest === null ||
@@ -960,7 +973,7 @@ test("the component-token controls read as chrome, not as calls to action", asyn
     await page.goto(`${studioUrl()}/`);
     const seat = await page.chooseTheme("neobrutalist");
     assert(seat === "seated", `seating neobrutalist stopped at ${seat}`);
-    await page.goto(`${studioUrl()}/components/menu`);
+    await page.goto(`${studioUrl()}/components/component-menu?scope=library`);
     await page.settle(1500);
     const snap = await page.eval<
       | { readonly rows: number; readonly buttons: number; readonly captionWeight: number }
@@ -979,7 +992,7 @@ test("the component-token controls read as chrome, not as calls to action", asyn
           if (table && tab instanceof HTMLButtonElement) {
             await wait(400);
             if (!document.contains(table) || !dock.contains(table)) continue;
-            const caption = [...dock.querySelectorAll("span.type-caption-emphasized")].find((s) =>
+            const caption = [...dock.querySelectorAll("span")].find((s) =>
               (s.textContent ?? "").trim() === "Classes & tags"
             );
             if (!(caption instanceof HTMLElement)) continue;

@@ -14,22 +14,21 @@ export default spin({ brand: "minimal" });`,
   }
 }`,
   composedAxes: `<html data-theme="minimal" data-palette="catppuccin" data-spacing="compact" data-mode="dark">
-  <!-- base theme decides the look, palette swaps the ink,
-       spacing swaps the rhythm, mode picks the dark answer -->
+  <!-- Compact spacing and dark Catppuccin colors for the whole page. -->
 </html>`,
   nestedFacets: `<div data-theme="minimal" data-spacing="compact">
-  <!-- dense sidebar: page ink and type, tighter rhythm -->
+  <!-- This sidebar keeps the page colors but uses less space. -->
   <aside>…</aside>
   <aside data-palette="catppuccin" data-mode="dark">
-    <!-- marketing panel: Catppuccin ink, dark answer -->
+    <!-- Only this panel uses Catppuccin in dark mode. -->
   </aside>
 </div>`,
   composedSubtree: `<div data-palette="catppuccin" data-spacing="compact" data-mode="dark" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
   <strong>Release pipeline</strong>
-  <p class={ui({ color: tokens.color.text_muted })}>Ink from Catppuccin, rhythm from compact, mode scoped to this surface.</p>
+  <p class={ui({ color: tokens.color.text_muted })}>Compact spacing and dark Catppuccin colors on this panel only.</p>
   <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
-    <button type="button">Compare diff</button>
+    <button type="button" class={button()}>Compare diff</button>
   </div>
 </div>`,
   paletteFacet: `{
@@ -142,7 +141,7 @@ export default designSystem({
 
   <article class={panel().root} data-theme="minimal" data-mode="dark">
     <h3>Dark Subtree</h3>
-    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Scoped to data-mode="dark" with zero dark: classes.</p>
+    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Only this panel uses dark mode.</p>
     <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 </div>`,
@@ -226,6 +225,7 @@ console.log(dark.values["color.surface"]); // "#0c0c0b"
 
 // 2. Non-throwing parse + alias resolution when you need $type or $modes metadata:
 const parsed = parseTokens(designLanguages.minimal);
+if (parsed.ok) {
   const index = indexTree(resolveAliases(parsed.tree).tree);
   const primary = index.leaves["color.primary"];
   console.log(primary?.type, primary?.value, primary?.modes);

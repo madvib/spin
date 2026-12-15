@@ -139,7 +139,7 @@ const SIZES = [
   { size: "lg", label: "lg" },
 ] as const;
 
-const sized = (size: string, label: string): string =>
+const sized = (size: (typeof SIZES)[number]["size"], label: string): string =>
   `<div class="${ui({ display: "flex", flexDirection: "column", alignItems: "center", gap: tokens.spacing[1] })}">
         <swatch style="--swatch: var(--color-primary)" class="${swatch({ size })}" aria-label="primary ${label}"></swatch>
         <span class="${ui({ textStyle: "caption", color: tokens.color.text_muted })}">${label}</span>

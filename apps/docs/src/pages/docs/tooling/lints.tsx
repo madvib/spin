@@ -36,8 +36,8 @@ export default function Lints(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
-        title="Build gate & lints"
-        lede="Catch invalid classes in the build and find other issues with lints."
+        title="Build checks & lints"
+        lede="Find the line that broke the build and catch similar mistakes as you type."
       />
       <Markdown text={lintsMd} />
 

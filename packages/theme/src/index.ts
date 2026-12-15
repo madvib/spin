@@ -108,6 +108,7 @@ export type {
 // The typed token accessor: every token by its nested path, leaves as refs.
 export { tokens } from "./tokens.ts";
 export type { TokenRef, Tokens } from "./tokens.ts";
+export { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "./icon-maps.ts";
 
 // The uno theme: names derived from paths, values as references.
 export { resolveTheme, type ResolvedTheme } from "./resolve-theme.ts";
