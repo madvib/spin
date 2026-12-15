@@ -510,8 +510,22 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     if (signature !== appliedSignature) {
-      teardownHandle();
-      await mount(node, files, signature);
+      const seed = hostSeedFiles();
+      const full = { ...files, ...seed };
+      setUpdating(true);
+      try {
+        await activeHandle.reset({
+          files: full,
+          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "fieldset"),
+        });
+        appliedFiles = full;
+        appliedSignature = signature;
+      } catch {
+        teardownHandle();
+        await mount(node, files, signature);
+      } finally {
+        setUpdating(false);
+      }
       return;
     }
     const seed = hostSeedFiles();
