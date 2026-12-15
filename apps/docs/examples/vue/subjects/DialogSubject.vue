@@ -1,10 +1,10 @@
-<script setup lang="ts">
+<script setup>
 import { ref } from "vue";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 
-const dialog = ref<HTMLDialogElement | null>(null);
+const dialog = ref(null);
 </script>
 
 <template>

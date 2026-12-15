@@ -278,7 +278,7 @@ export default {
         "src/subjects/TokensSubject.vue": ds(vueTokensSource),
         "src/subjects/DialogSubject.vue": ds(vueDialogSource),
         "src/subjects/StatsSubject.vue": ds(vueStatsSource),
-        "src/App.vue": `<script setup lang="ts">\nimport ${component} from "./subjects/${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
+        "src/App.vue": `<script setup>\nimport ${component} from "./subjects/${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
       };
     case "svelte":
       return {
@@ -288,7 +288,7 @@ export default {
         "src/subjects/TokensSubject.svelte": ds(svelteTokensSource),
         "src/subjects/DialogSubject.svelte": ds(svelteDialogSource),
         "src/subjects/StatsSubject.svelte": ds(svelteStatsSource),
-        "src/App.svelte": `<script lang="ts">\n  import ${component} from "./subjects/${component}.svelte";\n</script>\n\n<${component} />\n`,
+        "src/App.svelte": `<script>\n  import ${component} from "./subjects/${component}.svelte";\n</script>\n\n<${component} />\n`,
       };
     case "vanilla": {
       const builder = SUBJECT_BUILDER[subject];

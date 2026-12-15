@@ -1,4 +1,4 @@
-<script lang="ts">
+<script>
   import { ui } from "@spinjs/runtime";
   import { tokens } from "minimal-ui/tokens";
   import { alert, badge, button, checkbox, label } from "minimal-ui/primitives";

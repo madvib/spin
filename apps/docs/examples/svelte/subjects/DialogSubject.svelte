@@ -1,9 +1,9 @@
-<script lang="ts">
+<script>
   import { ui } from "@spinjs/runtime";
   import { tokens } from "minimal-ui/tokens";
   import { button } from "minimal-ui/primitives";
 
-  let dialog: HTMLDialogElement | undefined;
+  let dialog;
 </script>
 
 <fieldset>

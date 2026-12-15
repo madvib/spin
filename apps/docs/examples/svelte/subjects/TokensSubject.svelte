@@ -1,9 +1,9 @@
-<script lang="ts">
+<script>
   import { ui } from "@spinjs/runtime";
   import { tokens } from "minimal-ui/tokens";
   import { table } from "minimal-ui/primitives";
 
-  const TOKEN_ROWS: readonly (readonly [string, string])[] = [
+  const TOKEN_ROWS = [
     ["primary", ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })],
     ["surface", ui({ backgroundColor: tokens.color.surface })],
     [
