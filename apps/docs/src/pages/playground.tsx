@@ -14,34 +14,14 @@ import { button } from "minimal-ui/primitives";
 
 interface Preset {
   readonly title: string;
-  readonly blurb: string;
   readonly subject: Subject;
 }
 
 const PRESETS: readonly Preset[] = [
-  {
-    title: "Primitives: Invite Form",
-    blurb:
-      "Typed primitive calls generated from your brand tokens. Switch language, palette, or mode — the markup never changes.",
-    subject: "fieldset",
-  },
-  {
-    title: "Brand Tokens",
-    blurb:
-      "tokens.json is Studio output, shown as-is. The example spends the generated tokens module; edit values in Studio.",
-    subject: "tokens",
-  },
-  {
-    title: "Dialog & Interaction",
-    blurb: "A native dialog skinned by generated primitives over brand tokens.",
-    subject: "dialog",
-  },
-  {
-    title: "Layout & Type with ui()",
-    blurb:
-      "Layout and typography as ui() objects over token values — no CSS, no CSS variables in authored code.",
-    subject: "stats",
-  },
+  { title: "Primitives: Invite Form", subject: "fieldset" },
+  { title: "Brand Tokens", subject: "tokens" },
+  { title: "Dialog & Interaction", subject: "dialog" },
+  { title: "Layout & Type with ui()", subject: "stats" },
 ];
 
 const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: string }[] = [
@@ -286,18 +266,6 @@ export default function PlaygroundPage(): JSX.Element {
               }}
             </For>
           </div>
-          <span
-            class={ui({
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              color: tokens.color.text_muted,
-              textStyle: "caption",
-            })}
-          >
-            {current().blurb}
-          </span>
         </div>
 
         <Show when={updating()}>

@@ -402,7 +402,6 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ...props.files,
       "vent.config.ts": ventConfig(framework),
       "spin.ts": `export default {
-  themes: {},
   brand: "playground",
   strictness: "balanced",
   icons: { collection: "lucide" },
