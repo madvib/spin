@@ -89,7 +89,7 @@ export function Section(props: {
   return (
     <section
       class={cx(
-        ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] }),
+        ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] }),
         props.class ?? "",
       )}
       id={props.id}

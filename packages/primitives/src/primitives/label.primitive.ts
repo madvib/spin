@@ -15,6 +15,7 @@ export const label = definePrimitive("label", {
     nest: {
       '&:has(> input:is([type="checkbox"], [type="radio"]))': {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         width: "fit",
         cursor: "pointer",
