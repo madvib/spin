@@ -1,8 +1,17 @@
 import { createRoot } from "react-dom/client";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import type { Subject } from "../subjects.ts";
+import { DialogSubject, FieldsetSubject, StatsSubject, TokensSubject } from "./subjects.tsx";
+
+const COMPONENTS = {
+  fieldset: FieldsetSubject,
+  tokens: TokensSubject,
+  dialog: DialogSubject,
+  stats: StatsSubject,
+} as const;
 
 export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
   const app = createRoot(root);
-  app.render(<div dangerouslySetInnerHTML={{ __html: SUBJECT_HTML[subject] }} />);
+  const SubjectComponent = COMPONENTS[subject];
+  app.render(<SubjectComponent />);
   return () => app.unmount();
 }

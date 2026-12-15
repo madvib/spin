@@ -1,0 +1,46 @@
+<script lang="ts">
+  import { ui } from "@spinjs/spinnaret/runtime";
+  import { tokens } from "minimal-ui/tokens";
+  import { table } from "minimal-ui/primitives";
+
+  const TOKEN_ROWS: readonly (readonly [string, string])[] = [
+    ["primary", ui({ backgroundColor: tokens.color.primary, color: tokens.color.on_primary })],
+    ["surface", ui({ backgroundColor: tokens.color.surface })],
+    [
+      "success",
+      ui({
+        backgroundColor: tokens.color.semantic.success,
+        color: tokens.color.on_semantic_success,
+      }),
+    ],
+    [
+      "warning",
+      ui({
+        backgroundColor: tokens.color.semantic.warning,
+        color: tokens.color.on_semantic_warning,
+      }),
+    ],
+    [
+      "error",
+      ui({ backgroundColor: tokens.color.semantic.error, color: tokens.color.on_semantic_error }),
+    ],
+    ["accent", ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent })],
+  ];
+</script>
+
+<table class={table({ wrap: "true" })}>
+  <thead>
+    <tr>
+      <th>Token</th>
+      <th>Sample</th>
+    </tr>
+  </thead>
+  <tbody>
+    {#each TOKEN_ROWS as [name, cls] (name)}
+      <tr>
+        <td>{name}</td>
+        <td class={cls}>{name}</td>
+      </tr>
+    {/each}
+  </tbody>
+</table>

@@ -16,8 +16,18 @@ import {
   mergeThemeDocuments,
   resolveTheme,
 } from "@spinjs/theme";
-import type { Subject } from "../../examples/shared.ts";
-import sharedSource from "../../examples/shared.ts?raw";
+import type { Subject } from "../../examples/subjects.ts";
+import solidSubjectsSource from "../../examples/solid/subjects.tsx?raw";
+import reactSubjectsSource from "../../examples/react/subjects.tsx?raw";
+import vanillaSubjectsSource from "../../examples/vanilla/subjects.ts?raw";
+import vueDialogSource from "../../examples/vue/subjects/DialogSubject.vue?raw";
+import vueFieldsetSource from "../../examples/vue/subjects/FieldsetSubject.vue?raw";
+import vueStatsSource from "../../examples/vue/subjects/StatsSubject.vue?raw";
+import vueTokensSource from "../../examples/vue/subjects/TokensSubject.vue?raw";
+import svelteDialogSource from "../../examples/svelte/subjects/DialogSubject.svelte?raw";
+import svelteFieldsetSource from "../../examples/svelte/subjects/FieldsetSubject.svelte?raw";
+import svelteStatsSource from "../../examples/svelte/subjects/StatsSubject.svelte?raw";
+import svelteTokensSource from "../../examples/svelte/subjects/TokensSubject.svelte?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
@@ -164,15 +174,45 @@ export function activeFileForFramework(framework: PlaygroundFramework): string {
   }
 }
 
+/** The subject component each framework file exports for a subject. */
+const SUBJECT_COMPONENT = {
+  fieldset: "FieldsetSubject",
+  tokens: "TokensSubject",
+  dialog: "DialogSubject",
+  stats: "StatsSubject",
+} as const satisfies Record<Subject, string>;
+
+/** The vanilla builder each subject is mounted through. */
+const SUBJECT_BUILDER = {
+  fieldset: "fieldsetSubject",
+  tokens: "tokensSubject",
+  dialog: "dialogSubject",
+  stats: "statsSubject",
+} as const satisfies Record<Subject, string>;
+
+/** Authored subject sources per framework, exactly as the docs examples ship-plug them. */
+export const SUBJECT_SOURCES: Record<PlaygroundFramework, string> = {
+  solid: solidSubjectsSource,
+  react: reactSubjectsSource,
+  vanilla: vanillaSubjectsSource,
+  vue: [vueFieldsetSource, vueTokensSource, vueDialogSource, vueStatsSource].join("\n\n"),
+  svelte: [svelteFieldsetSource, svelteTokensSource, svelteDialogSource, svelteStatsSource].join(
+    "\n\n",
+  ),
+};
+
 export function workspaceFiles(
   framework: PlaygroundFramework,
   subject: Subject,
   entry: string,
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
-  const subjectKey = JSON.stringify(subject);
+  const component = SUBJECT_COMPONENT[subject];
   // The embed workspace's brand is `playground` (spin/playground/tokens.json),
-  // so its generated DS modules live under `playground-ui/`.
+  // so its generated DS modules live under `playground-ui/`. Subject sources
+  // are authored against the docs' own brand (`minimal-ui`); the workspace
+  // serves the same files under `playground-ui`.
+  const ds = (source: string): string => source.replaceAll("minimal-ui/", "playground-ui/");
   const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
     "package.json": `${JSON.stringify(
@@ -192,9 +232,6 @@ export function workspaceFiles(
       null,
       2,
     )}\n`,
-    // shared.ts is authored against the docs' own brand (`minimal`); the
-    // embed workspace serves the same module under `playground-ui`.
-    "src/shared.ts": sharedSource.replaceAll("minimal-ui/", "playground-ui/"),
   };
 
   switch (framework) {
@@ -202,31 +239,44 @@ export function workspaceFiles(
       return {
         ...common,
         [entry]: `${prelude}import { render } from "solid-js/web";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
-        "src/App.tsx": `import { SUBJECT_HTML } from "./shared.ts";\n\nexport function App() {\n  return <div innerHTML={SUBJECT_HTML[${subjectKey}]} />;\n}\n`,
+        "src/subjects.tsx": ds(solidSubjectsSource),
+        "src/App.tsx": `import { ${component} } from "./subjects.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
       };
     case "react":
       return {
         ...common,
         [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
-        "src/App.tsx": `import { SUBJECT_HTML } from "./shared.ts";\n\nexport function App() {\n  return <div dangerouslySetInnerHTML={{ __html: SUBJECT_HTML[${subjectKey}] }} />;\n}\n`,
+        "src/subjects.tsx": ds(reactSubjectsSource),
+        "src/App.tsx": `import { ${component} } from "./subjects.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
       };
     case "vue":
       return {
         ...common,
         [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
-        "src/App.vue": `<script setup lang="ts">\nimport { SUBJECT_HTML } from "./shared.ts";\n</script>\n\n<template>\n  <div v-html="SUBJECT_HTML[${subjectKey}]" />\n</template>\n`,
+        "src/subjects/FieldsetSubject.vue": ds(vueFieldsetSource),
+        "src/subjects/TokensSubject.vue": ds(vueTokensSource),
+        "src/subjects/DialogSubject.vue": ds(vueDialogSource),
+        "src/subjects/StatsSubject.vue": ds(vueStatsSource),
+        "src/App.vue": `<script setup lang="ts">\nimport ${component} from "./subjects/${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
       };
     case "svelte":
       return {
         ...common,
         [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
-        "src/App.svelte": `<script lang="ts">\n  import { SUBJECT_HTML } from "./shared.ts";\n</script>\n\n<div>{@html SUBJECT_HTML[${subjectKey}]}</div>\n`,
+        "src/subjects/FieldsetSubject.svelte": ds(svelteFieldsetSource),
+        "src/subjects/TokensSubject.svelte": ds(svelteTokensSource),
+        "src/subjects/DialogSubject.svelte": ds(svelteDialogSource),
+        "src/subjects/StatsSubject.svelte": ds(svelteStatsSource),
+        "src/App.svelte": `<script lang="ts">\n  import ${component} from "./subjects/${component}.svelte";\n</script>\n\n<${component} />\n`,
       };
-    case "vanilla":
+    case "vanilla": {
+      const builder = SUBJECT_BUILDER[subject];
       return {
         ...common,
-        [entry]: `${prelude}import { SUBJECT_HTML } from "./shared.ts";\n\ndocument.getElementById("app")!.innerHTML = SUBJECT_HTML[${subjectKey}];\n`,
+        [entry]: `${prelude}import { ${builder} } from "./subjects.ts";\n\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
+        "src/subjects.ts": ds(vanillaSubjectsSource),
       };
+    }
   }
 }
 

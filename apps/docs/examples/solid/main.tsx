@@ -1,6 +1,15 @@
 import { render } from "solid-js/web";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import type { Subject } from "../subjects.ts";
+import { DialogSubject, FieldsetSubject, StatsSubject, TokensSubject } from "./subjects.tsx";
+
+const COMPONENTS = {
+  fieldset: FieldsetSubject,
+  tokens: TokensSubject,
+  dialog: DialogSubject,
+  stats: StatsSubject,
+} as const;
 
 export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  return render(() => <div innerHTML={SUBJECT_HTML[subject]} />, root);
+  const SubjectComponent = COMPONENTS[subject];
+  return render(() => <SubjectComponent />, root);
 }

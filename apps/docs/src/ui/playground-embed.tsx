@@ -7,9 +7,10 @@ import { ExamplePreview } from "../playground/example-preview.tsx";
 import {
   activeFileForFramework,
   SpinEmbed,
+  SUBJECT_SOURCES,
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
-import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
+import type { Subject } from "../../examples/subjects.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
@@ -106,7 +107,7 @@ export function PlaygroundEmbed(props: {
               onClick={() => setShowCode((v) => !v)}
               class={TOGGLE_CLASS}
             >
-              {showCode() ? "Hide markup" : "Show markup"}
+              {showCode() ? "Hide source" : "Show source"}
             </button>
             <A href="/playground" class={PLAYGROUND_LINK_CLASS}>
               Open in Playground →
@@ -120,7 +121,11 @@ export function PlaygroundEmbed(props: {
           height={props.height ?? PREVIEW_HEIGHT_CLASS}
         />
         <Show when={showCode()}>
-          <CodeFrame code={SUBJECT_HTML[recipe().subject].trim()} lang="html" title="Markup" />
+          <CodeFrame
+            code={SUBJECT_SOURCES[props.framework ?? "solid"]}
+            lang={props.framework === "vue" ? "vue" : props.framework === "svelte" ? "svelte" : props.framework === "vanilla" ? "ts" : "tsx"}
+            title="Source"
+          />
         </Show>
       </Show>
     </div>

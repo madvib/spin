@@ -1,9 +1,21 @@
 import { createApp, h } from "vue";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import type { Subject } from "../subjects.ts";
+import DialogSubject from "./subjects/DialogSubject.vue";
+import FieldsetSubject from "./subjects/FieldsetSubject.vue";
+import StatsSubject from "./subjects/StatsSubject.vue";
+import TokensSubject from "./subjects/TokensSubject.vue";
+
+const COMPONENTS = {
+  fieldset: FieldsetSubject,
+  tokens: TokensSubject,
+  dialog: DialogSubject,
+  stats: StatsSubject,
+} as const;
 
 export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
+  const SubjectComponent = COMPONENTS[subject];
   const app = createApp({
-    render: () => h("div", { innerHTML: SUBJECT_HTML[subject] }),
+    render: () => h(SubjectComponent),
   });
   app.mount(root);
   return () => app.unmount();

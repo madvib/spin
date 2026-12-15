@@ -7,7 +7,7 @@ import {
   SpinEmbed,
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
-import type { Subject } from "../../examples/shared.ts";
+import type { Subject } from "../../examples/subjects.ts";
 import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";

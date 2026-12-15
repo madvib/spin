@@ -29,12 +29,27 @@ const runtimeAlias = {
   replacement: resolve(repo, "packages/runtime/src/runtime/index.ts"),
 };
 
+// The subjects import the docs brand's generated modules; standalone lib
+// builds have no spin plugin to alias them, so they resolve to the runtime
+// entries directly (token refs are var names, identical across brands).
+const brandAliases = [
+  runtimeAlias,
+  {
+    find: /^minimal-ui\/tokens$/,
+    replacement: resolve(repo, "packages/theme/src/tokens.ts"),
+  },
+  {
+    find: /^minimal-ui\/primitives$/,
+    replacement: resolve(repo, "packages/runtime/src/primitives.ts"),
+  },
+];
+
 const shared = {
   configFile: false,
   root: docs,
   publicDir: false,
   logLevel: "warn" as const,
-  resolve: { alias: [runtimeAlias] },
+  resolve: { alias: brandAliases },
   define: { "process.env.NODE_ENV": '"production"' },
   build: {
     minify: false,
