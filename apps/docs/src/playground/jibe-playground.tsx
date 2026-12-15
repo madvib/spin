@@ -550,21 +550,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (!changed) return;
     setUpdating(true);
     try {
-      const objects = withHidden(full);
-      const write: Record<string, string> = {};
-      const hiddenFiles: string[] = [];
-      for (const [path, value] of Object.entries(objects)) {
-        if (typeof value === "string") write[path] = value;
-        else {
-          write[path] = value.code;
-          hiddenFiles.push(path);
-        }
-      }
-      await activeHandle.client.apply({
-        write,
-        ...(hiddenFiles.length === 0 ? {} : { hiddenFiles }),
-        remove,
-      });
+      await activeHandle.apply({ write: withHidden(full), remove });
       appliedFiles = full;
     } finally {
       setUpdating(false);
