@@ -1,7 +1,7 @@
 import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/runtime/runtime";
 
-import { icon } from "minimal-ui/icons";
-import { button, dialog as dialogPrimitive } from "minimal-ui/primitives";
+import { icon } from "playground-ui/icons";
+import { button, dialog as dialogPrimitive } from "playground-ui/primitives";
 import { dialog } from "@spinjs/runtime/dialog";
 const actions = { ...ACTIONS };
 const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
@@ -71,8 +71,8 @@ export function create(actions, values, _host) {
   for (const u of parts) u();
   return { nodes: [...frag.childNodes], update() { for (const u of parts) u(); } };
 }
-/* spin-components v1 spin-dialog */
-define("spin-dialog", { props: [...new Set([...(dialog.fields ?? []), ...["title","description","trigger","confirm"]])], attributes: Object.assign({}, dialog.attributes ?? {}, {"title": attrParsers["string"], "description": attrParsers["string"], "trigger": attrParsers["string"], "confirm": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
+/* spin-components v1 playground-dialog */
+define("playground-dialog", { props: [...new Set([...(dialog.fields ?? []), ...["title","description","trigger","confirm"]])], attributes: Object.assign({}, dialog.attributes ?? {}, {"title": attrParsers["string"], "description": attrParsers["string"], "trigger": attrParsers["string"], "confirm": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
   const values = {};
   const view$resolved = resolveSfcProps([{"name":"title","type":"string"},{"name":"description","type":"string"},{"name":"trigger","type":"string"},{"name":"confirm","type":"string"}], {
   title: "Delete this workspace?",
@@ -86,7 +86,7 @@ define("spin-dialog", { props: [...new Set([...(dialog.fields ?? []), ...["title
   const ctlBridgeEvents = Object.fromEntries(Object.entries(dialog.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => { el.dispatchEvent(new CustomEvent(eventName, { detail: contract.detail(details), bubbles: true })); }]));
   const ctlBridgeScript = {};
   const ctlBridgeProps = () => { const p = { ...ctlBridgeScript }; for (const k of dialog.elementProps ?? []) { const v = hostProps[k]; if (v !== undefined) p[k] = v; } Object.assign(p, ctlBridgeEvents); delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript; return p; };
-  const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId(el, "spin-dialog", "ctl")), "ctl");
+  const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId(el, "playground-dialog", "ctl")), "ctl");
   values["ctl"] = ctlBridge.api;
   for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 
@@ -98,4 +98,4 @@ define("spin-dialog", { props: [...new Set([...(dialog.fields ?? []), ...["title
   const { nodes } = create(actions, values, el);
   for (const node of nodes) el.appendChild(node);
 } });
-export default "spin-dialog";
+export default "playground-dialog";

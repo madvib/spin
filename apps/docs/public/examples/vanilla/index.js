@@ -7068,7 +7068,7 @@ function create$2(actions, values, _host) {
 		}
 	};
 }
-define("spin-capacity-meter", {
+define("playground-capacity-meter", {
 	props: [.../* @__PURE__ */ new Set([...[
 		"label",
 		"value",
@@ -7235,7 +7235,7 @@ function create$1(actions, values, _host) {
 		}
 	};
 }
-define("spin-dialog", {
+define("playground-dialog", {
 	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
 		"title",
 		"description",
@@ -7292,7 +7292,7 @@ define("spin-dialog", {
 			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
 			return p;
 		};
-		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
 		values["ctl"] = ctlBridge.api;
 		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 		values["icon"] = icon;
@@ -7545,7 +7545,7 @@ function create(actions, values, _host) {
 		}
 	};
 }
-define("spin-select", {
+define("playground-select", {
 	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
 	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
 	build({ el, props: hostProps, watch, consume, authored, scope }) {
@@ -7586,7 +7586,7 @@ define("spin-select", {
 			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
 			return p;
 		};
-		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
 		values["s"] = sBridge.api;
 		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 		values["icon"] = icon;
@@ -7825,7 +7825,7 @@ function showcaseSubject() {
 		gap: tokens.spacing[4]
 	}));
 	for (const [region, usage, tone] of REGIONS) {
-		const meterEl = document.createElement("spin-capacity-meter");
+		const meterEl = document.createElement("playground-capacity-meter");
 		meterEl.setAttribute("label", region);
 		meterEl.setAttribute("value", String(usage));
 		meterEl.setAttribute("tone", tone);
@@ -7840,7 +7840,7 @@ function showcaseSubject() {
 		flexDirection: "column",
 		gap: tokens.spacing[4]
 	}));
-	const regionSelect = document.createElement("spin-select");
+	const regionSelect = document.createElement("playground-select");
 	regionSelect.setAttribute("label", "Primary region");
 	const autoDeploy = el("label", label({}));
 	const autoCheckbox = el("input", switchInput({}));
@@ -7888,7 +7888,7 @@ function showcaseSubject() {
 	save.type = "button";
 	const reset = el("button", button({ tone: "ghost" }), "Reset");
 	reset.type = "button";
-	const dialogEl = document.createElement("spin-dialog");
+	const dialogEl = document.createElement("playground-dialog");
 	const formActions = el("div", ui({
 		display: "flex",
 		flexWrap: "wrap",

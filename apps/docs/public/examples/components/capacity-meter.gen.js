@@ -1,8 +1,8 @@
 import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/runtime/runtime";
 
 import { ui } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
-import { capacity, meter } from "minimal-ui/primitives";
+import { tokens } from "playground-ui/tokens";
+import { capacity, meter } from "playground-ui/primitives";
 const actions = { ...ACTIONS };
 import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/runtime/runtime";
 export function create(actions, values, _host) {
@@ -48,8 +48,8 @@ export function create(actions, values, _host) {
   for (const u of parts) u();
   return { nodes: [...frag.childNodes], update() { for (const u of parts) u(); } };
 }
-/* spin-components v1 spin-capacity-meter */
-define("spin-capacity-meter", { props: [...new Set([...["label","value","tone"]])], attributes: Object.assign({}, {"label": attrParsers["string"], "value": attrParsers["int"], "tone": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
+/* spin-components v1 playground-capacity-meter */
+define("playground-capacity-meter", { props: [...new Set([...["label","value","tone"]])], attributes: Object.assign({}, {"label": attrParsers["string"], "value": attrParsers["int"], "tone": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
   const values = {};
   const view$resolved = resolveSfcProps([{"name":"label","type":"string"},{"name":"value","type":"number"},{"name":"tone","type":"string"}], { label: "Quota", value: 0, tone: "ok" }, () => hostProps);
   const view = view$resolved;
@@ -63,4 +63,4 @@ define("spin-capacity-meter", { props: [...new Set([...["label","value","tone"]]
   const { nodes } = create(actions, values, el);
   for (const node of nodes) el.appendChild(node);
 } });
-export default "spin-capacity-meter";
+export default "playground-capacity-meter";

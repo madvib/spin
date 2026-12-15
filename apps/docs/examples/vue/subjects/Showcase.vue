@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ui } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
-import { icon } from "minimal-ui/icons";
+import { tokens } from "playground-ui/tokens";
+import { icon } from "playground-ui/icons";
 import {
   alert,
   badge,
@@ -15,7 +15,7 @@ import {
   stat,
   switchInput,
   table,
-} from "minimal-ui/primitives";
+} from "playground-ui/primitives";
 
 const deployments: readonly (readonly [string, string, string, string])[] = [
   ["v2.4.0", "eu-west-1", "Healthy", "12m ago"],
@@ -233,7 +233,7 @@ const regions: readonly (readonly [string, number, "ok" | "warn" | "bad"])[] = [
                 })
               "
             >
-              <spin-capacity-meter
+              <playground-capacity-meter
                 v-for="[region, usage, tone] in regions"
                 :key="region"
                 :label="region"
@@ -275,7 +275,7 @@ const regions: readonly (readonly [string, number, "ok" | "warn" | "bad"])[] = [
             <label for="ws-name">Workspace name</label>
             <input id="ws-name" type="text" :class="field()" value="Acme" />
           </div>
-          <spin-select label="Primary region" />
+          <playground-select label="Primary region" />
           <label :class="label({})">
             <input type="checkbox" role="switch" :class="switchInput({})" checked />
             Auto-deploy on green checks
@@ -340,7 +340,7 @@ const regions: readonly (readonly [string, number, "ok" | "warn" | "bad"])[] = [
           >
             <button type="button" :class="button({ tone: 'primary' })">Save changes</button>
             <button type="button" :class="button({ tone: 'ghost' })">Reset</button>
-            <spin-dialog />
+            <playground-dialog />
           </div>
         </div>
       </div>

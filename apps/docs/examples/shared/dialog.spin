@@ -1,6 +1,6 @@
 <script lang="ts">
-import { icon } from "minimal-ui/icons";
-import { button, dialog as dialogPrimitive } from "minimal-ui/primitives";
+import { icon } from "playground-ui/icons";
+import { button, dialog as dialogPrimitive } from "playground-ui/primitives";
 import { dialog } from "@spinjs/runtime/dialog";
 
 const view = props({

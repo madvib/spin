@@ -7070,7 +7070,7 @@ function create$2(actions, values, _host) {
 		}
 	};
 }
-define("spin-capacity-meter", {
+define("playground-capacity-meter", {
 	props: [.../* @__PURE__ */ new Set([...[
 		"label",
 		"value",
@@ -7237,7 +7237,7 @@ function create$1(actions, values, _host) {
 		}
 	};
 }
-define("spin-dialog", {
+define("playground-dialog", {
 	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
 		"title",
 		"description",
@@ -7294,7 +7294,7 @@ define("spin-dialog", {
 			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
 			return p;
 		};
-		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
 		values["ctl"] = ctlBridge.api;
 		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 		values["icon"] = icon;
@@ -7547,7 +7547,7 @@ function create(actions, values, _host) {
 		}
 	};
 }
-define("spin-select", {
+define("playground-select", {
 	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
 	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
 	build({ el, props: hostProps, watch, consume, authored, scope }) {
@@ -7588,7 +7588,7 @@ define("spin-select", {
 			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
 			return p;
 		};
-		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
 		values["s"] = sBridge.api;
 		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 		values["icon"] = icon;
@@ -19331,7 +19331,7 @@ function App() {
 										flexDirection: "column",
 										gap: tokens.spacing[4]
 									}),
-									children: REGIONS.map(([region, usage, tone]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("spin-capacity-meter", {
+									children: REGIONS.map(([region, usage, tone]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("playground-capacity-meter", {
 										label: region,
 										value: usage,
 										tone
@@ -19378,7 +19378,7 @@ function App() {
 									defaultValue: "Acme"
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("spin-select", { label: "Primary region" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("playground-select", { label: "Primary region" }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
 								className: label({}),
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
@@ -19472,7 +19472,7 @@ function App() {
 										className: button({ tone: "ghost" }),
 										children: "Reset"
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("spin-dialog", {})
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("playground-dialog", {})
 								]
 							})
 						]

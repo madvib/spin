@@ -7068,7 +7068,7 @@ function create$2(actions, values, _host) {
 		}
 	};
 }
-define("spin-capacity-meter", {
+define("playground-capacity-meter", {
 	props: [.../* @__PURE__ */ new Set([...[
 		"label",
 		"value",
@@ -7235,7 +7235,7 @@ function create$1(actions, values, _host) {
 		}
 	};
 }
-define("spin-dialog", {
+define("playground-dialog", {
 	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
 		"title",
 		"description",
@@ -7292,7 +7292,7 @@ define("spin-dialog", {
 			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
 			return p;
 		};
-		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
 		values["ctl"] = ctlBridge.api;
 		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 		values["icon"] = icon;
@@ -7545,7 +7545,7 @@ function create(actions, values, _host) {
 		}
 	};
 }
-define("spin-select", {
+define("playground-select", {
 	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
 	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
 	build({ el, props: hostProps, watch, consume, authored, scope }) {
@@ -7586,7 +7586,7 @@ define("spin-select", {
 			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
 			return p;
 		};
-		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
 		values["s"] = sBridge.api;
 		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 		values["icon"] = icon;
@@ -11781,7 +11781,7 @@ var Showcase_default = /* @__PURE__ */ defineComponent({
 						flexDirection: "column",
 						gap: unref(tokens).spacing[4]
 					})) }, [(openBlock(), createElementBlock(Fragment, null, renderList(regions, ([region, usage, tone]) => {
-						return createBaseVNode("spin-capacity-meter", {
+						return createBaseVNode("playground-capacity-meter", {
 							key: region,
 							label: region,
 							value: usage,
@@ -11804,7 +11804,7 @@ var Showcase_default = /* @__PURE__ */ defineComponent({
 						class: normalizeClass(unref(field)()),
 						value: "Acme"
 					}, null, 2)], 2),
-					_cache[11] || (_cache[11] = createBaseVNode("spin-select", { label: "Primary region" }, null, -1)),
+					_cache[11] || (_cache[11] = createBaseVNode("playground-select", { label: "Primary region" }, null, -1)),
 					createBaseVNode("label", { class: normalizeClass(unref(label)({})) }, [createBaseVNode("input", {
 						type: "checkbox",
 						role: "switch",
@@ -11866,7 +11866,7 @@ var Showcase_default = /* @__PURE__ */ defineComponent({
 							type: "button",
 							class: normalizeClass(unref(button)({ tone: "ghost" }))
 						}, "Reset", 2),
-						_cache[10] || (_cache[10] = createBaseVNode("spin-dialog", null, null, -1))
+						_cache[10] || (_cache[10] = createBaseVNode("playground-dialog", null, null, -1))
 					], 2)
 				], 2)], 2)], 2),
 				createBaseVNode("footer", { class: normalizeClass(unref(ui)({

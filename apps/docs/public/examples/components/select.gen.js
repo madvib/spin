@@ -1,9 +1,9 @@
 import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/runtime/runtime";
 
-import { icon } from "minimal-ui/icons";
-import { button, field, hide, label, panel } from "minimal-ui/primitives";
+import { icon } from "playground-ui/icons";
+import { button, field, hide, label, panel } from "playground-ui/primitives";
 import { cx, min, pct, ui, vh } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
+import { tokens } from "playground-ui/tokens";
 import { select } from "@spinjs/runtime/select";
 const actions = { ...ACTIONS };
 const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
@@ -123,8 +123,8 @@ export function create(actions, values, _host) {
   for (const u of parts) u();
   return { nodes: [...frag.childNodes], update() { for (const u of parts) u(); } };
 }
-/* spin-components v1 spin-select */
-define("spin-select", { props: [...new Set([...(select.fields ?? []), ...["label"]])], attributes: Object.assign({}, select.attributes ?? {}, {"label": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
+/* spin-components v1 playground-select */
+define("playground-select", { props: [...new Set([...(select.fields ?? []), ...["label"]])], attributes: Object.assign({}, select.attributes ?? {}, {"label": attrParsers["string"]}), build({ el, props: hostProps, watch, consume, authored, scope }) {
   const values = {};
   const view$resolved = resolveSfcProps([{"name":"label","type":"string"}], { label: "Region" }, () => hostProps);
   const view = view$resolved;
@@ -139,7 +139,7 @@ define("spin-select", { props: [...new Set([...(select.fields ?? []), ...["label
   ],
 };
   const sBridgeProps = () => { const p = { ...sBridgeScript }; for (const k of select.elementProps ?? []) { const v = hostProps[k]; if (v !== undefined) p[k] = v; } Object.assign(p, sBridgeEvents); delete p["@@resolve"]; delete p["@@slots"]; p["@@authored"] = (name) => authored(name) || name in sBridgeScript; return p; };
-  const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+  const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
   values["s"] = sBridge.api;
   for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 
@@ -160,4 +160,4 @@ define("spin-select", { props: [...new Set([...(select.fields ?? []), ...["label
   const { nodes } = create(actions, values, el);
   for (const node of nodes) el.appendChild(node);
 } });
-export default "spin-select";
+export default "playground-select";

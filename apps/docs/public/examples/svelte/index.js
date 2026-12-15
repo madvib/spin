@@ -7068,7 +7068,7 @@ function create$2(actions, values, _host) {
 		}
 	};
 }
-define("spin-capacity-meter", {
+define("playground-capacity-meter", {
 	props: [.../* @__PURE__ */ new Set([...[
 		"label",
 		"value",
@@ -7235,7 +7235,7 @@ function create$1(actions, values, _host) {
 		}
 	};
 }
-define("spin-dialog", {
+define("playground-dialog", {
 	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
 		"title",
 		"description",
@@ -7292,7 +7292,7 @@ define("spin-dialog", {
 			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
 			return p;
 		};
-		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
 		values["ctl"] = ctlBridge.api;
 		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 		values["icon"] = icon;
@@ -7545,7 +7545,7 @@ function create(actions, values, _host) {
 		}
 	};
 }
-define("spin-select", {
+define("playground-select", {
 	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
 	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
 	build({ el, props: hostProps, watch, consume, authored, scope }) {
@@ -7586,7 +7586,7 @@ define("spin-select", {
 			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
 			return p;
 		};
-		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
 		values["s"] = sBridge.api;
 		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 		values["icon"] = icon;
@@ -9847,8 +9847,8 @@ if (typeof window !== "undefined") ((window.__svelte ??= {}).v ??= /* @__PURE__ 
 enable_legacy_mode_flag();
 // examples/svelte/subjects/Showcase.svelte
 var root_1 = /* @__PURE__ */ template(`<tr><td> </td><td> </td><td><badge> </badge></td><td> </td></tr>`);
-var root_2 = /* @__PURE__ */ template(`<spin-capacity-meter></spin-capacity-meter>`, 2);
-var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <section><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <div><div role="status"><div><p>Canary analysis passes. Promote when ready.</p></div></div> <details><summary>Release notes</summary> <div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details> <article><div><div><h3>Capacity</h3> <p>Quota usage per region</p></div></div> <div><div></div></div></article></div></section> <article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <spin-select></spin-select> <label><input type="checkbox" role="switch" checked> Auto-deploy on green checks</label> <div><span>Rollout strategy</span> <label><input type="radio" name="rollout" checked> Canary first</label> <label><input type="radio" name="rollout"> All regions at once</label></div> <label><input type="checkbox" checked> Notify #releases on promotion</label> <div><label for="ws-desc">Description</label> <input id="ws-desc" type="text" aria-invalid="true" value="Acme Inc (duplicate)"> <span>That name is taken.</span></div> <div><button type="button">Save changes</button> <button type="button">Reset</button> <spin-dialog></spin-dialog></div></div></div></article> <footer><span>Badge tones</span> <badge>Primary</badge> <badge>Secondary</badge> <badge>Neutral</badge> <badge>Accent</badge> <badge>Success</badge> <badge>Warning</badge> <badge>Danger</badge> <span><i></i> <i></i> <i></i></span></footer></main>`, 2);
+var root_2 = /* @__PURE__ */ template(`<playground-capacity-meter></playground-capacity-meter>`, 2);
+var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <section><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <div><div role="status"><div><p>Canary analysis passes. Promote when ready.</p></div></div> <details><summary>Release notes</summary> <div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details> <article><div><div><h3>Capacity</h3> <p>Quota usage per region</p></div></div> <div><div></div></div></article></div></section> <article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <playground-select></playground-select> <label><input type="checkbox" role="switch" checked> Auto-deploy on green checks</label> <div><span>Rollout strategy</span> <label><input type="radio" name="rollout" checked> Canary first</label> <label><input type="radio" name="rollout"> All regions at once</label></div> <label><input type="checkbox" checked> Notify #releases on promotion</label> <div><label for="ws-desc">Description</label> <input id="ws-desc" type="text" aria-invalid="true" value="Acme Inc (duplicate)"> <span>That name is taken.</span></div> <div><button type="button">Save changes</button> <button type="button">Reset</button> <playground-dialog></playground-dialog></div></div></div></article> <footer><span>Badge tones</span> <badge>Primary</badge> <badge>Secondary</badge> <badge>Neutral</badge> <badge>Accent</badge> <badge>Success</badge> <badge>Warning</badge> <badge>Danger</badge> <span><i></i> <i></i> <i></i></span></footer></main>`, 2);
 function Showcase($$anchor, $$props) {
 	push($$props, false);
 	const deployments = [
@@ -10013,11 +10013,11 @@ function Showcase($$anchor, $$props) {
 		let region = () => get($$item)[0];
 		let usage = () => get($$item)[1];
 		let tone = () => get($$item)[2];
-		var spin_capacity_meter = root_2();
-		template_effect(() => set_custom_element_data(spin_capacity_meter, "label", region()));
-		template_effect(() => set_custom_element_data(spin_capacity_meter, "value", usage()));
-		template_effect(() => set_custom_element_data(spin_capacity_meter, "tone", tone()));
-		append($$anchor, spin_capacity_meter);
+		var playground_capacity_meter = root_2();
+		template_effect(() => set_custom_element_data(playground_capacity_meter, "label", region()));
+		template_effect(() => set_custom_element_data(playground_capacity_meter, "value", usage()));
+		template_effect(() => set_custom_element_data(playground_capacity_meter, "tone", tone()));
+		append($$anchor, playground_capacity_meter);
 	});
 	reset(div_32);
 	reset(div_31);
@@ -10036,9 +10036,9 @@ function Showcase($$anchor, $$props) {
 	var div_37 = child(div_36);
 	var input = sibling(child(div_37), 2);
 	reset(div_37);
-	var spin_select = sibling(div_37, 2);
-	set_custom_element_data(spin_select, "label", "Primary region");
-	var label_1 = sibling(spin_select, 2);
+	var playground_select = sibling(div_37, 2);
+	set_custom_element_data(playground_select, "label", "Primary region");
+	var label_1 = sibling(playground_select, 2);
 	var input_1 = child(label_1);
 	remove_input_defaults(input_1);
 	next();

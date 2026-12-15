@@ -1,7 +1,7 @@
 <script>
   import { ui } from "@spinjs/runtime";
-  import { tokens } from "minimal-ui/tokens";
-  import { icon } from "minimal-ui/icons";
+  import { tokens } from "playground-ui/tokens";
+  import { icon } from "playground-ui/icons";
   import {
     alert,
     badge,
@@ -15,7 +15,7 @@
     stat,
     switchInput,
     table,
-  } from "minimal-ui/primitives";
+  } from "playground-ui/primitives";
 
   const deployments = [
     ["v2.4.0", "eu-west-1", "Healthy", "12m ago"],
@@ -219,7 +219,7 @@
             })}
           >
             {#each regions as [region, usage, tone]}
-              <spin-capacity-meter label={region} value={usage} {tone} />
+              <playground-capacity-meter label={region} value={usage} {tone} />
             {/each}
           </div>
         </div>
@@ -252,7 +252,7 @@
           <label for="ws-name">Workspace name</label>
           <input id="ws-name" type="text" class={field()} value="Acme" />
         </div>
-        <spin-select label="Primary region" />
+        <playground-select label="Primary region" />
         <label class={label({})}>
           <input type="checkbox" role="switch" class={switchInput({})} checked />
           Auto-deploy on green checks
@@ -304,7 +304,7 @@
         >
           <button type="button" class={button({ tone: "primary" })}>Save changes</button>
           <button type="button" class={button({ tone: "ghost" })}>Reset</button>
-          <spin-dialog />
+          <playground-dialog />
         </div>
       </div>
     </div>

@@ -89,7 +89,7 @@ const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> =
       statement: 'import vue from "@vitejs/plugin-vue";\n',
       // `badge` is both a primitive export and a custom-element tag: without
       // isCustomElement, Vue resolves <badge> to the imported binding.
-      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") } } })',
+      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") || tag.startsWith("playground-") } } })',
     },
     deps: { vue: "3.5.13", "@vitejs/plugin-vue": "6.0.1" },
   },
@@ -150,6 +150,7 @@ export default defineVentConfig({
   plugins: [
     ${pluginCall}spinVent({
       files,
+      elementPrefix: "playground",
       themes: { playground: JSON.parse(tokensText) },
       parseSync,
       strictClasses: false,
@@ -210,19 +211,14 @@ export function workspaceFiles(
   entry: string,
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
-  // The embed workspace's brand is `playground` (spin/playground/tokens.json),
-  // so its generated DS modules live under `playground-ui/`. Subject sources
-  // are authored against the docs' own brand (`minimal-ui`); the workspace
-  // serves the same files under `playground-ui`.
-  const ds = (source: string): string => source.replaceAll("minimal-ui/", "playground-ui/");
   const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const mainSource = (source: string, from: string, to: string): string =>
-    ds(source).replace(from, to);
+    source.replace(from, to);
   const common = {
-    "spin/primitives/capacity.primitive.ts": ds(capacityPrimitiveSource),
-    "spin/components/capacity-meter.spin": ds(capacityMeterSource),
-    "spin/components/dialog.spin": ds(dialogComponentSource),
-    "spin/components/select.spin": ds(selectComponentSource),
+    "spin/primitives/capacity.primitive.ts": capacityPrimitiveSource,
+    "spin/components/capacity-meter.spin": capacityMeterSource,
+    "spin/components/dialog.spin": dialogComponentSource,
+    "spin/components/select.spin": selectComponentSource,
     "package.json": `${JSON.stringify(
       {
         name: "spin-playground",
@@ -248,31 +244,31 @@ export function workspaceFiles(
       return {
         ...common,
         [entry]: `${prelude}${mainSource(solidMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/App.tsx": ds(SOLID_SUBJECT_SOURCES[subject]),
+        "src/App.tsx": SOLID_SUBJECT_SOURCES[subject],
       };
     case "react":
       return {
         ...common,
         [entry]: `${prelude}${mainSource(reactMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/App.tsx": ds(REACT_SUBJECT_SOURCES[subject]),
+        "src/App.tsx": REACT_SUBJECT_SOURCES[subject],
       };
     case "vue":
       return {
         ...common,
         [entry]: `${prelude}${mainSource(vueMainSource, "./subjects/Showcase.vue", "./App.vue")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/App.vue": ds(VUE_SUBJECT_SOURCES[subject]),
+        "src/App.vue": VUE_SUBJECT_SOURCES[subject],
       };
     case "svelte":
       return {
         ...common,
         [entry]: `${prelude}${mainSource(svelteMainSource, "./subjects/Showcase.svelte", "./App.svelte")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/App.svelte": ds(SVELTE_SUBJECT_SOURCES[subject]),
+        "src/App.svelte": SVELTE_SUBJECT_SOURCES[subject],
       };
     case "vanilla":
       return {
         ...common,
         [entry]: `${prelude}${mainSource(vanillaMainSource, "./subjects/showcase.ts", "./showcase.ts")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/showcase.ts": ds(VANILLA_SUBJECT_SOURCES[subject]),
+        "src/showcase.ts": VANILLA_SUBJECT_SOURCES[subject],
       };
   }
 }

@@ -1,4 +1,4 @@
-import "minimal-ui/components";
+import "playground-ui/components";
 import { showcaseSubject } from "./subjects/showcase.ts";
 
 export function mount(root: HTMLElement): () => void {

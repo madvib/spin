@@ -1,6 +1,6 @@
 import { ui } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
-import { icon } from "minimal-ui/icons";
+import { tokens } from "playground-ui/tokens";
+import { icon } from "playground-ui/icons";
 import {
   alert,
   badge,
@@ -14,7 +14,7 @@ import {
   stat,
   switchInput,
   table,
-} from "minimal-ui/primitives";
+} from "playground-ui/primitives";
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -283,7 +283,7 @@ export function showcaseSubject(): HTMLElement {
     }),
   );
   for (const [region, usage, tone] of REGIONS) {
-    const meterEl = document.createElement("spin-capacity-meter");
+    const meterEl = document.createElement("playground-capacity-meter");
     meterEl.setAttribute("label", region);
     meterEl.setAttribute("value", String(usage));
     meterEl.setAttribute("tone", tone);
@@ -302,7 +302,7 @@ export function showcaseSubject(): HTMLElement {
       gap: tokens.spacing[4],
     }),
   );
-  const regionSelect = document.createElement("spin-select");
+  const regionSelect = document.createElement("playground-select");
   regionSelect.setAttribute("label", "Primary region");
 
   const autoDeploy = el("label", label({}));
@@ -372,7 +372,7 @@ export function showcaseSubject(): HTMLElement {
   save.type = "button";
   const reset = el("button", button({ tone: "ghost" }), "Reset");
   reset.type = "button";
-  const dialogEl = document.createElement("spin-dialog");
+  const dialogEl = document.createElement("playground-dialog");
   const formActions = el(
     "div",
     ui({

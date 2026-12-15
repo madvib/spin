@@ -7908,7 +7908,7 @@ function create$2(actions, values, _host) {
 		}
 	};
 }
-define("spin-capacity-meter", {
+define("playground-capacity-meter", {
 	props: [.../* @__PURE__ */ new Set([...[
 		"label",
 		"value",
@@ -8075,7 +8075,7 @@ function create$1(actions, values, _host) {
 		}
 	};
 }
-define("spin-dialog", {
+define("playground-dialog", {
 	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
 		"title",
 		"description",
@@ -8132,7 +8132,7 @@ define("spin-dialog", {
 			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
 			return p;
 		};
-		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "spin-dialog", "ctl")), "ctl");
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
 		values["ctl"] = ctlBridge.api;
 		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
 		values["icon"] = icon;
@@ -8385,7 +8385,7 @@ function create(actions, values, _host) {
 		}
 	};
 }
-define("spin-select", {
+define("playground-select", {
 	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
 	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
 	build({ el, props: hostProps, watch, consume, authored, scope }) {
@@ -8426,7 +8426,7 @@ define("spin-select", {
 			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
 			return p;
 		};
-		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "spin-select", "s")), "s");
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
 		values["s"] = sBridge.api;
 		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
 		values["icon"] = icon;
@@ -8448,9 +8448,9 @@ define("spin-select", {
 	}
 });
 // examples/solid/subjects/Showcase.tsx
-var _tmpl$ = /*#__PURE__*/ template(`<main><header><div><span><i></i></span><div><div>Acme Workspace</div><div>Production · all regions healthy</div></div></div><div><button type=button aria-label=Search><i></i></button><button type=button aria-label=Alerts><i></i></button><button type=button><i></i>New deployment</button></div></header><section><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours</div></div></section><section><article><div><div><h3>Recent deployments</h3><p>Latest releases across regions</p></div><div><badge>Live</badge></div></div><div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article><div><div role=status><div><p>Canary analysis passes. Promote when ready.</p></div></div><details><summary>Release notes</summary><div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details><article><div><div><h3>Capacity</h3><p>Quota usage per region</p></div></div><div><div></div></div></article></div></section><article><div><div><h3>Release settings</h3><p>How new builds reach production</p></div></div><div><div><div><label for=ws-name>Workspace name</label><input id=ws-name type=text value=Acme></div><spin-select label="Primary region"></spin-select><label><input type=checkbox role=switch checked>Auto-deploy on green checks</label><div><span>Rollout strategy</span><label><input type=radio name=rollout checked> Canary first</label><label><input type=radio name=rollout> All regions at once</label></div><label><input type=checkbox checked> Notify #releases on promotion</label><div><label for=ws-desc>Description</label><input id=ws-desc type=text aria-invalid=true value="Acme Inc (duplicate)"><span>That name is taken.</span></div><div><button type=button>Save changes</button><button type=button>Reset</button><spin-dialog></spin-dialog></div></div></div></article><footer><span>Badge tones</span><badge>Primary</badge><badge>Secondary</badge><badge>Neutral</badge><badge>Accent</badge><badge>Success</badge><badge>Warning</badge><badge>Danger</badge><span><i></i><i></i><i>`, true, false, false);
+var _tmpl$ = /*#__PURE__*/ template(`<main><header><div><span><i></i></span><div><div>Acme Workspace</div><div>Production · all regions healthy</div></div></div><div><button type=button aria-label=Search><i></i></button><button type=button aria-label=Alerts><i></i></button><button type=button><i></i>New deployment</button></div></header><section><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours</div></div></section><section><article><div><div><h3>Recent deployments</h3><p>Latest releases across regions</p></div><div><badge>Live</badge></div></div><div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article><div><div role=status><div><p>Canary analysis passes. Promote when ready.</p></div></div><details><summary>Release notes</summary><div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details><article><div><div><h3>Capacity</h3><p>Quota usage per region</p></div></div><div><div></div></div></article></div></section><article><div><div><h3>Release settings</h3><p>How new builds reach production</p></div></div><div><div><div><label for=ws-name>Workspace name</label><input id=ws-name type=text value=Acme></div><playground-select label="Primary region"></playground-select><label><input type=checkbox role=switch checked>Auto-deploy on green checks</label><div><span>Rollout strategy</span><label><input type=radio name=rollout checked> Canary first</label><label><input type=radio name=rollout> All regions at once</label></div><label><input type=checkbox checked> Notify #releases on promotion</label><div><label for=ws-desc>Description</label><input id=ws-desc type=text aria-invalid=true value="Acme Inc (duplicate)"><span>That name is taken.</span></div><div><button type=button>Save changes</button><button type=button>Reset</button><playground-dialog></playground-dialog></div></div></div></article><footer><span>Badge tones</span><badge>Primary</badge><badge>Secondary</badge><badge>Neutral</badge><badge>Accent</badge><badge>Success</badge><badge>Warning</badge><badge>Danger</badge><span><i></i><i></i><i>`, true, false, false);
 var _tmpl$2 = /*#__PURE__*/ template(`<tr><td></td><td></td><td><badge></badge></td><td>`);
-var _tmpl$3 = /*#__PURE__*/ template(`<spin-capacity-meter>`, true, false, false);
+var _tmpl$3 = /*#__PURE__*/ template(`<playground-capacity-meter>`, true, false, false);
 var DEPLOYMENTS = [
 	[
 		"v2.4.0",

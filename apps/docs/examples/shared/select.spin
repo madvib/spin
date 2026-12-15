@@ -1,8 +1,8 @@
 <script lang="ts">
-import { icon } from "minimal-ui/icons";
-import { button, field, hide, label, panel } from "minimal-ui/primitives";
+import { icon } from "playground-ui/icons";
+import { button, field, hide, label, panel } from "playground-ui/primitives";
 import { cx, min, pct, ui, vh } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
+import { tokens } from "playground-ui/tokens";
 import { select } from "@spinjs/runtime/select";
 
 const view = props({ label: "Region" });

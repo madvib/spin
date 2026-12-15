@@ -17,7 +17,7 @@ const MODEL_ITEMS: readonly PropEntry[] = [
     name: "Design language",
     badge: "starting point",
     description:
-      "A complete shipped design: color roles, type, spacing, shape, motion, and element defaults. Your brand builds on it without copying it.",
+      "A complete shipped design: color roles, type, spacing, shape, and motion. Your brand builds on it without copying it.",
   },
   {
     name: "Brand",
@@ -93,7 +93,7 @@ export default function ThemesOverview(): JSX.Element {
       <Section id="languages" title="Start from a complete design language">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Spin ships {languages.length} design languages. Each one is a working design system, not a
-          palette preset: it includes type, spacing, shape, motion, and element defaults that work
+          palette preset: it includes type, spacing, shape, and motion that work
           together.
         </p>
         <p class={ui({ maxWidth: tokens.prose.measure })}>

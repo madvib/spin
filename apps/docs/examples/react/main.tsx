@@ -1,4 +1,4 @@
-import "minimal-ui/components";
+import "playground-ui/components";
 import { createRoot } from "react-dom/client";
 import App from "./subjects/Showcase.tsx";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ui } from "@spinjs/runtime";
-import { tokens } from "minimal-ui/tokens";
-import { capacity, meter } from "minimal-ui/primitives";
+import { tokens } from "playground-ui/tokens";
+import { capacity, meter } from "playground-ui/primitives";
 
 const view = props({ label: "Quota", value: 0, tone: "ok" });
 </script>

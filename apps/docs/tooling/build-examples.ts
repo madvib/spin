@@ -33,19 +33,19 @@ const runtimeAlias = {
 const brandAliases = [
   runtimeAlias,
   {
-    find: /^minimal-ui\/tokens$/,
+    find: /^playground-ui\/tokens$/,
     replacement: resolve(repo, "packages/theme/src/tokens.ts"),
   },
   {
-    find: /^minimal-ui\/primitives$/,
+    find: /^playground-ui\/primitives$/,
     replacement: resolve(docs, "examples/primitives-barrel.ts"),
   },
   {
-    find: /^minimal-ui\/icons$/,
+    find: /^playground-ui\/icons$/,
     replacement: resolve(repo, "packages/spinnaret/src/values.ts"),
   },
   {
-    find: /^minimal-ui\/components$/,
+    find: /^playground-ui\/components$/,
     replacement: resolve(out, "components.gen.js"),
   },
 ];
@@ -98,7 +98,7 @@ async function frameworkPlugins(name: Framework): Promise<unknown[]> {
       const { default: vue } = await import("@vitejs/plugin-vue");
       // Same-name primitive imports shadow custom-element tags in Vue
       // template resolution (see playground wiring).
-      return [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") } } })];
+      return [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") || tag.startsWith("playground-") } } })];
     }
     case "svelte": {
       const { svelte } = await import("@sveltejs/vite-plugin-svelte");
@@ -201,7 +201,7 @@ async function generateExamplesCss(): Promise<void> {
     const spinSource = await readFile(resolve(docs, `examples/shared/${name}.spin`), "utf8");
     const componentCode = transformMarkup(spinSource, {
       id: spinKey,
-      tag: tagForComponentSource(spinKey, "spin/components", "spin"),
+      tag: tagForComponentSource(spinKey, "spin/components", "playground"),
       actions: { imports: "", entries: [] },
     });
     await writeFile(join(out, "components", `${name}.gen.js`), componentCode, "utf8");
