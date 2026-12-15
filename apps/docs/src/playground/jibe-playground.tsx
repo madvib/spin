@@ -84,7 +84,9 @@ const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> =
     plugin: {
       pkg: "@vitejs/plugin-vue",
       statement: 'import vue from "@vitejs/plugin-vue";\n',
-      call: "vue()",
+      // `badge` is both a primitive export and a custom-element tag: without
+      // isCustomElement, Vue resolves <badge> to the imported binding.
+      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" } } })',
     },
     deps: { vue: "3.5.13", "@vitejs/plugin-vue": "6.0.1" },
   },

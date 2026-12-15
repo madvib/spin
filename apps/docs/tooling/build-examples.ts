@@ -90,7 +90,9 @@ async function frameworkPlugins(name: Framework): Promise<unknown[]> {
     }
     case "vue": {
       const { default: vue } = await import("@vitejs/plugin-vue");
-      return [vue()];
+      // Same-name primitive imports shadow custom-element tags in Vue
+      // template resolution (see playground wiring).
+      return [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" } } })];
     }
     case "svelte": {
       const { svelte } = await import("@sveltejs/vite-plugin-svelte");

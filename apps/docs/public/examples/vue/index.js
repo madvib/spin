@@ -6173,7 +6173,7 @@ var COMPONENTS = {
 		setup(__props) {
 			return (_ctx, _cache) => {
 				return openBlock(), createElementBlock("fieldset", null, [
-					_cache[3] || (_cache[3] = createBaseVNode("legend", null, "Invite a teammate", -1)),
+					_cache[2] || (_cache[2] = createBaseVNode("legend", null, "Invite a teammate", -1)),
 					createBaseVNode("p", { class: normalizeClass(unref(ui)({ color: unref(tokens).color.text_muted })) }, " Workspace members can edit themes and deploy previews. ", 2),
 					createBaseVNode("div", { class: normalizeClass(unref(ui)({
 						display: "flex",
@@ -6203,10 +6203,7 @@ var COMPONENTS = {
 						class: normalizeClass(unref(button)({ tone: "secondary" })),
 						type: "button"
 					}, "Copy link", 2)], 2),
-					createVNode(unref(badge), { class: normalizeClass(unref(badge)({ tone: "primary" })) }, {
-						default: withCtx(() => _cache[2] || (_cache[2] = [createTextVNode("Admin")])),
-						_: 1
-					}, 8, ["class"])
+					createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: "primary" })) }, "Admin", 2)
 				]);
 			};
 		}
@@ -6302,10 +6299,7 @@ var COMPONENTS = {
 					createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "214 ms", 2),
 					createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-18 ms", 2),
 					createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs previous 7 days", 2)
-				], 2)], 2), createBaseVNode("article", { class: normalizeClass(unref(card)({ width: "narrow" }).root) }, [createBaseVNode("div", { class: normalizeClass(unref(card)().header) }, [createBaseVNode("div", null, [createBaseVNode("h3", { class: normalizeClass(unref(card)().title) }, "Release health", 2), createBaseVNode("p", { class: normalizeClass(unref(card)().description) }, "Rolling 24 hours", 2)]), createBaseVNode("div", { class: normalizeClass(unref(card)().action) }, [createVNode(unref(badge), { class: normalizeClass(unref(badge)({ tone: "success" })) }, {
-					default: withCtx(() => _cache[0] || (_cache[0] = [createTextVNode("Healthy")])),
-					_: 1
-				}, 8, ["class"])], 2)], 2), createBaseVNode("div", { class: normalizeClass(unref(card)().content) }, [createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
+				], 2)], 2), createBaseVNode("article", { class: normalizeClass(unref(card)({ width: "narrow" }).root) }, [createBaseVNode("div", { class: normalizeClass(unref(card)().header) }, [createBaseVNode("div", null, [createBaseVNode("h3", { class: normalizeClass(unref(card)().title) }, "Release health", 2), createBaseVNode("p", { class: normalizeClass(unref(card)().description) }, "Rolling 24 hours", 2)]), createBaseVNode("div", { class: normalizeClass(unref(card)().action) }, [createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: "success" })) }, "Healthy", 2)], 2)], 2), createBaseVNode("div", { class: normalizeClass(unref(card)().content) }, [createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
 					createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "Error rate", 2),
 					createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "0.42%", 2),
 					createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-0.11%", 2),
