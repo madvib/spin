@@ -25,6 +25,7 @@ function themeCss(): string {
 
 export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
   const [ready, setReady] = createSignal(false);
+  const [heightPx, setHeightPx] = createSignal<number | undefined>(undefined);
   let frame: HTMLIFrameElement | undefined;
 
   const send = (): void => {
@@ -49,18 +50,24 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
     if (event.origin !== window.location.origin) return;
     if (event.source !== frame?.contentWindow) return;
     const data: unknown = event.data;
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      Reflect.get(data, "type") === "spin-shell-ready"
-    ) {
+    if (typeof data !== "object" || data === null) return;
+    if (Reflect.get(data, "type") === "spin-shell-ready") {
       setReady(true);
+    } else if (Reflect.get(data, "type") === "spin-preview-height") {
+      const height = Reflect.get(data, "height");
+      if (typeof height === "number" && height > 0 && height < 10000) {
+        const border = frame?.parentElement
+          ? parseFloat(getComputedStyle(frame.parentElement).borderTopWidth) || 0
+          : 0;
+        setHeightPx(Math.ceil(height) + Math.ceil(border * 2));
+      }
     }
   };
   window.addEventListener("message", onMessage);
   onCleanup(() => window.removeEventListener("message", onMessage));
 
   createEffect(() => {
+    setHeightPx(undefined);
     void props.kind;
     void props.html;
     void props.url;
@@ -73,6 +80,7 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
 
   return (
     <div
+      style={heightPx() === undefined ? undefined : { height: `${heightPx()}px` }}
       class={cx(
         ui({
           position: "relative",

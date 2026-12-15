@@ -954,17 +954,26 @@ describe("guide demos", () => {
     }
     expect(frame).toBeDefined();
     await frame!.waitForSelector("fieldset");
-    const preview = await frame!.evaluate(() => {
-      const root = document.querySelector<HTMLElement>("#root");
-      if (root === null) throw new Error("preview root is missing");
-      return {
-        clientWidth: root.clientWidth,
-        scrollWidth: root.scrollWidth,
-        clientHeight: root.clientHeight,
-        scrollHeight: root.scrollHeight,
-        overflow: getComputedStyle(root).overflow,
-      };
-    });
+    const measure = () =>
+      frame!.evaluate(() => {
+        const root = document.querySelector<HTMLElement>("#root");
+        if (root === null) throw new Error("preview root is missing");
+        return {
+          clientWidth: root.clientWidth,
+          scrollWidth: root.scrollWidth,
+          clientHeight: root.clientHeight,
+          scrollHeight: root.scrollHeight,
+          overflow: getComputedStyle(root).overflow,
+        };
+      });
+    // The shell reports its content height and the host resizes the frame;
+    // poll until the reported height lands instead of measuring mid-resize.
+    let preview = await measure();
+    const fitDeadline = Date.now() + 10_000;
+    while (preview.scrollHeight > preview.clientHeight + 1 && Date.now() < fitDeadline) {
+      await page.waitForTimeout(100);
+      preview = await measure();
+    }
     expect(preview.scrollWidth).toBeLessThanOrEqual(preview.clientWidth + 1);
     expect(preview.scrollHeight).toBeLessThanOrEqual(preview.clientHeight + 1);
     expect(preview.overflow).toBe("hidden");
