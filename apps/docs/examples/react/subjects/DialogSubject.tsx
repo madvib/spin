@@ -1,11 +1,9 @@
-// A native dialog element skinned by generated primitives over brand tokens.
-// Open/close is the platform; the styling and colors come from Spin.
 import { useRef } from "react";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button, dialog, fieldset } from "minimal-ui/primitives";
 
-export function DialogSubject() {
+export default function App() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   return (
     <fieldset className={fieldset()}>

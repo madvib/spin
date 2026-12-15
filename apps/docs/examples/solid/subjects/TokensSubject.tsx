@@ -1,5 +1,3 @@
-// Spends the generated tokens module — the typed API over your brand document.
-// The document is authored in Studio; this file only reads it.
 import { For } from "solid-js";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
@@ -29,7 +27,7 @@ const TOKEN_ROWS: readonly (readonly [string, string])[] = [
   ["accent", ui({ backgroundColor: tokens.color.accent, color: tokens.color.on_accent })],
 ];
 
-export function TokensSubject() {
+export default function App() {
   return (
     <table class={table({ wrap: "true" })}>
       <thead>

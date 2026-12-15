@@ -1,5 +1,3 @@
-// Spends the generated tokens module — the typed API over your brand document.
-// The document is authored in Studio; this file only reads it.
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { table } from "minimal-ui/primitives";

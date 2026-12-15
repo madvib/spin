@@ -1,10 +1,8 @@
-// Layout and type are ui() objects over spacing/type tokens; stat and card are generated primitives.
-// The same markup restyles with every design language, palette, and mode.
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { badge, card, stat } from "minimal-ui/primitives";
 
-export function StatsSubject() {
+export default function App() {
   return (
     <section className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[6] })}>
       <div

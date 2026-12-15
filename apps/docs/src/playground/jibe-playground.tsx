@@ -171,14 +171,6 @@ export default defineVentConfig({
 
 const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
-/** The subject component each framework file exports for a subject. */
-const SUBJECT_COMPONENT = {
-  fieldset: "FieldsetSubject",
-  tokens: "TokensSubject",
-  dialog: "DialogSubject",
-  stats: "StatsSubject",
-} as const satisfies Record<Subject, string>;
-
 /** The vanilla builder each subject is mounted through. */
 const SUBJECT_BUILDER = {
   fieldset: "fieldsetSubject",
@@ -234,11 +226,6 @@ export function subjectSource(framework: PlaygroundFramework, subject: Subject):
   }
 }
 
-/**
- * Files the playground host owns (Vent wiring + preview shell): present on
- * disk, absent from the tree. Everything else — package.json, spin.ts,
- * spin/playground/*, src/* — is the project `spin init` would scaffold.
- */
 const HOST_ONLY = /(^|\/)vent\.config\.ts$|(^|\/)vent\.json$|(^|\/)index\.html$/;
 
 /** The one example file a snippet project contains for `subject`. */
@@ -246,13 +233,13 @@ export function subjectFilePath(framework: PlaygroundFramework, subject: Subject
   switch (framework) {
     case "solid":
     case "react":
-      return `src/${SUBJECT_COMPONENT[subject]}.tsx`;
+      return "src/App.tsx";
     case "vue":
-      return `src/${SUBJECT_COMPONENT[subject]}.vue`;
+      return "src/App.vue";
     case "svelte":
-      return `src/${SUBJECT_COMPONENT[subject]}.svelte`;
+      return "src/App.svelte";
     case "vanilla":
-      return `src/${subject}.ts`;
+      return "src/main.ts";
   }
 }
 
@@ -262,7 +249,6 @@ export function workspaceFiles(
   entry: string,
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
-  const component = SUBJECT_COMPONENT[subject];
   // The embed workspace's brand is `playground` (spin/playground/tokens.json),
   // so its generated DS modules live under `playground-ui/`. Subject sources
   // are authored against the docs' own brand (`minimal-ui`); the workspace
@@ -294,37 +280,32 @@ export function workspaceFiles(
     case "solid":
       return {
         ...common,
-        [entry]: `${prelude}// Playground entry: mounts the app. In your project this is your own main.tsx.\nimport { render } from "solid-js/web";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
-        [subjectFilePath("solid", subject)]: ds(SOLID_SUBJECT_SOURCES[subject]),
-        "src/App.tsx": `// Playground glue: renders the example in ${component}.tsx unchanged. Your root component does this with your pages.\nimport { ${component} } from "./${component}.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
+        [entry]: `${prelude}import { render } from "solid-js/web";\nimport App from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
+        "src/App.tsx": ds(SOLID_SUBJECT_SOURCES[subject]),
       };
     case "react":
       return {
         ...common,
-        [entry]: `${prelude}// Playground entry: mounts the app. In your project this is your own main.tsx.\nimport { createRoot } from "react-dom/client";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
-        [subjectFilePath("react", subject)]: ds(REACT_SUBJECT_SOURCES[subject]),
-        "src/App.tsx": `// Playground glue: renders the example in ${component}.tsx unchanged. Your root component does this with your pages.\nimport { ${component} } from "./${component}.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
+        [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport App from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
+        "src/App.tsx": ds(REACT_SUBJECT_SOURCES[subject]),
       };
     case "vue":
       return {
         ...common,
-        [entry]: `${prelude}// Playground entry: mounts the app. In your project this is your own main.tsx.\nimport { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
-        [subjectFilePath("vue", subject)]: ds(VUE_SUBJECT_SOURCES[subject]),
-        "src/App.vue": `<script setup>\n// Playground glue: renders the example unchanged. Your root component does this with your pages.\nimport ${component} from "./${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
+        [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
+        "src/App.vue": ds(VUE_SUBJECT_SOURCES[subject]),
       };
     case "svelte":
       return {
         ...common,
-        [entry]: `${prelude}// Playground entry: mounts the app. In your project this is your own main.tsx.\nimport { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
-        [subjectFilePath("svelte", subject)]: ds(SVELTE_SUBJECT_SOURCES[subject]),
-        "src/App.svelte": `<script>\n  // Playground glue: renders the example unchanged. Your root component does this with your pages.\n  import ${component} from "./${component}.svelte";\n</script>\n\n<${component} />\n`,
+        [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
+        "src/App.svelte": ds(SVELTE_SUBJECT_SOURCES[subject]),
       };
     case "vanilla": {
       const builder = SUBJECT_BUILDER[subject];
       return {
         ...common,
-        [entry]: `${prelude}// Playground entry: mounts the example. In your project this is your own main.tsx.\nimport { ${builder} } from "./${subject}.ts";\n\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
-        [subjectFilePath("vanilla", subject)]: ds(VANILLA_SUBJECT_SOURCES[subject]),
+        [entry]: `${prelude}${ds(VANILLA_SUBJECT_SOURCES[subject])}\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
       };
     }
   }
@@ -420,9 +401,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ...generated,
       ...props.files,
       "vent.config.ts": ventConfig(framework),
-      "spin.ts": `// Spin project wiring: brand, strictness, icons — created by spin init, tuned in Studio.
-// The preview shell (index.html) is generated by this playground's host; a real project serves its own.
-export default {
+      "spin.ts": `export default {
   themes: {},
   brand: "playground",
   strictness: "balanced",
