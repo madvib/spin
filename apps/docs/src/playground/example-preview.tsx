@@ -12,7 +12,6 @@ export interface ExamplePreviewProps {
   readonly kind: "markup" | "module";
   readonly html?: string;
   readonly url?: string;
-  readonly subject?: string;
   readonly height?: string;
 }
 
@@ -38,7 +37,6 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
         kind: props.kind,
         ...(props.html === undefined ? {} : { html: props.html }),
         ...(props.url === undefined ? {} : { url: props.url }),
-        ...(props.subject === undefined ? {} : { subject: props.subject }),
         themeCss: themeCss(),
         mode: mode(),
       },
@@ -71,7 +69,6 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
     void props.kind;
     void props.html;
     void props.url;
-    void props.subject;
     void theme();
     void mode();
     void ready();

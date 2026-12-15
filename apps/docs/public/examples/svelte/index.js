@@ -5,8 +5,7 @@ var array_from = Array.from;
 var define_property = Object.defineProperty;
 var get_descriptor = Object.getOwnPropertyDescriptor;
 var get_descriptors = Object.getOwnPropertyDescriptors;
-var object_prototype = Object.prototype;
-var array_prototype = Array.prototype;
+Array.prototype;
 var get_prototype_of = Object.getPrototypeOf;
 var is_extensible = Object.isExtensible;
 /** @param {Function} fn */
@@ -19,6 +18,7 @@ function run_all(arr) {
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/constants.js
 var STATE_SYMBOL = Symbol("$state");
+var LOADING_ATTR_SYMBOL = Symbol("");
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/equality.js
 /** @import { Equals } from '#client' */
 /** @type {Equals} */
@@ -68,27 +68,6 @@ function effect_orphan(rune) {
 function effect_update_depth_exceeded() {
 	throw new Error(`https://svelte.dev/e/effect_update_depth_exceeded`);
 }
-/**
-* Property descriptors defined on `$state` objects must contain `value` and always be `enumerable`, `configurable` and `writable`.
-* @returns {never}
-*/
-function state_descriptors_fixed() {
-	throw new Error(`https://svelte.dev/e/state_descriptors_fixed`);
-}
-/**
-* Cannot set prototype of `$state` object
-* @returns {never}
-*/
-function state_prototype_fixed() {
-	throw new Error(`https://svelte.dev/e/state_prototype_fixed`);
-}
-/**
-* Updating state inside a derived or a template expression is forbidden. If the value should not be reactive, declare it without `$state`
-* @returns {never}
-*/
-function state_unsafe_mutation() {
-	throw new Error(`https://svelte.dev/e/state_unsafe_mutation`);
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/index.js
 var legacy_mode_flag = false;
 function enable_legacy_mode_flag() {
@@ -96,7 +75,6 @@ function enable_legacy_mode_flag() {
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/constants.js
 var HYDRATION_ERROR = {};
-var UNINITIALIZED = Symbol();
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/context.js
 /** @import { ComponentContext } from '#client' */
 /** @type {ComponentContext | null} */
@@ -166,163 +144,6 @@ function pop(component) {
 /** @returns {boolean} */
 function is_runes() {
 	return !legacy_mode_flag || component_context !== null && component_context.l === null;
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/proxy.js
-/** @import { Source } from '#client' */
-/**
-* @template T
-* @param {T} value
-* @returns {T}
-*/
-function proxy(value) {
-	if (typeof value !== "object" || value === null || STATE_SYMBOL in value) return value;
-	const prototype = get_prototype_of(value);
-	if (prototype !== object_prototype && prototype !== array_prototype) return value;
-	/** @type {Map<any, Source<any>>} */
-	var sources = /* @__PURE__ */ new Map();
-	var is_proxied_array = is_array(value);
-	var version = /* @__PURE__ */ state(0);
-	var stack = null;
-	var reaction = active_reaction;
-	/**
-	* @template T
-	* @param {() => T} fn
-	*/
-	var with_parent = (fn) => {
-		var previous_reaction = active_reaction;
-		set_active_reaction(reaction);
-		/** @type {T} */
-		var result = fn();
-		set_active_reaction(previous_reaction);
-		return result;
-	};
-	if (is_proxied_array) sources.set("length", /* @__PURE__ */ state(
-		/** @type {any[]} */
-		value.length,
-		stack
-	));
-	return new Proxy(value, {
-		defineProperty(_, prop, descriptor) {
-			if (!("value" in descriptor) || descriptor.configurable === false || descriptor.enumerable === false || descriptor.writable === false) state_descriptors_fixed();
-			var s = sources.get(prop);
-			if (s === void 0) {
-				s = with_parent(() => /* @__PURE__ */ state(descriptor.value, stack));
-				sources.set(prop, s);
-			} else set(s, with_parent(() => proxy(descriptor.value)));
-			return true;
-		},
-		deleteProperty(target, prop) {
-			var s = sources.get(prop);
-			if (s === void 0) {
-				if (prop in target) sources.set(prop, with_parent(() => /* @__PURE__ */ state(UNINITIALIZED, stack)));
-			} else {
-				if (is_proxied_array && typeof prop === "string") {
-					var ls = sources.get("length");
-					var n = Number(prop);
-					if (Number.isInteger(n) && n < ls.v) set(ls, n);
-				}
-				set(s, UNINITIALIZED);
-				update_version(version);
-			}
-			return true;
-		},
-		get(target, prop, receiver) {
-			if (prop === STATE_SYMBOL) return value;
-			var s = sources.get(prop);
-			var exists = prop in target;
-			if (s === void 0 && (!exists || get_descriptor(target, prop)?.writable)) {
-				s = with_parent(() => /* @__PURE__ */ state(proxy(exists ? target[prop] : UNINITIALIZED), stack));
-				sources.set(prop, s);
-			}
-			if (s !== void 0) {
-				var v = get(s);
-				return v === UNINITIALIZED ? void 0 : v;
-			}
-			return Reflect.get(target, prop, receiver);
-		},
-		getOwnPropertyDescriptor(target, prop) {
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-			if (descriptor && "value" in descriptor) {
-				var s = sources.get(prop);
-				if (s) descriptor.value = get(s);
-			} else if (descriptor === void 0) {
-				var source = sources.get(prop);
-				var value = source?.v;
-				if (source !== void 0 && value !== UNINITIALIZED) return {
-					enumerable: true,
-					configurable: true,
-					value,
-					writable: true
-				};
-			}
-			return descriptor;
-		},
-		has(target, prop) {
-			if (prop === STATE_SYMBOL) return true;
-			var s = sources.get(prop);
-			var has = s !== void 0 && s.v !== UNINITIALIZED || Reflect.has(target, prop);
-			if (s !== void 0 || active_effect !== null && (!has || get_descriptor(target, prop)?.writable)) {
-				if (s === void 0) {
-					s = with_parent(() => /* @__PURE__ */ state(has ? proxy(target[prop]) : UNINITIALIZED, stack));
-					sources.set(prop, s);
-				}
-				if (get(s) === UNINITIALIZED) return false;
-			}
-			return has;
-		},
-		set(target, prop, value, receiver) {
-			var s = sources.get(prop);
-			var has = prop in target;
-			if (is_proxied_array && prop === "length") for (var i = value; i < s.v; i += 1) {
-				var other_s = sources.get(i + "");
-				if (other_s !== void 0) set(other_s, UNINITIALIZED);
-				else if (i in target) {
-					other_s = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED, stack));
-					sources.set(i + "", other_s);
-				}
-			}
-			if (s === void 0) {
-				if (!has || get_descriptor(target, prop)?.writable) {
-					s = with_parent(() => /* @__PURE__ */ state(void 0, stack));
-					set(s, with_parent(() => proxy(value)));
-					sources.set(prop, s);
-				}
-			} else {
-				has = s.v !== UNINITIALIZED;
-				set(s, with_parent(() => proxy(value)));
-			}
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-			if (descriptor?.set) descriptor.set.call(receiver, value);
-			if (!has) {
-				if (is_proxied_array && typeof prop === "string") {
-					var ls = sources.get("length");
-					var n = Number(prop);
-					if (Number.isInteger(n) && n >= ls.v) set(ls, n + 1);
-				}
-				update_version(version);
-			}
-			return true;
-		},
-		ownKeys(target) {
-			get(version);
-			var own_keys = Reflect.ownKeys(target).filter((key) => {
-				var source = sources.get(key);
-				return source === void 0 || source.v !== UNINITIALIZED;
-			});
-			for (var [key, source] of sources) if (source.v !== UNINITIALIZED && !(key in target)) own_keys.push(key);
-			return own_keys;
-		},
-		setPrototypeOf() {
-			state_prototype_fixed();
-		}
-	});
-}
-/**
-* @param {Source<number>} signal
-* @param {1 | -1} [d]
-*/
-function update_version(signal, d = 1) {
-	set(signal, signal.v + d);
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
 /** @import { Derived, Effect } from '#client' */
@@ -435,17 +256,6 @@ function source(v, stack) {
 }
 /**
 * @template V
-* @param {V} v
-* @param {Error | null} [stack]
-*/
-/*#__NO_SIDE_EFFECTS__*/
-function state(v, stack) {
-	const s = source(v, stack);
-	push_reaction_value(s);
-	return s;
-}
-/**
-* @template V
 * @param {V} initial_value
 * @param {boolean} [immutable]
 * @returns {Source<V>}
@@ -456,17 +266,6 @@ function mutable_source(initial_value, immutable = false) {
 	if (!immutable) s.equals = safe_equals;
 	if (legacy_mode_flag && component_context !== null && component_context.l !== null) (component_context.l.s ??= []).push(s);
 	return s;
-}
-/**
-* @template V
-* @param {Source<V>} source
-* @param {V} value
-* @param {boolean} [should_proxy]
-* @returns {V}
-*/
-function set(source, value, should_proxy = false) {
-	if (active_reaction !== null && !untracking && is_runes() && (active_reaction.f & 18) !== 0 && !reaction_sources?.includes(source)) state_unsafe_mutation();
-	return internal_set(source, should_proxy ? proxy(value) : value);
 }
 /**
 * @template V
@@ -515,7 +314,6 @@ function mark_reactions(signal, status) {
 		}
 	}
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/warnings.js
 /**
 * Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near %location%
 * @param {string | undefined | null} [location]
@@ -665,26 +463,6 @@ function child(node, is_text) {
 	}
 	set_hydrate_node(child);
 	return child;
-}
-/**
-* Don't mark this as side-effect-free, hydration needs to walk all nodes
-* @param {DocumentFragment | TemplateNode[]} fragment
-* @param {boolean} is_text
-* @returns {Node | null}
-*/
-function first_child(fragment, is_text) {
-	if (!hydrating) {
-		var first = /* @__PURE__ */ get_first_child(fragment);
-		if (first instanceof Comment && first.data === "") return /* @__PURE__ */ get_next_sibling(first);
-		return first;
-	}
-	if (is_text && hydrate_node?.nodeType !== 3) {
-		var text = create_text();
-		hydrate_node?.before(text);
-		set_hydrate_node(text);
-		return text;
-	}
-	return hydrate_node;
 }
 /**
 * Don't mark this as side-effect-free, hydration needs to walk all nodes
@@ -1052,11 +830,19 @@ function resume_children(effect, local) {
 	}
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/task.js
+var request_idle_callback = typeof requestIdleCallback === "undefined" ? (cb) => setTimeout(cb, 1) : requestIdleCallback;
 /** @type {Array<() => void>} */
 var micro_tasks = [];
+/** @type {Array<() => void>} */
+var idle_tasks = [];
 function run_micro_tasks() {
 	var tasks = micro_tasks;
 	micro_tasks = [];
+	run_all(tasks);
+}
+function run_idle_tasks() {
+	var tasks = idle_tasks;
+	idle_tasks = [];
 	run_all(tasks);
 }
 /**
@@ -1065,6 +851,13 @@ function run_micro_tasks() {
 function queue_micro_task(fn) {
 	if (micro_tasks.length === 0) queueMicrotask(run_micro_tasks);
 	micro_tasks.push(fn);
+}
+/**
+* @param {() => void} fn
+*/
+function queue_idle_task(fn) {
+	if (idle_tasks.length === 0) request_idle_callback(run_idle_tasks);
+	idle_tasks.push(fn);
 }
 var is_throwing_error = false;
 var is_flushing = false;
@@ -1097,13 +890,6 @@ function set_active_effect(effect) {
 * @type {null | Source[]}
 */
 var reaction_sources = null;
-/** @param {Value} value */
-function push_reaction_value(value) {
-	if (active_reaction !== null && active_reaction.f & 2097152) {
-		if (reaction_sources === null) reaction_sources = [value];
-		else reaction_sources.push(value);
-	}
-}
 /**
 * The dependencies of the reaction that is currently being executed. In many cases,
 * the dependencies are unchanged between runs, and so this will be `null` unless
@@ -1595,19 +1381,23 @@ var PASSIVE_EVENTS = ["touchstart", "touchmove"];
 function is_passive_event(name) {
 	return PASSIVE_EVENTS.includes(name);
 }
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
+var listening_to_form_reset = false;
+function add_form_reset_listener() {
+	if (!listening_to_form_reset) {
+		listening_to_form_reset = true;
+		document.addEventListener("reset", (evt) => {
+			Promise.resolve().then(() => {
+				if (!evt.defaultPrevented) for (const e of evt.target.elements) e.__on_r?.();
+			});
+		}, { capture: true });
+	}
+}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/events.js
 /** @type {Set<string>} */
 var all_registered_events = /* @__PURE__ */ new Set();
 /** @type {Set<(events: Array<string>) => void>} */
 var root_event_handles = /* @__PURE__ */ new Set();
-/**
-* @param {Array<string>} events
-* @returns {void}
-*/
-function delegate(events) {
-	for (var i = 0; i < events.length; i++) all_registered_events.add(events[i]);
-	for (var fn of root_event_handles) fn(events);
-}
 /**
 * @this {EventTarget}
 * @param {Event} event
@@ -1733,18 +1523,6 @@ function template(content, flags) {
 		else assign_nodes(clone, clone);
 		return clone;
 	};
-}
-function comment() {
-	if (hydrating) {
-		assign_nodes(hydrate_node, null);
-		return hydrate_node;
-	}
-	var frag = document.createDocumentFragment();
-	var start = document.createComment("");
-	var anchor = create_text();
-	frag.append(start, anchor);
-	assign_nodes(start, anchor);
-	return frag;
 }
 /**
 * Assign the created (or in hydration mode, traversed) dom elements to the current block
@@ -1881,73 +1659,6 @@ function unmount(component, options) {
 	}
 	return Promise.resolve();
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
-/** @import { Effect, TemplateNode } from '#client' */
-/**
-* @param {TemplateNode} node
-* @param {(branch: (fn: (anchor: Node, elseif?: [number,number]) => void, flag?: boolean) => void) => void} fn
-* @param {[number,number]} [elseif]
-* @returns {void}
-*/
-function if_block(node, fn, [root_index, hydrate_index] = [0, 0]) {
-	if (hydrating && root_index === 0) hydrate_next();
-	var anchor = node;
-	/** @type {Effect | null} */
-	var consequent_effect = null;
-	/** @type {Effect | null} */
-	var alternate_effect = null;
-	/** @type {UNINITIALIZED | boolean | null} */
-	var condition = UNINITIALIZED;
-	var flags = root_index > 0 ? 65536 : 0;
-	var has_branch = false;
-	const set_branch = (fn, flag = true) => {
-		has_branch = true;
-		update_branch(flag, fn);
-	};
-	const update_branch = (new_condition, fn) => {
-		if (condition === (condition = new_condition)) return;
-		/** Whether or not there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
-		let mismatch = false;
-		if (hydrating && hydrate_index !== -1) {
-			if (root_index === 0) {
-				const data = anchor.data;
-				if (data === "[") hydrate_index = 0;
-				else if (data === "[!") hydrate_index = 1e400;
-				else {
-					hydrate_index = parseInt(data.substring(1));
-					if (hydrate_index !== hydrate_index) hydrate_index = condition ? 1e400 : -1;
-				}
-			}
-			if (!!condition === hydrate_index > root_index) {
-				anchor = remove_nodes();
-				set_hydrate_node(anchor);
-				set_hydrating(false);
-				mismatch = true;
-				hydrate_index = -1;
-			}
-		}
-		if (condition) {
-			if (consequent_effect) resume_effect(consequent_effect);
-			else if (fn) consequent_effect = branch(() => fn(anchor));
-			if (alternate_effect) pause_effect(alternate_effect, () => {
-				alternate_effect = null;
-			});
-		} else {
-			if (alternate_effect) resume_effect(alternate_effect);
-			else if (fn) alternate_effect = branch(() => fn(anchor, [root_index + 1, hydrate_index]));
-			if (consequent_effect) pause_effect(consequent_effect, () => {
-				consequent_effect = null;
-			});
-		}
-		if (mismatch) set_hydrating(true);
-	};
-	block(() => {
-		has_branch = false;
-		fn(set_branch);
-		if (!has_branch) update_branch(null, null);
-	}, flags);
-	if (hydrating) anchor = hydrate_node;
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
 /** @import { EachItem, EachState, Effect, MaybeSource, Source, TemplateNode, TransitionManager, Value } from '#client' */
 /**
@@ -1956,6 +1667,13 @@ function if_block(node, fn, [root_index, hydrate_index] = [0, 0]) {
 * @type {EachItem | null}
 */
 var current_each_item = null;
+/**
+* @param {any} _
+* @param {number} i
+*/
+function index(_, i) {
+	return i;
+}
 /**
 * Pause multiple effects simultaneously, and coordinate their
 * subsequent destruction. Used in each blocks
@@ -2363,46 +2081,83 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
 	}
 	return next_classes;
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
+var IS_CUSTOM_ELEMENT = Symbol("is custom element");
+var IS_HTML = Symbol("is html");
 /**
-* @param {any} bound_value
-* @param {Element} element_or_component
-* @returns {boolean}
-*/
-function is_bound_this(bound_value, element_or_component) {
-	return bound_value === element_or_component || bound_value?.[STATE_SYMBOL] === element_or_component;
-}
-/**
-* @param {any} element_or_component
-* @param {(value: unknown, ...parts: unknown[]) => void} update
-* @param {(...parts: unknown[]) => unknown} get_value
-* @param {() => unknown[]} [get_parts] Set if the this binding is used inside an each block,
-* 										returns all the parts of the each block context that are used in the expression
+* The value/checked attribute in the template actually corresponds to the defaultValue property, so we need
+* to remove it upon hydration to avoid a bug when someone resets the form value.
+* @param {HTMLInputElement} input
 * @returns {void}
 */
-function bind_this(element_or_component = {}, update, get_value, get_parts) {
-	effect(() => {
-		/** @type {unknown[]} */
-		var old_parts;
-		/** @type {unknown[]} */
-		var parts;
-		render_effect(() => {
-			old_parts = parts;
-			parts = get_parts?.() || [];
-			untrack(() => {
-				if (element_or_component !== get_value(...parts)) {
-					update(element_or_component, ...parts);
-					if (old_parts && is_bound_this(get_value(...old_parts), element_or_component)) update(null, ...old_parts);
-				}
-			});
-		});
-		return () => {
-			queue_micro_task(() => {
-				if (parts && is_bound_this(get_value(...parts), element_or_component)) update(null, ...parts);
-			});
-		};
-	});
-	return element_or_component;
+function remove_input_defaults(input) {
+	if (!hydrating) return;
+	var already_removed = false;
+	var remove_defaults = () => {
+		if (already_removed) return;
+		already_removed = true;
+		if (input.hasAttribute("value")) {
+			var value = input.value;
+			set_attribute(input, "value", null);
+			input.value = value;
+		}
+		if (input.hasAttribute("checked")) {
+			var checked = input.checked;
+			set_attribute(input, "checked", null);
+			input.checked = checked;
+		}
+	};
+	input.__on_r = remove_defaults;
+	queue_idle_task(remove_defaults);
+	add_form_reset_listener();
+}
+/**
+* @param {Element} element
+* @param {string} attribute
+* @param {string | null} value
+* @param {boolean} [skip_warning]
+*/
+function set_attribute(element, attribute, value, skip_warning) {
+	var attributes = get_attributes(element);
+	if (hydrating) {
+		attributes[attribute] = element.getAttribute(attribute);
+		if (attribute === "src" || attribute === "srcset" || attribute === "href" && element.nodeName === "LINK") {
+			if (!skip_warning);
+			return;
+		}
+	}
+	if (attributes[attribute] === (attributes[attribute] = value)) return;
+	if (attribute === "loading") element[LOADING_ATTR_SYMBOL] = value;
+	if (value == null) element.removeAttribute(attribute);
+	else if (typeof value !== "string" && get_setters(element).includes(attribute)) element[attribute] = value;
+	else element.setAttribute(attribute, value);
+}
+/**
+*
+* @param {Element} element
+*/
+function get_attributes(element) {
+	return element.__attributes ??= {
+		[IS_CUSTOM_ELEMENT]: element.nodeName.includes("-"),
+		[IS_HTML]: element.namespaceURI === "http://www.w3.org/1999/xhtml"
+	};
+}
+/** @type {Map<string, string[]>} */
+var setters_cache = /* @__PURE__ */ new Map();
+/** @param {Element} element */
+function get_setters(element) {
+	var setters = setters_cache.get(element.nodeName);
+	if (setters) return setters;
+	setters_cache.set(element.nodeName, setters = []);
+	var descriptors;
+	var proto = element;
+	var element_proto = Element.prototype;
+	while (element_proto !== proto) {
+		descriptors = get_descriptors(proto);
+		for (var key in descriptors) if (descriptors[key].set) setters.push(key);
+		proto = get_prototype_of(proto);
+	}
+	return setters;
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
 /** @import { ComponentContextLegacy } from '#client' */
@@ -2463,8 +2218,6 @@ enable_legacy_mode_flag();
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
-var vw = (n) => ({ vw: n });
-var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -2480,29 +2233,19 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
-var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
-var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
-var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
-var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
 	easing,
 	iteration
 } });
-/** Runtime-varying value: the runtime writes the custom property; the
-*  fallback is the static default before the first write. */
-var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
-	varRef: name,
-	fallback
-};
 var flex = (grow, shrink, basis) => ({ flexTriple: [
 	grow,
 	shrink,
@@ -2517,6 +2260,10 @@ var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
 	color
 } });
 var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
+/** One icon, one class: `ic-<name>-<style>-<size>`. */
+function icon(name, opts = {}) {
+	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+}
 /** Discriminant keys of constructed values; anything else object-shaped is a map. */
 var VALUE_MARKERS = /* @__PURE__ */ new Set([
 	"token",
@@ -3272,344 +3019,6 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
-// ../../packages/primitives/src/primitives/alert.primitive.ts
-var alert = defineSlotPrimitive("alert", {
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				alignItems: "start",
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				backgroundColor: tokens.color.surface_raised,
-				paddingBlock: tokens.spacing[3],
-				paddingInline: tokens.spacing[4],
-				color: tokens.color.text,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				nest: { "& .alert-description": { color: "inherit" } }
-			},
-			variants: {
-				tone: {
-					accent: { vars: { "--alert-tone": tokens.color.accent } },
-					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
-					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
-					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
-					primary: { vars: { "--alert-tone": tokens.color.primary } },
-					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
-					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
-				},
-				style: {
-					solid: {},
-					muted: {},
-					filled: {},
-					outline: {}
-				}
-			},
-			compoundVariants: [
-				{
-					when: {
-						tone: "accent",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
-				},
-				{
-					when: {
-						tone: "success",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_accent },
-						backgroundColor: tokens.color.accent,
-						color: tokens.color.on_accent,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_success },
-						backgroundColor: tokens.color.semantic.success,
-						color: tokens.color.on_semantic_success,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_warning },
-						backgroundColor: tokens.color.semantic.warning,
-						color: tokens.color.on_semantic_warning,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_error },
-						backgroundColor: tokens.color.semantic.error,
-						color: tokens.color.on_semantic_error,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_primary },
-						backgroundColor: tokens.color.primary,
-						color: tokens.color.on_primary,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_secondary },
-						backgroundColor: tokens.color.secondary,
-						color: tokens.color.on_secondary,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.surface_raised },
-						backgroundColor: tokens.color.text_muted,
-						color: tokens.color.surface_raised,
-						borderColor: tokens.color.text_muted
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.border
-					}
-				}
-			]
-		},
-		icon: { base: {
-			display: "flex",
-			flexShrink: 0,
-			color: v("--alert-tone", tokens.color.text_muted),
-			nest: { "& > svg, & > img": {
-				width: tokens.spacing[5],
-				height: tokens.spacing[5]
-			} }
-		} },
-		body: { base: {
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1],
-			minWidth: 0,
-			flex: 1
-		} },
-		title: { base: {
-			textStyle: "label",
-			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
-			minWidth: 0
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			minWidth: 0
-		} },
-		action: { base: {
-			display: "flex",
-			alignItems: "center",
-			flexShrink: 0,
-			marginInlineStart: "auto"
-		} }
-	}
-});
 // ../../packages/primitives/src/primitives/badge.primitive.ts
 var badge = definePrimitive("badge", {
 	base: {
@@ -4419,123 +3828,6 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
-// ../../packages/primitives/src/primitives/dialog.primitive.ts
-var headerRow = {
-	display: "flex",
-	alignItems: "start",
-	gap: tokens.spacing[3],
-	marginBottom: tokens.spacing[4]
-};
-var titleText = {
-	textStyle: "subtitle-emphasized",
-	color: tokens.color.text,
-	margin: tokens.spacing[0],
-	minWidth: 0,
-	flexGrow: 1
-};
-var footerRow = {
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "center",
-	justifyContent: "end",
-	gap: tokens.spacing[2],
-	marginTop: tokens.spacing[4]
-};
-var enterTiming = {
-	transitionDuration: tokens.motion.duration.fast,
-	transitionTimingFunction: tokens.motion.easing.standard
-};
-var viewportGap = sub(vw(100), tokens.spacing[8]);
-var cardWidth = min(tokens.card.width, viewportGap);
-var dialog = defineSlotPrimitive("dialog", { slots: {
-	root: {
-		base: {
-			position: "relative",
-			margin: "auto",
-			padding: tokens.card.padding,
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
-			borderRadius: tokens.radius.surface,
-			backgroundColor: tokens.color.surface_raised,
-			boxShadow: tokens.shadow.lg,
-			overflowY: "auto",
-			color: tokens.color.text,
-			backdropFilter: blur(tokens.surface.blur),
-			WebkitBackdropFilter: blur(tokens.surface.blur),
-			width: cardWidth,
-			maxHeight: sub(vh(100), tokens.spacing[16]),
-			nest: {
-				"&:not(:modal)": {
-					margin: tokens.spacing[0],
-					boxShadow: "none",
-					maxHeight: "none"
-				},
-				"&:modal::backdrop": {
-					backgroundColor: tokens.color.scrim,
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transitionProperty: ["opacity"]
-				},
-				"& > header:first-of-type": { ...headerRow },
-				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
-				"& > footer:last-of-type": { ...footerRow },
-				"&[open]": [{
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transform: [translateY(0), scale(1)],
-					transitionProperty: [
-						"opacity",
-						"transform",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0],
-					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
-				}],
-				"&[open]::backdrop": [{
-					...enterTiming,
-					transitionProperty: [
-						"opacity",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0]
-				}]
-			}
-		},
-		variants: { size: {
-			sm: { width: min(rem(20), viewportGap) },
-			md: { width: cardWidth },
-			lg: { width: min(rem(40), viewportGap) }
-		} }
-	},
-	header: { base: {
-		...headerRow,
-		minWidth: 0
-	} },
-	title: { base: { ...titleText } },
-	description: { base: {
-		textStyle: "body-sm",
-		color: tokens.color.text_muted,
-		minWidth: 0
-	} },
-	action: { base: { flexShrink: 0 } },
-	content: { base: {
-		display: "block",
-		minWidth: 0
-	} },
-	footer: { base: {
-		...footerRow,
-		minWidth: 0
-	} }
-} });
 // ../../packages/primitives/src/primitives/field.primitive.ts
 var focusRing = {
 	borderColor: tokens.color.focus_ring,
@@ -4663,33 +3955,6 @@ var field = definePrimitive("field", {
 		focusVisible: { ...focusRing }
 	}
 });
-// ../../packages/primitives/src/primitives/fieldset.primitive.ts
-var fieldset = definePrimitive("fieldset", { base: {
-	width: "full",
-	minWidth: 0,
-	display: "flex",
-	flexDirection: "column",
-	alignItems: "stretch",
-	gap: tokens.spacing[4],
-	borderRadius: tokens.radius.surface,
-	borderWidth: tokens.border.width,
-	borderStyle: "solid",
-	borderColor: tokens.color.border,
-	paddingTop: tokens.spacing[3],
-	paddingInline: tokens.spacing[4],
-	paddingBottom: tokens.spacing[4],
-	nest: { "& > legend": {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: tokens.spacing[2],
-		fontFamily: tokens.element.legend.type.family,
-		fontSize: tokens.element.legend.type.size,
-		fontWeight: tokens.element.legend.type.weight,
-		letterSpacing: tokens.element.legend.type.tracking,
-		lineHeight: tokens.element.legend.type.leading,
-		paddingInline: tokens.spacing[2]
-	} }
-} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -4861,93 +4126,321 @@ var table = definePrimitive("table", {
 		}
 	}
 });
-// examples/svelte/subjects/DialogSubject.svelte
-var on_click = (_, dialogEl) => get(dialogEl)?.showModal();
-var on_click_1 = (__1, dialogEl) => get(dialogEl)?.close();
-var on_click_2 = (__2, dialogEl) => get(dialogEl)?.close();
-var root$3 = /* @__PURE__ */ template(`<fieldset><legend>Release to production</legend> <p>Native dialog styled by Spin tokens; Escape or Cancel closes it.</p> <button type="button">Open dialog</button> <dialog><header><h2>Confirm deployment</h2></header> <p>Promote build 2.4.0 to all production regions?</p> <footer><button>Cancel</button> <button>Deploy now</button></footer></dialog></fieldset>`);
-function DialogSubject($$anchor, $$props) {
+// examples/svelte/subjects/Showcase.svelte
+var root_1 = /* @__PURE__ */ template(`<tr><td> </td><td> </td><td><badge> </badge></td><td> </td></tr>`);
+var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <section><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <div><label for="ws-region">Primary region</label> <select id="ws-region"><option selected>eu-west-1</option><option>us-east-1</option><option>ap-south-1</option></select></div> <label><input type="checkbox" checked> Auto-deploy on green checks</label> <div><button type="button">Save changes</button> <button type="button">Reset</button></div></div></div></article></section></main>`);
+function Showcase($$anchor, $$props) {
 	push($$props, false);
-	let dialogEl = /* @__PURE__ */ mutable_source();
+	const deployments = [
+		[
+			"v2.4.0",
+			"eu-west-1",
+			"Healthy",
+			"12m ago"
+		],
+		[
+			"v2.3.9",
+			"us-east-1",
+			"Healthy",
+			"2h ago"
+		],
+		[
+			"v2.3.8",
+			"ap-south-1",
+			"Paused",
+			"1d ago"
+		],
+		[
+			"v2.3.7",
+			"eu-west-1",
+			"Healthy",
+			"2d ago"
+		]
+	];
 	init();
-	var fieldset_1 = root$3();
-	var p = sibling(child(fieldset_1), 2);
-	var button_1 = sibling(p, 2);
-	button_1.__click = [on_click, dialogEl];
-	var dialog_1 = sibling(button_1, 2);
-	var p_1 = sibling(child(dialog_1), 2);
-	var footer = sibling(p_1, 2);
-	var button_2 = child(footer);
-	button_2.__click = [on_click_1, dialogEl];
-	var button_3 = sibling(button_2, 2);
-	button_3.__click = [on_click_2, dialogEl];
-	reset(footer);
-	reset(dialog_1);
-	bind_this(dialog_1, ($$value) => set(dialogEl, $$value), () => get(dialogEl));
-	reset(fieldset_1);
-	template_effect(($0, $1, $2, $3, $4, $5, $6) => {
-		set_class(fieldset_1, 1, $0);
-		set_class(p, 1, $1);
-		set_class(button_1, 1, $2);
-		set_class(dialog_1, 1, $3);
-		set_class(p_1, 1, $4);
-		set_class(button_2, 1, $5);
-		set_class(button_3, 1, $6);
-	}, [
-		() => clsx(fieldset()),
-		() => clsx(ui({ color: tokens.color.text_muted })),
-		() => clsx(button({ tone: "primary" })),
-		() => clsx(dialog({}).root),
-		() => clsx(dialog().description),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(button({ tone: "primary" }))
-	], derived_safe_equal);
-	append($$anchor, fieldset_1);
-	pop();
-}
-delegate(["click"]);
-// examples/svelte/subjects/FieldsetSubject.svelte
-var root$2 = /* @__PURE__ */ template(`<fieldset><legend>Invite a teammate</legend> <p>Workspace members can edit themes and deploy previews.</p> <div><label for="guest">Work email</label> <input id="guest" type="email" placeholder="ada@acme.dev"></div> <label><input type="checkbox"> Grant admin access</label> <div role="status"><div><p>Invites expire after 7 days.</p></div></div> <div><button type="button">Send invite</button> <button type="button">Copy link</button></div> <badge>Admin</badge></fieldset>`);
-function FieldsetSubject($$anchor, $$props) {
-	push($$props, false);
-	init();
-	var fieldset_1 = root$2();
-	var p = sibling(child(fieldset_1), 2);
-	var div = sibling(p, 2);
-	var input = sibling(child(div), 2);
+	var main = root();
+	var header = child(main);
+	var div = child(header);
+	var span = child(div);
+	var i = child(span);
+	reset(span);
+	var div_1 = sibling(span, 2);
+	var div_2 = child(div_1);
+	var div_3 = sibling(div_2, 2);
+	reset(div_1);
 	reset(div);
-	var label_1 = sibling(div, 2);
+	var div_4 = sibling(div, 2);
+	var button_1 = child(div_4);
+	var i_1 = child(button_1);
+	reset(button_1);
+	var button_2 = sibling(button_1, 2);
+	var i_2 = child(button_2);
+	reset(button_2);
+	var button_3 = sibling(button_2, 2);
+	var i_3 = child(button_3);
+	next();
+	reset(button_3);
+	reset(div_4);
+	reset(header);
+	var section = sibling(header, 2);
+	var div_5 = child(section);
+	var div_6 = child(div_5);
+	var div_7 = sibling(div_6, 2);
+	var div_8 = sibling(div_7, 2);
+	var div_9 = sibling(div_8, 2);
+	reset(div_5);
+	var div_10 = sibling(div_5, 2);
+	var div_11 = child(div_10);
+	var div_12 = sibling(div_11, 2);
+	var div_13 = sibling(div_12, 2);
+	var div_14 = sibling(div_13, 2);
+	reset(div_10);
+	var div_15 = sibling(div_10, 2);
+	var div_16 = child(div_15);
+	var div_17 = sibling(div_16, 2);
+	var div_18 = sibling(div_17, 2);
+	var div_19 = sibling(div_18, 2);
+	reset(div_15);
+	reset(section);
+	var section_1 = sibling(section, 2);
+	var article = child(section_1);
+	var div_20 = child(article);
+	var div_21 = child(div_20);
+	var h3 = child(div_21);
+	var p = sibling(h3, 2);
+	reset(div_21);
+	var div_22 = sibling(div_21, 2);
+	var badge_1 = child(div_22);
+	reset(div_22);
+	reset(div_20);
+	var div_23 = sibling(div_20, 2);
+	var table_1 = child(div_23);
+	var tbody = sibling(child(table_1));
+	each(tbody, 5, () => deployments, index, ($$anchor, $$item) => {
+		let version = () => get($$item)[0];
+		let region = () => get($$item)[1];
+		let status = () => get($$item)[2];
+		let age = () => get($$item)[3];
+		var tr = root_1();
+		var td = child(tr);
+		var text = child(td, true);
+		reset(td);
+		var td_1 = sibling(td);
+		var text_1 = child(td_1, true);
+		reset(td_1);
+		var td_2 = sibling(td_1);
+		var badge_2 = child(td_2);
+		var text_2 = child(badge_2, true);
+		reset(badge_2);
+		reset(td_2);
+		var td_3 = sibling(td_2);
+		var text_3 = child(td_3, true);
+		reset(td_3);
+		reset(tr);
+		template_effect(($0) => {
+			set_text(text, version());
+			set_text(text_1, region());
+			set_class(badge_2, 1, $0);
+			set_text(text_2, status());
+			set_text(text_3, age());
+		}, [() => clsx(badge({ tone: status() === "Healthy" ? "success" : "warning" }))], derived_safe_equal);
+		append($$anchor, tr);
+	});
+	reset(tbody);
+	reset(table_1);
+	reset(div_23);
+	reset(article);
+	var article_1 = sibling(article, 2);
+	var div_24 = child(article_1);
+	var div_25 = child(div_24);
+	var h3_1 = child(div_25);
+	var p_1 = sibling(h3_1, 2);
+	reset(div_25);
+	reset(div_24);
+	var div_26 = sibling(div_24, 2);
+	var div_27 = child(div_26);
+	var div_28 = child(div_27);
+	var input = sibling(child(div_28), 2);
+	reset(div_28);
+	var div_29 = sibling(div_28, 2);
+	var select = sibling(child(div_29), 2);
+	reset(div_29);
+	var label_1 = sibling(div_29, 2);
 	var input_1 = child(label_1);
+	remove_input_defaults(input_1);
 	next();
 	reset(label_1);
-	var div_1 = sibling(label_1, 2);
-	var div_2 = child(div_1);
-	var p_1 = child(div_2);
-	reset(div_2);
-	reset(div_1);
-	var div_3 = sibling(div_1, 2);
-	var button_1 = child(div_3);
-	var button_2 = sibling(button_1, 2);
-	reset(div_3);
-	var badge_1 = sibling(div_3, 2);
-	reset(fieldset_1);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) => {
-		set_class(fieldset_1, 1, $0);
-		set_class(p, 1, $1);
+	var div_30 = sibling(label_1, 2);
+	var button_4 = child(div_30);
+	var button_5 = sibling(button_4, 2);
+	reset(div_30);
+	reset(div_27);
+	reset(div_26);
+	reset(article_1);
+	reset(section_1);
+	reset(main);
+	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53) => {
+		set_class(main, 1, $0);
+		set_class(header, 1, $1);
 		set_class(div, 1, $2);
-		set_class(input, 1, $3);
-		set_class(label_1, 1, $4);
-		set_class(input_1, 1, $5);
-		set_class(div_1, 1, $6);
-		set_class(div_2, 1, $7);
-		set_class(p_1, 1, $8);
-		set_class(div_3, 1, $9);
-		set_class(button_1, 1, $10);
-		set_class(button_2, 1, $11);
-		set_class(badge_1, 1, $12);
+		set_class(span, 1, $3);
+		set_class(i, 1, $4);
+		set_class(div_2, 1, $5);
+		set_class(div_3, 1, $6);
+		set_class(div_4, 1, $7);
+		set_class(button_1, 1, $8);
+		set_class(i_1, 1, $9);
+		set_class(button_2, 1, $10);
+		set_class(i_2, 1, $11);
+		set_class(button_3, 1, $12);
+		set_class(i_3, 1, $13);
+		set_class(section, 1, $14);
+		set_class(div_5, 1, $15);
+		set_class(div_6, 1, $16);
+		set_class(div_7, 1, $17);
+		set_class(div_8, 1, $18);
+		set_class(div_9, 1, $19);
+		set_class(div_10, 1, $20);
+		set_class(div_11, 1, $21);
+		set_class(div_12, 1, $22);
+		set_class(div_13, 1, $23);
+		set_class(div_14, 1, $24);
+		set_class(div_15, 1, $25);
+		set_class(div_16, 1, $26);
+		set_class(div_17, 1, $27);
+		set_class(div_18, 1, $28);
+		set_class(div_19, 1, $29);
+		set_class(section_1, 1, $30);
+		set_class(article, 1, $31);
+		set_class(div_20, 1, $32);
+		set_class(h3, 1, $33);
+		set_class(p, 1, $34);
+		set_class(div_22, 1, $35);
+		set_class(badge_1, 1, $36);
+		set_class(div_23, 1, $37);
+		set_class(table_1, 1, $38);
+		set_class(article_1, 1, $39);
+		set_class(div_24, 1, $40);
+		set_class(h3_1, 1, $41);
+		set_class(p_1, 1, $42);
+		set_class(div_26, 1, $43);
+		set_class(div_27, 1, $44);
+		set_class(div_28, 1, $45);
+		set_class(input, 1, $46);
+		set_class(div_29, 1, $47);
+		set_class(select, 1, $48);
+		set_class(label_1, 1, $49);
+		set_class(input_1, 1, $50);
+		set_class(div_30, 1, $51);
+		set_class(button_4, 1, $52);
+		set_class(button_5, 1, $53);
 	}, [
-		() => clsx(fieldset()),
-		() => clsx(ui({ color: tokens.color.text_muted })),
+		() => clsx(ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[6],
+			padding: tokens.spacing[6],
+			backgroundColor: tokens.color.surface,
+			color: tokens.color.text,
+			minWidth: 0
+		})),
+		() => clsx(ui({
+			display: "flex",
+			flexWrap: "wrap",
+			alignItems: "center",
+			justifyContent: "between",
+			gap: tokens.spacing[3]
+		})),
+		() => clsx(ui({
+			display: "flex",
+			alignItems: "center",
+			gap: tokens.spacing[3],
+			minWidth: 0
+		})),
+		() => clsx(ui({
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "center",
+			backgroundColor: tokens.color.primary,
+			color: tokens.color.on_primary,
+			borderRadius: tokens.radius.md,
+			padding: tokens.spacing[2]
+		})),
+		() => clsx(icon("settings", { size: "sm" })),
+		() => clsx(ui({ textStyle: "title" })),
+		() => clsx(ui({
+			color: tokens.color.text_muted,
+			textStyle: "caption"
+		})),
+		() => clsx(ui({
+			display: "flex",
+			alignItems: "center",
+			gap: tokens.spacing[2]
+		})),
+		() => clsx(button({ tone: "ghost" })),
+		() => clsx(icon("search", { size: "sm" })),
+		() => clsx(button({ tone: "ghost" })),
+		() => clsx(icon("check", { size: "sm" })),
+		() => clsx(button({ tone: "primary" })),
+		() => clsx(icon("plus", { size: "sm" })),
+		() => clsx(ui({
+			display: "flex",
+			flexWrap: "wrap",
+			gap: tokens.spacing[6]
+		})),
+		() => clsx(stat().root),
+		() => clsx(stat().title),
+		() => clsx(stat().value),
+		() => clsx(stat({ tone: "success" }).delta),
+		() => clsx(stat().desc),
+		() => clsx(stat().root),
+		() => clsx(stat().title),
+		() => clsx(stat().value),
+		() => clsx(stat({ tone: "success" }).delta),
+		() => clsx(stat().desc),
+		() => clsx(stat().root),
+		() => clsx(stat().title),
+		() => clsx(stat().value),
+		() => clsx(stat({ tone: "success" }).delta),
+		() => clsx(stat().desc),
+		() => clsx(ui({
+			display: "flex",
+			flexWrap: "wrap",
+			alignItems: "start",
+			gap: tokens.spacing[6]
+		})),
+		() => `${card().root} ${ui({
+			flexGrow: 1,
+			flexBasis: "30rem",
+			minWidth: 0
+		})}`,
+		() => clsx(card().header),
+		() => clsx(card().title),
+		() => clsx(card().description),
+		() => clsx(card().action),
+		() => clsx(badge({ tone: "success" })),
+		() => clsx(card().content),
+		() => clsx(table({ wrap: "true" })),
+		() => `${card({ width: "narrow" }).root} ${ui({
+			flexGrow: 1,
+			flexBasis: "20rem",
+			minWidth: 0
+		})}`,
+		() => clsx(card().header),
+		() => clsx(card().title),
+		() => clsx(card().description),
+		() => clsx(card().content),
+		() => clsx(ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[4]
+		})),
+		() => clsx(ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[1]
+		})),
+		() => clsx(field()),
 		() => clsx(ui({
 			display: "flex",
 			flexDirection: "column",
@@ -4956,219 +4449,20 @@ function FieldsetSubject($$anchor, $$props) {
 		() => clsx(field()),
 		() => clsx(label({})),
 		() => clsx(checkbox({})),
-		() => clsx(alert({ tone: "accent" }).root),
-		() => clsx(alert({}).body),
-		() => clsx(alert({}).description),
 		() => clsx(ui({
 			display: "flex",
 			flexWrap: "wrap",
 			gap: tokens.spacing[2]
 		})),
 		() => clsx(button({ tone: "primary" })),
-		() => clsx(button({ tone: "secondary" })),
-		() => clsx(badge({ tone: "primary" }))
+		() => clsx(button({ tone: "ghost" }))
 	], derived_safe_equal);
-	append($$anchor, fieldset_1);
+	append($$anchor, main);
 	pop();
-}
-// examples/svelte/subjects/StatsSubject.svelte
-var root$1 = /* @__PURE__ */ template(`<section><div><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div></div> <article><div><div><h3>Release health</h3> <p>Rolling 24 hours</p></div> <div><badge>Healthy</badge></div></div> <div><div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></div></article></section>`);
-function StatsSubject($$anchor, $$props) {
-	push($$props, false);
-	init();
-	var section = root$1();
-	var div = child(section);
-	var div_1 = child(div);
-	var div_2 = child(div_1);
-	var div_3 = sibling(div_2, 2);
-	var div_4 = sibling(div_3, 2);
-	var div_5 = sibling(div_4, 2);
-	reset(div_1);
-	var div_6 = sibling(div_1, 2);
-	var div_7 = child(div_6);
-	var div_8 = sibling(div_7, 2);
-	var div_9 = sibling(div_8, 2);
-	var div_10 = sibling(div_9, 2);
-	reset(div_6);
-	reset(div);
-	var article = sibling(div, 2);
-	var div_11 = child(article);
-	var div_12 = child(div_11);
-	var h3 = child(div_12);
-	var p = sibling(h3, 2);
-	reset(div_12);
-	var div_13 = sibling(div_12, 2);
-	var badge_1 = child(div_13);
-	reset(div_13);
-	reset(div_11);
-	var div_14 = sibling(div_11, 2);
-	var div_15 = child(div_14);
-	var div_16 = child(div_15);
-	var div_17 = sibling(div_16, 2);
-	var div_18 = sibling(div_17, 2);
-	var div_19 = sibling(div_18, 2);
-	reset(div_15);
-	reset(div_14);
-	reset(article);
-	reset(section);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23) => {
-		set_class(section, 1, $0);
-		set_class(div, 1, $1);
-		set_class(div_1, 1, $2);
-		set_class(div_2, 1, $3);
-		set_class(div_3, 1, $4);
-		set_class(div_4, 1, $5);
-		set_class(div_5, 1, $6);
-		set_class(div_6, 1, $7);
-		set_class(div_7, 1, $8);
-		set_class(div_8, 1, $9);
-		set_class(div_9, 1, $10);
-		set_class(div_10, 1, $11);
-		set_class(article, 1, $12);
-		set_class(div_11, 1, $13);
-		set_class(h3, 1, $14);
-		set_class(p, 1, $15);
-		set_class(div_13, 1, $16);
-		set_class(badge_1, 1, $17);
-		set_class(div_14, 1, $18);
-		set_class(div_15, 1, $19);
-		set_class(div_16, 1, $20);
-		set_class(div_17, 1, $21);
-		set_class(div_18, 1, $22);
-		set_class(div_19, 1, $23);
-	}, [
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[6]
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "start",
-			gap: tokens.spacing[6]
-		})),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc),
-		() => clsx(card({ width: "narrow" }).root),
-		() => clsx(card().header),
-		() => clsx(card().title),
-		() => clsx(card().description),
-		() => clsx(card().action),
-		() => clsx(badge({ tone: "success" })),
-		() => clsx(card().content),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc)
-	], derived_safe_equal);
-	append($$anchor, section);
-	pop();
-}
-// examples/svelte/subjects/TokensSubject.svelte
-var root_1 = /* @__PURE__ */ template(`<tr><td> </td><td> </td></tr>`);
-var root = /* @__PURE__ */ template(`<table><thead><tr><th>Token</th><th>Sample</th></tr></thead><tbody></tbody></table>`);
-function TokensSubject($$anchor, $$props) {
-	push($$props, false);
-	const TOKEN_ROWS = [
-		["primary", ui({
-			backgroundColor: tokens.color.primary,
-			color: tokens.color.on_primary
-		})],
-		["surface", ui({ backgroundColor: tokens.color.surface })],
-		["success", ui({
-			backgroundColor: tokens.color.semantic.success,
-			color: tokens.color.on_semantic_success
-		})],
-		["warning", ui({
-			backgroundColor: tokens.color.semantic.warning,
-			color: tokens.color.on_semantic_warning
-		})],
-		["error", ui({
-			backgroundColor: tokens.color.semantic.error,
-			color: tokens.color.on_semantic_error
-		})],
-		["accent", ui({
-			backgroundColor: tokens.color.accent,
-			color: tokens.color.on_accent
-		})]
-	];
-	init();
-	var table_1 = root();
-	var tbody = sibling(child(table_1));
-	each(tbody, 5, () => TOKEN_ROWS, ([name, cls]) => name, ($$anchor, $$item) => {
-		let name = () => get($$item)[0];
-		let cls = () => get($$item)[1];
-		var tr = root_1();
-		var td = child(tr);
-		var text = child(td, true);
-		reset(td);
-		var td_1 = sibling(td);
-		var text_1 = child(td_1, true);
-		reset(td_1);
-		reset(tr);
-		template_effect(() => {
-			set_text(text, name());
-			set_class(td_1, 1, clsx(cls()));
-			set_text(text_1, name());
-		});
-		append($$anchor, tr);
-	});
-	reset(tbody);
-	reset(table_1);
-	template_effect(($0) => set_class(table_1, 1, $0), [() => clsx(table({ wrap: "true" }))], derived_safe_equal);
-	append($$anchor, table_1);
-	pop();
-}
-// examples/svelte/Card.svelte
-function Card($$anchor, $$props) {
-	var fragment = comment();
-	var node = first_child(fragment);
-	var consequent = ($$anchor) => {
-		FieldsetSubject($$anchor, {});
-	};
-	var alternate = ($$anchor, $$elseif) => {
-		var consequent_1 = ($$anchor) => {
-			TokensSubject($$anchor, {});
-		};
-		var alternate_1 = ($$anchor, $$elseif) => {
-			var consequent_2 = ($$anchor) => {
-				DialogSubject($$anchor, {});
-			};
-			var alternate_2 = ($$anchor) => {
-				StatsSubject($$anchor, {});
-			};
-			if_block($$anchor, ($$render) => {
-				if ($$props.subject === "dialog") $$render(consequent_2);
-				else $$render(alternate_2, false);
-			}, $$elseif);
-		};
-		if_block($$anchor, ($$render) => {
-			if ($$props.subject === "tokens") $$render(consequent_1);
-			else $$render(alternate_1, false);
-		}, $$elseif);
-	};
-	if_block(node, ($$render) => {
-		if ($$props.subject === "fieldset") $$render(consequent);
-		else $$render(alternate, false);
-	});
-	append($$anchor, fragment);
 }
 // examples/svelte/main.ts
-function mount(root, subject = "fieldset") {
-	const app = mount$1(Card, {
-		target: root,
-		props: { subject }
-	});
+function mount(root) {
+	const app = mount$1(Showcase, { target: root });
 	return () => {
 		unmount(app);
 	};

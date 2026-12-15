@@ -54,24 +54,12 @@ const EMBED_HEIGHT_CLASS = ui({ height: rem(26) });
 const PREVIEW_HEIGHT_CLASS = ui({ height: rem(22) });
 
 const DEFAULT_RECIPE: PlaygroundRecipe = {
-  id: "elements-form",
-  title: "Primitives: Invite Form",
-  subject: "fieldset",
+  id: "showcase",
+  title: "Workspace",
+  subject: "showcase",
 };
 
-export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
-  DEFAULT_RECIPE,
-  {
-    id: "utilities-layout",
-    title: "Brand Tokens",
-    subject: "tokens",
-  },
-  {
-    id: "themes-dual-mode",
-    title: "Dialog & Interaction",
-    subject: "dialog",
-  },
-];
+export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [DEFAULT_RECIPE];
 
 export function PlaygroundEmbed(props: {
   readonly exampleId?: string;
@@ -117,7 +105,6 @@ export function PlaygroundEmbed(props: {
         <ExamplePreview
           kind="module"
           url={`/examples/${props.framework ?? "solid"}/index.js`}
-          subject={recipe().subject}
           height={props.height ?? PREVIEW_HEIGHT_CLASS}
         />
         <Show when={showCode()}>

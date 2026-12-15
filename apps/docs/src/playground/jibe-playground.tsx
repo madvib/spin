@@ -17,26 +17,11 @@ import {
   resolveTheme,
 } from "@spinjs/theme";
 import type { Subject } from "../../examples/subjects.ts";
-import solidDialogSource from "../../examples/solid/subjects/DialogSubject.tsx?raw";
-import solidFieldsetSource from "../../examples/solid/subjects/FieldsetSubject.tsx?raw";
-import solidStatsSource from "../../examples/solid/subjects/StatsSubject.tsx?raw";
-import solidTokensSource from "../../examples/solid/subjects/TokensSubject.tsx?raw";
-import reactDialogSource from "../../examples/react/subjects/DialogSubject.tsx?raw";
-import reactFieldsetSource from "../../examples/react/subjects/FieldsetSubject.tsx?raw";
-import reactStatsSource from "../../examples/react/subjects/StatsSubject.tsx?raw";
-import reactTokensSource from "../../examples/react/subjects/TokensSubject.tsx?raw";
-import vanillaDialogSource from "../../examples/vanilla/subjects/dialog.ts?raw";
-import vanillaFieldsetSource from "../../examples/vanilla/subjects/fieldset.ts?raw";
-import vanillaStatsSource from "../../examples/vanilla/subjects/stats.ts?raw";
-import vanillaTokensSource from "../../examples/vanilla/subjects/tokens.ts?raw";
-import vueDialogSource from "../../examples/vue/subjects/DialogSubject.vue?raw";
-import vueFieldsetSource from "../../examples/vue/subjects/FieldsetSubject.vue?raw";
-import vueStatsSource from "../../examples/vue/subjects/StatsSubject.vue?raw";
-import vueTokensSource from "../../examples/vue/subjects/TokensSubject.vue?raw";
-import svelteDialogSource from "../../examples/svelte/subjects/DialogSubject.svelte?raw";
-import svelteFieldsetSource from "../../examples/svelte/subjects/FieldsetSubject.svelte?raw";
-import svelteStatsSource from "../../examples/svelte/subjects/StatsSubject.svelte?raw";
-import svelteTokensSource from "../../examples/svelte/subjects/TokensSubject.svelte?raw";
+import solidShowcaseSource from "../../examples/solid/subjects/Showcase.tsx?raw";
+import reactShowcaseSource from "../../examples/react/subjects/Showcase.tsx?raw";
+import vanillaShowcaseSource from "../../examples/vanilla/subjects/showcase.ts?raw";
+import vueShowcaseSource from "../../examples/vue/subjects/Showcase.vue?raw";
+import svelteShowcaseSource from "../../examples/svelte/subjects/Showcase.svelte?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
@@ -171,44 +156,15 @@ export default defineVentConfig({
 
 const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
-/** The vanilla builder each subject is mounted through. */
 const SUBJECT_BUILDER = {
-  fieldset: "fieldsetSubject",
-  tokens: "tokensSubject",
-  dialog: "dialogSubject",
-  stats: "statsSubject",
+  showcase: "showcaseSubject",
 } as const satisfies Record<Subject, string>;
 
-const SOLID_SUBJECT_SOURCES: Record<Subject, string> = {
-  fieldset: solidFieldsetSource,
-  tokens: solidTokensSource,
-  dialog: solidDialogSource,
-  stats: solidStatsSource,
-};
-const REACT_SUBJECT_SOURCES: Record<Subject, string> = {
-  fieldset: reactFieldsetSource,
-  tokens: reactTokensSource,
-  dialog: reactDialogSource,
-  stats: reactStatsSource,
-};
-const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = {
-  fieldset: vanillaFieldsetSource,
-  tokens: vanillaTokensSource,
-  dialog: vanillaDialogSource,
-  stats: vanillaStatsSource,
-};
-const VUE_SUBJECT_SOURCES: Record<Subject, string> = {
-  fieldset: vueFieldsetSource,
-  tokens: vueTokensSource,
-  dialog: vueDialogSource,
-  stats: vueStatsSource,
-};
-const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = {
-  fieldset: svelteFieldsetSource,
-  tokens: svelteTokensSource,
-  dialog: svelteDialogSource,
-  stats: svelteStatsSource,
-};
+const SOLID_SUBJECT_SOURCES: Record<Subject, string> = { showcase: solidShowcaseSource };
+const REACT_SUBJECT_SOURCES: Record<Subject, string> = { showcase: reactShowcaseSource };
+const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = { showcase: vanillaShowcaseSource };
+const VUE_SUBJECT_SOURCES: Record<Subject, string> = { showcase: vueShowcaseSource };
+const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = { showcase: svelteShowcaseSource };
 
 /** Authored source for one subject in one framework, as the docs examples ship it. */
 export function subjectSource(framework: PlaygroundFramework, subject: Subject): string {
@@ -471,7 +427,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     const fw = props.framework ?? "solid";
-    const defaultActive = subjectFilePath(fw, props.subject ?? "fieldset");
+    const defaultActive = subjectFilePath(fw, props.subject ?? "showcase");
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
       files: withHidden({ ...files, ...seed }),
@@ -512,7 +468,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       try {
         await activeHandle.reset({
           files: withHidden(full),
-          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "fieldset"),
+          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "showcase"),
         });
         appliedFiles = full;
         appliedSignature = signature;
@@ -545,7 +501,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (node === undefined) return undefined;
     const files = themedFiles(
       props.framework ?? "solid",
-      props.subject ?? "fieldset",
+      props.subject ?? "showcase",
       theme(),
       mode(),
       palette(),

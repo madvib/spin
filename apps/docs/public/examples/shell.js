@@ -86,7 +86,7 @@ window.addEventListener("message", (event) => {
       if (typeof module.mount !== "function") {
         throw new Error("prebuilt example has no mount export");
       }
-      unmount = module.mount(root, data.subject);
+      unmount = module.mount(root);
       resetView();
       reportHeight();
     })

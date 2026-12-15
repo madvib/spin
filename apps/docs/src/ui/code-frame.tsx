@@ -47,8 +47,8 @@ const COPY_CLASS = cx(
 const CHECKED_ICON_CLASS = cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }));
 const PRE_CLASS = ui({
   maxWidth: "full",
-  whiteSpace: "pre-wrap",
-  overflowWrap: "break-word",
+  whiteSpace: "pre",
+  overflowX: "auto",
   borderRadius: 0,
   borderWidth: 0,
   borderStyle: "solid",

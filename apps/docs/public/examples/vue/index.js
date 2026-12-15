@@ -1114,37 +1114,6 @@ var toReadonly = (value) => isObject(value) ? readonly(value) : value;
 function isRef(r) {
 	return r ? r["__v_isRef"] === true : false;
 }
-function ref(value) {
-	return createRef(value, false);
-}
-function createRef(rawValue, shallow) {
-	if (isRef(rawValue)) return rawValue;
-	return new RefImpl(rawValue, shallow);
-}
-var RefImpl = class {
-	constructor(value, isShallow2) {
-		this.dep = new Dep();
-		this["__v_isRef"] = true;
-		this["__v_isShallow"] = false;
-		this._rawValue = isShallow2 ? value : toRaw(value);
-		this._value = isShallow2 ? value : toReactive(value);
-		this["__v_isShallow"] = isShallow2;
-	}
-	get value() {
-		this.dep.track();
-		return this._value;
-	}
-	set value(newValue) {
-		const oldValue = this._rawValue;
-		const useDirectValue = this["__v_isShallow"] || isShallow(newValue) || isReadonly(newValue);
-		newValue = useDirectValue ? newValue : toRaw(newValue);
-		if (hasChanged(newValue, oldValue)) {
-			this._rawValue = newValue;
-			this._value = useDirectValue ? newValue : toReactive(newValue);
-			this.dep.trigger();
-		}
-	}
-};
 function unref(ref2) {
 	return isRef(ref2) ? ref2.value : ref2;
 }
@@ -1586,6 +1555,10 @@ function setTransitionHooks(vnode, hooks) {
 	} else vnode.transition = hooks;
 }
 /*! #__NO_SIDE_EFFECTS__ */
+// @__NO_SIDE_EFFECTS__
+function defineComponent(options, extraOptions) {
+	return isFunction(options) ? /* @__PURE__ */ (() => extend({ name: options.name }, extraOptions, { setup: options }))() : options;
+}
 function markAsyncBoundary(instance) {
 	instance.ids = [
 		instance.ids[0] + instance.ids[2]++ + "-",
@@ -3733,19 +3706,6 @@ function isClassComponent(value) {
 var computed = (getterOrOptions, debugOptions) => {
 	return computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 };
-function h(type, propsOrChildren, children) {
-	const l = arguments.length;
-	if (l === 2) {
-		if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
-			if (isVNode(propsOrChildren)) return createVNode(type, null, [propsOrChildren]);
-			return createVNode(type, propsOrChildren);
-		} else return createVNode(type, null, propsOrChildren);
-	} else {
-		if (l > 3) children = Array.prototype.slice.call(arguments, 2);
-		else if (l === 3 && isVNode(children)) children = [children];
-		return createVNode(type, propsOrChildren, children);
-	}
-}
 var version = "3.5.13";
 // ../../node_modules/.bun/@vue+runtime-dom@3.5.13/node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 /**
@@ -4047,8 +4007,6 @@ function normalizeContainer(container) {
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
-var vw = (n) => ({ vw: n });
-var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -4064,29 +4022,19 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
-var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
-var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
-var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
-var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
 	easing,
 	iteration
 } });
-/** Runtime-varying value: the runtime writes the custom property; the
-*  fallback is the static default before the first write. */
-var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
-	varRef: name,
-	fallback
-};
 var flex = (grow, shrink, basis) => ({ flexTriple: [
 	grow,
 	shrink,
@@ -4101,6 +4049,10 @@ var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
 	color
 } });
 var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
+/** One icon, one class: `ic-<name>-<style>-<size>`. */
+function icon(name, opts = {}) {
+	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+}
 /** Discriminant keys of constructed values; anything else object-shaped is a map. */
 var VALUE_MARKERS = /* @__PURE__ */ new Set([
 	"token",
@@ -4856,344 +4808,6 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
-// ../../packages/primitives/src/primitives/alert.primitive.ts
-var alert = defineSlotPrimitive("alert", {
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				alignItems: "start",
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				backgroundColor: tokens.color.surface_raised,
-				paddingBlock: tokens.spacing[3],
-				paddingInline: tokens.spacing[4],
-				color: tokens.color.text,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				nest: { "& .alert-description": { color: "inherit" } }
-			},
-			variants: {
-				tone: {
-					accent: { vars: { "--alert-tone": tokens.color.accent } },
-					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
-					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
-					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
-					primary: { vars: { "--alert-tone": tokens.color.primary } },
-					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
-					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
-				},
-				style: {
-					solid: {},
-					muted: {},
-					filled: {},
-					outline: {}
-				}
-			},
-			compoundVariants: [
-				{
-					when: {
-						tone: "accent",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
-				},
-				{
-					when: {
-						tone: "success",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_accent },
-						backgroundColor: tokens.color.accent,
-						color: tokens.color.on_accent,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_success },
-						backgroundColor: tokens.color.semantic.success,
-						color: tokens.color.on_semantic_success,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_warning },
-						backgroundColor: tokens.color.semantic.warning,
-						color: tokens.color.on_semantic_warning,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_error },
-						backgroundColor: tokens.color.semantic.error,
-						color: tokens.color.on_semantic_error,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_primary },
-						backgroundColor: tokens.color.primary,
-						color: tokens.color.on_primary,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_secondary },
-						backgroundColor: tokens.color.secondary,
-						color: tokens.color.on_secondary,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.surface_raised },
-						backgroundColor: tokens.color.text_muted,
-						color: tokens.color.surface_raised,
-						borderColor: tokens.color.text_muted
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.border
-					}
-				}
-			]
-		},
-		icon: { base: {
-			display: "flex",
-			flexShrink: 0,
-			color: v("--alert-tone", tokens.color.text_muted),
-			nest: { "& > svg, & > img": {
-				width: tokens.spacing[5],
-				height: tokens.spacing[5]
-			} }
-		} },
-		body: { base: {
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1],
-			minWidth: 0,
-			flex: 1
-		} },
-		title: { base: {
-			textStyle: "label",
-			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
-			minWidth: 0
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			minWidth: 0
-		} },
-		action: { base: {
-			display: "flex",
-			alignItems: "center",
-			flexShrink: 0,
-			marginInlineStart: "auto"
-		} }
-	}
-});
 // ../../packages/primitives/src/primitives/badge.primitive.ts
 var badge = definePrimitive("badge", {
 	base: {
@@ -6003,123 +5617,6 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
-// ../../packages/primitives/src/primitives/dialog.primitive.ts
-var headerRow = {
-	display: "flex",
-	alignItems: "start",
-	gap: tokens.spacing[3],
-	marginBottom: tokens.spacing[4]
-};
-var titleText = {
-	textStyle: "subtitle-emphasized",
-	color: tokens.color.text,
-	margin: tokens.spacing[0],
-	minWidth: 0,
-	flexGrow: 1
-};
-var footerRow = {
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "center",
-	justifyContent: "end",
-	gap: tokens.spacing[2],
-	marginTop: tokens.spacing[4]
-};
-var enterTiming = {
-	transitionDuration: tokens.motion.duration.fast,
-	transitionTimingFunction: tokens.motion.easing.standard
-};
-var viewportGap = sub(vw(100), tokens.spacing[8]);
-var cardWidth = min(tokens.card.width, viewportGap);
-var dialog = defineSlotPrimitive("dialog", { slots: {
-	root: {
-		base: {
-			position: "relative",
-			margin: "auto",
-			padding: tokens.card.padding,
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
-			borderRadius: tokens.radius.surface,
-			backgroundColor: tokens.color.surface_raised,
-			boxShadow: tokens.shadow.lg,
-			overflowY: "auto",
-			color: tokens.color.text,
-			backdropFilter: blur(tokens.surface.blur),
-			WebkitBackdropFilter: blur(tokens.surface.blur),
-			width: cardWidth,
-			maxHeight: sub(vh(100), tokens.spacing[16]),
-			nest: {
-				"&:not(:modal)": {
-					margin: tokens.spacing[0],
-					boxShadow: "none",
-					maxHeight: "none"
-				},
-				"&:modal::backdrop": {
-					backgroundColor: tokens.color.scrim,
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transitionProperty: ["opacity"]
-				},
-				"& > header:first-of-type": { ...headerRow },
-				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
-				"& > footer:last-of-type": { ...footerRow },
-				"&[open]": [{
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transform: [translateY(0), scale(1)],
-					transitionProperty: [
-						"opacity",
-						"transform",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0],
-					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
-				}],
-				"&[open]::backdrop": [{
-					...enterTiming,
-					transitionProperty: [
-						"opacity",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0]
-				}]
-			}
-		},
-		variants: { size: {
-			sm: { width: min(rem(20), viewportGap) },
-			md: { width: cardWidth },
-			lg: { width: min(rem(40), viewportGap) }
-		} }
-	},
-	header: { base: {
-		...headerRow,
-		minWidth: 0
-	} },
-	title: { base: { ...titleText } },
-	description: { base: {
-		textStyle: "body-sm",
-		color: tokens.color.text_muted,
-		minWidth: 0
-	} },
-	action: { base: { flexShrink: 0 } },
-	content: { base: {
-		display: "block",
-		minWidth: 0
-	} },
-	footer: { base: {
-		...footerRow,
-		minWidth: 0
-	} }
-} });
 // ../../packages/primitives/src/primitives/field.primitive.ts
 var focusRing = {
 	borderColor: tokens.color.focus_ring,
@@ -6247,33 +5744,6 @@ var field = definePrimitive("field", {
 		focusVisible: { ...focusRing }
 	}
 });
-// ../../packages/primitives/src/primitives/fieldset.primitive.ts
-var fieldset = definePrimitive("fieldset", { base: {
-	width: "full",
-	minWidth: 0,
-	display: "flex",
-	flexDirection: "column",
-	alignItems: "stretch",
-	gap: tokens.spacing[4],
-	borderRadius: tokens.radius.surface,
-	borderWidth: tokens.border.width,
-	borderStyle: "solid",
-	borderColor: tokens.color.border,
-	paddingTop: tokens.spacing[3],
-	paddingInline: tokens.spacing[4],
-	paddingBottom: tokens.spacing[4],
-	nest: { "& > legend": {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: tokens.spacing[2],
-		fontFamily: tokens.element.legend.type.family,
-		fontSize: tokens.element.legend.type.size,
-		fontWeight: tokens.element.legend.type.weight,
-		letterSpacing: tokens.element.legend.type.tracking,
-		lineHeight: tokens.element.legend.type.leading,
-		paddingInline: tokens.spacing[2]
-	} }
-} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -6445,150 +5915,188 @@ var table = definePrimitive("table", {
 		}
 	}
 });
-// examples/vue/main.ts
-var COMPONENTS = {
-	fieldset: {
-		__name: "FieldsetSubject",
-		setup(__props) {
-			return (_ctx, _cache) => {
-				return openBlock(), createElementBlock("fieldset", { class: normalizeClass(unref(fieldset)()) }, [
-					_cache[2] || (_cache[2] = createBaseVNode("legend", null, "Invite a teammate", -1)),
-					createBaseVNode("p", { class: normalizeClass(unref(ui)({ color: unref(tokens).color.text_muted })) }, " Workspace members can edit themes and deploy previews. ", 2),
+// examples/vue/subjects/Showcase.vue
+var Showcase_default = /* @__PURE__ */ defineComponent({
+	__name: "Showcase",
+	setup(__props) {
+		const deployments = [
+			[
+				"v2.4.0",
+				"eu-west-1",
+				"Healthy",
+				"12m ago"
+			],
+			[
+				"v2.3.9",
+				"us-east-1",
+				"Healthy",
+				"2h ago"
+			],
+			[
+				"v2.3.8",
+				"ap-south-1",
+				"Paused",
+				"1d ago"
+			],
+			[
+				"v2.3.7",
+				"eu-west-1",
+				"Healthy",
+				"2d ago"
+			]
+		];
+		return (_ctx, _cache) => {
+			return openBlock(), createElementBlock("main", { class: normalizeClass(unref(ui)({
+				display: "flex",
+				flexDirection: "column",
+				gap: unref(tokens).spacing[6],
+				padding: unref(tokens).spacing[6],
+				backgroundColor: unref(tokens).color.surface,
+				color: unref(tokens).color.text,
+				minWidth: 0
+			})) }, [
+				createBaseVNode("header", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "center",
+					justifyContent: "between",
+					gap: unref(tokens).spacing[3]
+				})) }, [createBaseVNode("div", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					alignItems: "center",
+					gap: unref(tokens).spacing[3],
+					minWidth: 0
+				})) }, [createBaseVNode("span", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					backgroundColor: unref(tokens).color.primary,
+					color: unref(tokens).color.on_primary,
+					borderRadius: unref(tokens).radius.md,
+					padding: unref(tokens).spacing[2]
+				})) }, [createBaseVNode("i", { class: normalizeClass(unref(icon)("settings", { size: "sm" })) }, null, 2)], 2), createBaseVNode("div", null, [createBaseVNode("div", { class: normalizeClass(unref(ui)({ textStyle: "title" })) }, "Acme Workspace", 2), createBaseVNode("div", { class: normalizeClass(unref(ui)({
+					color: unref(tokens).color.text_muted,
+					textStyle: "caption"
+				})) }, " Production · all regions healthy ", 2)])], 2), createBaseVNode("div", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					alignItems: "center",
+					gap: unref(tokens).spacing[2]
+				})) }, [
+					createBaseVNode("button", {
+						type: "button",
+						class: normalizeClass(unref(button)({ tone: "ghost" })),
+						"aria-label": "Search"
+					}, [createBaseVNode("i", { class: normalizeClass(unref(icon)("search", { size: "sm" })) }, null, 2)], 2),
+					createBaseVNode("button", {
+						type: "button",
+						class: normalizeClass(unref(button)({ tone: "ghost" })),
+						"aria-label": "Alerts"
+					}, [createBaseVNode("i", { class: normalizeClass(unref(icon)("check", { size: "sm" })) }, null, 2)], 2),
+					createBaseVNode("button", {
+						type: "button",
+						class: normalizeClass(unref(button)({ tone: "primary" }))
+					}, [createBaseVNode("i", { class: normalizeClass(unref(icon)("plus", { size: "sm" })) }, null, 2), _cache[0] || (_cache[0] = createTextVNode(" New deployment "))], 2)
+				], 2)], 2),
+				createBaseVNode("section", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					flexWrap: "wrap",
+					gap: unref(tokens).spacing[6]
+				})) }, [
+					createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "Active users", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "12,480", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "+8.2%", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs last week", 2)
+					], 2),
+					createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "p95 latency", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "214 ms", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-18 ms", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs previous 7 days", 2)
+					], 2),
+					createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "Error rate", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "0.42%", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-0.11%", 2),
+						createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs previous 24 hours", 2)
+					], 2)
+				], 2),
+				createBaseVNode("section", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "start",
+					gap: unref(tokens).spacing[6]
+				})) }, [createBaseVNode("article", { class: normalizeClass(`${unref(card)().root} ${unref(ui)({
+					flexGrow: 1,
+					flexBasis: "30rem",
+					minWidth: 0
+				})}`) }, [createBaseVNode("div", { class: normalizeClass(unref(card)().header) }, [createBaseVNode("div", null, [createBaseVNode("h3", { class: normalizeClass(unref(card)().title) }, "Recent deployments", 2), createBaseVNode("p", { class: normalizeClass(unref(card)().description) }, "Latest releases across regions", 2)]), createBaseVNode("div", { class: normalizeClass(unref(card)().action) }, [createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: "success" })) }, "Live", 2)], 2)], 2), createBaseVNode("div", { class: normalizeClass(unref(card)().content) }, [createBaseVNode("table", { class: normalizeClass(unref(table)({ wrap: "true" })) }, [_cache[1] || (_cache[1] = createBaseVNode("thead", null, [createBaseVNode("tr", null, [
+					createBaseVNode("th", null, "Version"),
+					createBaseVNode("th", null, "Region"),
+					createBaseVNode("th", null, "Status"),
+					createBaseVNode("th", null, "Age")
+				])], -1)), createBaseVNode("tbody", null, [(openBlock(), createElementBlock(Fragment, null, renderList(deployments, ([version, region, status, age]) => {
+					return createBaseVNode("tr", { key: version }, [
+						createBaseVNode("td", null, toDisplayString(version), 1),
+						createBaseVNode("td", null, toDisplayString(region), 1),
+						createBaseVNode("td", null, [createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: status === "Healthy" ? "success" : "warning" })) }, toDisplayString(status), 3)]),
+						createBaseVNode("td", null, toDisplayString(age), 1)
+					]);
+				}), 64))])], 2)], 2)], 2), createBaseVNode("article", { class: normalizeClass(`${unref(card)({ width: "narrow" }).root} ${unref(ui)({
+					flexGrow: 1,
+					flexBasis: "20rem",
+					minWidth: 0
+				})}`) }, [createBaseVNode("div", { class: normalizeClass(unref(card)().header) }, [createBaseVNode("div", null, [createBaseVNode("h3", { class: normalizeClass(unref(card)().title) }, "Release settings", 2), createBaseVNode("p", { class: normalizeClass(unref(card)().description) }, "How new builds reach production", 2)])], 2), createBaseVNode("div", { class: normalizeClass(unref(card)().content) }, [createBaseVNode("div", { class: normalizeClass(unref(ui)({
+					display: "flex",
+					flexDirection: "column",
+					gap: unref(tokens).spacing[4]
+				})) }, [
 					createBaseVNode("div", { class: normalizeClass(unref(ui)({
 						display: "flex",
 						flexDirection: "column",
 						gap: unref(tokens).spacing[1]
-					})) }, [_cache[0] || (_cache[0] = createBaseVNode("label", { for: "guest" }, "Work email", -1)), createBaseVNode("input", {
-						id: "guest",
-						type: "email",
+					})) }, [_cache[2] || (_cache[2] = createBaseVNode("label", { for: "ws-name" }, "Workspace name", -1)), createBaseVNode("input", {
+						id: "ws-name",
+						type: "text",
 						class: normalizeClass(unref(field)()),
-						placeholder: "ada@acme.dev"
+						value: "Acme"
 					}, null, 2)], 2),
+					createBaseVNode("div", { class: normalizeClass(unref(ui)({
+						display: "flex",
+						flexDirection: "column",
+						gap: unref(tokens).spacing[1]
+					})) }, [_cache[4] || (_cache[4] = createBaseVNode("label", { for: "ws-region" }, "Primary region", -1)), createBaseVNode("select", {
+						id: "ws-region",
+						class: normalizeClass(unref(field)())
+					}, _cache[3] || (_cache[3] = [
+						createBaseVNode("option", { selected: "" }, "eu-west-1", -1),
+						createBaseVNode("option", null, "us-east-1", -1),
+						createBaseVNode("option", null, "ap-south-1", -1)
+					]), 2)], 2),
 					createBaseVNode("label", { class: normalizeClass(unref(label)({})) }, [createBaseVNode("input", {
 						type: "checkbox",
-						class: normalizeClass(unref(checkbox)({}))
-					}, null, 2), _cache[1] || (_cache[1] = createTextVNode(" Grant admin access "))], 2),
-					createBaseVNode("div", {
-						role: "status",
-						class: normalizeClass(unref(alert)({ tone: "accent" }).root)
-					}, [createBaseVNode("div", { class: normalizeClass(unref(alert)({}).body) }, [createBaseVNode("p", { class: normalizeClass(unref(alert)({}).description) }, "Invites expire after 7 days.", 2)], 2)], 2),
+						class: normalizeClass(unref(checkbox)({})),
+						checked: ""
+					}, null, 2), _cache[5] || (_cache[5] = createTextVNode(" Auto-deploy on green checks "))], 2),
 					createBaseVNode("div", { class: normalizeClass(unref(ui)({
 						display: "flex",
 						flexWrap: "wrap",
 						gap: unref(tokens).spacing[2]
 					})) }, [createBaseVNode("button", {
-						class: normalizeClass(unref(button)({ tone: "primary" })),
-						type: "button"
-					}, "Send invite", 2), createBaseVNode("button", {
-						class: normalizeClass(unref(button)({ tone: "secondary" })),
-						type: "button"
-					}, "Copy link", 2)], 2),
-					createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: "primary" })) }, "Admin", 2)
-				], 2);
-			};
-		}
-	},
-	tokens: {
-		__name: "TokensSubject",
-		setup(__props) {
-			const TOKEN_ROWS = [
-				["primary", ui({
-					backgroundColor: tokens.color.primary,
-					color: tokens.color.on_primary
-				})],
-				["surface", ui({ backgroundColor: tokens.color.surface })],
-				["success", ui({
-					backgroundColor: tokens.color.semantic.success,
-					color: tokens.color.on_semantic_success
-				})],
-				["warning", ui({
-					backgroundColor: tokens.color.semantic.warning,
-					color: tokens.color.on_semantic_warning
-				})],
-				["error", ui({
-					backgroundColor: tokens.color.semantic.error,
-					color: tokens.color.on_semantic_error
-				})],
-				["accent", ui({
-					backgroundColor: tokens.color.accent,
-					color: tokens.color.on_accent
-				})]
-			];
-			return (_ctx, _cache) => {
-				return openBlock(), createElementBlock("table", { class: normalizeClass(unref(table)({ wrap: "true" })) }, [_cache[0] || (_cache[0] = createBaseVNode("thead", null, [createBaseVNode("tr", null, [createBaseVNode("th", null, "Token"), createBaseVNode("th", null, "Sample")])], -1)), createBaseVNode("tbody", null, [(openBlock(), createElementBlock(Fragment, null, renderList(TOKEN_ROWS, ([name, cls]) => {
-					return createBaseVNode("tr", { key: name }, [createBaseVNode("td", null, toDisplayString(name), 1), createBaseVNode("td", { class: normalizeClass(cls) }, toDisplayString(name), 3)]);
-				}), 64))])], 2);
-			};
-		}
-	},
-	dialog: {
-		__name: "DialogSubject",
-		setup(__props) {
-			const dialogEl = ref(null);
-			return (_ctx, _cache) => {
-				return openBlock(), createElementBlock("fieldset", { class: normalizeClass(unref(fieldset)()) }, [
-					_cache[4] || (_cache[4] = createBaseVNode("legend", null, "Release to production", -1)),
-					createBaseVNode("p", { class: normalizeClass(unref(ui)({ color: unref(tokens).color.text_muted })) }, " Native dialog styled by Spin tokens; Escape or Cancel closes it. ", 2),
-					createBaseVNode("button", {
-						class: normalizeClass(unref(button)({ tone: "primary" })),
 						type: "button",
-						onClick: _cache[0] || (_cache[0] = ($event) => dialogEl.value?.showModal())
-					}, " Open dialog ", 2),
-					createBaseVNode("dialog", {
-						class: normalizeClass(unref(dialog)({}).root),
-						ref_key: "dialogEl",
-						ref: dialogEl
-					}, [
-						_cache[3] || (_cache[3] = createBaseVNode("header", null, [createBaseVNode("h2", null, "Confirm deployment")], -1)),
-						createBaseVNode("p", { class: normalizeClass(unref(dialog)().description) }, "Promote build 2.4.0 to all production regions?", 2),
-						createBaseVNode("footer", null, [createBaseVNode("button", {
-							class: normalizeClass(unref(button)({ tone: "ghost" })),
-							onClick: _cache[1] || (_cache[1] = ($event) => dialogEl.value?.close())
-						}, "Cancel", 2), createBaseVNode("button", {
-							class: normalizeClass(unref(button)({ tone: "primary" })),
-							onClick: _cache[2] || (_cache[2] = ($event) => dialogEl.value?.close())
-						}, "Deploy now", 2)])
-					], 2)
-				], 2);
-			};
-		}
-	},
-	stats: {
-		__name: "StatsSubject",
-		setup(__props) {
-			return (_ctx, _cache) => {
-				return openBlock(), createElementBlock("section", { class: normalizeClass(unref(ui)({
-					display: "flex",
-					flexDirection: "column",
-					gap: unref(tokens).spacing[6]
-				})) }, [createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					display: "flex",
-					flexWrap: "wrap",
-					alignItems: "start",
-					gap: unref(tokens).spacing[6]
-				})) }, [createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "Active users", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "12,480", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "+8.2%", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs last week", 2)
-				], 2), createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "p95 latency", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "214 ms", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-18 ms", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs previous 7 days", 2)
-				], 2)], 2), createBaseVNode("article", { class: normalizeClass(unref(card)({ width: "narrow" }).root) }, [createBaseVNode("div", { class: normalizeClass(unref(card)().header) }, [createBaseVNode("div", null, [createBaseVNode("h3", { class: normalizeClass(unref(card)().title) }, "Release health", 2), createBaseVNode("p", { class: normalizeClass(unref(card)().description) }, "Rolling 24 hours", 2)]), createBaseVNode("div", { class: normalizeClass(unref(card)().action) }, [createBaseVNode("badge", { class: normalizeClass(unref(badge)({ tone: "success" })) }, "Healthy", 2)], 2)], 2), createBaseVNode("div", { class: normalizeClass(unref(card)().content) }, [createBaseVNode("div", { class: normalizeClass(unref(stat)().root) }, [
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().title) }, "Error rate", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().value) }, "0.42%", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)({ tone: "success" }).delta) }, "-0.11%", 2),
-					createBaseVNode("div", { class: normalizeClass(unref(stat)().desc) }, "vs previous 24 hours", 2)
-				], 2)], 2)], 2)], 2);
-			};
-		}
+						class: normalizeClass(unref(button)({ tone: "primary" }))
+					}, "Save changes", 2), createBaseVNode("button", {
+						type: "button",
+						class: normalizeClass(unref(button)({ tone: "ghost" }))
+					}, "Reset", 2)], 2)
+				], 2)], 2)], 2)], 2)
+			], 2);
+		};
 	}
-};
-function mount(root, subject = "fieldset") {
-	const SubjectComponent = COMPONENTS[subject];
-	const app = createApp({ render: () => h(SubjectComponent) });
+});
+// examples/vue/main.ts
+function mount(root) {
+	const app = createApp(Showcase_default);
 	app.mount(root);
 	return () => app.unmount();
 }

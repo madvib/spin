@@ -1,9 +1,8 @@
 import { mount as mountComponent, unmount } from "svelte";
-import type { Subject } from "../subjects.ts";
-import Card from "./Card.svelte";
+import App from "./subjects/Showcase.svelte";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  const app = mountComponent(Card, { target: root, props: { subject } });
+export function mount(root: HTMLElement): () => void {
+  const app = mountComponent(App, { target: root });
   return () => {
     void unmount(app);
   };

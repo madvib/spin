@@ -64,7 +64,7 @@ export default function GettingStartedOverview(): JSX.Element {
           and spacing change. The form code stays the same.
         </p>
         <div class={ui({ marginTop: tokens.spacing[3] })}>
-          <PlaygroundEmbed exampleId="elements-form" compact />
+          <PlaygroundEmbed exampleId="showcase" compact />
         </div>
       </Section>
 

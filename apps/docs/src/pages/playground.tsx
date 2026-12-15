@@ -12,18 +12,6 @@ import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 
-interface Preset {
-  readonly title: string;
-  readonly subject: Subject;
-}
-
-const PRESETS: readonly Preset[] = [
-  { title: "Primitives: Invite Form", subject: "fieldset" },
-  { title: "Brand Tokens", subject: "tokens" },
-  { title: "Dialog & Interaction", subject: "dialog" },
-  { title: "Layout & Type with ui()", subject: "stats" },
-];
-
 const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: string }[] = [
   { id: "solid", label: "Solid" },
   { id: "react", label: "React" },
@@ -32,11 +20,8 @@ const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: s
   { id: "vanilla", label: "HTML" },
 ];
 export default function PlaygroundPage(): JSX.Element {
-  const [preset, setPreset] = createSignal(0);
   const [framework, setFramework] = createSignal<PlaygroundFramework>("solid");
   const [updating, setUpdating] = createSignal(false);
-  const [examplesOpen, setExamplesOpen] = createSignal(false);
-  const current = (): Preset => PRESETS[preset()] ?? PRESETS[0]!;
   return (
     <div
       class={ui({
@@ -68,140 +53,6 @@ export default function PlaygroundPage(): JSX.Element {
         <div
           class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[3] })}
         >
-          <div class={ui({ position: "relative", flexShrink: 0 })}>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={examplesOpen()}
-              onClick={() => setExamplesOpen((open) => !open)}
-              class={cx(
-                button({ tone: "subtle", size: "xs" }),
-                ui({
-                  display: "inline-flex",
-                  height: tokens.spacing[8],
-                  alignItems: "center",
-                  gap: tokens.spacing[2],
-                  transitionProperty: "colors",
-                }),
-              )}
-            >
-              <span
-                class={cx(
-                  icon("sparkles", { size: "sm" }),
-                  ui({
-                    display: "inline-block",
-                    verticalAlign: em(-0.125),
-                    fontSize: tokens.icon.sm,
-                    color: tokens.color.primary,
-                  }),
-                )}
-                aria-hidden="true"
-              />
-              <span>{current().title}</span>
-              <span
-                class={cx(
-                  icon("chevron-down", { size: "sm" }),
-                  ui({
-                    display: "inline-block",
-                    verticalAlign: em(-0.125),
-                    fontSize: tokens.icon.sm,
-                    color: tokens.color.text_muted,
-                  }),
-                )}
-                aria-hidden="true"
-              />
-            </button>
-            <Show when={examplesOpen()}>
-              <div
-                role="listbox"
-                aria-label="examples"
-                class={ui({
-                  position: "absolute",
-                  left: 0,
-                  top: "full",
-                  zIndex: tokens.z_index.dropdown,
-                  marginTop: tokens.spacing[1],
-                  minWidth: tokens.spacing[56],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface_raised,
-                  padding: tokens.spacing[1],
-                  boxShadow: tokens.shadow.lg,
-                })}
-              >
-                <For each={PRESETS}>
-                  {(item, index) => (
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={preset() === index()}
-                      onClick={() => {
-                        setPreset(index());
-                        setExamplesOpen(false);
-                      }}
-                      class={
-                        preset() === index()
-                          ? cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                display: "flex",
-                                height: tokens.spacing[8],
-                                width: "full",
-                                alignItems: "center",
-                                justifyContent: "between",
-                                gap: tokens.spacing[2],
-                                borderRadius: tokens.radius.sm,
-                                paddingInline: tokens.spacing[3],
-                                textAlign: "left",
-                                textStyle: "label",
-                                backgroundColor: tokens.color.surface,
-                                color: tokens.color.primary,
-                                transitionProperty: "colors",
-                              }),
-                            )
-                          : cx(
-                              button({ tone: "bare" }),
-                              ui({
-                                display: "flex",
-                                height: tokens.spacing[8],
-                                width: "full",
-                                alignItems: "center",
-                                justifyContent: "between",
-                                gap: tokens.spacing[2],
-                                borderRadius: tokens.radius.sm,
-                                paddingInline: tokens.spacing[3],
-                                textAlign: "left",
-                                textStyle: "label",
-                                transitionProperty: "colors",
-                                states: { hover: { backgroundColor: tokens.color.surface } },
-                              }),
-                            )
-                      }
-                    >
-                      <span>{item.title}</span>
-                      <Show when={preset() === index()}>
-                        <span
-                          class={cx(
-                            icon("check", { size: "sm" }),
-                            ui({
-                              display: "inline-block",
-                              verticalAlign: em(-0.125),
-                              fontSize: tokens.icon.sm,
-                              color: tokens.color.primary,
-                            }),
-                          )}
-                          aria-hidden="true"
-                        />
-                      </Show>
-                    </button>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </div>
-
           <div
             role="group"
             aria-label="framework"
@@ -304,8 +155,8 @@ export default function PlaygroundPage(): JSX.Element {
         <SpinEmbed
           files={{}}
           framework={framework()}
-          subject={current().subject}
-          activeFile={subjectFilePath(framework(), current().subject)}
+          subject="showcase"
+          activeFile={subjectFilePath(framework(), "showcase")}
           chrome="ide"
           view="split"
           studio={true}

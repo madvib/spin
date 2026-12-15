@@ -11379,8 +11379,8 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		return new ReactDOMRoot(options);
 	};
 }));
-// ../../node_modules/.bun/react-dom@19.3.1+0441d6f8f57aca1e/node_modules/react-dom/client.js
-var require_client = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+// ../../packages/spinnaret/src/values.ts
+var import_client = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function checkDCE() {
 		if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") return;
 		try {
@@ -11391,12 +11391,9 @@ var require_client = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	checkDCE();
 	module.exports = require_react_dom_client_production();
-}));
-// ../../packages/spinnaret/src/values.ts
+})))();
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
-var vw = (n) => ({ vw: n });
-var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -11412,29 +11409,19 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
-var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
-var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
-var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
-var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
 	easing,
 	iteration
 } });
-/** Runtime-varying value: the runtime writes the custom property; the
-*  fallback is the static default before the first write. */
-var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
-	varRef: name,
-	fallback
-};
 var flex = (grow, shrink, basis) => ({ flexTriple: [
 	grow,
 	shrink,
@@ -11449,6 +11436,10 @@ var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
 	color
 } });
 var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
+/** One icon, one class: `ic-<name>-<style>-<size>`. */
+function icon(name, opts = {}) {
+	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+}
 /** Discriminant keys of constructed values; anything else object-shaped is a map. */
 var VALUE_MARKERS = /* @__PURE__ */ new Set([
 	"token",
@@ -11695,8 +11686,6 @@ function ui(props) {
 	return decls.map(utilityClassName).join(" ");
 }
 // ../../packages/theme/src/tokens.ts
-var import_react = require_react();
-var import_client = require_client();
 /** Every token by its nested DTCG path. */
 var tokens = {
 	color: {
@@ -12206,344 +12195,6 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
-// ../../packages/primitives/src/primitives/alert.primitive.ts
-var alert = defineSlotPrimitive("alert", {
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				alignItems: "start",
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				backgroundColor: tokens.color.surface_raised,
-				paddingBlock: tokens.spacing[3],
-				paddingInline: tokens.spacing[4],
-				color: tokens.color.text,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				nest: { "& .alert-description": { color: "inherit" } }
-			},
-			variants: {
-				tone: {
-					accent: { vars: { "--alert-tone": tokens.color.accent } },
-					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
-					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
-					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
-					primary: { vars: { "--alert-tone": tokens.color.primary } },
-					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
-					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
-				},
-				style: {
-					solid: {},
-					muted: {},
-					filled: {},
-					outline: {}
-				}
-			},
-			compoundVariants: [
-				{
-					when: {
-						tone: "accent",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
-				},
-				{
-					when: {
-						tone: "success",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_accent },
-						backgroundColor: tokens.color.accent,
-						color: tokens.color.on_accent,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_success },
-						backgroundColor: tokens.color.semantic.success,
-						color: tokens.color.on_semantic_success,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_warning },
-						backgroundColor: tokens.color.semantic.warning,
-						color: tokens.color.on_semantic_warning,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_error },
-						backgroundColor: tokens.color.semantic.error,
-						color: tokens.color.on_semantic_error,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_primary },
-						backgroundColor: tokens.color.primary,
-						color: tokens.color.on_primary,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_secondary },
-						backgroundColor: tokens.color.secondary,
-						color: tokens.color.on_secondary,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.surface_raised },
-						backgroundColor: tokens.color.text_muted,
-						color: tokens.color.surface_raised,
-						borderColor: tokens.color.text_muted
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.border
-					}
-				}
-			]
-		},
-		icon: { base: {
-			display: "flex",
-			flexShrink: 0,
-			color: v("--alert-tone", tokens.color.text_muted),
-			nest: { "& > svg, & > img": {
-				width: tokens.spacing[5],
-				height: tokens.spacing[5]
-			} }
-		} },
-		body: { base: {
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1],
-			minWidth: 0,
-			flex: 1
-		} },
-		title: { base: {
-			textStyle: "label",
-			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
-			minWidth: 0
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			minWidth: 0
-		} },
-		action: { base: {
-			display: "flex",
-			alignItems: "center",
-			flexShrink: 0,
-			marginInlineStart: "auto"
-		} }
-	}
-});
 // ../../packages/primitives/src/primitives/badge.primitive.ts
 var badge = definePrimitive("badge", {
 	base: {
@@ -13353,123 +13004,6 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
-// ../../packages/primitives/src/primitives/dialog.primitive.ts
-var headerRow = {
-	display: "flex",
-	alignItems: "start",
-	gap: tokens.spacing[3],
-	marginBottom: tokens.spacing[4]
-};
-var titleText = {
-	textStyle: "subtitle-emphasized",
-	color: tokens.color.text,
-	margin: tokens.spacing[0],
-	minWidth: 0,
-	flexGrow: 1
-};
-var footerRow = {
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "center",
-	justifyContent: "end",
-	gap: tokens.spacing[2],
-	marginTop: tokens.spacing[4]
-};
-var enterTiming = {
-	transitionDuration: tokens.motion.duration.fast,
-	transitionTimingFunction: tokens.motion.easing.standard
-};
-var viewportGap = sub(vw(100), tokens.spacing[8]);
-var cardWidth = min(tokens.card.width, viewportGap);
-var dialog = defineSlotPrimitive("dialog", { slots: {
-	root: {
-		base: {
-			position: "relative",
-			margin: "auto",
-			padding: tokens.card.padding,
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
-			borderRadius: tokens.radius.surface,
-			backgroundColor: tokens.color.surface_raised,
-			boxShadow: tokens.shadow.lg,
-			overflowY: "auto",
-			color: tokens.color.text,
-			backdropFilter: blur(tokens.surface.blur),
-			WebkitBackdropFilter: blur(tokens.surface.blur),
-			width: cardWidth,
-			maxHeight: sub(vh(100), tokens.spacing[16]),
-			nest: {
-				"&:not(:modal)": {
-					margin: tokens.spacing[0],
-					boxShadow: "none",
-					maxHeight: "none"
-				},
-				"&:modal::backdrop": {
-					backgroundColor: tokens.color.scrim,
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transitionProperty: ["opacity"]
-				},
-				"& > header:first-of-type": { ...headerRow },
-				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
-				"& > footer:last-of-type": { ...footerRow },
-				"&[open]": [{
-					opacity: tokens.opacity[100],
-					...enterTiming,
-					transform: [translateY(0), scale(1)],
-					transitionProperty: [
-						"opacity",
-						"transform",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0],
-					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
-				}],
-				"&[open]::backdrop": [{
-					...enterTiming,
-					transitionProperty: [
-						"opacity",
-						"overlay",
-						"display"
-					],
-					transitionBehavior: "allow-discrete"
-				}, {
-					at: "starting-style",
-					opacity: tokens.opacity[0]
-				}]
-			}
-		},
-		variants: { size: {
-			sm: { width: min(rem(20), viewportGap) },
-			md: { width: cardWidth },
-			lg: { width: min(rem(40), viewportGap) }
-		} }
-	},
-	header: { base: {
-		...headerRow,
-		minWidth: 0
-	} },
-	title: { base: { ...titleText } },
-	description: { base: {
-		textStyle: "body-sm",
-		color: tokens.color.text_muted,
-		minWidth: 0
-	} },
-	action: { base: { flexShrink: 0 } },
-	content: { base: {
-		display: "block",
-		minWidth: 0
-	} },
-	footer: { base: {
-		...footerRow,
-		minWidth: 0
-	} }
-} });
 // ../../packages/primitives/src/primitives/field.primitive.ts
 var focusRing = {
 	borderColor: tokens.color.focus_ring,
@@ -13597,33 +13131,6 @@ var field = definePrimitive("field", {
 		focusVisible: { ...focusRing }
 	}
 });
-// ../../packages/primitives/src/primitives/fieldset.primitive.ts
-var fieldset = definePrimitive("fieldset", { base: {
-	width: "full",
-	minWidth: 0,
-	display: "flex",
-	flexDirection: "column",
-	alignItems: "stretch",
-	gap: tokens.spacing[4],
-	borderRadius: tokens.radius.surface,
-	borderWidth: tokens.border.width,
-	borderStyle: "solid",
-	borderColor: tokens.color.border,
-	paddingTop: tokens.spacing[3],
-	paddingInline: tokens.spacing[4],
-	paddingBottom: tokens.spacing[4],
-	nest: { "& > legend": {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: tokens.spacing[2],
-		fontFamily: tokens.element.legend.type.family,
-		fontSize: tokens.element.legend.type.size,
-		fontWeight: tokens.element.legend.type.weight,
-		letterSpacing: tokens.element.legend.type.tracking,
-		lineHeight: tokens.element.legend.type.leading,
-		paddingInline: tokens.spacing[2]
-	} }
-} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -13827,257 +13334,327 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 	exports.jsx = jsxProd;
 	exports.jsxs = jsxProd;
 }));
-// examples/react/subjects.tsx
+// examples/react/subjects/Showcase.tsx
 var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 })))();
-function FieldsetSubject() {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("fieldset", {
-		className: fieldset(),
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("legend", { children: "Invite a teammate" }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: ui({ color: tokens.color.text_muted }),
-				children: "Workspace members can edit themes and deploy previews."
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: ui({
-					display: "flex",
-					flexDirection: "column",
-					gap: tokens.spacing[1]
-				}),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-					htmlFor: "guest",
-					children: "Work email"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-					id: "guest",
-					type: "email",
-					className: field(),
-					placeholder: "ada@acme.dev"
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-				className: label({}),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-					type: "checkbox",
-					className: checkbox({})
-				}), " Grant admin access"]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				role: "status",
-				className: alert({ tone: "accent" }).root,
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: alert({}).body,
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: alert({}).description,
-						children: "Invites expire after 7 days."
-					})
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: ui({
-					display: "flex",
-					flexWrap: "wrap",
-					gap: tokens.spacing[2]
-				}),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					className: button({ tone: "primary" }),
-					type: "button",
-					children: "Send invite"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					className: button({ tone: "secondary" }),
-					type: "button",
-					children: "Copy link"
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("badge", {
-				className: badge({ tone: "primary" }),
-				children: "Admin"
-			})
-		]
-	});
-}
-var TOKEN_ROWS = [
-	["primary", ui({
-		backgroundColor: tokens.color.primary,
-		color: tokens.color.on_primary
-	})],
-	["surface", ui({ backgroundColor: tokens.color.surface })],
-	["success", ui({
-		backgroundColor: tokens.color.semantic.success,
-		color: tokens.color.on_semantic_success
-	})],
-	["warning", ui({
-		backgroundColor: tokens.color.semantic.warning,
-		color: tokens.color.on_semantic_warning
-	})],
-	["error", ui({
-		backgroundColor: tokens.color.semantic.error,
-		color: tokens.color.on_semantic_error
-	})],
-	["accent", ui({
-		backgroundColor: tokens.color.accent,
-		color: tokens.color.on_accent
-	})]
+var DEPLOYMENTS = [
+	[
+		"v2.4.0",
+		"eu-west-1",
+		"Healthy",
+		"12m ago"
+	],
+	[
+		"v2.3.9",
+		"us-east-1",
+		"Healthy",
+		"2h ago"
+	],
+	[
+		"v2.3.8",
+		"ap-south-1",
+		"Paused",
+		"1d ago"
+	],
+	[
+		"v2.3.7",
+		"eu-west-1",
+		"Healthy",
+		"2d ago"
+	]
 ];
-function TokensSubject() {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-		className: table({ wrap: "true" }),
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Token" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Sample" })] }) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: TOKEN_ROWS.map(([name, cls]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: name }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-			className: cls,
-			children: name
-		})] }, name)) })]
-	});
-}
-function DialogSubject() {
-	const dialogRef = (0, import_react.useRef)(null);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("fieldset", {
-		className: fieldset(),
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("legend", { children: "Release to production" }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: ui({ color: tokens.color.text_muted }),
-				children: "Native dialog styled by Spin tokens; Escape or Cancel closes it."
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-				className: button({ tone: "primary" }),
-				type: "button",
-				onClick: () => dialogRef.current?.showModal(),
-				children: "Open dialog"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dialog", {
-				className: dialog({}).root,
-				ref: dialogRef,
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Confirm deployment" }) }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: dialog().description,
-						children: "Promote build 2.4.0 to all production regions?"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						className: button({ tone: "ghost" }),
-						onClick: () => dialogRef.current?.close(),
-						children: "Cancel"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						className: button({ tone: "primary" }),
-						onClick: () => dialogRef.current?.close(),
-						children: "Deploy now"
-					})] })
-				]
-			})
-		]
-	});
-}
-function StatsSubject() {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+function App() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
 		className: ui({
 			display: "flex",
 			flexDirection: "column",
-			gap: tokens.spacing[6]
+			gap: tokens.spacing[6],
+			padding: tokens.spacing[6],
+			backgroundColor: tokens.color.surface,
+			color: tokens.color.text,
+			minWidth: 0
 		}),
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "start",
-				gap: tokens.spacing[6]
-			}),
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: stat().root,
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().title,
-						children: "Active users"
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+				className: ui({
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "center",
+					justifyContent: "between",
+					gap: tokens.spacing[3]
+				}),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: ui({
+						display: "flex",
+						alignItems: "center",
+						gap: tokens.spacing[3],
+						minWidth: 0
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().value,
-						children: "12,480"
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: ui({
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "center",
+							backgroundColor: tokens.color.primary,
+							color: tokens.color.on_primary,
+							borderRadius: tokens.radius.md,
+							padding: tokens.spacing[2]
+						}),
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { className: icon("settings", { size: "sm" }) })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: ui({ textStyle: "title" }),
+						children: "Acme Workspace"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: ui({
+							color: tokens.color.text_muted,
+							textStyle: "caption"
+						}),
+						children: "Production · all regions healthy"
+					})] })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: ui({
+						display: "flex",
+						alignItems: "center",
+						gap: tokens.spacing[2]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat({ tone: "success" }).delta,
-						children: "+8.2%"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().desc,
-						children: "vs last week"
-					})
-				]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: stat().root,
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().title,
-						children: "p95 latency"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().value,
-						children: "214 ms"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat({ tone: "success" }).delta,
-						children: "-18 ms"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: stat().desc,
-						children: "vs previous 7 days"
-					})
-				]
-			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-			className: card({ width: "narrow" }).root,
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: card().header,
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-					className: card().title,
-					children: "Release health"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					className: card().description,
-					children: "Rolling 24 hours"
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: card().action,
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("badge", {
-						className: badge({ tone: "success" }),
-						children: "Healthy"
-					})
-				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: card().content,
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: stat().root,
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: stat().title,
-							children: "Error rate"
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: button({ tone: "ghost" }),
+							"aria-label": "Search",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { className: icon("search", { size: "sm" }) })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: stat().value,
-							children: "0.42%"
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: button({ tone: "ghost" }),
+							"aria-label": "Alerts",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { className: icon("check", { size: "sm" }) })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: stat({ tone: "success" }).delta,
-							children: "-0.11%"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: stat().desc,
-							children: "vs previous 24 hours"
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: button({ tone: "primary" }),
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { className: icon("plus", { size: "sm" }) }), "New deployment"]
 						})
 					]
-				})
-			})]
-		})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: ui({
+					display: "flex",
+					flexWrap: "wrap",
+					gap: tokens.spacing[6]
+				}),
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: stat().root,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().title,
+								children: "Active users"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().value,
+								children: "12,480"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat({ tone: "success" }).delta,
+								children: "+8.2%"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().desc,
+								children: "vs last week"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: stat().root,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().title,
+								children: "p95 latency"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().value,
+								children: "214 ms"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat({ tone: "success" }).delta,
+								children: "-18 ms"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().desc,
+								children: "vs previous 7 days"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: stat().root,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().title,
+								children: "Error rate"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().value,
+								children: "0.42%"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat({ tone: "success" }).delta,
+								children: "-0.11%"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: stat().desc,
+								children: "vs previous 24 hours"
+							})
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: ui({
+					display: "flex",
+					flexWrap: "wrap",
+					alignItems: "start",
+					gap: tokens.spacing[6]
+				}),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+					className: `${card().root} ${ui({
+						flexGrow: 1,
+						flexBasis: "30rem",
+						minWidth: 0
+					})}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: card().header,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: card().title,
+							children: "Recent deployments"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: card().description,
+							children: "Latest releases across regions"
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: card().action,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("badge", {
+								className: badge({ tone: "success" }),
+								children: "Live"
+							})
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: card().content,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+							className: table({ wrap: "true" }),
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Version" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Region" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Status" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: "Age" })
+							] }) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: DEPLOYMENTS.map(([version, region, status, age]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: version }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: region }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("badge", {
+									className: badge({ tone: status === "Healthy" ? "success" : "warning" }),
+									children: status
+								}) }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: age })
+							] }, version)) })]
+						})
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+					className: `${card({ width: "narrow" }).root} ${ui({
+						flexGrow: 1,
+						flexBasis: "20rem",
+						minWidth: 0
+					})}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: card().header,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: card().title,
+							children: "Release settings"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: card().description,
+							children: "How new builds reach production"
+						})] })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: card().content,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: ui({
+								display: "flex",
+								flexDirection: "column",
+								gap: tokens.spacing[4]
+							}),
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: ui({
+										display: "flex",
+										flexDirection: "column",
+										gap: tokens.spacing[1]
+									}),
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										htmlFor: "ws-name",
+										children: "Workspace name"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										id: "ws-name",
+										type: "text",
+										className: field(),
+										defaultValue: "Acme"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: ui({
+										display: "flex",
+										flexDirection: "column",
+										gap: tokens.spacing[1]
+									}),
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										htmlFor: "ws-region",
+										children: "Primary region"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+										id: "ws-region",
+										className: field(),
+										defaultValue: "eu-west-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "eu-west-1" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "us-east-1" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "ap-south-1" })
+										]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: label({}),
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "checkbox",
+										className: checkbox({}),
+										defaultChecked: true
+									}), " Auto-deploy on green checks"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: ui({
+										display: "flex",
+										flexWrap: "wrap",
+										gap: tokens.spacing[2]
+									}),
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: button({ tone: "primary" }),
+										children: "Save changes"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: button({ tone: "ghost" }),
+										children: "Reset"
+									})]
+								})
+							]
+						})
+					})]
+				})]
+			})
+		]
 	});
 }
 // examples/react/main.tsx
-var COMPONENTS = {
-	fieldset: FieldsetSubject,
-	tokens: TokensSubject,
-	dialog: DialogSubject,
-	stats: StatsSubject
-};
-function mount(root, subject = "fieldset") {
+function mount(root) {
 	const app = (0, import_client.createRoot)(root);
-	const SubjectComponent = COMPONENTS[subject];
-	app.render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SubjectComponent, {}));
+	app.render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
 	return () => app.unmount();
 }
 export { mount };

@@ -1,7 +1,7 @@
 /**
  * Build the prebuilt framework matrix.
  *
- * Each framework gets one ESM module exporting `mount(root, subject)`. The
+ * Each framework gets one ESM module exporting `mount(root)`. The
  * docs preview shell imports that module once and calls `mount` when the
  * selection changes; no compiler, workspace, or embed runs in a preview.
  *
@@ -39,6 +39,10 @@ const brandAliases = [
   {
     find: /^minimal-ui\/primitives$/,
     replacement: resolve(repo, "packages/runtime/src/primitives.ts"),
+  },
+  {
+    find: /^minimal-ui\/icons$/,
+    replacement: resolve(repo, "packages/spinnaret/src/values.ts"),
   },
 ];
 
@@ -132,19 +136,42 @@ async function generateExamplesCss(): Promise<void> {
   installNativeOxcParser();
   const { createProjectCache } = await import("@spinjs/spinnaret");
   const { compileRecipesSheet } = await import("../../../packages/dev/src/plugin/recipes-sheet.ts");
-  const { designLanguages } = await import("@spinjs/theme");
+  const { designLanguages, MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } = await import("@spinjs/theme");
+  const { parseTokens } = await import("@spinjs/theme");
+  const { resolveBrandIcons, parseLibraryMapping } = await import(
+    "../../../packages/dev/src/plugin/brand-icons.ts"
+  );
+  const parsedMinimal = parseTokens(designLanguages.minimal);
+  const iconGroup = parsedMinimal.ok
+    ? (parsedMinimal.tree as readonly unknown[]).find(
+        (node): node is { name: string; children?: readonly unknown[] } =>
+          typeof node === "object" &&
+          node !== null &&
+          (node as { name?: unknown }).name === "icon",
+      )
+    : undefined;
+  const sizes = ((iconGroup?.children ?? []) as readonly { name?: unknown }[])
+    .map((child) => child.name)
+    .filter((name): name is string => typeof name === "string");
+  const mappings: Record<string, ReturnType<typeof parseLibraryMapping>> = {};
+  for (const doc of [TABLER_ICONS, PH_ICONS]) {
+    const mapping = parseLibraryMapping(doc);
+    mappings[mapping.set] = mapping;
+  }
+  const brandIcons = await resolveBrandIcons({
+    themesDir: resolve(docs, "spin"),
+    brands: ["default"],
+    starter: MINIMAL_ICONS,
+    mappings,
+    sizes,
+    specifierPrefixes: ["minimal-ui"],
+  });
   const subjectFiles = [
-    "solid/subjects.tsx",
-    "react/subjects.tsx",
-    "vanilla/subjects.ts",
-    "vue/subjects/FieldsetSubject.vue",
-    "vue/subjects/TokensSubject.vue",
-    "vue/subjects/DialogSubject.vue",
-    "vue/subjects/StatsSubject.vue",
-    "svelte/subjects/FieldsetSubject.svelte",
-    "svelte/subjects/TokensSubject.svelte",
-    "svelte/subjects/DialogSubject.svelte",
-    "svelte/subjects/StatsSubject.svelte",
+    "solid/subjects/Showcase.tsx",
+    "react/subjects/Showcase.tsx",
+    "vanilla/subjects/showcase.ts",
+    "vue/subjects/Showcase.vue",
+    "svelte/subjects/Showcase.svelte",
   ];
   const files: Record<string, string> = {};
   for (const rel of subjectFiles) {
@@ -156,6 +183,7 @@ async function generateExamplesCss(): Promise<void> {
     emitReset: true,
     specifierPrefix: ["minimal-ui"],
     cache: createProjectCache(),
+    icons: brandIcons.resolver,
   });
   await mkdir(out, { recursive: true });
   await writeFile(join(out, "examples.css"), sheet.css, "utf8");
