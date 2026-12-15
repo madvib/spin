@@ -7,7 +7,7 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 
 export default function Quickstart(): JSX.Element {
-  const prose = ui({ maxWidth: tokens.prose.measure });
+  const prose = ui({ maxWidth: tokens.prose.measure, textStyle: "body" });
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
