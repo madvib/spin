@@ -5,6 +5,7 @@
  * Run `bun tooling/hover.ts` from internal/kit to regenerate
  * src/hover-map.json; docs builds run it too.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +34,7 @@ import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/cod
 const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(dirname(KIT));
 const OUT = join(KIT, "src", "hover-map.json");
+const CACHE_PATH = join(KIT, "tooling/.hover-cache.json");
 
 interface Segment {
   readonly displayStart: number;
@@ -411,16 +413,37 @@ async function main(): Promise<void> {
   const byHash: Record<string, [number, number, number][]> = {};
   const t0 = Date.now();
   let requests = 0;
+  const cacheOptionsKey = createHash("sha256")
+    .update(JSON.stringify(compilerOptions()))
+    .digest("hex")
+    .slice(0, 16);
+  let cache: Record<string, HoverNodeLike[]> = {};
+  try {
+    cache = JSON.parse(readFileSync(CACHE_PATH, "utf8")) as Record<string, HoverNodeLike[]>;
+  } catch {
+    cache = {};
+  }
+  let cacheHits = 0;
+  const cacheKeyOf = (synth: string): string =>
+    createHash("sha256").update(cacheOptionsKey).update(synth).digest("hex").slice(0, 16);
 
   for (let h = 0; h < hashes.length; h += 1) {
     const hash = hashes[h]!;
     const snippet = snippets.get(hash)!;
+    const cacheKey = cacheKeyOf(snippet.synth);
     let hovers: readonly HoverNodeLike[] = [];
-    try {
-      const result = twoslash(snippet.synth, "tsx");
-      hovers = result.hovers as readonly HoverNodeLike[];
-    } catch {
-      hovers = [];
+    const cached = cache[cacheKey];
+    if (cached !== undefined) {
+      hovers = cached;
+      cacheHits += 1;
+    } else {
+      try {
+        const result = twoslash(snippet.synth, "tsx");
+        hovers = result.hovers as readonly HoverNodeLike[];
+        cache[cacheKey] = hovers as HoverNodeLike[];
+      } catch {
+        hovers = [];
+      }
     }
     requests += hovers.length;
     const importSpans = [
@@ -480,9 +503,10 @@ async function main(): Promise<void> {
     console.log(`hover map current: ${Object.keys(byHash).length} snippets, ${rangeCount} ranges`);
     return;
   }
+  writeFileSync(CACHE_PATH, `${JSON.stringify(cache)}\n`);
   writeFileSync(OUT, json);
   console.log(
-    `hover map: ${snippets.size} snippets enumerated, ${Object.keys(byHash).length} with hovers, ${rangeCount} ranges, ${texts.length} texts, ${(json.length / 1024).toFixed(0)} KiB, ${requests} twoslash nodes, ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+    `hover map: ${snippets.size} snippets enumerated, ${Object.keys(byHash).length} with hovers, ${rangeCount} ranges, ${texts.length} texts, ${(json.length / 1024).toFixed(0)} KiB, ${requests} twoslash nodes (${cacheHits} cache hits), ${((Date.now() - t0) / 1000).toFixed(1)}s`,
   );
 }
 

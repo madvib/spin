@@ -59,3 +59,4 @@ coverage/
 
 .commandcode/
 apps/docs/.hover-work/
+internal/kit/tooling/.hover-cache.json

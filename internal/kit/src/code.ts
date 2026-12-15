@@ -2,8 +2,8 @@
  * Example markup and code, formatted and tokenized for the code view.
  */
 
+import { createSignal } from "solid-js";
 import { MACHINES } from "@spinjs/runtime";
-import hoverData from "./hover-map.json" with { type: "json" };
 import { matchBrace } from "@spinjs/runtime/runtime";
 export { formatExampleHtml } from "@spinjs/runtime/runtime";
 
@@ -185,13 +185,26 @@ interface HoverMapData {
   readonly byHash: Readonly<Record<string, readonly (readonly [number, number, number])[]>>;
 }
 
-const HOVER_MAP = hoverData as unknown as HoverMapData;
+let hoverCache: HoverMapData | null = null;
+let hoverLoading = false;
+const [hoverVersion, setHoverVersion] = createSignal(0);
 
-/** Compiler hover ranges for a displayed snippet, keyed by its exact text. */
+/** Compiler hover ranges for a displayed snippet, keyed by its exact text. The map (hundreds of KiB) loads lazily on first code view so it stays out of the main bundle. */
 export function hoverRangesFor(displayed: string): readonly HoverRange[] {
-  const ranges = HOVER_MAP.byHash[hashString(displayed)];
+  hoverVersion();
+  if (hoverCache === null) {
+    if (!hoverLoading) {
+      hoverLoading = true;
+      void import("./hover-map.json").then((mod) => {
+        hoverCache = (mod as unknown as { default: HoverMapData }).default;
+        setHoverVersion((v) => v + 1);
+      });
+    }
+    return [];
+  }
+  const ranges = hoverCache.byHash[hashString(displayed)];
   if (ranges === undefined) return [];
-  return ranges.map(([start, end, textId]) => ({ start, end, text: HOVER_MAP.texts[textId] ?? "" }));
+  return ranges.map(([start, end, textId]) => ({ start, end, text: hoverCache!.texts[textId] ?? "" }));
 }
 
 /** Title token spans covered by compiler hover ranges, splitting host tokens. */

@@ -8,7 +8,7 @@ const TIP_CLASS = ui({
   zIndex: 60,
   pointerEvents: "none",
   maxWidth: rem(32),
-  maxHeight: "60vh",
+  maxHeight: rem(34),
   overflowY: "auto",
   backgroundColor: tokens.color.surface_raised,
   color: tokens.color.text,
@@ -247,8 +247,8 @@ export function CodeTip(props: {
                       borderWidth: tokens.border.width,
                       borderStyle: "solid",
                       borderColor: tokens.color.border,
-                      backgroundColor: resolved,
                     })}
+                    style={{ background: resolved }}
                   />
                 </Show>
                 <span>{path}</span>
