@@ -406,7 +406,7 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   order: ["first", "last"],
   placeItems: ["center", "start", "end", "stretch", "baseline"],
   writingMode: ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"],
-  scrollbarWidth: ["auto", "thin"],
+  scrollbarWidth: ["auto", "thin", "none"],
   fontStyle: ["normal", "italic"],
   alignContent: ["start", "center", "end", "between", "around", "evenly", "stretch"],
   gridAutoFlow: ["row", "column", "dense", "row-dense", "column-dense"],

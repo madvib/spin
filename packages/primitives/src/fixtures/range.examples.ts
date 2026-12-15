@@ -18,7 +18,7 @@ export const RANGE_CLASSES: readonly ClassDoc[] = [
   {
     name: "range({})",
     kind: "Base",
-    description: "Native slider whose filled track is painted from --range-progress",
+    description: "Native slider; the filled track follows the value",
   },
   {
     name: "disabled",
@@ -28,7 +28,7 @@ export const RANGE_CLASSES: readonly ClassDoc[] = [
 ];
 
 export const rangeFixtureNote =
-  'A continuous or stepped slider on native `<input type="range" class="${range({})}">`. Sets `--range-progress` to paint the filled track segment.';
+  "A continuous or stepped slider on a native range input, styled by the range primitive. The filled track follows the value.";
 
 /**
  * The markup names the rows that need wiring; the script turns the

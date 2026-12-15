@@ -275,7 +275,7 @@ const CURATED: Readonly<Record<string, CatalogSeed>> = {
     ],
     "category": "inputs",
     "icon": "sliders-horizontal",
-    "note": "A continuous or stepped slider on native `<input type=\"range\">`. Sets `--range-progress` to paint the filled track segment.",
+    "note": "A continuous or stepped slider on a native range input, styled by the range primitive. The filled track follows the value.",
     "onLoad": "document.querySelectorAll('input[type=\"range\"][data-range-live]').forEach((el) => { const sync = () => { const min = Number(el.min || 0); const max = Number(el.max || 100); const val = Number(el.value || 0); const pct = max > min ? ((val - min) / (max - min)) * 100 : 0; el.style.setProperty('--range-progress', pct + '%'); }; sync(); el.addEventListener('input', sync); });"
   },
   "skeleton": {
@@ -306,7 +306,7 @@ const CURATED: Readonly<Record<string, CatalogSeed>> = {
     ],
     "category": "display",
     "icon": "palette",
-    "note": "A bordered dot painted from --swatch; size via s-sm/s-md/s-lg."
+    "note": "A bordered dot in a brand color. Sizes: small, medium, large.",
   },
   "switch": {
     "tags": [

@@ -17,13 +17,13 @@ export type SwatchExample = FixtureExample;
  */
 
 export const swatchFixtureNote =
-  "A color tile with its metadata: the token, its role, and a text sample in the color. Point --swatch at a theme token and it follows the theme.";
+  "A color tile with its metadata: the token, its role, and a text sample in the color. Set its color from a theme token and it follows the theme.";
 
 export const SWATCH_CLASSES: readonly ClassDoc[] = [
   {
     name: "swatch({})",
     kind: "Base",
-    description: "Color tile; strong edge keeps pale fills legible, painted from the --swatch variable",
+    description: "Color tile; strong edge keeps pale fills legible",
   },
   {
     name: 'size: "sm"',
