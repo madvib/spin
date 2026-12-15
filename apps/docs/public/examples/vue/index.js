@@ -1586,10 +1586,6 @@ function setTransitionHooks(vnode, hooks) {
 	} else vnode.transition = hooks;
 }
 /*! #__NO_SIDE_EFFECTS__ */
-// @__NO_SIDE_EFFECTS__
-function defineComponent(options, extraOptions) {
-	return isFunction(options) ? /* @__PURE__ */ (() => extend({ name: options.name }, extraOptions, { setup: options }))() : options;
-}
 function markAsyncBoundary(instance) {
 	instance.ids = [
 		instance.ids[0] + instance.ids[2]++ + "-",
@@ -6172,7 +6168,7 @@ var table = definePrimitive("table", {
 });
 // examples/vue/main.ts
 var COMPONENTS = {
-	fieldset: /* @__PURE__ */ defineComponent({
+	fieldset: {
 		__name: "FieldsetSubject",
 		setup(__props) {
 			return (_ctx, _cache) => {
@@ -6214,8 +6210,8 @@ var COMPONENTS = {
 				]);
 			};
 		}
-	}),
-	tokens: /* @__PURE__ */ defineComponent({
+	},
+	tokens: {
 		__name: "TokensSubject",
 		setup(__props) {
 			const TOKEN_ROWS = [
@@ -6247,8 +6243,8 @@ var COMPONENTS = {
 				}), 64))])], 2);
 			};
 		}
-	}),
-	dialog: /* @__PURE__ */ defineComponent({
+	},
+	dialog: {
 		__name: "DialogSubject",
 		setup(__props) {
 			const dialog = ref(null);
@@ -6282,8 +6278,8 @@ var COMPONENTS = {
 				]);
 			};
 		}
-	}),
-	stats: /* @__PURE__ */ defineComponent({
+	},
+	stats: {
 		__name: "StatsSubject",
 		setup(__props) {
 			return (_ctx, _cache) => {
@@ -6317,7 +6313,7 @@ var COMPONENTS = {
 				], 2)], 2)], 2)], 2);
 			};
 		}
-	})
+	}
 };
 function mount(root, subject = "fieldset") {
 	const SubjectComponent = COMPONENTS[subject];
