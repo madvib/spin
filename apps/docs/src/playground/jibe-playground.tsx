@@ -463,6 +463,19 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     teardownHandle();
   });
 
+  // Host plumbing stays on disk but out of the file tree and tabs: the
+  // playground surface is the snippet + preview, not Vent config.
+  const PLUMBING = /(^|\/)vent\.config\.ts$|(^|\/)vent\.json$|(^|\/)package\.json$|(^|\/)spin\.ts$|(^|\/)index\.html$|^spin\//;
+  const withHidden = (
+    record: Record<string, string>,
+  ): Record<string, string | { code: string; hidden: boolean }> =>
+    Object.fromEntries(
+      Object.entries(record).map(([path, code]) => [
+        path,
+        PLUMBING.test(path) ? { code, hidden: true } : code,
+      ]),
+    );
+
   const mount = async (
     node: HTMLDivElement,
     files: Record<string, string>,
@@ -478,7 +491,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     const plumbing = /^(vent\.config\.ts|vent\.json|spin\.ts|package\.json|index\.html)$|^spin\//;
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
-      files: { ...files, ...seed },
+      files: withHidden({ ...files, ...seed }),
       theme: resolveSpinJibeTheme(theme(), mode(), palette(), spacing()),
       activeFile: props.activeFile ?? defaultActive,
       visibleFiles: props.visibleFiles ?? Object.keys(files).filter((path) => !plumbing.test(path)),
@@ -515,7 +528,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       setUpdating(true);
       try {
         await activeHandle.reset({
-          files: full,
+          files: withHidden(full),
           activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "fieldset"),
         });
         appliedFiles = full;
@@ -537,7 +550,21 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (!changed) return;
     setUpdating(true);
     try {
-      await activeHandle.client.apply({ write: full, remove });
+      const objects = withHidden(full);
+      const write: Record<string, string> = {};
+      const hiddenFiles: string[] = [];
+      for (const [path, value] of Object.entries(objects)) {
+        if (typeof value === "string") write[path] = value;
+        else {
+          write[path] = value.code;
+          hiddenFiles.push(path);
+        }
+      }
+      await activeHandle.client.apply({
+        write,
+        ...(hiddenFiles.length === 0 ? {} : { hiddenFiles }),
+        remove,
+      });
       appliedFiles = full;
     } finally {
       setUpdating(false);
