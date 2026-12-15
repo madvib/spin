@@ -399,7 +399,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                 </For>
               </code>
             </pre>
-            <CodeTip target={() => preEl} />
+            <CodeTip target={() => preEl} ink={CODE_INK} />
           </div>
         )}
       </Show>

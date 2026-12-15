@@ -146,7 +146,7 @@ export function CodeFrame(props: {
           </For>
         </code>
       </pre>
-      <CodeTip target={() => preEl} />
+      <CodeTip target={() => preEl} ink={CODE_INK} />
       <Show when={showCopy()}>
         <button
           type="button"

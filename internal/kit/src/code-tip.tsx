@@ -1,47 +1,135 @@
-import { createEffect, createSignal, onCleanup, Show, type JSX } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
+import { tokenizeCode, type CodeTokenType } from "./code.ts";
 
 const TIP_CLASS = ui({
   position: "fixed",
   zIndex: 60,
   pointerEvents: "none",
-  maxWidth: rem(26),
+  maxWidth: rem(32),
+  maxHeight: "60vh",
+  overflowY: "auto",
   backgroundColor: tokens.color.surface_raised,
   color: tokens.color.text,
   borderWidth: tokens.border.width,
   borderStyle: "solid",
   borderColor: tokens.color.border,
-  borderRadius: tokens.radius.md,
+  borderRadius: tokens.radius.lg,
   boxShadow: tokens.shadow.lg,
-  paddingBlock: tokens.spacing[2],
-  paddingInline: tokens.spacing[3],
+  padding: tokens.spacing[3],
 });
 
-const HEAD_CLASS = ui({
+const SIG_CLASS = ui({
   textStyle: "code",
-  fontWeight: 600,
+  backgroundColor: tokens.color.surface,
+  borderRadius: tokens.radius.md,
+  paddingBlock: tokens.spacing[2],
+  paddingInline: tokens.spacing[3],
   whiteSpace: "pre-wrap",
   overflowWrap: "anywhere",
 });
-const BODY_CLASS = ui({
-  textStyle: "caption",
+
+const DOCS_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[2],
+  marginTop: tokens.spacing[3],
   color: tokens.color.text_muted,
-  whiteSpace: "pre-wrap",
-  overflowWrap: "anywhere",
-  borderTopWidth: tokens.border.width,
-  borderTopStyle: "solid",
-  borderTopColor: tokens.color.border,
-  paddingTop: tokens.spacing[2],
-  marginTop: tokens.spacing[2],
+  textStyle: "body",
 });
+
+const HEADING_CLASS = ui({ textStyle: "label", color: tokens.color.text });
+const BOLD_CLASS = ui({ fontWeight: 600, color: tokens.color.text });
+const CODE_CHIP_CLASS = ui({
+  textStyle: "code",
+  backgroundColor: tokens.color.surface,
+  borderRadius: tokens.radius.sm,
+  paddingInline: tokens.spacing[1],
+});
+const LINK_CLASS = ui({ color: tokens.color.primary, textDecoration: "underline" });
+const LIST_ROW_CLASS = ui({
+  display: "flex",
+  gap: tokens.spacing[2],
+  alignItems: "flex-start",
+});
+
+const INLINE_SPLIT = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+
+function renderInline(text: string): JSX.Element[] {
+  const out: JSX.Element[] = [];
+  let key = 0;
+  for (const part of text.split(INLINE_SPLIT)) {
+    if (part === "") continue;
+    key += 1;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      out.push(
+        <span class={BOLD_CLASS} data-key={key}>
+          {part.slice(2, -2)}
+        </span>,
+      );
+    } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      out.push(
+        <span class={CODE_CHIP_CLASS} data-key={key}>
+          {part.slice(1, -1)}
+        </span>,
+      );
+    } else if (part.startsWith("[")) {
+      const close = part.indexOf("](");
+      const label = close === -1 ? part : part.slice(1, close);
+      out.push(
+        <span class={LINK_CLASS} data-key={key}>
+          {label}
+        </span>,
+      );
+    } else {
+      out.push(<span data-key={key}>{part}</span>);
+    }
+  }
+  return out;
+}
+
+function renderDocsBlock(block: string, key: number): JSX.Element {
+  const heading = /^#{1,6}\s+(.*)$/.exec(block.trim());
+  if (heading !== null) {
+    return (
+      <div class={HEADING_CLASS} data-key={key}>
+        {heading[1]}
+      </div>
+    );
+  }
+  const lines = block.split("\n").filter((line) => line.trim() !== "");
+  if (lines.length > 0 && lines.every((line) => /^\s*[-*]\s+/.test(line))) {
+    return (
+      <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })} data-key={key}>
+        <For each={lines}>
+          {(line) => (
+            <span class={LIST_ROW_CLASS}>
+              <span aria-hidden="true">•</span>
+              <span>{renderInline(line.replace(/^\s*[-*]\s+/, ""))}</span>
+            </span>
+          )}
+        </For>
+      </div>
+    );
+  }
+  return (
+    <p class={ui({ margin: 0 })} data-key={key}>
+      {renderInline(lines.join(" "))}
+    </p>
+  );
+}
 
 /**
  * One shared hover tip for a code block: delegates mouseover on the target
  * element, reads `data-hover` text from the annotated span, and flips above
- * or below the span. Replaces the native `title` popup on code surfaces.
+ * or below the span. The hover text is `signature\n\ndocs` (markdown-lite
+ * docs, rendered here); signature is re-tokenized for ink colors.
  */
-export function CodeTip(props: { readonly target: () => HTMLElement | undefined }): JSX.Element {
+export function CodeTip(props: {
+  readonly target: () => HTMLElement | undefined;
+  readonly ink: Readonly<Record<CodeTokenType, string>>;
+}): JSX.Element {
   const [text, setText] = createSignal<string | null>(null);
   const [pos, setPos] = createSignal<{ left: number; top: number } | null>(null);
   let tip: HTMLDivElement | undefined;
@@ -98,9 +186,10 @@ export function CodeTip(props: { readonly target: () => HTMLElement | undefined 
   return (
     <Show when={text()}>
       {(value) => {
-        const lines = value().split("\n");
-        const head = lines[0] ?? "";
-        const body = lines.slice(1).join("\n");
+        const cut = value().indexOf("\n\n");
+        const sig = cut === -1 ? value() : value().slice(0, cut);
+        const docs = cut === -1 ? "" : value().slice(cut + 2).trim();
+        const blocks = docs === "" ? [] : docs.split(/\n\n+/).filter((b) => b.trim() !== "");
         return (
           <div
             ref={(el) => {
@@ -114,9 +203,15 @@ export function CodeTip(props: { readonly target: () => HTMLElement | undefined 
               opacity: pos() === null ? "0" : "1",
             }}
           >
-            <div class={HEAD_CLASS}>{head}</div>
-            <Show when={body !== ""}>
-              <div class={BODY_CLASS}>{body}</div>
+            <div class={SIG_CLASS}>
+              <For each={tokenizeCode(sig, "ts")}>
+                {(token) => <span class={props.ink[token.type]}>{token.value}</span>}
+              </For>
+            </div>
+            <Show when={blocks.length > 0}>
+              <div class={DOCS_CLASS}>
+                <For each={blocks}>{(block, index) => renderDocsBlock(block, index())}</For>
+              </div>
             </Show>
           </div>
         );
