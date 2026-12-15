@@ -360,6 +360,125 @@ describe("bundler picker", () => {
     }
   }, 60000);
 
+  // Screen fixtures for the story drill below. The quickstart page itself is
+  // a wiring reference now; these guard that a first screen built from the
+  // documented imports still works end to end.
+  const FIXTURE_IMPORTS = `import { ui } from "@spinjs/runtime";
+import { button, field } from "acme-ui/primitives";
+import { tokens } from "acme-ui/tokens";`;
+  const FIXTURE_FRUITS = `const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+  { value: "cherry", label: "Cherry" },
+];`;
+  const FIXTURE_ENTRY = `import "acme-ui/styles.css";`;
+  const FIXTURE_COMPONENTS_ENTRY = `import "acme-ui/components";`;
+  const FIXTURE_VANILLA_FORM = `const form = document.createElement("form");
+form.className = ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] });
+
+const heading = document.createElement("h1");
+heading.textContent = "Delivery details";
+
+const orderLabel = document.createElement("label");
+orderLabel.htmlFor = "order";
+orderLabel.textContent = "Order name";
+
+const order = document.createElement("input");
+order.id = "order";
+order.className = field();
+order.defaultValue = "Weekly box";
+
+form.append(heading, orderLabel, order);`;
+  const FIXTURE_RESET = `const reset = document.createElement("button");
+reset.type = "reset";
+reset.className = button({ tone: "primary" });
+reset.textContent = "Reset name";
+
+form.append(reset);
+document.querySelector("#app")!.append(form);`;
+  const FIXTURE_REACT_FORM = `    <form className={ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] })}>
+      <h1>Delivery details</h1>
+      <label htmlFor="order">Order name</label>
+      <input id="order" className={field()} defaultValue="Weekly box" />`;
+  const FIXTURE_REACT_RESET = `      <button type="reset" className={button({ tone: "primary" })}>Reset name</button>
+    </form>
+  );
+}`;
+  const FIXTURES = {
+    vanillaHtml: `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delivery details</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>`,
+    reactEntry: `import { createRoot } from "react-dom/client";
+${FIXTURE_ENTRY}
+import App from "./App.tsx";
+
+createRoot(document.getElementById("root")!).render(<App />);`,
+    vanillaScreen: `${FIXTURE_ENTRY}
+${FIXTURE_IMPORTS}
+
+${FIXTURE_VANILLA_FORM}
+${FIXTURE_RESET}`,
+    reactScreen: `${FIXTURE_IMPORTS}
+
+export default function App() {
+  return (
+${FIXTURE_REACT_FORM}
+${FIXTURE_REACT_RESET}`,
+    componentsEntry: FIXTURE_COMPONENTS_ENTRY,
+    vanillaSelectScreen: `${FIXTURE_ENTRY}
+${FIXTURE_COMPONENTS_ENTRY}
+${FIXTURE_IMPORTS}
+
+${FIXTURE_FRUITS}
+
+${FIXTURE_VANILLA_FORM}
+const select = document.createElement("acme-select-basic");
+select.id = "fruit";
+
+const pick = document.createElement("p");
+pick.id = "pick";
+pick.textContent = "Current pick: Apple.";
+
+form.append(select, pick);
+${FIXTURE_RESET}
+
+Object.assign(select, { items: fruits, value: ["apple"] });
+select.addEventListener("value-change", (event) => {
+  const { value } = (event as CustomEvent<{ value: string[] }>).detail;
+  const current = fruits.find((fruit) => fruit.value === value[0]);
+  document.querySelector("#pick")!.textContent = current
+    ? \`Current pick: \${current.label}.\`
+    : "Nothing picked yet.";
+});`,
+    selectScreen: `import { useState } from "react";
+${FIXTURE_IMPORTS}
+
+${FIXTURE_FRUITS}
+
+export default function App() {
+  const [value, setValue] = useState<string[]>(["apple"]);
+  const current = fruits.find((fruit) => fruit.value === value[0]);
+
+  return (
+${FIXTURE_REACT_FORM}
+      <acme-select-basic
+        items={fruits}
+        value={value}
+        onvalue-change={(event) => setValue(event.detail.value)}
+      />
+      <p>{current ? \`Current pick: \${current.label}.\` : "Nothing picked yet."}</p>
+${FIXTURE_REACT_RESET}`,
+  };
+
   async function tryQuickstart(framework: "vanilla" | "React") {
     const vanilla = framework === "vanilla";
     const root = await mkdtemp(join(tmpdir(), "spin-docs-quickstart-"));
@@ -393,7 +512,7 @@ describe("bundler picker", () => {
         await writeFile(join(root, "vite.config.ts"), 'import { defineConfig } from "vite";\nexport default defineConfig({});\n');
       }
       await writeFile(join(root, "index.html"), vanilla
-        ? GETTING_STARTED_SNIPPETS.vanillaHtml
+        ? FIXTURES.vanillaHtml
         : '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>');
       const messages: string[] = [];
       const command = async (sample: string) => {
@@ -403,8 +522,8 @@ describe("bundler picker", () => {
       };
       await command(GETTING_STARTED_SNIPPETS.initAcme);
       const screen = join(root, vanilla ? "src/main.ts" : "src/App.tsx");
-      if (!vanilla) await writeFile(join(root, "src/main.tsx"), GETTING_STARTED_SNIPPETS.reactEntry);
-      await writeFile(screen, vanilla ? GETTING_STARTED_SNIPPETS.vanillaScreen : GETTING_STARTED_SNIPPETS.reactScreen);
+      if (!vanilla) await writeFile(join(root, "src/main.tsx"), FIXTURES.reactEntry);
+      await writeFile(screen, vanilla ? FIXTURES.vanillaScreen : FIXTURES.reactScreen);
       await build({ root, logLevel: "silent" });
       preview = Bun.serve({
         hostname: "127.0.0.1",
@@ -420,13 +539,13 @@ describe("bundler picker", () => {
       const name = page.getByLabel("Order name");
       await name.fill("One-off delivery");
       await page.getByRole("button", { name: "Reset name" }).click();
-      expect(await name.inputValue()).toBe("Weekly fruit box");
-      await command(GETTING_STARTED_SNIPPETS.selectCopy);
+      expect(await name.inputValue()).toBe("Weekly box");
+      await command("npx spin component copy select basic");
       if (!vanilla) {
-        const entry = `${GETTING_STARTED_SNIPPETS.componentsEntry}\n${GETTING_STARTED_SNIPPETS.reactEntry}`;
+        const entry = `${FIXTURES.componentsEntry}\n${FIXTURES.reactEntry}`;
         await writeFile(join(root, "src/main.tsx"), entry);
       }
-      await writeFile(screen, vanilla ? GETTING_STARTED_SNIPPETS.vanillaSelectScreen : GETTING_STARTED_SNIPPETS.selectScreen);
+      await writeFile(screen, vanilla ? FIXTURES.vanillaSelectScreen : FIXTURES.selectScreen);
       await build({ root, logLevel: "silent" });
       const typecheck = Bun.spawn([join(repo, "node_modules/.bin/tsc"), "-p", root], { stdout: "pipe", stderr: "pipe" });
       const [exit, stdout, stderr] = await Promise.all([
