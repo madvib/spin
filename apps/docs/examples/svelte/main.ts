@@ -1,3 +1,4 @@
+import "minimal-ui/components";
 import { mount as mountComponent, unmount } from "svelte";
 import App from "./subjects/Showcase.svelte";
 

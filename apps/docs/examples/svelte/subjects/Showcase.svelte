@@ -1,15 +1,22 @@
 <script>
-  import { ui } from "@spinjs/runtime";
+  import { onDestroy } from "svelte";
+  import { bindSpread, ui } from "@spinjs/runtime";
+  import { tabs } from "@spinjs/runtime/tabs";
   import { tokens } from "minimal-ui/tokens";
   import { icon } from "minimal-ui/icons";
   import {
+    alert,
     badge,
     button,
     card,
     checkbox,
+    details,
+    dialog,
     field,
     label,
+    radio,
     stat,
+    switchInput,
     table,
   } from "minimal-ui/primitives";
 
@@ -19,6 +26,78 @@
     ["v2.3.8", "ap-south-1", "Paused", "1d ago"],
     ["v2.3.7", "eu-west-1", "Healthy", "2d ago"],
   ];
+
+  const regions = [
+    ["eu-west-1", 82, "ok"],
+    ["us-east-1", 91, "warn"],
+    ["ap-south-1", 97, "bad"],
+  ];
+
+  const tabItems = [
+    { value: "overview", label: "Overview", content: "Deployments and release notes." },
+    { value: "capacity", label: "Capacity", content: "Quota usage per region." },
+    { value: "settings", label: "Settings", content: "Release behavior." },
+  ];
+
+  let rootEl;
+  let dialogEl;
+  const { api: page, dispose } = tabs.createBridge(
+    () => ({ items: tabItems, defaultValue: "overview" }),
+    () => rootEl ?? document.createElement("div"),
+    "workspace-tabs",
+  );
+  onDestroy(dispose);
+
+  function bindTrigger(node, row) {
+    const disposeBind = bindSpread(node, () =>
+      page.Trigger(row, {
+        base: ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          borderRadius: tokens.radius.md,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+          textStyle: "body-emphasized",
+          transitionProperty: "colors",
+        }),
+        selected: ui({
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        notSelected: ui({ color: tokens.color.text_muted }),
+      }),
+    );
+    return { destroy: disposeBind };
+  }
+
+  function bindContent(node, index) {
+    const bases = [
+      ui({
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "start",
+        gap: tokens.spacing[6],
+        marginTop: tokens.spacing[4],
+      }),
+      ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[4],
+        marginTop: tokens.spacing[4],
+      }),
+      ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[6],
+        marginTop: tokens.spacing[4],
+      }),
+    ];
+    const disposeBind = bindSpread(node, () =>
+      page.Content(tabItems[index], { base: bases[index] }),
+    );
+    return { destroy: disposeBind };
+  }
 </script>
 
 <main
@@ -116,118 +195,252 @@
     </div>
   </section>
 
-  <section
+  <div bind:this={rootEl} {...page.Root()}>
+    <div
+      {...page.List({
+        base: ui({
+          display: "flex",
+          flexWrap: "wrap",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.lg,
+          backgroundColor: tokens.color.surface_raised,
+          padding: tokens.spacing[1],
+        }),
+      })}
+    >
+      {#each tabItems as row}
+        <button type="button" use:bindTrigger={row}>{row.label}</button>
+      {/each}
+    </div>
+
+    <div use:bindContent={0}>
+      <article
+        class={`${card().root} ${ui({
+          flexGrow: 1,
+          flexBasis: "30rem",
+          minWidth: 0,
+        })}`}
+      >
+        <div class={card().header}>
+          <div>
+            <h3 class={card().title}>Recent deployments</h3>
+            <p class={card().description}>Latest releases across regions</p>
+          </div>
+          <div class={card().action}>
+            <badge class={badge({ tone: "success" })}>Live</badge>
+          </div>
+        </div>
+        <div class={card().content}>
+          <table class={table({ wrap: "true" })}>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Region</th>
+                <th>Status</th>
+                <th>Age</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each deployments as [version, region, status, age]}
+                <tr>
+                  <td>{version}</td>
+                  <td>{region}</td>
+                  <td>
+                    <badge class={badge({ tone: status === "Healthy" ? "success" : "warning" })}>
+                      {status}
+                    </badge>
+                  </td>
+                  <td>{age}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          flexGrow: 1,
+          flexBasis: "20rem",
+          minWidth: 0,
+        })}
+      >
+        <div role="status" class={alert({ tone: "accent" }).root}>
+          <div class={alert({}).body}>
+            <p class={alert({}).description}>Canary analysis passes. Promote when ready.</p>
+          </div>
+        </div>
+        <details class={details().root}>
+          <summary>Release notes</summary>
+          <div class={details().content}>
+            <div class={details().inner}>
+              <p class={ui({ textStyle: "body" })}>
+                Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.
+              </p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div use:bindContent={1}>
+      {#each regions as [region, usage, tone]}
+        <spin-capacity-meter label={region} value={usage} {tone} />
+      {/each}
+    </div>
+
+    <div use:bindContent={2}>
+      <article class={card({ width: "narrow" }).root}>
+        <div class={card().header}>
+          <div>
+            <h3 class={card().title}>Release settings</h3>
+            <p class={card().description}>How new builds reach production</p>
+          </div>
+        </div>
+        <div class={card().content}>
+          <div
+            class={ui({
+              display: "flex",
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+            })}
+          >
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[1],
+              })}
+            >
+              <label for="ws-name">Workspace name</label>
+              <input id="ws-name" type="text" class={field()} value="Acme" />
+            </div>
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[1],
+              })}
+            >
+              <label for="ws-region">Primary region</label>
+              <select id="ws-region" class={field()}>
+                <option selected>eu-west-1</option>
+                <option>us-east-1</option>
+                <option>ap-south-1</option>
+              </select>
+            </div>
+            <label class={label({})}>
+              <input type="checkbox" role="switch" class={switchInput({})} checked />
+              Auto-deploy on green checks
+            </label>
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[1],
+              })}
+            >
+              <span>Rollout strategy</span>
+              <label class={label({})}>
+                <input type="radio" name="rollout" class={radio({})} checked /> Canary first
+              </label>
+              <label class={label({})}>
+                <input type="radio" name="rollout" class={radio({})} /> All regions at once
+              </label>
+            </div>
+            <label class={label({})}>
+              <input type="checkbox" class={checkbox({})} checked /> Notify #releases on promotion
+            </label>
+            <div
+              class={ui({
+                display: "flex",
+                flexDirection: "column",
+                gap: tokens.spacing[1],
+              })}
+            >
+              <label for="ws-desc">Description</label>
+              <input
+                id="ws-desc"
+                type="text"
+                class={`${field()} ${ui({ borderColor: tokens.color.semantic.error })}`}
+                aria-invalid="true"
+                value="Acme Inc (duplicate)"
+              />
+              <span class={ui({ color: tokens.color.semantic.error, textStyle: "caption" })}>
+                That name is taken.
+              </span>
+            </div>
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                gap: tokens.spacing[2],
+              })}
+            >
+              <button type="button" class={button({ tone: "primary" })}>Save changes</button>
+              <button type="button" class={button({ tone: "ghost" })}>Reset</button>
+              <button
+                type="button"
+                class={button({ tone: "ghost" })}
+                on:click={() => dialogEl?.showModal()}
+              >
+                Delete workspace
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <dialog bind:this={dialogEl} class={dialog({}).root}>
+        <header>
+          <h2>Delete this workspace?</h2>
+        </header>
+        <p class={dialog().description}>Deployments and settings are removed permanently.</p>
+        <footer>
+          <button type="button" class={button({ tone: "ghost" })} on:click={() => dialogEl?.close()}>
+            Cancel
+          </button>
+          <button type="button" class={button({ tone: "danger" })} on:click={() => dialogEl?.close()}>
+            Delete workspace
+          </button>
+        </footer>
+      </dialog>
+    </div>
+  </div>
+
+  <footer
     class={ui({
       display: "flex",
       flexWrap: "wrap",
-      alignItems: "start",
-      gap: tokens.spacing[6],
+      alignItems: "center",
+      gap: tokens.spacing[2],
     })}
   >
-    <article
-      class={`${card().root} ${ui({
-        flexGrow: 1,
-        flexBasis: "30rem",
-        minWidth: 0,
-      })}`}
+    <span class={ui({ color: tokens.color.text_muted, textStyle: "caption" })}>
+      Badge tones
+    </span>
+    <badge class={badge({ tone: "primary" })}>Primary</badge>
+    <badge class={badge({ tone: "secondary" })}>Secondary</badge>
+    <badge class={badge({ tone: "neutral" })}>Neutral</badge>
+    <badge class={badge({ tone: "accent" })}>Accent</badge>
+    <badge class={badge({ tone: "success" })}>Success</badge>
+    <badge class={badge({ tone: "warning" })}>Warning</badge>
+    <badge class={badge({ tone: "danger" })}>Danger</badge>
+    <span
+      class={ui({
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.spacing[3],
+        marginInlineStart: tokens.spacing[4],
+        color: tokens.color.text_muted,
+      })}
     >
-      <div class={card().header}>
-        <div>
-          <h3 class={card().title}>Recent deployments</h3>
-          <p class={card().description}>Latest releases across regions</p>
-        </div>
-        <div class={card().action}>
-          <badge class={badge({ tone: "success" })}>Live</badge>
-        </div>
-      </div>
-      <div class={card().content}>
-        <table class={table({ wrap: "true" })}>
-          <thead>
-            <tr>
-              <th>Version</th>
-              <th>Region</th>
-              <th>Status</th>
-              <th>Age</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each deployments as [version, region, status, age]}
-              <tr>
-                <td>{version}</td>
-                <td>{region}</td>
-                <td>
-                  <badge class={badge({ tone: status === "Healthy" ? "success" : "warning" })}>
-                    {status}
-                  </badge>
-                </td>
-                <td>{age}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <article
-      class={`${card({ width: "narrow" }).root} ${ui({
-        flexGrow: 1,
-        flexBasis: "20rem",
-        minWidth: 0,
-      })}`}
-    >
-      <div class={card().header}>
-        <div>
-          <h3 class={card().title}>Release settings</h3>
-          <p class={card().description}>How new builds reach production</p>
-        </div>
-      </div>
-      <div class={card().content}>
-        <div
-          class={ui({
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[4],
-          })}
-        >
-          <div
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[1],
-            })}
-          >
-            <label for="ws-name">Workspace name</label>
-            <input id="ws-name" type="text" class={field()} value="Acme" />
-          </div>
-          <div
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[1],
-            })}
-          >
-            <label for="ws-region">Primary region</label>
-            <select id="ws-region" class={field()}>
-              <option selected>eu-west-1</option>
-              <option>us-east-1</option>
-              <option>ap-south-1</option>
-            </select>
-          </div>
-          <label class={label({})}>
-            <input type="checkbox" class={checkbox({})} checked /> Auto-deploy on green checks
-          </label>
-          <div
-            class={ui({
-              display: "flex",
-              flexWrap: "wrap",
-              gap: tokens.spacing[2],
-            })}
-          >
-            <button type="button" class={button({ tone: "primary" })}>Save changes</button>
-            <button type="button" class={button({ tone: "ghost" })}>Reset</button>
-          </div>
-        </div>
-      </div>
-    </article>
-  </section>
+      <i class={icon("search", { size: "sm" })} />
+      <i class={icon("search", { size: "md" })} />
+      <i class={icon("search", { size: "lg" })} />
+    </span>
+  </footer>
 </main>

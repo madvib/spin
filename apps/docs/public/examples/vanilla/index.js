@@ -1,6 +1,3034 @@
+// ../../node_modules/.bun/alien-signals@3.2.1/node_modules/alien-signals/esm/system.mjs
+function createReactiveSystem({ update, notify, unwatched }) {
+	return {
+		link,
+		unlink,
+		propagate,
+		checkDirty,
+		shallowPropagate
+	};
+	function link(dep, sub, version) {
+		const prevDep = sub.depsTail;
+		if (prevDep !== void 0 && prevDep.dep === dep) return;
+		const nextDep = prevDep !== void 0 ? prevDep.nextDep : sub.deps;
+		if (nextDep !== void 0 && nextDep.dep === dep) {
+			nextDep.version = version;
+			sub.depsTail = nextDep;
+			return;
+		}
+		const prevSub = dep.subsTail;
+		if (prevSub !== void 0 && prevSub.version === version && prevSub.sub === sub) return;
+		const newLink = sub.depsTail = dep.subsTail = {
+			version,
+			dep,
+			sub,
+			prevDep,
+			nextDep,
+			prevSub,
+			nextSub: void 0
+		};
+		if (nextDep !== void 0) nextDep.prevDep = newLink;
+		if (prevDep !== void 0) prevDep.nextDep = newLink;
+		else sub.deps = newLink;
+		if (prevSub !== void 0) prevSub.nextSub = newLink;
+		else dep.subs = newLink;
+	}
+	function unlink(link, sub = link.sub) {
+		const { dep, prevDep, nextDep, nextSub, prevSub } = link;
+		if (nextDep !== void 0) nextDep.prevDep = prevDep;
+		else sub.depsTail = prevDep;
+		if (prevDep !== void 0) prevDep.nextDep = nextDep;
+		else sub.deps = nextDep;
+		if (nextSub !== void 0) nextSub.prevSub = prevSub;
+		else dep.subsTail = prevSub;
+		if (prevSub !== void 0) prevSub.nextSub = nextSub;
+		else if ((dep.subs = nextSub) === void 0) unwatched(dep);
+		return nextDep;
+	}
+	function propagate(link, innerWrite) {
+		let next = link.nextSub;
+		let stack;
+		top: do {
+			const sub = link.sub;
+			let flags = sub.flags;
+			if (!(flags & 60)) {
+				sub.flags = flags | 32;
+				if (innerWrite) sub.flags |= 8;
+			} else if (!(flags & 12)) flags = 0;
+			else if (!(flags & 4)) sub.flags = flags & -9 | 32;
+			else if (!(flags & 48) && isValidLink(link, sub)) {
+				sub.flags = flags | 40;
+				flags &= 1;
+			} else flags = 0;
+			if (flags & 2) notify(sub);
+			if (flags & 1) {
+				const subSubs = sub.subs;
+				if (subSubs !== void 0) {
+					const nextSub = (link = subSubs).nextSub;
+					if (nextSub !== void 0) {
+						stack = {
+							value: next,
+							prev: stack
+						};
+						next = nextSub;
+					}
+					continue;
+				}
+			}
+			if ((link = next) !== void 0) {
+				next = link.nextSub;
+				continue;
+			}
+			while (stack !== void 0) {
+				link = stack.value;
+				stack = stack.prev;
+				if (link !== void 0) {
+					next = link.nextSub;
+					continue top;
+				}
+			}
+			break;
+		} while (true);
+	}
+	function checkDirty(link, sub) {
+		let stack;
+		let checkDepth = 0;
+		let dirty = false;
+		top: do {
+			const dep = link.dep;
+			const flags = dep.flags;
+			if (sub.flags & 16) dirty = true;
+			else if ((flags & 17) === 17) {
+				const subs = dep.subs;
+				if (update(dep)) {
+					if (subs.nextSub !== void 0) shallowPropagate(subs);
+					dirty = true;
+				}
+			} else if ((flags & 33) === 33) {
+				stack = {
+					value: link,
+					prev: stack
+				};
+				link = dep.deps;
+				sub = dep;
+				++checkDepth;
+				continue;
+			}
+			if (!dirty) {
+				const nextDep = link.nextDep;
+				if (nextDep !== void 0) {
+					link = nextDep;
+					continue;
+				}
+			}
+			while (checkDepth--) {
+				link = stack.value;
+				stack = stack.prev;
+				if (dirty) {
+					const subs = sub.subs;
+					if (update(sub)) {
+						if (subs.nextSub !== void 0) shallowPropagate(subs);
+						sub = link.sub;
+						continue;
+					}
+					dirty = false;
+				} else sub.flags &= -33;
+				sub = link.sub;
+				const nextDep = link.nextDep;
+				if (nextDep !== void 0) {
+					link = nextDep;
+					continue top;
+				}
+			}
+			return dirty && !!sub.flags;
+		} while (true);
+	}
+	function shallowPropagate(link) {
+		do {
+			const sub = link.sub;
+			const flags = sub.flags;
+			if ((flags & 48) === 32) {
+				sub.flags = flags | 16;
+				if ((flags & 6) === 2) notify(sub);
+			}
+		} while ((link = link.nextSub) !== void 0);
+	}
+	function isValidLink(checkLink, sub) {
+		let link = sub.depsTail;
+		while (link !== void 0) {
+			if (link === checkLink) return true;
+			link = link.prevDep;
+		}
+		return false;
+	}
+}
+// ../../node_modules/.bun/alien-signals@3.2.1/node_modules/alien-signals/esm/index.mjs
+var HasChildEffect = 64;
+var cycle = 0;
+var runDepth = 0;
+var batchDepth = 0;
+var notifyIndex = 0;
+var queuedLength = 0;
+var activeSub;
+var queued = [];
+var { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
+	update(node) {
+		if ("getter" in node) return updateComputed(node);
+		if ("currentValue" in node) return updateSignal(node);
+		node.flags = 1;
+		return true;
+	},
+	notify(effect) {
+		let insertIndex = queuedLength;
+		let firstInsertedIndex = insertIndex;
+		do {
+			queued[insertIndex++] = effect;
+			effect.flags &= -3;
+			effect = effect.subs?.sub;
+			if (effect === void 0 || !(effect.flags & 2)) break;
+		} while (true);
+		queuedLength = insertIndex;
+		while (firstInsertedIndex < --insertIndex) {
+			const left = queued[firstInsertedIndex];
+			queued[firstInsertedIndex++] = queued[insertIndex];
+			queued[insertIndex] = left;
+		}
+	},
+	unwatched(node) {
+		if ("getter" in node) {
+			if (node.depsTail !== void 0) {
+				node.flags = 17;
+				disposeAllDepsInReverse(node);
+			}
+		} else if ("currentValue" in node) {} else if ("fn" in node) effectOper.call(node);
+		else effectScopeOper.call(node);
+	}
+});
+function setActiveSub(sub) {
+	const prevSub = activeSub;
+	activeSub = sub;
+	return prevSub;
+}
+function startBatch() {
+	++batchDepth;
+}
+function endBatch() {
+	if (!--batchDepth) flush();
+}
+function signal(initialValue) {
+	return signalOper.bind({
+		currentValue: initialValue,
+		pendingValue: initialValue,
+		subs: void 0,
+		subsTail: void 0,
+		flags: 1
+	});
+}
+function computed(getter) {
+	return computedOper.bind({
+		value: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		deps: void 0,
+		depsTail: void 0,
+		flags: 0,
+		getter
+	});
+}
+function effect(fn) {
+	const e = {
+		fn,
+		cleanup: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		deps: void 0,
+		depsTail: void 0,
+		flags: 6
+	};
+	const prevSub = setActiveSub(e);
+	if (prevSub !== void 0) {
+		link(e, prevSub, 0);
+		prevSub.flags |= HasChildEffect;
+	}
+	try {
+		++runDepth;
+		e.cleanup = e.fn();
+	} finally {
+		--runDepth;
+		activeSub = prevSub;
+		e.flags &= -5;
+	}
+	return effectOper.bind(e);
+}
+function effectScope(fn) {
+	const e = {
+		deps: void 0,
+		depsTail: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		flags: 1
+	};
+	const prevSub = setActiveSub(e);
+	if (prevSub !== void 0) {
+		link(e, prevSub, 0);
+		prevSub.flags |= HasChildEffect;
+	}
+	try {
+		fn();
+	} finally {
+		activeSub = prevSub;
+	}
+	return effectScopeOper.bind(e);
+}
+function updateComputed(c) {
+	if (c.flags & HasChildEffect) {
+		let link = c.depsTail;
+		while (link !== void 0) {
+			const prev = link.prevDep;
+			const dep = link.dep;
+			if (!("getter" in dep) && !("currentValue" in dep)) unlink(link, c);
+			link = prev;
+		}
+	}
+	c.depsTail = void 0;
+	c.flags = 5;
+	const prevSub = setActiveSub(c);
+	try {
+		++cycle;
+		const oldValue = c.value;
+		return oldValue !== (c.value = c.getter(oldValue));
+	} finally {
+		activeSub = prevSub;
+		c.flags &= -5;
+		purgeDeps(c);
+	}
+}
+function updateSignal(s) {
+	s.flags = 1;
+	return s.currentValue !== (s.currentValue = s.pendingValue);
+}
+function run(e) {
+	const flags = e.flags;
+	if (flags & 16 || flags & 32 && checkDirty(e.deps, e)) {
+		if (flags & HasChildEffect) {
+			let link = e.depsTail;
+			while (link !== void 0) {
+				const prev = link.prevDep;
+				const dep = link.dep;
+				if (!("getter" in dep) && !("currentValue" in dep)) unlink(link, e);
+				link = prev;
+			}
+		}
+		if (e.cleanup) {
+			runCleanup(e);
+			if (!e.flags) return;
+		}
+		e.depsTail = void 0;
+		e.flags = 6;
+		const prevSub = setActiveSub(e);
+		try {
+			++cycle;
+			++runDepth;
+			e.cleanup = e.fn();
+		} finally {
+			--runDepth;
+			activeSub = prevSub;
+			e.flags &= -5;
+			purgeDeps(e);
+		}
+	} else if (e.deps !== void 0) e.flags = 2 | flags & HasChildEffect;
+}
+function flush() {
+	try {
+		while (notifyIndex < queuedLength) {
+			const effect = queued[notifyIndex];
+			queued[notifyIndex++] = void 0;
+			run(effect);
+		}
+	} finally {
+		while (notifyIndex < queuedLength) {
+			const effect = queued[notifyIndex];
+			queued[notifyIndex++] = void 0;
+			effect.flags |= 10;
+		}
+		notifyIndex = 0;
+		queuedLength = 0;
+	}
+}
+function computedOper() {
+	const flags = this.flags;
+	if (flags & 16 || flags & 32 && (checkDirty(this.deps, this) || (this.flags = flags & -33, false))) {
+		if (updateComputed(this)) {
+			const subs = this.subs;
+			if (subs !== void 0) shallowPropagate(subs);
+		}
+	} else if (!flags) {
+		this.flags = 5;
+		const prevSub = setActiveSub(this);
+		try {
+			this.value = this.getter();
+		} finally {
+			activeSub = prevSub;
+			this.flags &= -5;
+		}
+	}
+	const sub = activeSub;
+	if (sub !== void 0) link(this, sub, cycle);
+	return this.value;
+}
+function signalOper(...value) {
+	if (value.length) {
+		if (this.pendingValue !== (this.pendingValue = value[0])) {
+			this.flags = 17;
+			const subs = this.subs;
+			if (subs !== void 0) {
+				propagate(subs, !!runDepth);
+				if (!batchDepth) flush();
+			}
+		}
+	} else {
+		if (this.flags & 16) {
+			if (updateSignal(this)) {
+				const subs = this.subs;
+				if (subs !== void 0) shallowPropagate(subs);
+			}
+		}
+		const sub = activeSub;
+		if (sub !== void 0) link(this, sub, cycle);
+		return this.currentValue;
+	}
+}
+function runCleanup(e) {
+	const cleanup = e.cleanup;
+	e.cleanup = void 0;
+	const prevSub = activeSub;
+	activeSub = void 0;
+	try {
+		cleanup();
+	} finally {
+		activeSub = prevSub;
+	}
+}
+function effectOper() {
+	effectScopeOper.call(this);
+	if (this.cleanup) runCleanup(this);
+}
+function effectScopeOper() {
+	this.flags = 0;
+	disposeAllDepsInReverse(this);
+	const sub = this.subs;
+	if (sub !== void 0) unlink(sub);
+}
+function disposeAllDepsInReverse(sub) {
+	let link = sub.depsTail;
+	while (link !== void 0) {
+		const prev = link.prevDep;
+		unlink(link, sub);
+		link = prev;
+	}
+}
+function purgeDeps(sub) {
+	const depsTail = sub.depsTail;
+	let dep = depsTail !== void 0 ? depsTail.nextDep : sub.deps;
+	while (dep !== void 0) dep = unlink(dep, sub);
+}
+// ../../packages/runtime/src/runtime/core/signal.ts
+/** `dispose` reaches every effect created under `run`: a binding must not outlive its element. */
+/** Run `fn` with writes deferred, then flush once. */
+function batch(fn) {
+	startBatch();
+	try {
+		return fn();
+	} finally {
+		endBatch();
+	}
+}
+/** Read without subscribing. */
+function untrack(fn) {
+	const prevSub = setActiveSub(void 0);
+	try {
+		return fn();
+	} finally {
+		setActiveSub(prevSub);
+	}
+}
+/** The scope whose `run` is currently executing, if any. */
+var activeScope;
+/**
+* The object form of alien-signals' `effectScope`. Teardown runs
+* newest-first, effects before `own`ed teardown.
+*/
+function scope(parent = activeScope) {
+	const groups = [];
+	const teardowns = [];
+	let disposed = false;
+	const self = {
+		parent,
+		run(fn) {
+			if (disposed) throw new Error("scope.run: the scope is disposed");
+			const prevScope = activeScope;
+			activeScope = self;
+			try {
+				let value;
+				groups.push(effectScope(() => {
+					value = fn();
+				}));
+				return value;
+			} finally {
+				activeScope = prevScope;
+			}
+		},
+		own(dispose) {
+			if (disposed) {
+				dispose();
+				return;
+			}
+			teardowns.push(dispose);
+		},
+		dispose() {
+			if (disposed) return;
+			disposed = true;
+			let failure;
+			let failed = false;
+			const drain = (fns) => {
+				for (let i = fns.length - 1; i >= 0; i--) try {
+					fns[i]?.();
+				} catch (error) {
+					if (!failed) {
+						failed = true;
+						failure = error;
+					}
+				}
+				fns.length = 0;
+			};
+			drain(groups);
+			drain(teardowns);
+			if (failed) throw failure;
+		}
+	};
+	return self;
+}
+/**
+* Registers teardown with the scope currently running. Outside a scope
+* there is nothing to defer to, so this throws rather than dropping it.
+*/
+function own(dispose) {
+	if (activeScope === void 0) throw new Error("own: called outside of scope.run");
+	activeScope.own(dispose);
+}
+// ../../packages/runtime/src/runtime/scope/table.ts
+/** Maps each element to its connection ScopeTable. */
+var elementTables = /* @__PURE__ */ new WeakMap();
+function apiOf(value) {
+	if (value !== null && typeof value === "object" && "api" in value) return value.api;
+	return value;
+}
+/**
+* Creates a scope table for the given owner scope, optionally bound to an
+* element for DOM-ancestor chain lookup.
+*
+* The table is registered with the scope via `own()`, so when the scope is
+* disposed, all instances created in it are destroyed.
+*/
+function createScopeTable(owner, el) {
+	const instances = /* @__PURE__ */ new Map();
+	function named(handle) {
+		let byName = instances.get(handle);
+		if (byName === void 0) instances.set(handle, byName = /* @__PURE__ */ new Map());
+		return byName;
+	}
+	function firstEntry(byName) {
+		if (byName === void 0) return void 0;
+		return byName.get("") ?? byName.values().next().value;
+	}
+	owner.own(() => {
+		if (el !== void 0) elementTables.delete(el);
+		for (const byName of instances.values()) for (const [, instance] of byName) instance.dispose?.();
+		instances.clear();
+	});
+	function findLocal(handle) {
+		return firstEntry(instances.get(handle));
+	}
+	function findAncestor(handle) {
+		for (let current = el?.parentElement ?? null; current !== null; current = current.parentElement) {
+			const found = elementTables.get(current)?.entry(handle);
+			if (found !== void 0) return found;
+		}
+	}
+	function resolve(handle) {
+		return (findLocal(handle) ?? findAncestor(handle))?.api;
+	}
+	function consume(handle) {
+		const found = resolve(handle);
+		if (found === void 0) throw new Error(`[spin] consume: no provider found for ${handle.name ?? "machine"}`);
+		return found;
+	}
+	function watch(handle, factory, name) {
+		const key = name ?? "";
+		const byName = named(handle);
+		const existing = byName.get(key);
+		if (existing !== void 0) return existing.value;
+		const value = factory();
+		const entry = {
+			value,
+			api: apiOf(value),
+			dispose: getDispose(value)
+		};
+		byName.set(key, entry);
+		return value;
+	}
+	function entry(handle) {
+		return findLocal(handle);
+	}
+	function hasNamed(handle, name) {
+		return instances.get(handle)?.has(name) ?? false;
+	}
+	function namesOf(handle) {
+		return [...instances.get(handle)?.keys() ?? []];
+	}
+	function dispose() {
+		if (el !== void 0) elementTables.delete(el);
+		for (const byName of instances.values()) for (const [, instance] of byName) instance.dispose?.();
+		instances.clear();
+	}
+	function getDispose(value) {
+		if (typeof value !== "object" || value === null) return void 0;
+		if (!("dispose" in value)) return void 0;
+		const disposeFn = value.dispose;
+		if (typeof disposeFn !== "function") return void 0;
+		return () => disposeFn();
+	}
+	const table = {
+		resolve,
+		watch,
+		consume,
+		dispose,
+		entry,
+		hasNamed,
+		namesOf
+	};
+	if (el !== void 0) elementTables.set(el, table);
+	return table;
+}
+// ../../packages/runtime/src/runtime/props.ts
+/** Prop-text coercion: the one implementation every boundary calls. Pure — no signals, no DOM. */
+/** The initial-value twin of a prop: `value` -> `defaultValue`. Host writing `value` owns it; writing only `defaultValue` seeds it. */
+function defaultTwin(prop) {
+	return `default${prop.charAt(0).toUpperCase()}${prop.slice(1)}`;
+}
+/** Resolve twins in a prop bag: each `defaultX` seeds `X` unless the host wrote `X`. Returns a copy. */
+function resolveTwins(props, authored) {
+	const out = { ...props };
+	for (const key of Object.keys(props)) {
+		if (!key.startsWith("default")) continue;
+		const twin = key.charAt(7).toLowerCase() + key.slice(8);
+		if (authored !== void 0 && authored(twin)) continue;
+		out[twin] = props[key];
+	}
+	return out;
+}
+/** A plain record: an object, not null, not an array. */
+function isRecord(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+/** bool: `""`/`"true"` is true, `"false"` is false, anything else (incl. absence) is the fallback. */
+function coerceBool(raw, fallback) {
+	if (raw === null || raw === void 0) return fallback;
+	if (raw === "" || raw === "true") return true;
+	if (raw === "false") return false;
+	return fallback;
+}
+/** string: absent is empty. */
+function coerceString(raw) {
+	return raw ?? "";
+}
+/** int: absent or malformed is the fallback, never NaN. */
+function coerceInt(raw, fallback) {
+	if (raw === null || raw === void 0) return fallback;
+	const n = parseInt(raw, 10);
+	return Number.isNaN(n) ? fallback : n;
+}
+/** A JSON-encoded array; malformed or non-array is the fallback. */
+function coerceJsonArray(raw, fallback) {
+	if (raw === null || raw === void 0 || raw === "") return fallback;
+	try {
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? parsed : fallback;
+	} catch {
+		return fallback;
+	}
+}
+/**
+* Object-array items: plain objects survive, the rest drop; declared `int`
+* fields coerce, malformed becoming `undefined`.
+*/
+function coerceObjectArrayItems(value, fallback, fields) {
+	if (!Array.isArray(value)) return fallback;
+	const out = [];
+	for (const item of value) {
+		if (item === null || typeof item !== "object" || Array.isArray(item)) continue;
+		const obj = { ...item };
+		if (fields) {
+			for (const field of fields) if (field.type === "int") {
+				const v = obj[field.name];
+				const n = typeof v === "number" ? v : parseInt(String(v), 10);
+				obj[field.name] = Number.isNaN(n) ? void 0 : n;
+			}
+		}
+		out.push(obj);
+	}
+	return out;
+}
+/** An HTML attribute to a prop value: JSON when bracketed, raw otherwise. */
+function coerceAttrValue(raw) {
+	if (raw === null) return void 0;
+	if (raw === "") return "";
+	const first = raw[0];
+	if (first === "[" || first === "{") try {
+		return JSON.parse(raw);
+	} catch {
+		return raw;
+	}
+	return raw;
+}
+/**
+* The `props()` script binding's runtime half: hosts write element props,
+* the element reads them merged over the script's declared defaults.
+* Reads stay live — each declared key is a getter over the host bag, so
+* template expressions subscribe to the same signals the bridge reads.
+* String values written through attributes coerce by declared type;
+* property writes (already typed) pass through.
+*/
+function resolveSfcProps(decl, defaults, read) {
+	const out = {};
+	for (const field of decl) {
+		if (Object.prototype.hasOwnProperty.call(out, field.name)) continue;
+		Object.defineProperty(out, field.name, {
+			enumerable: true,
+			configurable: true,
+			get: () => {
+				const raw = resolveTwins(read())[field.name];
+				const fallback = defaults[field.name];
+				if (raw === void 0) return fallback;
+				if (typeof raw !== "string") return raw;
+				const type = field.type ?? "";
+				if (type === "boolean") return coerceBool(raw, fallback === true);
+				if (type === "number") return coerceInt(raw, fallback);
+				if (type === "string") return raw;
+				if (type === "string[]") return coerceJsonArray(raw, []);
+				if (type.endsWith("[]")) return coerceObjectArrayItems(coerceJsonArray(raw, []), []);
+				return raw;
+			}
+		});
+	}
+	return out;
+}
+// ../../packages/runtime/src/runtime/aria.ts
+var ARIA_IDREF_ATTRIBUTES = [
+	"aria-activedescendant",
+	"aria-controls",
+	"aria-describedby",
+	"aria-details",
+	"aria-errormessage",
+	"aria-flowto",
+	"aria-labelledby",
+	"aria-owns"
+];
+var desiredAriaRefs = /* @__PURE__ */ new WeakMap();
+var internalAriaWrites = /* @__PURE__ */ new WeakMap();
+var ariaObservers = /* @__PURE__ */ new WeakMap();
+var ariaRoots = /* @__PURE__ */ new WeakMap();
+function isAriaIdrefAttribute(name) {
+	return ARIA_IDREF_ATTRIBUTES.includes(name);
+}
+function desiredRefsFor(node, create) {
+	let refs = desiredAriaRefs.get(node);
+	if (refs === void 0 && create) {
+		refs = /* @__PURE__ */ new Map();
+		desiredAriaRefs.set(node, refs);
+	}
+	return refs;
+}
+function idOwners(host) {
+	const owners = /* @__PURE__ */ new Map();
+	if (host.id !== "") owners.set(host.id, host);
+	for (const node of host.querySelectorAll("[id]")) if (node.id !== "" && !owners.has(node.id)) owners.set(node.id, node);
+	return owners;
+}
+function ownedPrefixes(host, node, desired, owners) {
+	const scopeName = node.getAttribute("data-scope");
+	if (scopeName === null || scopeName === "" || desired === void 0) return [];
+	const base = `${scopeName}:`;
+	const roots = /* @__PURE__ */ new Set();
+	let byScope = ariaRoots.get(host);
+	if (byScope === void 0) {
+		byScope = /* @__PURE__ */ new Map();
+		ariaRoots.set(host, byScope);
+	}
+	const known = byScope.get(scopeName) ?? /* @__PURE__ */ new Set();
+	for (const root of known) roots.add(root);
+	if (host.id.startsWith(base)) roots.add(host.id);
+	for (const id of owners.keys()) {
+		if (!id.startsWith(base)) continue;
+		const owner = owners.get(id);
+		if (owner === void 0) continue;
+		const part = owner.getAttribute("data-part") ?? "";
+		if (part === "root") {
+			roots.add(id);
+			continue;
+		}
+		if (part !== "") {
+			const suffix = `:${part}`;
+			if (id.endsWith(suffix)) roots.add(id.slice(0, -suffix.length));
+			else {
+				const at = id.lastIndexOf(`${suffix}:`);
+				if (at > base.length) roots.add(id.slice(0, at));
+			}
+			continue;
+		}
+		const at = id.lastIndexOf(":");
+		if (at > base.length) roots.add(id.slice(0, at));
+	}
+	byScope.set(scopeName, roots);
+	return [...roots];
+}
+function isOwnedToken(token, roots) {
+	return roots.some((root) => token === root || token.startsWith(`${root}:`));
+}
+function writeAriaRef(node, attribute, desired, host, owners) {
+	let next = desired;
+	const roots = ownedPrefixes(host, node, desired, owners);
+	if (next !== void 0 && roots.length > 0) {
+		const kept = next.trim().split(/\s+/).filter((token) => token !== "" && (!isOwnedToken(token, roots) || owners.has(token)));
+		next = kept.length > 0 ? kept.join(" ") : void 0;
+	}
+	if (node.getAttribute(attribute) === next) return;
+	if (ariaObservers.has(host)) {
+		let writes = internalAriaWrites.get(node);
+		if (writes === void 0) {
+			writes = /* @__PURE__ */ new Map();
+			internalAriaWrites.set(node, writes);
+		}
+		const queue = writes.get(attribute) ?? [];
+		queue.push({
+			oldValue: node.getAttribute(attribute),
+			newValue: next ?? null
+		});
+		writes.set(attribute, queue);
+	}
+	if (next === void 0) node.removeAttribute(attribute);
+	else node.setAttribute(attribute, next);
+}
+function syncAriaRefs(node, props, host) {
+	let refs = desiredRefsFor(node, false);
+	if (!ARIA_IDREF_ATTRIBUTES.some((attribute) => attribute in props || refs?.has(attribute) === true)) return;
+	refs ??= desiredRefsFor(node, true);
+	const owners = idOwners(host);
+	for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+		if (!(attribute in props)) {
+			const previous = refs.get(attribute);
+			if (previous?.adopted === true && previous.managed === false) continue;
+			refs.delete(attribute);
+			writeAriaRef(node, attribute, void 0, host, owners);
+			continue;
+		}
+		const value = props[attribute];
+		const desired = value === void 0 || value === null || value === false ? void 0 : value === true ? "" : String(value);
+		const previous = refs.get(attribute);
+		if (previous?.adopted === true && previous.managed === true && previous.machineValue === desired) continue;
+		refs.set(attribute, {
+			value: desired,
+			adopted: false,
+			managed: true,
+			machineValue: desired
+		});
+		writeAriaRef(node, attribute, desired, host, owners);
+	}
+}
+function adoptAriaRefs(host) {
+	reconcileAriaRefs(host, true);
+}
+function partNodes(host) {
+	return host.matches("[data-scope]") ? [host, ...host.querySelectorAll("[data-scope]")] : [...host.querySelectorAll("[data-scope]")];
+}
+function clearAriaRefs(host) {
+	ariaObservers.get(host)?.disconnect();
+	ariaObservers.delete(host);
+	ariaRoots.delete(host);
+	for (const node of partNodes(host)) {
+		desiredAriaRefs.delete(node);
+		internalAriaWrites.delete(node);
+	}
+}
+function observeAriaRefs(host) {
+	const Observer = host.ownerDocument?.defaultView?.MutationObserver;
+	if (Observer === void 0 || ariaObservers.has(host)) return;
+	const observer = new Observer((records) => {
+		const owners = idOwners(host);
+		for (const [index, record] of records.entries()) {
+			if (record.type !== "attributes" || record.attributeName === null) continue;
+			if (!isAriaIdrefAttribute(record.attributeName)) continue;
+			const node = record.target;
+			const attribute = record.attributeName;
+			const next = records.slice(index + 1).find((candidate) => candidate.type === "attributes" && candidate.target === node && candidate.attributeName === attribute);
+			const value = next?.type === "attributes" ? next.oldValue : node.getAttribute(attribute);
+			const nodeWrites = internalAriaWrites.get(node);
+			const writes = nodeWrites?.get(attribute);
+			const expected = writes?.[0];
+			if (writes !== void 0 && expected !== void 0 && expected.oldValue === record.oldValue && expected.newValue === value) {
+				writes.shift();
+				if (writes.length === 0) nodeWrites?.delete(attribute);
+				continue;
+			}
+			const refs = desiredRefsFor(node, false);
+			const state = refs?.get(attribute);
+			if (refs !== void 0 && state !== void 0) refs.set(attribute, {
+				value: value ?? void 0,
+				adopted: true,
+				managed: state.managed,
+				machineValue: state.machineValue
+			});
+			else if (value !== null) {
+				const roots = ownedPrefixes(host, node, value, owners);
+				if (value.split(/\s+/).some((token) => isOwnedToken(token, roots))) desiredRefsFor(node, true)?.set(attribute, {
+					value,
+					adopted: true,
+					managed: false,
+					machineValue: void 0
+				});
+			}
+		}
+		reconcileAriaRefs(host, true, owners);
+	});
+	observer.observe(host, {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeOldValue: true,
+		attributeFilter: [
+			"id",
+			"data-scope",
+			...ARIA_IDREF_ATTRIBUTES
+		]
+	});
+	ariaObservers.set(host, observer);
+}
+function reconcileAriaRefs(host, adopt = false, owners = idOwners(host)) {
+	const nodes = partNodes(host);
+	for (const node of nodes) for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+		let refs = desiredRefsFor(node, false);
+		if (refs === void 0 || !refs.has(attribute)) {
+			if (!adopt) continue;
+			const raw = node.getAttribute(attribute);
+			if (raw === null) continue;
+			const roots = ownedPrefixes(host, node, raw, owners);
+			if (!raw.split(/\s+/).some((token) => isOwnedToken(token, roots))) continue;
+			refs = desiredRefsFor(node, true);
+			refs.set(attribute, {
+				value: raw,
+				adopted: true,
+				managed: false,
+				machineValue: void 0
+			});
+		}
+		const state = refs.get(attribute);
+		if (state === void 0) continue;
+		writeAriaRef(node, attribute, state.value, host, owners);
+	}
+}
+/** The id an ARIA relation points at. */
+function targetId(scope, target) {
+	if (target === void 0) return void 0;
+	if ("id" in target) return target.id;
+	if ("parts" in target) {
+		const ids = target.parts.map((ref) => scope.id(ref.part, ref.slot));
+		return ids.length > 0 ? ids.join(" ") : void 0;
+	}
+	return scope.id(target.part, target.slot);
+}
+/** A part the user cannot act on. */
+function ariaDisabled(state) {
+	return { "aria-disabled": state };
+}
+/** The direction a region reads in. */
+function ariaOrientation(dir) {
+	return { "aria-orientation": dir };
+}
+/** The element that names a part. */
+function ariaLabelledBy(scope, target) {
+	return { "aria-labelledby": targetId(scope, target) };
+}
+/** The region a part controls. */
+function ariaControls(scope, target) {
+	return { "aria-controls": targetId(scope, target) };
+}
+/** A row inside a set. */
+function optionRow(init) {
+	return {
+		..."selected" in init ? { "aria-selected": init.selected } : {},
+		..."checked" in init ? { "aria-checked": init.checked } : {},
+		..."posInSet" in init ? { "aria-posinset": init.posInSet } : {},
+		..."setSize" in init ? { "aria-setsize": init.setSize } : {},
+		..."level" in init ? { "aria-level": init.level } : {},
+		..."disabled" in init ? ariaDisabled(init.disabled) : {}
+	};
+}
+// ../../packages/runtime/src/runtime/scope/element.ts
+/** Props are properties, not attributes; string attributes land in the same live prop. */
+/** One parser per declared prop type; an attribute lands in the same live prop a property write reaches. */
+var attrParsers = {
+	bool: (value) => coerceBool(value, false),
+	string: (value) => coerceString(value),
+	int: (value) => coerceInt(value, void 0),
+	"string[]": (value) => coerceJsonArray(value, []),
+	"object[]": (value) => coerceObjectArrayItems(coerceJsonArray(value, []), [])
+};
+/** Host-written prop names, vs coerced defaults (the controlled/uncontrolled split). */
+var authoredProps$1 = /* @__PURE__ */ new WeakMap();
+/** Each element's connection scope, entered by work running after the build. */
+var elementScopes = /* @__PURE__ */ new WeakMap();
+/** Per-element prop writers, so `writeProp` reaches names with no declared accessor. */
+var writers = /* @__PURE__ */ new WeakMap();
+function ownerElement(node) {
+	for (let current = node; current !== null; current = current.parentElement) if (elementScopes.has(current)) return current;
+}
+/** The scope of the element owning `node` (a bag spread on an inner node belongs there). */
+function scopeOf(node) {
+	const owner = ownerElement(node);
+	return owner === void 0 ? void 0 : elementScopes.get(owner);
+}
+/** Run `fn` in the owning element's scope; a detached fragment has none and runs as-is. */
+function runInElement(el, fn) {
+	const owner = scopeOf(el);
+	return owner === void 0 ? fn() : owner.run(fn);
+}
+function hostOfPart(node) {
+	return ownerElement(node) ?? node;
+}
+function authoredFor(el) {
+	let set = authoredProps$1.get(el);
+	if (!set) authoredProps$1.set(el, set = /* @__PURE__ */ new Set());
+	return set;
+}
+/** Register `tag`; `build` runs in the element's scope on every connection. */
+function define(tag, spec) {
+	if (typeof customElements === "undefined" || typeof HTMLElement === "undefined") return;
+	const propNames = spec.props ?? [];
+	const propNameSet = new Set(propNames);
+	const parsers = spec.attributes ?? {};
+	const observed = {};
+	for (const [prop, parser] of Object.entries(parsers)) {
+		observed[prop] = {
+			prop,
+			parser
+		};
+		const lower = prop.toLowerCase();
+		if (lower !== prop) observed[lower] = {
+			prop,
+			parser
+		};
+		const kebab = prop.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+		if (kebab !== prop && kebab !== lower) observed[kebab] = {
+			prop,
+			parser
+		};
+	}
+	const stores = /* @__PURE__ */ new WeakMap();
+	function storeFor(el) {
+		let store = stores.get(el);
+		if (!store) stores.set(el, store = /* @__PURE__ */ new Map());
+		return store;
+	}
+	function seedProps(el) {
+		const store = storeFor(el);
+		for (const name of propNames) if (!store.has(name)) store.set(name, signal(void 0));
+	}
+	function propFor(el, name) {
+		const store = storeFor(el);
+		let value = store.get(name);
+		if (!value) store.set(name, value = signal(void 0));
+		return value;
+	}
+	function propsFor(el) {
+		return new Proxy({}, {
+			get: (_target, key) => typeof key === "string" ? propFor(el, key)() : void 0,
+			has: (_target, key) => typeof key === "string" && storeFor(el).has(key),
+			ownKeys: () => {
+				const store = storeFor(el);
+				const out = [];
+				for (const name of propNames) {
+					const sig = store.get(name);
+					if (sig !== void 0 && sig() !== void 0) out.push(name);
+				}
+				for (const name of store.keys()) if (!propNameSet.has(name)) out.push(name);
+				return out;
+			},
+			getOwnPropertyDescriptor: () => ({
+				configurable: true,
+				enumerable: true
+			})
+		});
+	}
+	class Component extends HTMLElement {
+		#scope;
+		constructor() {
+			super();
+			for (const name of propNames) {
+				const own = Object.getOwnPropertyDescriptor(this, name);
+				if (own === void 0 || own.get !== void 0 || own.set !== void 0) continue;
+				const value = own.value;
+				delete this[name];
+				authoredFor(this).add(name);
+				propFor(this, name)(coerceWrite(name, value));
+			}
+			writers.set(this, (name, next) => {
+				authoredFor(this).add(name);
+				propFor(this, name)(coerceWrite(name, next));
+			});
+		}
+		connectedCallback() {
+			if (this.#scope !== void 0) return;
+			if (this.style.display === "") {
+				const view = this.ownerDocument.defaultView;
+				if ((typeof view?.getComputedStyle === "function" ? view.getComputedStyle(this).display : "inline") === "inline") this.style.display = "block";
+			}
+			const owner = scope(this.parentElement !== null ? scopeOf(this.parentElement) : void 0);
+			this.#scope = owner;
+			elementScopes.set(this, owner);
+			const table = createScopeTable(owner, this);
+			for (const [attr, entry] of Object.entries(observed)) {
+				if (authoredFor(this).has(entry.prop)) continue;
+				if (!this.hasAttribute(attr)) continue;
+				authoredFor(this).add(entry.prop);
+				propFor(this, entry.prop)(entry.parser(this.getAttribute(attr)));
+			}
+			owner.run(() => {
+				seedProps(this);
+				spec.build({
+					el: this,
+					props: propsFor(this),
+					scope: owner,
+					resolve: (handle) => table.resolve(handle),
+					watch: (handle, factory, name) => {
+						const peers = table.namesOf(handle);
+						if ((name ?? "") === "" && peers.length > 0 && !peers.includes("")) throw new Error(`[spin] ${tag}: two bindings share one machine; pass a binding name`);
+						return table.watch(handle, factory, name);
+					},
+					consume: (handle) => table.consume(handle),
+					authored: (name) => authoredFor(this).has(name)
+				});
+			});
+			adoptAriaRefs(this);
+			observeAriaRefs(this);
+		}
+		disconnectedCallback() {
+			queueMicrotask(() => {
+				if (this.isConnected) return;
+				this.#scope?.dispose();
+				this.#scope = void 0;
+				clearAriaRefs(this);
+			});
+		}
+		attributeChangedCallback(name, _previous, next) {
+			const entry = observed[name];
+			if (entry === void 0) return;
+			authoredFor(this).add(entry.prop);
+			propFor(this, entry.prop)(entry.parser(next));
+		}
+	}
+	/** Coerce a host write by the prop's parser: strings take the attribute grammar; a non-string `object[]` write keeps only plain objects. */
+	function coerceWrite(name, next) {
+		const parser = parsers[name];
+		if (parser === void 0) return next;
+		if (typeof next === "string") return parser(next);
+		if (parser !== attrParsers["object[]"]) return next;
+		return coerceObjectArrayItems(next, []);
+	}
+	for (const name of propNames) Object.defineProperty(Component.prototype, name, {
+		get() {
+			return propFor(this, name)();
+		},
+		set(next) {
+			authoredFor(this).add(name);
+			propFor(this, name)(coerceWrite(name, next));
+		},
+		configurable: true,
+		enumerable: true
+	});
+	Object.defineProperty(Component, "observedAttributes", {
+		value: Object.keys(observed),
+		configurable: true
+	});
+	if (customElements.get(tag) !== void 0) return;
+	customElements.define(tag, Component);
+}
+// ../../packages/runtime/src/runtime/component/ids.ts
+/** Focus a part by id: a missing node is a no-op, never a throw (the
+* element may not be in the document). */
+function focuser(id) {
+	return (part, slot) => {
+		if (typeof document === "undefined") return;
+		document.getElementById(id(part, slot))?.focus({ preventScroll: true });
+	};
+}
+/** Measure a part by id: a missing node reports null, never a throw (the
+* element may not be in the document yet). Framework-core owned, so defs and
+* bags read geometry through this instead of touching `document` directly;
+* the node resolves through the same identity path `focuser` uses. */
+function measurer(id) {
+	return (part, slot) => {
+		if (typeof document === "undefined") return null;
+		const node = document.getElementById(id(part, slot));
+		if (!(node instanceof Element)) return null;
+		try {
+			return node.getBoundingClientRect();
+		} catch {
+			return null;
+		}
+	};
+}
+function ids(name, id) {
+	const root = id.startsWith(`${name}:`) ? id : `${name}:${id}`;
+	return (part, slot) => {
+		if (part === "") return root;
+		return slot === void 0 || slot === null ? `${root}:${part}` : `${root}:${part}:${String(slot)}`;
+	};
+}
+// ../../packages/runtime/src/runtime/machine/fsm/machine.ts
+/** Config-first FSM forked from @xstate/fsm 2.1.0 (MIT, © Stately); headless — no props, markup, or DOM. */
+var INIT = { type: "xstate.init" };
+function stateOf(value, context) {
+	return {
+		value,
+		context,
+		matches: (v) => v === value
+	};
+}
+/** `Array.isArray` does not narrow a readonly array, so the test is named. */
+function isList(value) {
+	return Array.isArray(value);
+}
+var EMPTY = [];
+function normalize(entry) {
+	if (entry === void 0) return EMPTY;
+	return (isList(entry) ? entry : [entry]).flatMap((candidate) => {
+		if (typeof candidate === "string") return [{
+			target: candidate,
+			cond: void 0,
+			assign: void 0
+		}];
+		if (candidate === null || typeof candidate !== "object") return [];
+		return [{
+			target: candidate.target,
+			cond: candidate.cond,
+			assign: candidate.assign
+		}];
+	});
+}
+function isMatch(candidate, ctx, event) {
+	return candidate.cond === void 0 || candidate.cond(ctx, event);
+}
+/** Apply assigns in order; each sees the context the previous one wrote. Malformed entries are skipped. */
+function fold(assigns, startContext, event) {
+	if (assigns === void 0 || startContext === void 0 || startContext === null) return startContext;
+	let context = startContext;
+	for (const entry of assigns) {
+		const assign = typeof entry === "function" ? entry : entry?.assign;
+		if (typeof assign !== "function") continue;
+		context = {
+			...context,
+			...assign(context, event)
+		};
+	}
+	return context;
+}
+function createMachine(spec) {
+	const compile = (on) => {
+		const table = /* @__PURE__ */ new Map();
+		for (const [name, entry] of Object.entries(on ?? {})) table.set(name, normalize(entry));
+		return table;
+	};
+	const config = {
+		...spec.id === void 0 ? {} : { id: spec.id },
+		initial: spec.initial,
+		context: spec.context,
+		...spec.on === void 0 ? {} : { on: spec.on },
+		states: spec.states ?? {}
+	};
+	const rootTable = compile(spec.on);
+	const stateTables = /* @__PURE__ */ new Map();
+	for (const [stateName, stateDef] of Object.entries(spec.states ?? {})) stateTables.set(stateName, compile(stateDef?.on));
+	const initial = fold(config.states[config.initial]?.entry, config.context ?? {}, INIT);
+	return {
+		config,
+		fields: spec.fields ?? {},
+		initialState: {
+			value: config.initial,
+			context: initial,
+			matches: (v) => v === config.initial
+		},
+		transition(stateOrValue, eventOrType) {
+			const event = eventOrType;
+			const from = typeof stateOrValue === "string" ? stateOf(stateOrValue, config.context ?? {}) : stateOrValue ?? stateOf(config.initial, config.context ?? {});
+			const current = from.value;
+			const ctx = from.context ?? config.context ?? {};
+			const name = event?.type;
+			if (typeof name !== "string") return stateOf(current, ctx);
+			const stateDef = config.states[current];
+			const empty = EMPTY;
+			const tiers = [stateTables.get(current)?.get(name) ?? empty, rootTable.get(name) ?? empty];
+			const applyAssign = (assign, start) => fold(assign === void 0 ? void 0 : isList(assign) ? assign : [assign], start, event);
+			for (const list of tiers) for (const candidate of list) {
+				const { target, assign } = candidate;
+				if (!isMatch(candidate, ctx, event)) continue;
+				if (target === void 0) return {
+					value: current,
+					context: applyAssign(assign, ctx),
+					matches: (v) => v === current
+				};
+				const nextDef = config.states[target];
+				const written = applyAssign(assign, fold(stateDef?.exit, ctx, event));
+				return {
+					value: target,
+					context: fold(nextDef?.entry, written, event),
+					matches: (v) => v === target
+				};
+			}
+			return stateOf(current, ctx);
+		}
+	};
+}
+function interpret(machine) {
+	let rawState = machine.initialState.value;
+	let rawContext = { ...machine.initialState.context };
+	let stopped = false;
+	const stateSig = signal(rawState);
+	const fieldSignals = /* @__PURE__ */ new Map();
+	const reactiveContext = {};
+	const ensureField = (key, initialValue) => {
+		let sig = fieldSignals.get(key);
+		if (sig !== void 0) return sig;
+		sig = signal(initialValue);
+		fieldSignals.set(key, sig);
+		Object.defineProperty(reactiveContext, key, {
+			enumerable: true,
+			configurable: true,
+			get() {
+				return sig();
+			},
+			set(next) {
+				const rec = rawContext;
+				if (!Object.is(rec[key], next)) {
+					rec[key] = next;
+					sig(next);
+				}
+			}
+		});
+		return sig;
+	};
+	for (const [key, val] of Object.entries(rawContext)) ensureField(key, val);
+	const commitState = (nextValue, nextContext) => {
+		batch(() => {
+			if (nextValue !== rawState) {
+				rawState = nextValue;
+				stateSig(nextValue);
+			}
+			const prevRec = rawContext;
+			const nextRec = nextContext;
+			rawContext = { ...nextContext };
+			for (const key of Object.keys(prevRec)) if (!(key in nextRec)) {
+				fieldSignals.delete(key);
+				delete reactiveContext[key];
+			}
+			for (const key of Object.keys(nextRec)) {
+				const val = nextRec[key];
+				const sig = fieldSignals.get(key);
+				if (sig === void 0) ensureField(key, val);
+				else if (!Object.is(prevRec[key], val)) sig(val);
+			}
+		});
+	};
+	const stateView = {
+		get value() {
+			return stateSig();
+		},
+		get context() {
+			return reactiveContext;
+		},
+		matches: (v) => stateSig() === v
+	};
+	const service = {
+		setContext(patch) {
+			commitState(rawState, {
+				...rawContext,
+				...patch
+			});
+		},
+		send(event) {
+			if (stopped) return;
+			const next = untrack(() => machine.transition({
+				value: rawState,
+				context: rawContext,
+				matches: (v) => v === rawState
+			}, event));
+			commitState(next.value, next.context);
+		},
+		start(next) {
+			stopped = false;
+			if (next !== void 0) {
+				const value = typeof next === "string" ? next : next?.value;
+				if (typeof value !== "string") return service;
+				const context = typeof next === "string" ? machine.initialState.context : next.context ?? machine.initialState.context;
+				const seeded = fold(machine.config.states[value]?.entry, context, INIT);
+				commitState(value, seeded);
+			} else commitState(machine.initialState.value, machine.initialState.context);
+			return service;
+		},
+		stop() {
+			stopped = true;
+			return service;
+		},
+		get state() {
+			return stateView;
+		},
+		get stopped() {
+			return stopped;
+		}
+	};
+	return service;
+}
+// ../../packages/runtime/src/runtime/component/define.ts
+/** Present (`""`) when the condition holds and absent (`undefined`) otherwise. */
+function dataAttr(value) {
+	return value ? "" : void 0;
+}
+/** True when a keystroke is part of an active IME composition session. */
+function isComposing(event) {
+	return event.isComposing === true || event.keyCode === 229;
+}
+// ../../packages/runtime/src/runtime/directives/bind.ts
+var COMMENT_NODE = 8;
+var TEXT_NODE = 3;
+var BG_RE = /^bg-(.+)$/;
+/** Resolve strings/condition-objects to a class string. Last write wins per CSS-property family, so `["px-2", {"px-4": on}]` never strands both. */
+function classOf(classes) {
+	const out = [];
+	const keys = [];
+	const groupOf = (core) => {
+		let match;
+		if (core.startsWith("u-")) {
+			const cut = core.indexOf("_", 2);
+			if (cut > 2) return `u:${core.slice(2, cut)}`;
+		}
+		if (BG_RE.exec(core) !== null) return "bg";
+		if (/^text-(left|center|right|justify|start|end)$/.exec(core) !== null) return "text-align";
+		if (/^text-(.+)$/.exec(core) !== null) return "text-color";
+		if (/^type-(.+)$/.exec(core) !== null) return "type";
+		if (/^opacity-\d+$/.exec(core) !== null) return "opacity";
+		if (/^cursor-(.+)$/.exec(core) !== null) return "cursor";
+		if (/^-?scale-(.+)$/.exec(core) !== null) return "scale";
+		if (/^-?rotate-(.+)$/.exec(core) !== null) return "rotate";
+		if (/^shadow(?:-(.+))?$/.exec(core) !== null) return "shadow";
+		if (/^rounded(?:-(none|sm|md|lg|xl|2xl|3xl|full))?$/.exec(core) !== null) return "rounded";
+		if (/^border(?:-(0|2|4|8))?$/.exec(core) !== null) return "border-width";
+		if (/^border-(solid|dashed|dotted|double|none)$/.exec(core) !== null) return "border-style";
+		if (/^border-(?!t$|r$|b$|l$|x$|y$|s$|e$|t-|r-|b-|l-|x-|y-|s-|e-)(.+)$/.exec(core) !== null) return "border-color";
+		match = /^(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|w|h|min-w|max-w|min-h|max-h|z)-(.+)$/.exec(core);
+		if (match !== null) return match[1];
+		if (/^(block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden)$/.exec(core) !== null) return "display";
+		if (/^(static|relative|absolute|fixed|sticky)$/.exec(core) !== null) return "position";
+		return null;
+	};
+	const push = (text) => {
+		for (const token of text.split(/\s+/)) {
+			if (token.length === 0) continue;
+			const cut = token.lastIndexOf(":");
+			const variant = cut === -1 ? "" : token.slice(0, cut + 1);
+			const core = cut === -1 ? token : token.slice(cut + 1);
+			const group = groupOf(core);
+			if (group === null) {
+				out.push(token);
+				keys.push(null);
+				continue;
+			}
+			const conflictKey = variant + group;
+			const fill = BG_RE.exec(core)?.[1];
+			for (let index = out.length - 1; index >= 0; index--) if (keys[index] === conflictKey) {
+				if (fill !== void 0 && group === "bg" && (fill === "surface" || fill.startsWith("surface-") || fill === "transparent")) {
+					const prevFill = BG_RE.exec(out[index].slice(variant.length))?.[1];
+					if (prevFill !== void 0) {
+						const inkKey = `${variant}text-on-${prevFill}`;
+						const at = out.indexOf(inkKey);
+						if (at !== -1) {
+							out.splice(at, 1);
+							keys.splice(at, 1);
+							if (at <= index) index -= 1;
+						}
+					}
+				}
+				out.splice(index, 1);
+				keys.splice(index, 1);
+			}
+			out.push(token);
+			keys.push(conflictKey);
+		}
+	};
+	const part = (value) => {
+		if (typeof value === "string") {
+			push(value);
+			return;
+		}
+		if (Array.isArray(value)) {
+			for (const item of value) part(item);
+			return;
+		}
+		if (value !== null && typeof value === "object") for (const [name, condition] of Object.entries(value)) {
+			if (!condition) continue;
+			push(name);
+		}
+	};
+	part(classes);
+	return out.join(" ");
+}
+function bindAttr(el, name, get) {
+	let last = Symbol("init");
+	effect(() => {
+		const v = get();
+		if (Object.is(v, last)) return;
+		last = v;
+		if (v === void 0 || v === null || v === false) el.removeAttribute(name);
+		else if (v === true) el.setAttribute(name, "");
+		else el.setAttribute(name, String(v));
+	});
+}
+var projectedSlots = /* @__PURE__ */ new WeakMap();
+function projectSlots(el) {
+	const cached = projectedSlots.get(el);
+	if (cached !== void 0) {
+		for (const node of [...el.childNodes]) {
+			if (node.nodeType === COMMENT_NODE) continue;
+			el.removeChild(node);
+		}
+		return cached;
+	}
+	const groups = /* @__PURE__ */ new Map();
+	for (const node of [...el.childNodes]) {
+		if (node.nodeType === COMMENT_NODE) continue;
+		const name = node instanceof Element ? node.getAttribute("slot") ?? "" : "";
+		const group = groups.get(name);
+		if (group !== void 0) group.push(node);
+		else groups.set(name, [node]);
+		el.removeChild(node);
+	}
+	for (const [name, list] of groups) if (list.every((node) => node.nodeType === TEXT_NODE && (node.textContent ?? "").trim() === "")) groups.delete(name);
+	projectedSlots.set(el, groups);
+	return groups;
+}
+// ../../packages/runtime/src/runtime/component/synthesize.ts
+/** Resolve a part style config against active variant predicates using `classOf` eviction. */
+function resolvePartStyle(style, variants) {
+	if (style === void 0) return void 0;
+	const parts = [];
+	if (style.base !== void 0) parts.push(style.base);
+	if (variants !== void 0) for (const [key, active] of Object.entries(variants)) {
+		if (!active) continue;
+		const entry = style[key];
+		if (entry !== void 0) parts.push(entry);
+	}
+	if (parts.length === 0) return void 0;
+	const resolved = classOf(parts);
+	return resolved.length > 0 ? resolved : void 0;
+}
+function isStyleConfig(value, variantsFn, view) {
+	if (!isRecord(value)) return false;
+	let variantKeys;
+	for (const key of Object.keys(value)) {
+		if (key === "base") continue;
+		if (variantsFn === void 0) return false;
+		if (variantKeys === void 0) try {
+			variantKeys = variantsFn(view, void 0);
+		} catch {
+			return false;
+		}
+		if (!Object.hasOwn(variantKeys, key)) return false;
+	}
+	return true;
+}
+function styleHasVariantKeys(style) {
+	for (const key of Object.keys(style)) if (key !== "base") return true;
+	return false;
+}
+function attachPartClass(bag, cls) {
+	if (cls === void 0) return bag;
+	const existing = typeof bag["class"] === "string" ? bag["class"] : void 0;
+	const merged = existing === void 0 ? cls : classOf([existing, cls]);
+	if (merged.length === 0) return bag;
+	const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(bag));
+	copy["class"] = merged;
+	return copy;
+}
+/** Host-written predicate carrier: tells a live prop from a coerced default. */
+function authoredProps(props) {
+	return (name) => {
+		const predicate = props()["@@authored"];
+		return typeof predicate === "function" ? predicate(name) : false;
+	};
+}
+/** A callback prop, when the host wrote a function for it. */
+function pickCallback(props, name) {
+	const value = props[name];
+	return typeof value === "function" ? value : void 0;
+}
+function applyContract(svc, fields, props, authored, cursor, send) {
+	if (Object.keys(fields).length === 0) return {
+		moved: false,
+		events: []
+	};
+	const parsed = props();
+	const context = svc.state.context;
+	const events = [];
+	let moved = false;
+	for (const [field, contract] of Object.entries(fields)) {
+		const raw = parsed[field];
+		if (raw === void 0 || raw === null) continue;
+		if (!authored(field)) continue;
+		if (Object.is(cursor.get(field), raw)) continue;
+		cursor.set(field, raw);
+		if (contract.event === void 0) {
+			const value = contract.parse === void 0 ? raw : contract.parse(raw);
+			if (context[field] !== value) {
+				svc.setContext({ [field]: value });
+				moved = true;
+			}
+			continue;
+		}
+		const event = {
+			type: contract.event,
+			[field]: raw
+		};
+		events.push(event);
+		moved = true;
+		send(event);
+	}
+	return {
+		moved,
+		events
+	};
+}
+var sameWatch = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** Bridge for attach-backed components: the attach api is the template surface, unchanged. */
+function createAttachBridge(attach, root) {
+	let apiCache;
+	const apiOf = () => apiCache ??= attach(root());
+	return {
+		api: new Proxy({}, {
+			get: (_target, key) => Reflect.get(apiOf(), key),
+			has: (_target, key) => Reflect.has(apiOf(), key),
+			ownKeys: () => Reflect.ownKeys(apiOf()),
+			getOwnPropertyDescriptor: (_target, key) => {
+				const descriptor = Reflect.getOwnPropertyDescriptor(apiOf(), key);
+				return descriptor === void 0 ? void 0 : {
+					...descriptor,
+					configurable: true
+				};
+			}
+		}),
+		dispose: () => {}
+	};
+}
+function defineComponent(def) {
+	const segments = /* @__PURE__ */ new Map();
+	for (const [key, partDef] of Object.entries(def.parts)) segments.set(key, partDef.id ?? key);
+	for (const [key, slotDef] of Object.entries(def.slots ?? {})) segments.set(key, slotDef.id ?? key);
+	const createBridge = (props, root = () => {
+		throw new Error("[spin] bridge needs a root element");
+	}, id) => {
+		if (def.attach !== void 0) return createAttachBridge(def.attach.attach, root);
+		if (def.machine === void 0) throw new Error(`[spin] ${def.name} has no machine`);
+		const owner = scope();
+		const lastContract = /* @__PURE__ */ new Map();
+		const lastWatched = /* @__PURE__ */ new Map();
+		const authored = authoredProps(props);
+		const names = ids(def.name, id);
+		const resolveId = (part, slot) => names(segments.get(part) ?? part, slot);
+		const focusPart = focuser(names);
+		const measurePart = measurer(names);
+		let machine;
+		const machineOf = () => {
+			if (machine !== void 0) return machine;
+			const resolved = resolveTwins(props(), authored);
+			const args = def.args === void 0 ? resolved : def.args(resolved);
+			machine = def.machine(args, authored);
+			return machine;
+		};
+		const refresh = (svc) => {
+			if (def.scalars === void 0 && def.scalarsOf === void 0) return false;
+			const parsed = props();
+			const writable = svc.state.context;
+			const patch = {};
+			if (def.scalarsOf !== void 0) {
+				const merge = def.scalarsOf(parsed, authored);
+				for (const [key, value] of Object.entries(merge)) if (writable[key] !== value) patch[key] = value;
+			} else for (const name of def.scalars ?? []) {
+				if (parsed[name] === null || parsed[name] === void 0) continue;
+				if (writable[name] !== parsed[name]) patch[name] = parsed[name];
+			}
+			if (Object.keys(patch).length === 0) return false;
+			svc.setContext(patch);
+			return true;
+		};
+		const readCallbacks = () => {
+			const raw = props();
+			const out = {};
+			for (const event of Object.values(def.events)) {
+				const found = pickCallback(raw, event.prop);
+				if (found !== void 0) out[event.prop] = found;
+			}
+			return out;
+		};
+		const notify = (svc, callbacks, kind, event, beforeSnapshot, parsed, source) => {
+			const context = svc.state.context;
+			const state = svc.state.value;
+			for (const [name, defEvent] of Object.entries(def.events)) {
+				if (defEvent.on === "commit" && kind !== "commit") continue;
+				const watched = defEvent.watch(context, state);
+				const last = lastWatched.get(name);
+				lastWatched.set(name, watched);
+				if (defEvent.select !== void 0) {
+					const before = beforeSnapshot?.context;
+					if (event === void 0 || before === void 0) continue;
+					const beforeState = beforeSnapshot?.state ?? state;
+					const payload = defEvent.select(event, before, context, {
+						was: beforeState,
+						is: state
+					}, source);
+					if (payload !== null) {
+						if (Array.isArray(payload)) for (const report of payload) callbacks[defEvent.prop]?.(report);
+						else callbacks[defEvent.prop]?.(payload);
+					}
+					continue;
+				}
+				if (defEvent.on !== "commit" && last !== void 0 && sameWatch(last, watched)) continue;
+				callbacks[defEvent.prop]?.(defEvent.detail(watched, event, parsed, context));
+			}
+		};
+		let service;
+		const transmit = (event) => {
+			const svc = ensureService();
+			refresh(svc);
+			const before = {
+				context: { ...svc.state.context },
+				state: svc.state.value
+			};
+			svc.send(event);
+			def.settled?.({
+				event,
+				before,
+				after: {
+					context: svc.state.context,
+					state: svc.state.value
+				},
+				props: props(),
+				root,
+				id: resolveId,
+				focus: focusPart,
+				measure: measurePart,
+				send: (report) => send(report)
+			});
+			return {
+				svc,
+				before
+			};
+		};
+		const kindOf = (type) => def.commitEvents?.includes(type) === true ? "commit" : "move";
+		const send = (event) => {
+			const { svc, before } = transmit(event);
+			notify(svc, readCallbacks(), kindOf(event.type), event, before, props());
+		};
+		const ensureService = () => {
+			if (service !== void 0) return service;
+			const startState = typeof def.start === "function" ? def.start(props(), authored) : def.start;
+			service = owner.run(() => {
+				const svc = interpret(machineOf()).start(startState);
+				refresh(svc);
+				return svc;
+			});
+			for (const event of def.establish?.(props(), authored) ?? []) transmit(event);
+			notify(service, {}, "move", void 0, void 0, props());
+			return service;
+		};
+		const dispatch = (event) => {
+			send(def.dispatch !== void 0 ? def.dispatch(event, props()) : event);
+		};
+		let disposed = false;
+		let api;
+		let mounted = false;
+		const ensureConnect = () => {
+			if (api !== void 0) return api;
+			const svc = ensureService();
+			const built = {};
+			for (const [name, command] of Object.entries(def.commands)) {
+				if (command.view !== void 0) {
+					const view = command.view;
+					built[name] = (...args) => view({
+						args,
+						id: resolveId,
+						focus: focusPart,
+						measure: measurePart,
+						root
+					});
+					continue;
+				}
+				const toEvent = command.event;
+				built[name] = (...args) => dispatch(toEvent(args, svc.state.context, resolveId));
+			}
+			for (const [name, reader] of Object.entries(def.readers ?? {})) Object.defineProperty(built, name, {
+				get: () => reader.read(svc.state.context, svc.state.value, props(), root),
+				enumerable: true
+			});
+			if (def.readers?.["state"] === void 0) Object.defineProperty(built, "state", {
+				get: () => svc.state.value,
+				enumerable: true
+			});
+			for (const [name, method] of Object.entries(def.methods ?? {})) built[name] = (...args) => method.call(svc.state.context, svc.state.value, args, props(), resolveId);
+			const liveProps = new Proxy({}, {
+				get: (_target, key) => props()[key],
+				has: (_target, key) => typeof key === "string" && key in props()
+			});
+			const viewFor = (slot) => {
+				const view = {
+					props: liveProps,
+					context: svc.state.context,
+					root,
+					id: resolveId,
+					measure: measurePart,
+					send: dispatch,
+					attr: dataAttr,
+					slot
+				};
+				Object.defineProperty(view, "state", {
+					get: () => svc.state.value,
+					enumerable: true
+				});
+				return view;
+			};
+			const baseView = viewFor(void 0);
+			const zeroArgBags = /* @__PURE__ */ new Map();
+			for (const [part, partDef] of Object.entries(def.parts)) {
+				const cap = `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`;
+				const segment = partDef.id ?? part;
+				const buildPart = (...callArgs) => {
+					let raw;
+					let style;
+					if (callArgs.length >= 2) {
+						raw = callArgs[0];
+						style = callArgs[1];
+					} else if (callArgs.length === 1) {
+						const first = callArgs[0];
+						if (isStyleConfig(first, partDef.variants, baseView)) style = first;
+						else raw = first;
+					}
+					if (raw === void 0) {
+						let cached = zeroArgBags.get(part);
+						if (cached === void 0) {
+							const run = computed(() => ({
+								id: resolveId(part === "root" ? "" : part),
+								"data-scope": def.name,
+								"data-part": segment,
+								...partDef.attrs === void 0 ? {} : partDef.attrs(baseView, void 0)
+							}));
+							cached = () => run();
+							zeroArgBags.set(part, cached);
+						}
+						const bag = cached();
+						if (style === void 0) return bag;
+						const variants = partDef.variants !== void 0 && styleHasVariantKeys(style) ? partDef.variants(baseView, void 0) : void 0;
+						return attachPartClass(bag, resolvePartStyle(style, variants));
+					}
+					const stamped = {
+						id: resolveId(part === "root" ? "" : part),
+						"data-scope": def.name,
+						"data-part": segment
+					};
+					const view = viewFor(raw);
+					const bag = partDef.attrs === void 0 ? stamped : {
+						...stamped,
+						...partDef.attrs(view, raw)
+					};
+					if (style === void 0) return bag;
+					const variants = partDef.variants !== void 0 && styleHasVariantKeys(style) ? partDef.variants(view, raw) : void 0;
+					return attachPartClass(bag, resolvePartStyle(style, variants));
+				};
+				built[cap] = buildPart;
+			}
+			for (const [slotName, slotDef] of Object.entries(def.slots ?? {})) {
+				const cap = `${slotName[0]?.toUpperCase() ?? ""}${slotName.slice(1)}`;
+				const segment = slotDef.id ?? slotName;
+				const buildSlot = (slot, ...callArgs) => {
+					const view = viewFor(slot);
+					const argOrStyle = callArgs[0];
+					const hasExplicitStyle = callArgs.length >= 2;
+					const attrArg = hasExplicitStyle ? argOrStyle : void 0;
+					const style = hasExplicitStyle ? callArgs[1] : isStyleConfig(argOrStyle, slotDef.variants, view) ? argOrStyle : void 0;
+					const attrs = slotDef.attrs(view, attrArg);
+					const bag = slotDef.stamp === false ? attrs : {
+						"data-scope": def.name,
+						"data-part": segment,
+						...attrs
+					};
+					if (style === void 0) return bag;
+					return attachPartClass(bag, resolvePartStyle(style, slotDef.variants !== void 0 && styleHasVariantKeys(style) ? slotDef.variants(view, attrArg) : void 0));
+				};
+				built[cap] = buildSlot;
+				const indexesMemo = computed(() => slotDef.indexes(svc.state.context, props()));
+				built[`get${cap}Indexes`] = () => indexesMemo();
+			}
+			api = built;
+			if (!mounted) {
+				mounted = true;
+				def.mounted?.({
+					props: props(),
+					root,
+					id: resolveId,
+					focus: focusPart,
+					measure: measurePart
+				});
+			}
+			return api;
+		};
+		owner.run(() => effect(() => {
+			props();
+			untrack(() => {
+				const svc = ensureService();
+				const beforeContext = {
+					context: { ...svc.state.context },
+					state: svc.state.value
+				};
+				refresh(svc);
+				const syncResult = applyContract(svc, machineOf().fields, props, authored, lastContract, (event) => transmit(event));
+				const parsed = props();
+				const reconciled = [];
+				const derivedMoved = def.reconcile?.({
+					context: svc.state.context,
+					state: svc.state.value,
+					parsed,
+					authored,
+					send: (event) => {
+						const typed = event;
+						reconciled.push(typed);
+						transmit(typed);
+					}
+				}) ?? false;
+				for (const event of syncResult.events) notify(svc, readCallbacks(), kindOf(event.type), event, beforeContext, props());
+				if (reconciled.length > 0) {
+					const last = reconciled[reconciled.length - 1];
+					if (last !== void 0) notify(svc, readCallbacks(), kindOf(last.type), last, beforeContext, props(), "reconcile");
+				}
+				if (syncResult.events.length === 0 && reconciled.length === 0 && derivedMoved) notify(svc, readCallbacks(), "commit", void 0, beforeContext, props());
+			});
+		}));
+		return {
+			api: new Proxy({}, {
+				get: (_target, key) => Reflect.get(ensureConnect(), key),
+				has: (_target, key) => Reflect.has(ensureConnect(), key),
+				ownKeys: () => Reflect.ownKeys(ensureConnect()),
+				getOwnPropertyDescriptor: (_target, key) => {
+					const descriptor = Reflect.getOwnPropertyDescriptor(ensureConnect(), key);
+					if (descriptor === void 0) return void 0;
+					return {
+						...descriptor,
+						configurable: true
+					};
+				}
+			}),
+			dispose: () => {
+				if (disposed) return;
+				disposed = true;
+				service?.stop();
+				owner.dispose();
+			}
+		};
+	};
+	const events = {};
+	for (const [name, event] of Object.entries(def.events)) events[name] = {
+		on: event.prop,
+		detail: (change) => change
+	};
+	const fieldSet = new Set(Object.keys(def.elementProps ?? {}));
+	for (const event of Object.values(def.events)) fieldSet.add(event.prop);
+	const attributes = {};
+	for (const [key, parser] of Object.entries(def.elementProps ?? {})) if (parser !== null) attributes[key] = parser;
+	const manifest = {
+		parts: def.attach?.parts ?? Object.keys(def.parts),
+		slots: Object.keys(def.slots ?? {}),
+		readers: def.attach !== void 0 ? [...def.attach.readers ?? []] : [...Object.keys(def.readers ?? {}), ...def.readers?.["state"] === void 0 ? ["state"] : []],
+		methods: def.attach?.methods ?? Object.keys(def.methods ?? {}),
+		commands: def.attach?.commands ?? Object.keys(def.commands ?? {}),
+		events: Object.keys(def.events ?? {})
+	};
+	const component = (_args) => {
+		throw new Error(`[spin] ${def.name}() is a <script> binding compiled by spin-components; use ${def.name}.createBridge() for imperative bridges`);
+	};
+	Object.defineProperty(component, "name", { value: def.name });
+	return Object.assign(component, {
+		fields: [...fieldSet],
+		elementProps: Object.keys(def.elementProps ?? {}),
+		attributes,
+		createBridge,
+		commands: def.attach?.commands ? [...def.attach.commands] : Object.keys(def.commands),
+		events,
+		manifest
+	});
+}
+// ../../packages/runtime/src/runtime/actions/action.ts
+/**
+* Wrap an action so its setup does not track reactive reads: whatever the
+* action reads at mount must not subscribe the surrounding effect. Params
+* still flow through `update`, re-run by `runAction`'s effect.
+*/
+function createAction(fn) {
+	return (node, param) => untrack(() => fn(node, param) ?? void 0);
+}
+/**
+* Attach an action with full lifecycle. The compiler target for
+* `use:name={param}` and for bag-carried `use:` entries.
+*
+* The param is a thunk, not a value: an action that wanted it once would be
+* a reaction to a value, and reactive re-params are the whole point. A
+* missing thunk runs the action exactly once with `undefined`.
+*
+* The setup effect is owned by the surrounding scope, so it — and the
+* destroy cleanup — release when the component unmounts. An action that
+* outlived its element would be a leak nothing else can see; the scope is
+* what makes that impossible rather than unlikely.
+*
+* A non-function is inert rather than fatal: a directive that threw because
+* an action was not found would take the tree down, which tells an author
+* less than a behavior that simply did not happen.
+*/
+function runAction(node, action, paramThunk) {
+	if (typeof action !== "function") return;
+	let result;
+	let started = false;
+	effect(() => {
+		const param = paramThunk === void 0 ? void 0 : paramThunk();
+		if (!started) {
+			started = true;
+			result = action(node, param) ?? void 0;
+		} else result?.update?.(param);
+	});
+	own(() => {
+		result?.destroy?.();
+	});
+}
+// ../../packages/runtime/src/runtime/actions/form-control.ts
+var formControl = createAction((node, param) => {
+	const stops = [];
+	let observer;
+	const reportFieldset = (fieldset) => {
+		param?.onDisabledChange?.(fieldset !== null && fieldset.disabled);
+	};
+	const onReset = (event) => {
+		event.preventDefault();
+		param?.onFormReset?.();
+	};
+	queueMicrotask(() => {
+		const fieldset = node.closest("fieldset");
+		const form = node.closest("form");
+		reportFieldset(fieldset);
+		if (fieldset !== null && typeof MutationObserver === "function") {
+			observer = new MutationObserver(() => reportFieldset(fieldset));
+			observer.observe(fieldset, {
+				attributes: true,
+				attributeFilter: ["disabled"]
+			});
+		}
+		if (form !== null) {
+			form.addEventListener("reset", onReset);
+			stops.push(() => form.removeEventListener("reset", onReset));
+		}
+	});
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			observer?.disconnect();
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/anchor.ts
+var anchor = createAction((node, param) => {
+	let current = param;
+	let last;
+	const resolveAnchor = () => {
+		const bound = typeof current?.anchor === "function" ? current.anchor() : current?.anchor;
+		return bound instanceof Element ? bound : node.previousElementSibling;
+	};
+	const resolveHost = () => node instanceof HTMLElement ? node.offsetParent ?? node.parentElement : null;
+	const measure = () => {
+		const anchorEl = resolveAnchor();
+		if (!(anchorEl instanceof HTMLElement)) return;
+		if (!(node instanceof HTMLElement)) return;
+		const topLayer = (() => {
+			try {
+				return node.matches(":popover-open");
+			} catch {
+				return false;
+			}
+		})();
+		const host = topLayer ? null : resolveHost();
+		if (!topLayer && host === null) return;
+		const gap = current?.offset ?? 8;
+		const want = current?.placement ?? "bottom";
+		const anchorRect = anchorEl.getBoundingClientRect();
+		const hostRect = host?.getBoundingClientRect();
+		const hostLeft = hostRect?.left ?? 0;
+		const hostTop = hostRect?.top ?? 0;
+		const hostBottom = hostRect?.bottom ?? globalThis.innerHeight ?? 0;
+		const panelHeight = node.offsetHeight;
+		const panelWidth = node.offsetWidth;
+		const viewportBottom = Number.isFinite(globalThis.innerHeight) ? globalThis.innerHeight : hostBottom;
+		const roomBelow = Math.max(hostBottom - anchorRect.bottom - gap, viewportBottom - anchorRect.bottom - gap);
+		const roomAbove = Math.max(anchorRect.top - hostTop - gap, anchorRect.top - gap);
+		const hostRight = hostRect?.right ?? globalThis.innerWidth ?? 0;
+		const viewportRight = Number.isFinite(globalThis.innerWidth) ? globalThis.innerWidth : hostRight;
+		const roomRight = Math.max(hostRight, viewportRight) - anchorRect.right - gap;
+		const hostLeftEdge = hostRect?.left ?? 0;
+		const viewportLeftRoom = Number.isFinite(globalThis.innerWidth) ? anchorRect.left : 0;
+		const roomLeft = Math.max(anchorRect.left - hostLeftEdge, viewportLeftRoom) - gap;
+		const horizontal = want === "left" || want === "right";
+		const placement = horizontal ? want === "right" ? roomRight < panelWidth && roomLeft > roomRight ? "left" : "right" : roomLeft < panelWidth && roomRight > roomLeft ? "right" : "left" : want === "bottom" ? roomBelow < panelHeight && roomAbove > roomBelow ? "top" : "bottom" : roomAbove < panelHeight && roomBelow > roomAbove ? "bottom" : "top";
+		const viewportWidth = globalThis.innerWidth;
+		const shiftX = (x) => {
+			if (!Number.isFinite(viewportWidth) || !Number.isFinite(panelWidth)) return x;
+			const viewX = hostLeft + x;
+			const overflowRight = viewX + panelWidth + gap - viewportWidth;
+			if (overflowRight > 0) return Math.max(-hostLeft + gap, x - overflowRight);
+			const overflowLeft = gap - viewX;
+			if (overflowLeft > 0) return x + overflowLeft;
+			return x;
+		};
+		const shiftY = (y) => {
+			if (!Number.isFinite(viewportBottom) || !Number.isFinite(panelHeight)) return y;
+			const overflowBottom = hostTop + y + panelHeight + gap - viewportBottom;
+			if (overflowBottom > 0) y -= overflowBottom;
+			const overflowTop = gap - (hostTop + y);
+			if (overflowTop > 0) y += overflowTop;
+			return y;
+		};
+		const geometry = horizontal ? {
+			x: placement === "right" ? anchorRect.right - hostLeft + gap : anchorRect.left - hostLeft - panelWidth - gap,
+			y: shiftY(anchorRect.top - hostTop + (anchorRect.height - panelHeight) / 2),
+			w: anchorRect.width,
+			h: anchorRect.height,
+			placement
+		} : {
+			x: shiftX(anchorRect.left - hostLeft),
+			y: placement === "bottom" ? anchorRect.bottom - hostTop + gap : anchorRect.top - hostTop - panelHeight - gap,
+			w: anchorRect.width,
+			h: anchorRect.height,
+			placement
+		};
+		const key = `${geometry.x},${geometry.y},${geometry.w},${geometry.h},${panelWidth},${panelHeight},${geometry.placement}`;
+		if (key === last) return;
+		last = key;
+		if (node instanceof HTMLElement) {
+			if (node.style.position === "") node.style.position = topLayer ? "fixed" : "absolute";
+			node.style.left = `${geometry.x}px`;
+			node.style.top = `${geometry.y}px`;
+			node.style.minWidth = current?.matchWidth ?? true ? `${geometry.w}px` : "";
+		}
+		current?.onGeometry?.(geometry);
+	};
+	const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => measure()) : void 0;
+	ro?.observe(node);
+	const scrollRoot = node.ownerDocument;
+	const onScroll = () => measure();
+	const onResize = () => measure();
+	const view = scrollRoot.defaultView;
+	scrollRoot.addEventListener("scroll", onScroll, {
+		capture: true,
+		passive: true
+	});
+	view?.addEventListener("resize", onResize);
+	measure();
+	const visibly = () => {
+		if (!(node instanceof HTMLElement)) return false;
+		if (node.hasAttribute("hidden")) return false;
+		try {
+			if (node.closest("[hidden]") !== null) return false;
+		} catch {
+			return false;
+		}
+		return true;
+	};
+	let shown = visibly();
+	const Mutation = (node.ownerDocument?.defaultView)?.MutationObserver ?? (typeof MutationObserver === "function" ? MutationObserver : void 0);
+	const watcher = Mutation !== void 0 ? new Mutation(() => {
+		const now = visibly();
+		if (now && !shown) measure();
+		shown = now;
+	}) : void 0;
+	if (watcher !== void 0 && node instanceof HTMLElement) {
+		watcher.observe(node, {
+			attributes: true,
+			attributeFilter: ["hidden"]
+		});
+		watcher.observe(node.parentElement ?? node.ownerDocument.documentElement, {
+			attributes: true,
+			attributeFilter: ["hidden"],
+			subtree: true
+		});
+	}
+	return {
+		update: (next) => {
+			current = next;
+			measure();
+		},
+		destroy: () => {
+			ro?.disconnect();
+			watcher?.disconnect();
+			scrollRoot.removeEventListener("scroll", onScroll, true);
+			view?.removeEventListener("resize", onResize);
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/drag.ts
+/** The handle's direction, read where the gesture is reported: direction
+* is platform truth (inherited, settable above the component), so it is
+* read at gesture time, never stored, never passed as a prop. */
+var directionOf = (node) => {
+	try {
+		return node.ownerDocument?.defaultView?.getComputedStyle(node).direction === "rtl" ? "rtl" : "ltr";
+	} catch {
+		return "ltr";
+	}
+};
+/** The handle's box, read where the gesture is reported: a handle that
+* measures itself is the action's job, not the caller's. */
+var boxOf = (node) => {
+	if (typeof node.getBoundingClientRect !== "function") return null;
+	try {
+		return node.getBoundingClientRect();
+	} catch {
+		return null;
+	}
+};
+var drag = createAction((node, param) => {
+	let originX = 0;
+	let originY = 0;
+	let pointerId = -1;
+	let captured = false;
+	let stop;
+	const end = (cancelled) => {
+		stop?.();
+		stop = void 0;
+		if (captured) {
+			captured = false;
+			const release = node.releasePointerCapture;
+			if (typeof release === "function") try {
+				release.call(node, pointerId);
+			} catch {}
+		}
+		param?.onEnd?.({ cancelled });
+	};
+	const arm = (event) => {
+		if (stop !== void 0) return;
+		if (param?.enabled === false) return;
+		if (event.button !== 0) return;
+		const target = event.target;
+		const control = target instanceof Element ? target.closest("button, a, input, select, textarea") : null;
+		if (control !== null && control !== node && node.contains(control)) return;
+		if (param?.preventDefault !== false) event.preventDefault();
+		if (param?.stopPropagation === true) event.stopPropagation();
+		originX = event.clientX;
+		originY = event.clientY;
+		pointerId = event.pointerId;
+		const press = {
+			altKey: event.altKey,
+			shiftKey: event.shiftKey,
+			ctrlKey: event.ctrlKey,
+			metaKey: event.metaKey,
+			x: event.clientX,
+			y: event.clientY,
+			pointerId: event.pointerId,
+			pressure: event.pressure,
+			target,
+			rect: boxOf(node),
+			direction: directionOf(node)
+		};
+		if (param?.capture !== false) {
+			const capture = node.setPointerCapture;
+			if (typeof capture === "function") try {
+				capture.call(node, event.pointerId);
+				captured = true;
+			} catch {}
+		}
+		param?.onStart?.(press);
+		const doc = node.ownerDocument;
+		const onMove = (moveEvent) => {
+			if (param?.preventDefault !== false) moveEvent.preventDefault();
+			param?.onMove?.({
+				altKey: moveEvent.altKey || press.altKey,
+				shiftKey: moveEvent.shiftKey || press.shiftKey,
+				x: moveEvent.clientX,
+				y: moveEvent.clientY,
+				pointerId: moveEvent.pointerId,
+				pressure: moveEvent.pressure,
+				target: moveEvent.target,
+				rect: boxOf(node),
+				direction: directionOf(node),
+				dx: moveEvent.clientX - originX,
+				dy: moveEvent.clientY - originY
+			});
+		};
+		const onUp = () => end(false);
+		const onKey = (keyEvent) => {
+			if (keyEvent.key !== "Escape") return;
+			if (param?.cancelOnEscape === false) return;
+			end(true);
+		};
+		doc.addEventListener("pointermove", onMove);
+		doc.addEventListener("pointerup", onUp);
+		doc.addEventListener("keydown", onKey);
+		stop = () => {
+			doc.removeEventListener("pointermove", onMove);
+			doc.removeEventListener("pointerup", onUp);
+			doc.removeEventListener("keydown", onKey);
+		};
+	};
+	node.addEventListener("pointerdown", arm);
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			end(true);
+			node.removeEventListener("pointerdown", arm);
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/hover-delay.ts
+/** Listen with automatic removal on destroy. Shared with the index's own actions. */
+function listen$1(node, type, handler) {
+	const listener = (event) => handler(event);
+	node.addEventListener(type, listener);
+	return () => node.removeEventListener(type, listener);
+}
+var hoverDelay = createAction((node, param) => {
+	let openTimer;
+	let closeTimer;
+	const clearOpen = () => {
+		clearTimeout(openTimer);
+		openTimer = void 0;
+	};
+	const clearClose = () => {
+		clearTimeout(closeTimer);
+		closeTimer = void 0;
+	};
+	const enter = (event) => {
+		if (event.pointerType === "touch") return;
+		clearClose();
+		if (openTimer !== void 0 || param?.onOpen === void 0) return;
+		const delay = param?.openDelay ?? 150;
+		if (delay <= 0) {
+			param?.onOpen?.();
+			return;
+		}
+		openTimer = setTimeout(() => {
+			openTimer = void 0;
+			param?.onOpen?.();
+		}, delay);
+	};
+	const leave = () => {
+		clearOpen();
+		if (closeTimer !== void 0 || param?.onClose === void 0) return;
+		const delay = param?.closeDelay ?? 100;
+		if (delay <= 0) {
+			param?.onClose?.();
+			return;
+		}
+		closeTimer = setTimeout(() => {
+			closeTimer = void 0;
+			param?.onClose?.();
+		}, delay);
+	};
+	const stops = [listen$1(node, "pointerenter", enter), listen$1(node, "pointerleave", leave)];
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			clearOpen();
+			clearClose();
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/observe.ts
+var observe = createAction((node, param) => {
+	if (typeof MutationObserver !== "function") return;
+	const filter = param?.attributes ?? [];
+	const observer = new MutationObserver((records) => {
+		for (const record of records) {
+			if (record.type === "attributes") {
+				param?.onAttributes?.(node);
+				continue;
+			}
+			for (const removed of record.removedNodes) if (removed instanceof Element) param?.onRemove?.(removed);
+		}
+	});
+	observer.observe(node, {
+		childList: true,
+		attributes: true,
+		attributeFilter: [...filter]
+	});
+	param?.onAttach?.();
+	return { destroy: () => observer.disconnect() };
+});
+// ../../packages/runtime/src/runtime/actions/scroll-into-view.ts
+var scrollIntoView = (_node, param) => {
+	let last;
+	const reveal = (next) => {
+		const id = next?.activeId() ?? "";
+		if (id.length === 0) {
+			if (last !== void 0) {
+				for (const list of _node.querySelectorAll("[role=\"group\"]")) list.scrollTop = 0;
+				last = void 0;
+			}
+			return;
+		}
+		if (id === last) return;
+		last = id;
+		if (next?.reveal !== void 0) {
+			next.reveal();
+			return;
+		}
+		const target = document.getElementById(id);
+		if (!(target instanceof HTMLElement)) return;
+		target.scrollIntoView({
+			block: next?.edge ?? "nearest",
+			inline: "nearest"
+		});
+	};
+	reveal(param);
+	return {
+		update: (next) => reveal(next),
+		destroy: () => {
+			last = void 0;
+		}
+	};
+};
+// ../../packages/runtime/src/runtime/actions/interact-outside.ts
+var FOCUSABLE = "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),details,[tabindex]:not([tabindex=\"-1\"])";
+var makeEvent = (type, originalEvent, target) => {
+	const event = {
+		type,
+		detail: {
+			originalEvent,
+			contextmenu: originalEvent.type === "contextmenu" || originalEvent.button === 2,
+			focusable: target instanceof Element && target.matches(FOCUSABLE),
+			target
+		},
+		defaultPrevented: false
+	};
+	event.preventDefault = () => {
+		event.defaultPrevented = true;
+	};
+	return event;
+};
+var interactOutside = createAction((node, param) => {
+	const excluded = (target) => {
+		if (!(target instanceof Element)) return false;
+		if (target.getAttribute("aria-controls") === node.id) return true;
+		return (param?.exclude?.() ?? []).some((el) => el !== null && (el === target || el.contains(target)));
+	};
+	const isOutside = (target) => {
+		if (!(target instanceof Element)) return false;
+		if (!target.isConnected) return false;
+		if (node.contains(target)) return false;
+		return !excluded(target);
+	};
+	const report = (type, originalEvent, target) => {
+		const event = makeEvent(type, originalEvent, target);
+		if (type === "pointerdown") param?.onPointerDownOutside?.(event);
+		else param?.onFocusOutside?.(event);
+		param?.onInteractOutside?.(event);
+	};
+	let pointerInFlight = false;
+	const onPointerDown = (event) => {
+		pointerInFlight = true;
+		const release = () => {
+			pointerInFlight = false;
+		};
+		document.addEventListener("pointerup", release, { once: true });
+		if (isOutside(event.target)) report("pointerdown", event, event.target);
+	};
+	const onFocusIn = (event) => {
+		if (pointerInFlight) return;
+		if (isOutside(event.target)) report("focus", event, event.target);
+	};
+	const stops = [];
+	const arm = () => {
+		document.addEventListener("pointerdown", onPointerDown, true);
+		document.addEventListener("focusin", onFocusIn, true);
+		stops.push(() => document.removeEventListener("pointerdown", onPointerDown, true));
+		stops.push(() => document.removeEventListener("focusin", onFocusIn, true));
+	};
+	const frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => arm()) : null;
+	if (frame === null) arm();
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			if (frame !== null) cancelAnimationFrame(frame);
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/select-options.ts
+var selectOptions = createAction((node, param) => {
+	if (param === void 0) return;
+	const select = node;
+	/** The sync, run at mount and again on every param change. */
+	const apply = (current) => {
+		const wanted = current.rows;
+		const existing = [...select.options].map((option) => option.value);
+		if (!(existing.length === wanted.length && existing.every((value, index) => value === wanted[index]?.value))) {
+			select.replaceChildren();
+			for (const row of wanted) {
+				const option = document.createElement("option");
+				option.value = row.value;
+				option.textContent = row.label;
+				select.append(option);
+			}
+		}
+		if (current.multiple) for (const option of [...select.options]) option.selected = current.value.includes(option.value);
+		else select.value = current.value[0] ?? "";
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/select-focus.ts
+var selectFocus = createAction((node, param) => {
+	if (param === void 0) return;
+	const apply = (current) => {
+		if (!current.open) return;
+		const active = node.getRootNode() instanceof ShadowRoot ? null : document.activeElement;
+		if (active instanceof Node && node.contains(active)) return;
+		node.focus?.();
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/date-picker-focus.ts
+var datePickerFocus = createAction((node, param) => {
+	if (param === void 0) return;
+	const apply = (current) => {
+		if (!current.open) return;
+		const active = document.activeElement;
+		if (active instanceof Node && node.contains(active)) return;
+		document.getElementById(current.cellId)?.focus?.();
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/infinite-scroll.ts
+var infiniteScroll = createAction((node, param) => {
+	let intersecting = false;
+	let enabled = param?.enabled !== false;
+	const report = () => {
+		if (!enabled || !intersecting) return;
+		param?.onLoadMore?.();
+	};
+	let stops = [];
+	const visibility = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+		intersecting = entries.some((entry) => entry.isIntersecting);
+		report();
+	}, { threshold: 0 }) : void 0;
+	visibility?.observe(node);
+	const content = node.parentElement;
+	const sizing = typeof ResizeObserver === "function" && content !== null ? new ResizeObserver(() => report()) : void 0;
+	if (content !== null) sizing?.observe(content);
+	stops = [() => visibility?.disconnect(), () => sizing?.disconnect()];
+	return {
+		update: (next) => {
+			param = next;
+			enabled = next?.enabled !== false;
+			report();
+		},
+		destroy: () => {
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/toast-actions.ts
+/** Toast timers as actions, never machine state: dismissal and remove clocks per row. */
+var toastTimer = createAction((_node, param) => {
+	let armed = false;
+	let start = 0;
+	let runFor = 0;
+	let timer;
+	let ready = false;
+	const clearClock = () => {
+		clearTimeout(timer);
+		timer = void 0;
+	};
+	const arm = (ms) => {
+		clearClock();
+		start = Date.now();
+		runFor = ms;
+		armed = true;
+		timer = setTimeout(() => {
+			timer = void 0;
+			armed = false;
+			param?.onTimeout();
+		}, ms);
+	};
+	const stop = () => {
+		const elapsed = Date.now() - start;
+		clearClock();
+		armed = false;
+		if (runFor > elapsed) param?.onPause(runFor - elapsed);
+	};
+	const beat = () => {
+		if (ready) return;
+		ready = true;
+		param?.onReady();
+	};
+	/** The entry beat lands one frame after the row attaches, so the browser
+	* has painted the pre-enter state and the transition has something to
+	* animate from. An environment with no frame clock beats immediately. */
+	const schedule = () => {
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(beat);
+		else beat();
+	};
+	/** A clock that never elapses — a loading toast, or no limit at all. */
+	const clockable = (ms) => Number.isFinite(ms) && ms > 0;
+	if (param !== void 0) {
+		if (param.paused || !clockable(param.remaining)) armed = false;
+		else arm(param.remaining);
+		schedule();
+	}
+	return {
+		update: (next) => {
+			if (next === void 0) return;
+			if (next.dismissing) {
+				if (armed) stop();
+				clearClock();
+				timer = setTimeout(() => {
+					timer = void 0;
+					next.onRemove();
+				}, next.removeDelay);
+				return;
+			}
+			if (next.paused) {
+				if (armed) stop();
+				return;
+			}
+			if (!clockable(next.remaining)) {
+				clearClock();
+				armed = false;
+				return;
+			}
+			if (!armed || runFor !== next.remaining) arm(next.remaining);
+		},
+		destroy: clearClock
+	};
+});
+/**
+* The measurement half. A ResizeObserver reports the row's own box, so the
+* stack's offsets come from a height the element actually has rather than
+* from a measurement the machine guesses.
+*/
+var toastRow = createAction((node, param) => {
+	if (typeof ResizeObserver !== "function") return;
+	const measure = () => {
+		const height = node.offsetHeight;
+		if (height > 0) param?.onHeight(height);
+	};
+	const observer = new ResizeObserver(measure);
+	observer.observe(node);
+	return { destroy: () => observer.disconnect() };
+});
+/**
+* The region's document reflexes — the `trackHotKeyPress` and
+* `trackDocumentVisibility` effects. Both are listeners on the document,
+* which is what an action is for: the element it is attached to is the
+* region, and the only thing it does with it is focus it.
+*/
+var toastRegion = createAction((node, param) => {
+	const onKeyDown = (event) => {
+		const keys = param?.hotkey ?? [];
+		if (keys.length === 0) return;
+		if (!keys.every((key) => isModifier(key) ? event.getModifierState(key.slice(0, -3)) : event.code === key)) return;
+		event.preventDefault();
+		if (node instanceof HTMLElement) node.focus();
+	};
+	const onVisibility = () => {
+		param?.onIdleChange(document.visibilityState === "hidden");
+	};
+	document.addEventListener("keydown", onKeyDown, { capture: true });
+	if (param?.pauseOnPageIdle !== false) document.addEventListener("visibilitychange", onVisibility);
+	return { destroy: () => {
+		document.removeEventListener("keydown", onKeyDown, { capture: true });
+		document.removeEventListener("visibilitychange", onVisibility);
+	} };
+});
+/** A hotkey entry is a modifier name when it reads as one. */
+function isModifier(key) {
+	return key === "altKey" || key === "ctrlKey" || key === "metaKey" || key === "shiftKey";
+}
+// ../../packages/runtime/src/runtime/actions/index.ts
+/** Shipped actions: mutate only the node, write no visual styles, release everything in `destroy`. */
+function listen(target, type, handler, capture = false) {
+	target.addEventListener(type, handler, { capture });
+	return () => target.removeEventListener(type, handler, { capture });
+}
+/**
+* The registry: the `use:` vocabulary. Machines and markup reference
+* actions BY NAME from this table; nothing else resolves.
+*/
+var ACTIONS = {
+	anchor,
+	drag,
+	"hover-delay": hoverDelay,
+	dismissable: createAction((node, param) => {
+		const outside = (event) => {
+			const target = event.target;
+			if (target && node.contains(target)) return;
+			if (param?.excludeId !== void 0 && target instanceof Element) {
+				const excluded = node.ownerDocument.getElementById(param.excludeId);
+				if (excluded !== null && excluded.contains(target)) return;
+			}
+			if (param?.excludeParent === true) {
+				const parent = node.parentElement;
+				if (parent !== null && target instanceof Element && parent.contains(target)) return;
+			}
+			param?.onOutside?.(event);
+		};
+		const escape = (event) => {
+			if (event.key === "Escape") param?.onEscape?.();
+		};
+		let cancelArm = () => {};
+		let stopDoc;
+		if (param?.armedByFrame === false) stopDoc = listen(document, "pointerdown", outside, true);
+		else {
+			const raf = requestAnimationFrame(() => {
+				stopDoc = listen(document, "pointerdown", outside, true);
+			});
+			cancelArm = () => cancelAnimationFrame(raf);
+		}
+		const stopKey = listen(document, "keydown", escape);
+		return { destroy: () => {
+			cancelArm();
+			stopDoc?.();
+			stopKey();
+		} };
+	}),
+	autoplay: createAction((_node, param) => {
+		let current;
+		let interval = 0;
+		let timer;
+		const clear = () => {
+			clearInterval(timer);
+			timer = void 0;
+		};
+		const update = (next) => {
+			current = next;
+			const pace = next === void 0 || next.enabled === false ? 0 : next.interval ?? 3e3;
+			if (pace === interval) return;
+			clear();
+			interval = pace;
+			if (interval > 0) {
+				let tick = 0;
+				timer = setInterval(() => current?.onTick?.(++tick), interval);
+			}
+		};
+		update(param);
+		return {
+			update,
+			destroy: clear
+		};
+	}),
+	"hover-intent": createAction((node, param) => {
+		let timer;
+		let opened = false;
+		const clear = () => {
+			clearTimeout(timer);
+			timer = void 0;
+		};
+		const enter = (event) => {
+			if (event.pointerType !== "mouse") return;
+			const delay = param?.delay ?? 200;
+			if (delay <= 0 || param?.onOpen === void 0) return;
+			clear();
+			timer = setTimeout(() => {
+				timer = void 0;
+				opened = true;
+				param?.onOpen?.();
+			}, delay);
+		};
+		const leave = () => {
+			clear();
+			if (!opened) return;
+			opened = false;
+			param?.onClose?.();
+		};
+		const stops = [listen(node, "pointerenter", enter), listen(node, "pointerleave", leave)];
+		return {
+			update: (next) => {
+				param = next;
+			},
+			destroy: () => {
+				clear();
+				for (const stop of stops) stop();
+			}
+		};
+	}),
+	"long-press": createAction((node, param) => {
+		let timer;
+		const clear = () => {
+			clearTimeout(timer);
+			timer = void 0;
+		};
+		const arm = (event) => {
+			if (event.pointerType === "mouse") return;
+			const delay = param?.delay ?? 700;
+			if (delay <= 0 || param?.onPress === void 0) return;
+			clear();
+			const point = {
+				x: event.clientX,
+				y: event.clientY
+			};
+			timer = setTimeout(() => {
+				timer = void 0;
+				param?.onPress?.(point);
+			}, delay);
+		};
+		const cancel = () => {
+			if (timer === void 0) return;
+			clear();
+			param?.onCancel?.();
+		};
+		const stops = [
+			listen(node, "pointerdown", arm),
+			listen(node, "pointerup", cancel),
+			listen(node, "pointermove", cancel),
+			listen(node, "pointercancel", cancel)
+		];
+		return {
+			update: (next) => {
+				param = next;
+			},
+			destroy: () => {
+				clear();
+				for (const stop of stops) stop();
+			}
+		};
+	}),
+	"drag-scroll": createAction((node, param) => {
+		let startX = 0;
+		let startScroll = 0;
+		let lastX = 0;
+		let lastAt = 0;
+		let dragging = false;
+		const down = (event) => {
+			dragging = true;
+			startX = lastX = event.clientX;
+			startScroll = node.scrollLeft;
+			lastAt = performance.now();
+			param?.onDragStart?.();
+		};
+		const move = (event) => {
+			if (!dragging) return;
+			node.scrollLeft = startScroll - (event.clientX - startX);
+			lastX = event.clientX;
+			lastAt = performance.now();
+		};
+		const up = () => {
+			if (!dragging) return;
+			dragging = false;
+			const dt = performance.now() - lastAt;
+			param?.onDragEnd?.(dt > 0 ? (lastX - startX) / dt : 0);
+		};
+		const stops = [
+			listen(node, "pointerdown", down),
+			listen(document, "pointermove", move),
+			listen(document, "pointerup", () => up())
+		];
+		return { destroy: () => stops.forEach((s) => s()) };
+	}),
+	intersect: createAction((node, param) => {
+		if (typeof IntersectionObserver !== "function") return;
+		const observer = new IntersectionObserver((entries) => {
+			param?.onVisibility?.(entries.some((entry) => entry.isIntersecting));
+		}, { threshold: param?.threshold ?? .5 });
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}),
+	"resize-observer": createAction((node, param) => {
+		if (typeof ResizeObserver !== "function") return;
+		const observer = new ResizeObserver((entries) => {
+			const box = entries[0]?.contentRect;
+			if (box) param?.onResize?.(box);
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}),
+	"form-control": formControl,
+	observe,
+	"scroll-into-view": scrollIntoView,
+	"interact-outside": interactOutside,
+	"select-options": selectOptions,
+	"select-focus": selectFocus,
+	"date-picker-focus": datePickerFocus,
+	"infinite-scroll": infiniteScroll,
+	"toast-timer": toastTimer,
+	"toast-row": toastRow,
+	"toast-region": toastRegion
+};
+// ../../packages/runtime/src/runtime/core/style.ts
+/** Custom properties pass through untouched (case is their name); written to `style` IDL, never the attribute. */
+/** `{ backgroundColor: "red" }` → `"background-color:red;"`. */
+function toStyleString(style) {
+	let out = "";
+	for (const key in style) {
+		const value = style[key];
+		if (value === null || value === void 0) continue;
+		if (!key.startsWith("--")) {
+			const dashed = key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+			out += `${dashed}:${value};`;
+			continue;
+		}
+		out += `${key}:${value};`;
+	}
+	return out;
+}
+// ../../packages/runtime/src/runtime/directives/spread.ts
+/** Properties written through the IDL rather than as content attributes. */
+var ASSIGNABLE = /* @__PURE__ */ new Set([
+	"value",
+	"checked",
+	"selected",
+	"tabIndex"
+]);
+/** DOM spellings lowercasing the bag key misses: `onDoubleClick` never arrives as `ondblclick`. */
+var EVENT_ALIASES = { doubleclick: "dblclick" };
+var accessorHits = /* @__PURE__ */ new WeakMap();
+/**
+* Whether the element declares the name as a writable property. A getter-only
+* property (the DOM's `form`, say) stays on the attribute path: writing throws.
+*/
+var hasAccessor = (el, name) => {
+	if (accessorHits.get(el)?.has(name)) return true;
+	let target = el;
+	while (target !== null) {
+		const desc = Object.getOwnPropertyDescriptor(target, name);
+		if (desc !== void 0) {
+			if (typeof desc.set !== "function") return false;
+			let hits = accessorHits.get(el);
+			if (hits === void 0) accessorHits.set(el, hits = /* @__PURE__ */ new Set());
+			hits.add(name);
+			return true;
+		}
+		target = Object.getPrototypeOf(target);
+	}
+	return false;
+};
+/**
+* One value onto the element: through its accessor when declared, else as an
+* attribute. ARIA states render "true"/"false" explicitly — an empty-string
+* `aria-selected` parses as unset, not true.
+*/
+function writeValue(el, name, value, viaAccessor) {
+	if (viaAccessor) el[name] = value;
+	else if (name.startsWith("aria-") && (value === true || value === false)) el.setAttribute(name, String(value));
+	else if (value === void 0 || value === null || value === false) el.removeAttribute(name);
+	else if (value === true) el.setAttribute(name, "");
+	else el.setAttribute(name, String(value));
+}
+/**
+* Reactive spread application from a live reader. Unlike
+* `bindActionProps`, `on*` function values attach as event listeners.
+*/
+function bindSpread(el, read) {
+	const last = Object.create(null);
+	const attached = /* @__PURE__ */ new Map();
+	const latest = signal({});
+	const attachedActions = /* @__PURE__ */ new Set();
+	const hostClass = el.getAttribute("class") ?? "";
+	let ownsClass = false;
+	effect(() => {
+		const props = read();
+		for (const name of Object.keys(last)) if (!(name in props) && !name.startsWith("on")) {
+			delete last[name];
+			if (name === "class" && ownsClass) {
+				ownsClass = false;
+				if (hostClass === "") el.removeAttribute("class");
+				else el.setAttribute("class", hostClass);
+			} else el.removeAttribute(name);
+		}
+		const seen = /* @__PURE__ */ new Set();
+		for (const [name, value] of Object.entries(props)) {
+			if (name.startsWith("on")) {
+				if (typeof value !== "function" || name.length <= 2) continue;
+				const key = name.slice(2).toLowerCase();
+				const type = EVENT_ALIASES[key] ?? key;
+				const listener = value;
+				seen.add(type);
+				if (attached.get(type) !== listener) {
+					const prev = attached.get(type);
+					if (prev !== void 0) el.removeEventListener(type, prev);
+					el.addEventListener(type, listener);
+					attached.set(type, listener);
+				}
+				continue;
+			}
+			if (name.startsWith("use:")) continue;
+			if (isAriaIdrefAttribute(name)) continue;
+			if (Object.is(value, last[name])) continue;
+			last[name] = value;
+			if (name === "class") {
+				ownsClass = true;
+				const incoming = typeof value === "string" ? value : "";
+				const merged = hostClass === "" ? incoming : incoming === "" ? hostClass : classOf([hostClass, incoming]);
+				if (merged === "") el.removeAttribute("class");
+				else el.setAttribute("class", merged);
+			} else if (name === "style") {
+				if (typeof value === "string") el.setAttribute("style", value);
+				else if (value !== null && typeof value === "object") el.setAttribute("style", toStyleString(value));
+				else el.removeAttribute("style");
+			} else writeValue(el, name, value, ASSIGNABLE.has(name) || hasAccessor(el, name));
+		}
+		for (const [type, fn] of attached) if (!seen.has(type)) {
+			el.removeEventListener(type, fn);
+			attached.delete(type);
+		}
+		syncAriaRefs(el, props, hostOfPart(el));
+		latest(props);
+		for (const name of Object.keys(props)) {
+			if (!name.startsWith("use:") || name.length <= 4) continue;
+			if (attachedActions.has(name)) continue;
+			const action = ACTIONS[name.slice(4)];
+			if (typeof action !== "function") continue;
+			attachedActions.add(name);
+			runInElement(el, () => untrack(() => runAction(el, action, () => {
+				const entry = latest()[name];
+				return typeof entry === "function" ? entry() : entry;
+			})));
+		}
+	});
+	return () => {};
+}
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
+var vw = (n) => ({ vw: n });
+var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -16,19 +3044,29 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
+var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
+var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
+var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
+var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
 	easing,
 	iteration
 } });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
 var flex = (grow, shrink, basis) => ({ flexTriple: [
 	grow,
 	shrink,
@@ -802,6 +3840,344 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
+// ../../packages/primitives/src/primitives/alert.primitive.ts
+var alert = defineSlotPrimitive("alert", {
+	defaultVariants: {
+		tone: "neutral",
+		style: "solid"
+	},
+	slots: {
+		root: {
+			base: {
+				display: "flex",
+				alignItems: "start",
+				gap: tokens.spacing[3],
+				borderRadius: tokens.radius.surface,
+				backgroundColor: tokens.color.surface_raised,
+				paddingBlock: tokens.spacing[3],
+				paddingInline: tokens.spacing[4],
+				color: tokens.color.text,
+				borderWidth: tokens.border.width,
+				borderStyle: "solid",
+				borderColor: tokens.color.border,
+				nest: { "& .alert-description": { color: "inherit" } }
+			},
+			variants: {
+				tone: {
+					accent: { vars: { "--alert-tone": tokens.color.accent } },
+					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
+					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
+					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
+					primary: { vars: { "--alert-tone": tokens.color.primary } },
+					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
+					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
+				},
+				style: {
+					solid: {},
+					muted: {},
+					filled: {},
+					outline: {}
+				}
+			},
+			compoundVariants: [
+				{
+					when: {
+						tone: "accent",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
+					}
+				},
+				{
+					when: {
+						tone: "success",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
+					}
+				},
+				{
+					when: {
+						tone: "warning",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
+					}
+				},
+				{
+					when: {
+						tone: "danger",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
+					}
+				},
+				{
+					when: {
+						tone: "primary",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
+					}
+				},
+				{
+					when: {
+						tone: "secondary",
+						style: "solid"
+					},
+					apply: {
+						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
+						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
+					}
+				},
+				{
+					when: {
+						tone: "accent",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
+				},
+				{
+					when: {
+						tone: "success",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
+				},
+				{
+					when: {
+						tone: "warning",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
+				},
+				{
+					when: {
+						tone: "danger",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
+				},
+				{
+					when: {
+						tone: "primary",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
+				},
+				{
+					when: {
+						tone: "secondary",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
+				},
+				{
+					when: {
+						tone: "neutral",
+						style: "muted"
+					},
+					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
+				},
+				{
+					when: {
+						tone: "accent",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_accent },
+						backgroundColor: tokens.color.accent,
+						color: tokens.color.on_accent,
+						borderColor: tokens.color.accent
+					}
+				},
+				{
+					when: {
+						tone: "success",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_semantic_success },
+						backgroundColor: tokens.color.semantic.success,
+						color: tokens.color.on_semantic_success,
+						borderColor: tokens.color.semantic.success
+					}
+				},
+				{
+					when: {
+						tone: "warning",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_semantic_warning },
+						backgroundColor: tokens.color.semantic.warning,
+						color: tokens.color.on_semantic_warning,
+						borderColor: tokens.color.semantic.warning
+					}
+				},
+				{
+					when: {
+						tone: "danger",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_semantic_error },
+						backgroundColor: tokens.color.semantic.error,
+						color: tokens.color.on_semantic_error,
+						borderColor: tokens.color.semantic.error
+					}
+				},
+				{
+					when: {
+						tone: "primary",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_primary },
+						backgroundColor: tokens.color.primary,
+						color: tokens.color.on_primary,
+						borderColor: tokens.color.primary
+					}
+				},
+				{
+					when: {
+						tone: "secondary",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.on_secondary },
+						backgroundColor: tokens.color.secondary,
+						color: tokens.color.on_secondary,
+						borderColor: tokens.color.secondary
+					}
+				},
+				{
+					when: {
+						tone: "neutral",
+						style: "filled"
+					},
+					apply: {
+						vars: { "--alert-tone": tokens.color.surface_raised },
+						backgroundColor: tokens.color.text_muted,
+						color: tokens.color.surface_raised,
+						borderColor: tokens.color.text_muted
+					}
+				},
+				{
+					when: {
+						tone: "accent",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.accent
+					}
+				},
+				{
+					when: {
+						tone: "success",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.semantic.success
+					}
+				},
+				{
+					when: {
+						tone: "warning",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.semantic.warning
+					}
+				},
+				{
+					when: {
+						tone: "danger",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.semantic.error
+					}
+				},
+				{
+					when: {
+						tone: "primary",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.primary
+					}
+				},
+				{
+					when: {
+						tone: "secondary",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.secondary
+					}
+				},
+				{
+					when: {
+						tone: "neutral",
+						style: "outline"
+					},
+					apply: {
+						backgroundColor: tokens.color.surface_raised,
+						borderColor: tokens.color.border
+					}
+				}
+			]
+		},
+		icon: { base: {
+			display: "flex",
+			flexShrink: 0,
+			color: v("--alert-tone", tokens.color.text_muted),
+			nest: { "& > svg, & > img": {
+				width: tokens.spacing[5],
+				height: tokens.spacing[5]
+			} }
+		} },
+		body: { base: {
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[1],
+			minWidth: 0,
+			flex: 1
+		} },
+		title: { base: {
+			textStyle: "label",
+			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
+			minWidth: 0
+		} },
+		description: { base: {
+			textStyle: "body-sm",
+			minWidth: 0
+		} },
+		action: { base: {
+			display: "flex",
+			alignItems: "center",
+			flexShrink: 0,
+			marginInlineStart: "auto"
+		} }
+	}
+});
 // ../../packages/primitives/src/primitives/badge.primitive.ts
 var badge = definePrimitive("badge", {
 	base: {
@@ -1611,6 +4987,206 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
+// ../../packages/primitives/src/primitives/details.primitive.ts
+var chevronSize = div(mul(tokens.icon.md, 3), 8);
+var fastTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var details = defineSlotPrimitive("details", { slots: {
+	root: { base: {
+		backgroundColor: tokens.color.surface_raised,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.surface,
+		inlineSize: pct(100),
+		minInlineSize: 0,
+		nest: {
+			"&[open] .details-content": {
+				gridTemplateRows: [1],
+				visibility: "visible"
+			},
+			summary: {
+				display: "flex",
+				textStyle: "label",
+				flexWrap: "wrap",
+				alignItems: "center",
+				gap: tokens.spacing[2],
+				padding: tokens.spacing[3],
+				borderRadius: tokens.radius.surface,
+				cursor: "pointer",
+				...fastTiming,
+				transitionProperty: "colors",
+				listStyleType: "none",
+				color: tokens.color.text
+			},
+			"summary:hover": { backgroundColor: tokens.color.surface_sunken },
+			"&[open] > summary": {
+				borderEndEndRadius: 0,
+				borderEndStartRadius: 0
+			},
+			"summary::-webkit-details-marker": { display: "none" },
+			"summary:focus-visible": {
+				outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+				outlineOffset: tokens.focus.offset
+			},
+			"summary::after": {
+				content: text(""),
+				display: "block",
+				...fastTiming,
+				borderColor: tokens.color.text_muted,
+				flex: "none",
+				marginInlineStart: "auto",
+				width: chevronSize,
+				height: chevronSize,
+				borderInlineEnd: side(tokens.border.width, "solid"),
+				borderBlockEnd: side(tokens.border.width, "solid"),
+				rotate: -45,
+				transitionProperty: ["rotate", "border-color"]
+			},
+			"summary:hover::after": { borderColor: tokens.color.text },
+			"&[open] > summary::after": { rotate: 45 }
+		}
+	} },
+	content: { base: {
+		display: "grid",
+		gridTemplateRows: [0],
+		visibility: "hidden",
+		transitionProperty: ["grid-template-rows", "visibility"],
+		transitionDuration: tokens.motion.duration.slow,
+		transitionTimingFunction: tokens.motion.easing.standard
+	} },
+	inner: { base: {
+		overflow: "hidden",
+		minHeight: 0,
+		paddingInline: tokens.spacing[3],
+		paddingBlockStart: tokens.spacing[2],
+		paddingBlockEnd: tokens.spacing[3],
+		overflowWrap: "anywhere",
+		nest: {
+			"& > details": { marginBlockEnd: tokens.spacing[2] },
+			"& > details:last-child": { marginBlockEnd: tokens.spacing[3] }
+		}
+	} }
+} });
+// ../../packages/primitives/src/primitives/dialog.primitive.ts
+var headerRow = {
+	display: "flex",
+	alignItems: "start",
+	gap: tokens.spacing[3],
+	marginBottom: tokens.spacing[4]
+};
+var titleText = {
+	textStyle: "subtitle-emphasized",
+	color: tokens.color.text,
+	margin: tokens.spacing[0],
+	minWidth: 0,
+	flexGrow: 1
+};
+var footerRow = {
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	justifyContent: "end",
+	gap: tokens.spacing[2],
+	marginTop: tokens.spacing[4]
+};
+var enterTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var viewportGap = sub(vw(100), tokens.spacing[8]);
+var cardWidth = min(tokens.card.width, viewportGap);
+var dialog = defineSlotPrimitive("dialog", { slots: {
+	root: {
+		base: {
+			position: "relative",
+			margin: "auto",
+			padding: tokens.card.padding,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.surface,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.lg,
+			overflowY: "auto",
+			color: tokens.color.text,
+			backdropFilter: blur(tokens.surface.blur),
+			WebkitBackdropFilter: blur(tokens.surface.blur),
+			width: cardWidth,
+			maxHeight: sub(vh(100), tokens.spacing[16]),
+			nest: {
+				"&:not(:modal)": {
+					margin: tokens.spacing[0],
+					boxShadow: "none",
+					maxHeight: "none"
+				},
+				"&:modal::backdrop": {
+					backgroundColor: tokens.color.scrim,
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transitionProperty: ["opacity"]
+				},
+				"& > header:first-of-type": { ...headerRow },
+				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+				"& > footer:last-of-type": { ...footerRow },
+				"&[open]": [{
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transform: [translateY(0), scale(1)],
+					transitionProperty: [
+						"opacity",
+						"transform",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0],
+					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
+				}],
+				"&[open]::backdrop": [{
+					...enterTiming,
+					transitionProperty: [
+						"opacity",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0]
+				}]
+			}
+		},
+		variants: { size: {
+			sm: { width: min(rem(20), viewportGap) },
+			md: { width: cardWidth },
+			lg: { width: min(rem(40), viewportGap) }
+		} }
+	},
+	header: { base: {
+		...headerRow,
+		minWidth: 0
+	} },
+	title: { base: { ...titleText } },
+	description: { base: {
+		textStyle: "body-sm",
+		color: tokens.color.text_muted,
+		minWidth: 0
+	} },
+	action: { base: { flexShrink: 0 } },
+	content: { base: {
+		display: "block",
+		minWidth: 0
+	} },
+	footer: { base: {
+		...footerRow,
+		minWidth: 0
+	} }
+} });
 // ../../packages/primitives/src/primitives/field.primitive.ts
 var focusRing = {
 	borderColor: tokens.color.focus_ring,
@@ -1765,6 +5341,155 @@ var label = definePrimitive("label", {
 		marginInlineStart: tokens.spacing[1]
 	} } } } }
 });
+// ../../packages/primitives/src/primitives/meter.primitive.ts
+var webkitValue = { WebkitAppearance: "none" };
+var mozBar = {
+	borderRadius: tokens.radius.full,
+	MozAppearance: "none"
+};
+var meter = definePrimitive("meter", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		textStyle: "label",
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.full,
+		overflow: "hidden",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		appearance: "none",
+		backgroundImage: "none",
+		nest: {
+			"&::-webkit-meter-bar": {
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full"
+			},
+			"&::-webkit-meter-optimum-value": {
+				backgroundColor: tokens.color.semantic.success,
+				...webkitValue
+			},
+			"&::-webkit-meter-suboptimum-value": {
+				backgroundColor: tokens.color.semantic.warning,
+				...webkitValue
+			},
+			"&::-webkit-meter-even-less-good-value": {
+				backgroundColor: tokens.color.semantic.error,
+				...webkitValue
+			},
+			"&::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.success,
+				...mozBar
+			},
+			"&:-moz-meter-sub-optimum::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.warning,
+				...mozBar
+			},
+			"&:-moz-meter-sub-sub-optimum::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.error,
+				...mozBar
+			}
+		}
+	},
+	variants: { size: {
+		sm: { height: tokens.spacing[1] },
+		md: { height: tokens.spacing[2] },
+		lg: { height: tokens.spacing[3] }
+	} }
+});
+// ../../packages/primitives/src/primitives/radio.primitive.ts
+var dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
+var smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
+var lgDot = div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2);
+var radio = definePrimitive("radio", {
+	base: {
+		display: "inline-block",
+		position: "relative",
+		cursor: "pointer",
+		minHeight: 0,
+		padding: tokens.spacing[0],
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_strong,
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		appearance: "none",
+		verticalAlign: "middle",
+		flex: "none",
+		width: tokens.spacing[5],
+		height: tokens.spacing[5],
+		borderRadius: pct(50),
+		transitionProperty: ["background-color", "border-color"],
+		nest: {
+			"&::after": {
+				position: "absolute",
+				margin: "auto",
+				top: tokens.spacing[0],
+				right: tokens.spacing[0],
+				bottom: tokens.spacing[0],
+				left: tokens.spacing[0],
+				backgroundColor: tokens.color.primary,
+				transitionDuration: tokens.motion.duration.fast,
+				transitionTimingFunction: tokens.motion.easing.standard,
+				content: text(""),
+				borderRadius: pct(50),
+				width: dot,
+				height: dot,
+				scale: 0,
+				transitionProperty: ["scale"]
+			},
+			"&:checked::after": { scale: 1 },
+			"&:is(:disabled, [aria-disabled=\"true\"])::after": { backgroundColor: "currentColor" }
+		}
+	},
+	variants: { size: {
+		sm: {
+			width: tokens.spacing[4],
+			height: tokens.spacing[4],
+			nest: { "&::after": {
+				width: smDot,
+				height: smDot
+			} }
+		},
+		md: {
+			width: tokens.spacing[5],
+			height: tokens.spacing[5],
+			nest: { "&::after": {
+				width: dot,
+				height: dot
+			} }
+		},
+		lg: {
+			width: tokens.spacing[6],
+			height: tokens.spacing[6],
+			nest: { "&::after": {
+				width: lgDot,
+				height: lgDot
+			} }
+		}
+	} },
+	states: {
+		checked: { borderColor: tokens.color.primary },
+		focusVisible: {
+			borderColor: tokens.color.focus_ring,
+			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+			outlineOffset: tokens.focus.offset
+		},
+		disabled: {
+			cursor: "not-allowed",
+			boxShadow: "none",
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled
+		}
+	}
+});
 // ../../packages/primitives/src/primitives/stat.primitive.ts
 var stat = defineSlotPrimitive("stat", { slots: {
 	root: { base: {
@@ -1814,6 +5539,119 @@ var stat = defineSlotPrimitive("stat", { slots: {
 		color: tokens.color.text_muted
 	} }
 } });
+// ../../packages/primitives/src/primitives/switch.primitive.ts
+var thumb = sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8));
+var smThumb = sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8));
+var lgThumb = sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8));
+var switchInput = definePrimitive("switch", {
+	base: {
+		backgroundColor: tokens.color.surface_raised,
+		appearance: "none",
+		display: "inline-grid",
+		gridTemplateColumns: [
+			0,
+			1,
+			1
+		],
+		position: "relative",
+		cursor: "pointer",
+		verticalAlign: "middle",
+		userSelect: "none",
+		justifyItems: "center",
+		alignItems: "center",
+		padding: 0,
+		minHeight: 0,
+		width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
+		height: tokens.spacing[5],
+		border: side(tokens.border.width, "solid", tokens.color.border_control),
+		borderRadius: tokens.switch.radius,
+		boxShadow: tokens.switch.shadow,
+		transitionProperty: [
+			"grid-template-columns",
+			"background-color",
+			"border-color"
+		],
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		nest: {
+			"&::before": {
+				backgroundColor: tokens.color.text,
+				borderRadius: tokens.switch.thumb_radius,
+				content: text(""),
+				gridColumn: 2,
+				gridRow: 1,
+				display: "block",
+				alignSelf: "center",
+				height: thumb,
+				width: thumb,
+				opacity: tokens.opacity[50],
+				transitionProperty: ["background-color"],
+				transitionDuration: tokens.motion.duration.fast,
+				transitionTimingFunction: tokens.motion.easing.standard
+			},
+			"&:checked::before": {
+				backgroundColor: tokens.color.on_primary,
+				opacity: tokens.opacity[100]
+			},
+			"&:is(:disabled, [aria-disabled=\"true\"])::before": { backgroundColor: "currentColor" }
+		}
+	},
+	variants: { size: {
+		sm: {
+			width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
+			height: tokens.spacing[4],
+			nest: { "&::before": {
+				width: smThumb,
+				height: smThumb
+			} }
+		},
+		md: {
+			width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
+			height: tokens.spacing[5],
+			nest: { "&::before": {
+				width: thumb,
+				height: thumb
+			} }
+		},
+		lg: {
+			width: sub(mul(tokens.spacing[6], 2), mul(tokens.border.width, 2)),
+			height: tokens.spacing[6],
+			nest: { "&::before": {
+				width: lgThumb,
+				height: lgThumb
+			} }
+		}
+	} },
+	states: {
+		checked: {
+			backgroundColor: tokens.color.primary,
+			color: tokens.color.on_primary,
+			borderColor: tokens.switch.checked_border,
+			gridTemplateColumns: [
+				1,
+				1,
+				0
+			]
+		},
+		indeterminate: { gridTemplateColumns: [
+			.5,
+			1,
+			.5
+		] },
+		focusVisible: {
+			borderColor: tokens.color.focus_ring,
+			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+			outlineOffset: tokens.focus.offset
+		},
+		disabled: {
+			cursor: "not-allowed",
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			boxShadow: "none"
+		}
+	}
+});
 // ../../packages/primitives/src/primitives/table.primitive.ts
 var cellRule = side(tokens.border.width, "solid", tokens.color.border);
 var table = definePrimitive("table", {
@@ -1909,6 +5747,376 @@ var table = definePrimitive("table", {
 		}
 	}
 });
+// ../../packages/runtime/src/shared/keyboard.ts
+/** Roving keys on both axes with implicit loop wrap (tabs' model). */
+var ROVING_KEYS = {
+	ArrowRight: { intent: "next" },
+	ArrowDown: { intent: "next" },
+	ArrowLeft: { intent: "prev" },
+	ArrowUp: { intent: "prev" },
+	Home: { intent: "first" },
+	End: { intent: "last" }
+};
+// ../../packages/runtime/src/tabs/tabs.state.ts
+/** Shape raw items into rows: label-from-value, content-to-empty, and a row
+* without a usable value drops out. Shared by `initial` and the field
+* contract, so a host write parses exactly like the seed. */
+function parseItems(raw) {
+	const items = [];
+	const list = Array.isArray(raw) ? raw : [];
+	for (const entry of list) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const row = entry;
+		const value = row["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = row["label"];
+		const content = row["content"];
+		const item = {
+			...row,
+			value,
+			label: typeof label === "string" ? label : value,
+			content: typeof content === "string" ? content : ""
+		};
+		if (typeof row["badge"] !== "string") Reflect.deleteProperty(item, "badge");
+		items.push(item);
+	}
+	return items;
+}
+/**
+* Shape the arguments into the machine's initial context.
+* Pure shaping only: the rows (label-from-value, content-to-empty, and a
+* row without a usable value drops out), and the first-selected fallback
+* (the host's write, then `defaultValue`, then the first row).
+*
+* The seed twin (`defaultValue`) is the host's write of the selection —
+* the framework resolved it into the args — so it counts as a write too.
+*/
+function initial(args = {}, authored) {
+	const written = (field) => authored(field) || authored(defaultTwin(field)) || args.defaultValue !== void 0;
+	const items = parseItems(args.items ?? []);
+	const hostValue = args.value ?? "";
+	const defaultValue = args.defaultValue ?? "";
+	return {
+		value: written("value") ? hostValue || defaultValue || items[0]?.value || "" : items[0]?.value || "",
+		defaultValue,
+		items,
+		orientation: args.orientation ?? "horizontal",
+		activationMode: args.activationMode ?? "automatic",
+		loopFocus: args.loopFocus ?? true,
+		deselectable: args.deselectable ?? false,
+		composite: args.composite ?? true
+	};
+}
+// ../../packages/runtime/src/tabs/tabs.transitions.ts
+var setValue = (_ctx, event) => ({ value: event.value });
+var selectTab = (ctx, event) => event.value.length === 0 || event.value === ctx.value ? {} : { value: event.value };
+// ../../packages/runtime/src/tabs/tabs.fsm.ts
+/** Tabs machine: selection is component state, not platform state. */
+function tabsMachine(args = {}, authored) {
+	return createMachine({
+		id: "tabs",
+		initial: "idle",
+		context: initial(args, authored),
+		/**
+		* The machine's contract with its hosts: the context fields a host may
+		* write, and the event each write carries. A field with an event is
+		* REPORTED — the machine decides, and the change reaches the host; a
+		* field without one is SILENT.
+		*
+		* The rows are the machine's own configuration: they never change
+		* while the tabs live, so the host may not write them.
+		*/
+		fields: {
+			value: { event: "VALUE.SET" },
+			items: { parse: parseItems },
+			activationMode: {},
+			loopFocus: {},
+			deselectable: {},
+			composite: {}
+		},
+		states: {
+			idle: { on: {
+				"VALUE.SET": {
+					target: "idle",
+					assign: setValue
+				},
+				"TAB.SELECT": {
+					target: "idle",
+					assign: selectTab
+				}
+			} },
+			focused: { on: {
+				"VALUE.SET": {
+					target: "focused",
+					assign: setValue
+				},
+				"TAB.SELECT": {
+					target: "focused",
+					assign: selectTab
+				}
+			} }
+		}
+	});
+}
+// ../../packages/runtime/src/tabs/tabs.machine.ts
+var orientationVariants = (scope) => ({
+	horizontal: scope.context.orientation !== "vertical",
+	vertical: scope.context.orientation === "vertical"
+});
+var selectedVariants = (scope) => {
+	const row = scope.slot;
+	const selected = row !== void 0 && scope.context.value === row.value;
+	return {
+		selected,
+		notSelected: !selected,
+		...orientationVariants(scope)
+	};
+};
+var neighbor = (context, value, direction) => {
+	const items = context.items;
+	const idx = items.findIndex((item) => item.value === value);
+	if (idx === -1) return null;
+	const next = idx + direction;
+	if (next < 0 || next >= items.length) return context.loopFocus ? items[(next + items.length) % items.length]?.value ?? null : null;
+	return items[next]?.value ?? null;
+};
+var tabs = defineComponent({
+	name: "tabs",
+	elementProps: {
+		activationMode: coerceAttrValue,
+		composite: attrParsers.bool,
+		defaultValue: coerceAttrValue,
+		deselectable: attrParsers.bool,
+		items: attrParsers["object[]"],
+		loopFocus: attrParsers.bool,
+		orientation: coerceAttrValue,
+		value: coerceAttrValue
+	},
+	machine: (args, authored) => tabsMachine(args, authored),
+	start: "idle",
+	parts: {
+		root: { variants: orientationVariants },
+		list: {
+			variants: orientationVariants,
+			attrs: (scope) => ({
+				role: "tablist",
+				...ariaOrientation(scope.context.orientation === "vertical" ? "vertical" : void 0)
+			})
+		},
+		trigger: {
+			variants: selectedVariants,
+			attrs: (scope) => {
+				const row = scope.slot;
+				const isSelected = scope.context.value === row.value;
+				return {
+					id: scope.id("trigger", row.value),
+					type: "button",
+					role: "tab",
+					...optionRow({ selected: isSelected ? "true" : "false" }),
+					...ariaControls(scope, {
+						part: "content",
+						slot: row.value
+					}),
+					tabindex: isSelected ? 0 : -1,
+					onClick: () => {
+						scope.send({
+							type: "TAB.SELECT",
+							value: row.value
+						});
+					},
+					onKeydown: (event) => {
+						if (event.defaultPrevented) return;
+						if (isComposing(event)) return;
+						const intent = ROVING_KEYS[event.key];
+						if (intent === void 0) return;
+						const items = scope.context.items;
+						const target = intent.intent === "next" ? neighbor(scope.context, row.value, 1) : intent.intent === "prev" ? neighbor(scope.context, row.value, -1) : intent.intent === "first" ? items[0]?.value ?? null : items[items.length - 1]?.value ?? null;
+						if (target === null) return;
+						event.preventDefault();
+						scope.send({
+							type: "TAB.SELECT",
+							value: target
+						});
+					}
+				};
+			}
+		},
+		content: {
+			variants: selectedVariants,
+			attrs: (scope) => {
+				const row = scope.slot;
+				const isSelected = scope.context.value === row.value;
+				return {
+					id: scope.id("content", row.value),
+					role: "tabpanel",
+					...ariaLabelledBy(scope, {
+						part: "trigger",
+						slot: row.value
+					}),
+					hidden: isSelected ? void 0 : true
+				};
+			}
+		}
+	},
+	commands: { select: { event: ([value]) => ({
+		type: "TAB.SELECT",
+		value
+	}) } },
+	readers: {
+		value: { read: (context) => context.value },
+		items: { read: (context) => context.items }
+	},
+	events: { "value-change": {
+		prop: "onValueChange",
+		watch: (context) => [context.value],
+		detail: (watched) => ({ value: watched[0] })
+	} },
+	settled: ({ event, focus }) => {
+		if (event.type !== "TAB.SELECT") return;
+		const value = event["value"];
+		if (typeof value === "string") focus("trigger", value);
+	}
+});
+// examples/shared/capacity.primitive.ts
+var capacity = definePrimitive("capacity", {
+	base: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: tokens.spacing[1],
+		borderRadius: tokens.radius.full,
+		paddingInline: tokens.spacing[2],
+		paddingBlock: tokens.spacing[0],
+		textStyle: "caption-emphasized"
+	},
+	variants: { tone: {
+		ok: {
+			backgroundColor: tokens.color.semantic.success,
+			color: tokens.color.on_semantic_success
+		},
+		warn: {
+			backgroundColor: tokens.color.semantic.warning,
+			color: tokens.color.on_semantic_warning
+		},
+		bad: {
+			backgroundColor: tokens.color.semantic.error,
+			color: tokens.color.on_semantic_error
+		}
+	} },
+	defaultVariants: { tone: "ok" }
+});
+// public/examples/components.gen.js
+var actions = { ...ACTIONS };
+function create(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("div");
+		bindAttr(e0, "class", () => values.ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: values.tokens.spacing[1]
+		}));
+		{
+			const e1 = document.createElement("div");
+			bindAttr(e1, "class", () => values.ui({
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "between",
+				gap: values.tokens.spacing[2]
+			}));
+			{
+				const e2 = document.createElement("span");
+				{
+					const t3 = document.createTextNode("");
+					const t3Fresh = signal(0);
+					effect(() => {
+						t3Fresh();
+						t3.data = String(values.view.label ?? "");
+					});
+					parts.push(() => t3Fresh(t3Fresh() + 1));
+					e2.appendChild(t3);
+				}
+				e1.appendChild(e2);
+			}
+			{
+				const e4 = document.createElement("span");
+				bindAttr(e4, "class", () => values.capacity({ tone: values.view.tone }));
+				{
+					const t5 = document.createTextNode("");
+					const t5Fresh = signal(0);
+					effect(() => {
+						t5Fresh();
+						t5.data = String(values.view.value ?? "") + "%";
+					});
+					parts.push(() => t5Fresh(t5Fresh() + 1));
+					e4.appendChild(t5);
+				}
+				e1.appendChild(e4);
+			}
+			e0.appendChild(e1);
+		}
+		{
+			const e6 = document.createElement("meter");
+			bindAttr(e6, "class", () => values.meter());
+			bindAttr(e6, "value", () => values.view.value);
+			bindAttr(e6, "min", () => 0);
+			bindAttr(e6, "max", () => 100);
+			bindAttr(e6, "low", () => 75);
+			bindAttr(e6, "high", () => 90);
+			bindAttr(e6, "optimum", () => 50);
+			bindAttr(e6, "aria-label", () => values.view.label);
+			e0.appendChild(e6);
+		}
+		frag.appendChild(e0);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("spin-capacity-meter", {
+	props: [.../* @__PURE__ */ new Set([...[
+		"label",
+		"value",
+		"tone"
+	]])],
+	attributes: Object.assign({}, {
+		"label": attrParsers["string"],
+		"value": attrParsers["int"],
+		"tone": attrParsers["string"]
+	}),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([
+			{
+				"name": "label",
+				"type": "string"
+			},
+			{
+				"name": "value",
+				"type": "number"
+			},
+			{
+				"name": "tone",
+				"type": "string"
+			}
+		], {
+			label: "Quota",
+			value: 0,
+			tone: "ok"
+		}, () => hostProps);
+		values["ui"] = ui;
+		values["tokens"] = tokens;
+		values["capacity"] = capacity;
+		values["meter"] = meter;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create(actions, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
 // examples/vanilla/subjects/showcase.ts
 function el(tag, cls, text) {
 	const node = document.createElement(tag);
@@ -1950,6 +6158,40 @@ var DEPLOYMENTS = [
 		"2d ago"
 	]
 ];
+var REGIONS = [
+	[
+		"eu-west-1",
+		82,
+		"ok"
+	],
+	[
+		"us-east-1",
+		91,
+		"warn"
+	],
+	[
+		"ap-south-1",
+		97,
+		"bad"
+	]
+];
+var TAB_ITEMS = [
+	{
+		value: "overview",
+		label: "Overview",
+		content: "Deployments and release notes."
+	},
+	{
+		value: "capacity",
+		label: "Capacity",
+		content: "Quota usage per region."
+	},
+	{
+		value: "settings",
+		label: "Settings",
+		content: "Release behavior."
+	}
+];
 function deploymentRow([version, region, status, age]) {
 	const row = el("tr");
 	const statusCell = el("td");
@@ -1967,6 +6209,13 @@ function labeledField(id, caption, control) {
 	captionEl.htmlFor = id;
 	wrap.append(captionEl, control);
 	return wrap;
+}
+function textInput(id, value) {
+	const input = el("input", field());
+	input.id = id;
+	input.type = "text";
+	input.value = value;
+	return input;
 }
 function showcaseSubject() {
 	const root = el("main", ui({
@@ -2033,12 +6282,52 @@ function showcaseSubject() {
 	}));
 	statsRow.append(statBlock("Active users", "12,480", "+8.2%", "vs last week"), statBlock("p95 latency", "214 ms", "-18 ms", "vs previous 7 days"), statBlock("Error rate", "0.42%", "-0.11%", "vs previous 24 hours"));
 	root.append(statsRow);
-	const content = el("section", ui({
+	const tabsRoot = el("div");
+	const { api: page } = tabs.createBridge(() => ({
+		items: TAB_ITEMS,
+		defaultValue: "overview"
+	}), () => tabsRoot, "workspace-tabs");
+	bindSpread(tabsRoot, () => page.Root());
+	const list = el("div");
+	bindSpread(list, () => page.List({ base: ui({
+		display: "flex",
+		flexWrap: "wrap",
+		gap: tokens.spacing[1],
+		borderRadius: tokens.radius.lg,
+		backgroundColor: tokens.color.surface_raised,
+		padding: tokens.spacing[1]
+	}) }));
+	for (const row of TAB_ITEMS) {
+		const trigger = el("button", void 0, row.label);
+		trigger.type = "button";
+		bindSpread(trigger, () => page.Trigger(row, {
+			base: ui({
+				display: "flex",
+				alignItems: "center",
+				gap: tokens.spacing[2],
+				borderRadius: tokens.radius.md,
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[2],
+				textStyle: "body-emphasized",
+				transitionProperty: "colors"
+			}),
+			selected: ui({
+				backgroundColor: tokens.color.surface,
+				boxShadow: tokens.shadow.sm
+			}),
+			notSelected: ui({ color: tokens.color.text_muted })
+		}));
+		list.append(trigger);
+	}
+	tabsRoot.append(list);
+	const overview = el("div");
+	bindSpread(overview, () => page.Content(TAB_ITEMS[0], { base: ui({
 		display: "flex",
 		flexWrap: "wrap",
 		alignItems: "start",
-		gap: tokens.spacing[6]
-	}));
+		gap: tokens.spacing[6],
+		marginTop: tokens.spacing[4]
+	}) }));
 	const deploymentsCard = el("article", `${card().root} ${ui({
 		flexGrow: 1,
 		flexBasis: "30rem",
@@ -2066,11 +6355,52 @@ function showcaseSubject() {
 	depTable.append(head, body);
 	depBody.append(depTable);
 	deploymentsCard.append(depHeader, depBody);
-	const settingsCard = el("article", `${card({ width: "narrow" }).root} ${ui({
+	const sideColumn = el("div", ui({
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[4],
 		flexGrow: 1,
 		flexBasis: "20rem",
 		minWidth: 0
-	})}`);
+	}));
+	const status = el("div", alert({ tone: "accent" }).root);
+	status.setAttribute("role", "status");
+	const statusBody = el("div", alert({}).body);
+	statusBody.append(el("p", alert({}).description, "Canary analysis passes. Promote when ready."));
+	status.append(statusBody);
+	const notes = el("details", details().root);
+	notes.append(el("summary", void 0, "Release notes"));
+	const notesContent = el("div", details().content);
+	const notesInner = el("div", details().inner);
+	notesInner.append(el("p", ui({ textStyle: "body" }), "Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds."));
+	notesContent.append(notesInner);
+	notes.append(notesContent);
+	sideColumn.append(status, notes);
+	overview.append(deploymentsCard, sideColumn);
+	tabsRoot.append(overview);
+	const capacityPanel = el("div");
+	bindSpread(capacityPanel, () => page.Content(TAB_ITEMS[1], { base: ui({
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[4],
+		marginTop: tokens.spacing[4]
+	}) }));
+	for (const [region, usage, tone] of REGIONS) {
+		const meterEl = document.createElement("spin-capacity-meter");
+		meterEl.setAttribute("label", region);
+		meterEl.setAttribute("value", String(usage));
+		meterEl.setAttribute("tone", tone);
+		capacityPanel.append(meterEl);
+	}
+	tabsRoot.append(capacityPanel);
+	const settingsPanel = el("div");
+	bindSpread(settingsPanel, () => page.Content(TAB_ITEMS[2], { base: ui({
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[6],
+		marginTop: tokens.spacing[4]
+	}) }));
+	const settingsCard = el("article", card({ width: "narrow" }).root);
 	const settingsHeader = el("div", card().header);
 	const settingsTitles = el("div");
 	settingsTitles.append(el("h3", card().title, "Release settings"), el("p", card().description, "How new builds reach production"));
@@ -2081,10 +6411,62 @@ function showcaseSubject() {
 		flexDirection: "column",
 		gap: tokens.spacing[4]
 	}));
-	const nameInput = el("input", field());
-	nameInput.id = "ws-name";
-	nameInput.type = "text";
-	nameInput.value = "Acme";
+	const autoDeploy = el("label", label({}));
+	const autoCheckbox = el("input", switchInput({}));
+	autoCheckbox.type = "checkbox";
+	autoCheckbox.setAttribute("role", "switch");
+	autoCheckbox.checked = true;
+	autoDeploy.append(autoCheckbox, " Auto-deploy on green checks");
+	const strategy = el("div", ui({
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1]
+	}));
+	strategy.append(el("span", void 0, "Rollout strategy"));
+	for (const [caption, checked] of [["Canary first", true], ["All regions at once", false]]) {
+		const option = el("label", label({}));
+		const radioInput = el("input", radio({}));
+		radioInput.type = "radio";
+		radioInput.name = "rollout";
+		radioInput.checked = checked;
+		option.append(radioInput, ` ${caption}`);
+		strategy.append(option);
+	}
+	const notify = el("label", label({}));
+	const notifyCheckbox = el("input", checkbox({}));
+	notifyCheckbox.type = "checkbox";
+	notifyCheckbox.checked = true;
+	notify.append(notifyCheckbox, " Notify #releases on promotion");
+	const descWrap = el("div", ui({
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1]
+	}));
+	const descLabel = el("label", void 0, "Description");
+	descLabel.htmlFor = "ws-desc";
+	const descInput = el("input", `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`);
+	descInput.id = "ws-desc";
+	descInput.type = "text";
+	descInput.value = "Acme Inc (duplicate)";
+	descInput.setAttribute("aria-invalid", "true");
+	descWrap.append(descLabel, descInput, el("span", ui({
+		color: tokens.color.semantic.error,
+		textStyle: "caption"
+	}), "That name is taken."));
+	const dialogEl = el("dialog", dialog({}).root);
+	const deleteButton = el("button", button({ tone: "ghost" }), "Delete workspace");
+	deleteButton.type = "button";
+	deleteButton.addEventListener("click", () => dialogEl.showModal());
+	const save = el("button", button({ tone: "primary" }), "Save changes");
+	save.type = "button";
+	const reset = el("button", button({ tone: "ghost" }), "Reset");
+	reset.type = "button";
+	const formActions = el("div", ui({
+		display: "flex",
+		flexWrap: "wrap",
+		gap: tokens.spacing[2]
+	}));
+	formActions.append(save, reset, deleteButton);
 	const regionSelect = el("select", field());
 	regionSelect.id = "ws-region";
 	for (const region of [
@@ -2092,26 +6474,52 @@ function showcaseSubject() {
 		"us-east-1",
 		"ap-south-1"
 	]) regionSelect.append(el("option", void 0, region));
-	const autoDeploy = el("label", label({}));
-	const autoCheckbox = el("input", checkbox({}));
-	autoCheckbox.type = "checkbox";
-	autoCheckbox.checked = true;
-	autoDeploy.append(autoCheckbox, " Auto-deploy on green checks");
-	const formActions = el("div", ui({
-		display: "flex",
-		flexWrap: "wrap",
-		gap: tokens.spacing[2]
-	}));
-	const save = el("button", button({ tone: "primary" }), "Save changes");
-	save.type = "button";
-	const reset = el("button", button({ tone: "ghost" }), "Reset");
-	reset.type = "button";
-	formActions.append(save, reset);
-	form.append(labeledField("ws-name", "Workspace name", nameInput), labeledField("ws-region", "Primary region", regionSelect), autoDeploy, formActions);
+	form.append(labeledField("ws-name", "Workspace name", textInput("ws-name", "Acme")), labeledField("ws-region", "Primary region", regionSelect), autoDeploy, strategy, notify, descWrap, formActions);
 	settingsBody.append(form);
 	settingsCard.append(settingsHeader, settingsBody);
-	content.append(deploymentsCard, settingsCard);
-	root.append(content);
+	const dialogHeader = el("header");
+	dialogHeader.append(el("h2", void 0, "Delete this workspace?"));
+	const dialogFooter = el("footer");
+	const cancel = el("button", button({ tone: "ghost" }), "Cancel");
+	cancel.type = "button";
+	cancel.addEventListener("click", () => dialogEl.close());
+	const confirm = el("button", button({ tone: "danger" }), "Delete workspace");
+	confirm.type = "button";
+	confirm.addEventListener("click", () => dialogEl.close());
+	dialogFooter.append(cancel, confirm);
+	dialogEl.append(dialogHeader, el("p", dialog().description, "Deployments and settings are removed permanently."), dialogFooter);
+	settingsPanel.append(settingsCard, dialogEl);
+	tabsRoot.append(settingsPanel);
+	root.append(tabsRoot);
+	const footer = el("footer", ui({
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: tokens.spacing[2]
+	}));
+	footer.append(el("span", ui({
+		color: tokens.color.text_muted,
+		textStyle: "caption"
+	}), "Badge tones"));
+	for (const [tone, caption] of [
+		["primary", "Primary"],
+		["secondary", "Secondary"],
+		["neutral", "Neutral"],
+		["accent", "Accent"],
+		["success", "Success"],
+		["warning", "Warning"],
+		["danger", "Danger"]
+	]) footer.append(el("badge", badge({ tone }), caption));
+	const iconRow = el("span", ui({
+		display: "flex",
+		alignItems: "center",
+		gap: tokens.spacing[3],
+		marginInlineStart: tokens.spacing[4],
+		color: tokens.color.text_muted
+	}));
+	iconRow.append(glyph("search", "sm"), glyph("search", "md"), glyph("search", "lg"));
+	footer.append(iconRow);
+	root.append(footer);
 	return root;
 }
 // examples/vanilla/main.ts

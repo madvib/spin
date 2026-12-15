@@ -1,3 +1,4 @@
+import "minimal-ui/components";
 import { render } from "solid-js/web";
 import App from "./subjects/Showcase.tsx";
 

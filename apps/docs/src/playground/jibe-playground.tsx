@@ -17,6 +17,8 @@ import {
   resolveTheme,
 } from "@spinjs/theme";
 import type { Subject } from "../../examples/subjects.ts";
+import capacityMeterSource from "../../examples/shared/capacity-meter.spin?raw";
+import capacityPrimitiveSource from "../../examples/shared/capacity.primitive.ts?raw";
 import solidShowcaseSource from "../../examples/solid/subjects/Showcase.tsx?raw";
 import reactShowcaseSource from "../../examples/react/subjects/Showcase.tsx?raw";
 import vanillaShowcaseSource from "../../examples/vanilla/subjects/showcase.ts?raw";
@@ -210,8 +212,10 @@ export function workspaceFiles(
   // are authored against the docs' own brand (`minimal-ui`); the workspace
   // serves the same files under `playground-ui`.
   const ds = (source: string): string => source.replaceAll("minimal-ui/", "playground-ui/");
-  const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const prelude = `import "playground-ui/styles.css";\nimport "playground-ui/components";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
+    "spin/primitives/capacity.primitive.ts": ds(capacityPrimitiveSource),
+    "spin/components/capacity-meter.spin": ds(capacityMeterSource),
     "package.json": `${JSON.stringify(
       {
         name: "spin-playground",

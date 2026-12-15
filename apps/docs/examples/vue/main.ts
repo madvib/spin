@@ -1,3 +1,4 @@
+import "minimal-ui/components";
 import { createApp } from "vue";
 import App from "./subjects/Showcase.vue";
 

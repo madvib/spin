@@ -38,11 +38,15 @@ const brandAliases = [
   },
   {
     find: /^minimal-ui\/primitives$/,
-    replacement: resolve(repo, "packages/runtime/src/primitives.ts"),
+    replacement: resolve(docs, "examples/primitives-barrel.ts"),
   },
   {
     find: /^minimal-ui\/icons$/,
     replacement: resolve(repo, "packages/spinnaret/src/values.ts"),
+  },
+  {
+    find: /^minimal-ui\/components$/,
+    replacement: resolve(out, "components.gen.js"),
   },
 ];
 
@@ -187,6 +191,17 @@ async function generateExamplesCss(): Promise<void> {
   });
   await mkdir(out, { recursive: true });
   await writeFile(join(out, "examples.css"), sheet.css, "utf8");
+  const { transformMarkup, tagForComponentSource } = await import(
+    "../../../packages/runtime/src/compiler/transform.ts"
+  );
+  const spinKey = "spin/components/capacity-meter.spin";
+  const spinSource = await readFile(resolve(docs, "examples/shared/capacity-meter.spin"), "utf8");
+  const componentCode = transformMarkup(spinSource, {
+    id: spinKey,
+    tag: tagForComponentSource(spinKey, "spin/components", "spin"),
+    actions: { imports: "", entries: [] },
+  });
+  await writeFile(join(out, "components.gen.js"), componentCode, "utf8");
 }
 
 const steps: Record<string, () => Promise<void>> = {

@@ -1,14 +1,20 @@
-import { ui } from "@spinjs/runtime";
+import { bindSpread, ui } from "@spinjs/runtime";
+import { tabs } from "@spinjs/runtime/tabs";
 import { tokens } from "minimal-ui/tokens";
 import { icon } from "minimal-ui/icons";
 import {
+  alert,
   badge,
   button,
   card,
   checkbox,
+  details,
+  dialog,
   field,
   label,
+  radio,
   stat,
+  switchInput,
   table,
 } from "minimal-ui/primitives";
 
@@ -24,7 +30,7 @@ function el(tag: string, cls?: string, text?: string): HTMLElement {
   return node;
 }
 
-function glyph(name: string, size: "sm" | "md"): HTMLElement {
+function glyph(name: string, size: "sm" | "md" | "lg"): HTMLElement {
   return el("i", icon(name, { size }));
 }
 
@@ -44,6 +50,18 @@ const DEPLOYMENTS: readonly (readonly [string, string, string, string])[] = [
   ["v2.3.9", "us-east-1", "Healthy", "2h ago"],
   ["v2.3.8", "ap-south-1", "Paused", "1d ago"],
   ["v2.3.7", "eu-west-1", "Healthy", "2d ago"],
+];
+
+const REGIONS: readonly (readonly [string, number, string])[] = [
+  ["eu-west-1", 82, "ok"],
+  ["us-east-1", 91, "warn"],
+  ["ap-south-1", 97, "bad"],
+];
+
+const TAB_ITEMS = [
+  { value: "overview", label: "Overview", content: "Deployments and release notes." },
+  { value: "capacity", label: "Capacity", content: "Quota usage per region." },
+  { value: "settings", label: "Settings", content: "Release behavior." },
 ];
 
 function deploymentRow([version, region, status, age]: readonly [string, string, string, string]): HTMLElement {
@@ -74,6 +92,14 @@ function labeledField(id: string, caption: string, control: HTMLElement): HTMLEl
   captionEl.htmlFor = id;
   wrap.append(captionEl, control);
   return wrap;
+}
+
+function textInput(id: string, value: string): HTMLInputElement {
+  const input = el("input", field());
+  input.id = id;
+  input.type = "text";
+  input.value = value;
+  return input;
 }
 
 export function showcaseSubject(): HTMLElement {
@@ -171,16 +197,65 @@ export function showcaseSubject(): HTMLElement {
   );
   root.append(statsRow);
 
-  const content = el(
-    "section",
-    ui({
-      display: "flex",
-      flexWrap: "wrap",
-      alignItems: "start",
-      gap: tokens.spacing[6],
+  const tabsRoot = el("div");
+  const { api: page } = tabs.createBridge(
+    () => ({ items: TAB_ITEMS, defaultValue: "overview" }),
+    () => tabsRoot,
+    "workspace-tabs",
+  );
+  bindSpread(tabsRoot, () => page.Root());
+
+  const list = el("div");
+  bindSpread(list, () =>
+    page.List({
+      base: ui({
+        display: "flex",
+        flexWrap: "wrap",
+        gap: tokens.spacing[1],
+        borderRadius: tokens.radius.lg,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[1],
+      }),
     }),
   );
+  for (const row of TAB_ITEMS) {
+    const trigger = el("button", undefined, row.label);
+    trigger.type = "button";
+    bindSpread(trigger, () =>
+      page.Trigger(row, {
+        base: ui({
+          display: "flex",
+          alignItems: "center",
+          gap: tokens.spacing[2],
+          borderRadius: tokens.radius.md,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+          textStyle: "body-emphasized",
+          transitionProperty: "colors",
+        }),
+        selected: ui({
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        notSelected: ui({ color: tokens.color.text_muted }),
+      }),
+    );
+    list.append(trigger);
+  }
+  tabsRoot.append(list);
 
+  const overview = el("div");
+  bindSpread(overview, () =>
+    page.Content(TAB_ITEMS[0]!, {
+      base: ui({
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "start",
+        gap: tokens.spacing[6],
+        marginTop: tokens.spacing[4],
+      }),
+    }),
+  );
   const deploymentsCard = el(
     "article",
     `${card().root} ${ui({
@@ -212,13 +287,76 @@ export function showcaseSubject(): HTMLElement {
   depBody.append(depTable);
   deploymentsCard.append(depHeader, depBody);
 
-  const settingsCard = el(
-    "article",
-    `${card({ width: "narrow" }).root} ${ui({
+  const sideColumn = el(
+    "div",
+    ui({
+      display: "flex",
+      flexDirection: "column",
+      gap: tokens.spacing[4],
       flexGrow: 1,
       flexBasis: "20rem",
       minWidth: 0,
-    })}`,
+    }),
+  );
+  const status = el("div", alert({ tone: "accent" }).root);
+  status.setAttribute("role", "status");
+  const statusBody = el("div", alert({}).body);
+  statusBody.append(
+    el("p", alert({}).description, "Canary analysis passes. Promote when ready."),
+  );
+  status.append(statusBody);
+  const notes = el("details", details().root);
+  notes.append(el("summary", undefined, "Release notes"));
+  const notesContent = el("div", details().content);
+  const notesInner = el("div", details().inner);
+  notesInner.append(
+    el(
+      "p",
+      ui({ textStyle: "body" }),
+      "Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.",
+    ),
+  );
+  notesContent.append(notesInner);
+  notes.append(notesContent);
+  sideColumn.append(status, notes);
+  overview.append(deploymentsCard, sideColumn);
+  tabsRoot.append(overview);
+
+  const capacityPanel = el("div");
+  bindSpread(capacityPanel, () =>
+    page.Content(TAB_ITEMS[1]!, {
+      base: ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[4],
+        marginTop: tokens.spacing[4],
+      }),
+    }),
+  );
+  for (const [region, usage, tone] of REGIONS) {
+    const meterEl = document.createElement("spin-capacity-meter");
+    meterEl.setAttribute("label", region);
+    meterEl.setAttribute("value", String(usage));
+    meterEl.setAttribute("tone", tone);
+    capacityPanel.append(meterEl);
+  }
+  tabsRoot.append(capacityPanel);
+
+  const settingsPanel = el("div");
+  bindSpread(settingsPanel, () =>
+    page.Content(TAB_ITEMS[2]!, {
+      base: ui({
+        display: "flex",
+        flexDirection: "column",
+        gap: tokens.spacing[6],
+        marginTop: tokens.spacing[4],
+      }),
+    }),
+  );
+
+  const settingsCard = el(
+    "article",
+    card({ width: "narrow" }).root,
   );
   const settingsHeader = el("div", card().header);
   const settingsTitles = el("div");
@@ -236,20 +374,78 @@ export function showcaseSubject(): HTMLElement {
       gap: tokens.spacing[4],
     }),
   );
-  const nameInput = el("input", field());
-  nameInput.id = "ws-name";
-  nameInput.type = "text";
-  nameInput.value = "Acme";
-  const regionSelect = el("select", field());
-  regionSelect.id = "ws-region";
-  for (const region of ["eu-west-1", "us-east-1", "ap-south-1"]) {
-    regionSelect.append(el("option", undefined, region));
-  }
+
   const autoDeploy = el("label", label({}));
-  const autoCheckbox = el("input", checkbox({}));
+  const autoCheckbox = el("input", switchInput({}));
   autoCheckbox.type = "checkbox";
+  autoCheckbox.setAttribute("role", "switch");
   autoCheckbox.checked = true;
   autoDeploy.append(autoCheckbox, " Auto-deploy on green checks");
+
+  const strategy = el(
+    "div",
+    ui({
+      display: "flex",
+      flexDirection: "column",
+      gap: tokens.spacing[1],
+    }),
+  );
+  strategy.append(el("span", undefined, "Rollout strategy"));
+  for (const [caption, checked] of [
+    ["Canary first", true],
+    ["All regions at once", false],
+  ] as const) {
+    const option = el("label", label({}));
+    const radioInput = el("input", radio({}));
+    radioInput.type = "radio";
+    radioInput.name = "rollout";
+    radioInput.checked = checked;
+    option.append(radioInput, ` ${caption}`);
+    strategy.append(option);
+  }
+
+  const notify = el("label", label({}));
+  const notifyCheckbox = el("input", checkbox({}));
+  notifyCheckbox.type = "checkbox";
+  notifyCheckbox.checked = true;
+  notify.append(notifyCheckbox, " Notify #releases on promotion");
+
+  const descWrap = el(
+    "div",
+    ui({
+      display: "flex",
+      flexDirection: "column",
+      gap: tokens.spacing[1],
+    }),
+  );
+  const descLabel = el("label", undefined, "Description");
+  descLabel.htmlFor = "ws-desc";
+  const descInput = el(
+    "input",
+    `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`,
+  );
+  descInput.id = "ws-desc";
+  descInput.type = "text";
+  descInput.value = "Acme Inc (duplicate)";
+  descInput.setAttribute("aria-invalid", "true");
+  descWrap.append(
+    descLabel,
+    descInput,
+    el(
+      "span",
+      ui({ color: tokens.color.semantic.error, textStyle: "caption" }),
+      "That name is taken.",
+    ),
+  );
+
+  const dialogEl = el("dialog", dialog({}).root);
+  const deleteButton = el("button", button({ tone: "ghost" }), "Delete workspace");
+  deleteButton.type = "button";
+  deleteButton.addEventListener("click", () => dialogEl.showModal());
+  const save = el("button", button({ tone: "primary" }), "Save changes");
+  save.type = "button";
+  const reset = el("button", button({ tone: "ghost" }), "Reset");
+  reset.type = "button";
   const formActions = el(
     "div",
     ui({
@@ -258,21 +454,86 @@ export function showcaseSubject(): HTMLElement {
       gap: tokens.spacing[2],
     }),
   );
-  const save = el("button", button({ tone: "primary" }), "Save changes");
-  save.type = "button";
-  const reset = el("button", button({ tone: "ghost" }), "Reset");
-  reset.type = "button";
-  formActions.append(save, reset);
+  formActions.append(save, reset, deleteButton);
+
+  const regionSelect = el("select", field());
+  regionSelect.id = "ws-region";
+  for (const region of ["eu-west-1", "us-east-1", "ap-south-1"]) {
+    regionSelect.append(el("option", undefined, region));
+  }
+
   form.append(
-    labeledField("ws-name", "Workspace name", nameInput),
+    labeledField("ws-name", "Workspace name", textInput("ws-name", "Acme")),
     labeledField("ws-region", "Primary region", regionSelect),
     autoDeploy,
+    strategy,
+    notify,
+    descWrap,
     formActions,
   );
   settingsBody.append(form);
   settingsCard.append(settingsHeader, settingsBody);
 
-  content.append(deploymentsCard, settingsCard);
-  root.append(content);
+  const dialogHeader = el("header");
+  dialogHeader.append(el("h2", undefined, "Delete this workspace?"));
+  const dialogFooter = el("footer");
+  const cancel = el("button", button({ tone: "ghost" }), "Cancel");
+  cancel.type = "button";
+  cancel.addEventListener("click", () => dialogEl.close());
+  const confirm = el("button", button({ tone: "danger" }), "Delete workspace");
+  confirm.type = "button";
+  confirm.addEventListener("click", () => dialogEl.close());
+  dialogFooter.append(cancel, confirm);
+  dialogEl.append(
+    dialogHeader,
+    el("p", dialog().description, "Deployments and settings are removed permanently."),
+    dialogFooter,
+  );
+
+  settingsPanel.append(settingsCard, dialogEl);
+  tabsRoot.append(settingsPanel);
+  root.append(tabsRoot);
+
+  const footer = el(
+    "footer",
+    ui({
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: tokens.spacing[2],
+    }),
+  );
+  footer.append(
+    el(
+      "span",
+      ui({ color: tokens.color.text_muted, textStyle: "caption" }),
+      "Badge tones",
+    ),
+  );
+  for (const [tone, caption] of [
+    ["primary", "Primary"],
+    ["secondary", "Secondary"],
+    ["neutral", "Neutral"],
+    ["accent", "Accent"],
+    ["success", "Success"],
+    ["warning", "Warning"],
+    ["danger", "Danger"],
+  ] as const) {
+    footer.append(el("badge", badge({ tone }), caption));
+  }
+  const iconRow = el(
+    "span",
+    ui({
+      display: "flex",
+      alignItems: "center",
+      gap: tokens.spacing[3],
+      marginInlineStart: tokens.spacing[4],
+      color: tokens.color.text_muted,
+    }),
+  );
+  iconRow.append(glyph("search", "sm"), glyph("search", "md"), glyph("search", "lg"));
+  footer.append(iconRow);
+  root.append(footer);
+
   return root;
 }
