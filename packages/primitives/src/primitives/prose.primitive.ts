@@ -26,6 +26,7 @@ export const prose = definePrimitive("prose", {
         letterSpacing: tokens.element.h2.type.tracking,
         lineHeight: tokens.element.h2.type.leading,
         marginBlockStart: tokens.spacing[6],
+        marginBlockEnd: tokens.spacing[3],
       },
       h3: {
         fontFamily: tokens.element.h3.type.family,
@@ -34,6 +35,7 @@ export const prose = definePrimitive("prose", {
         letterSpacing: tokens.element.h3.type.tracking,
         lineHeight: tokens.element.h3.type.leading,
         marginBlockStart: tokens.spacing[4],
+        marginBlockEnd: tokens.spacing[2],
       },
       h4: {
         fontFamily: tokens.element.h4.type.family,
@@ -42,6 +44,7 @@ export const prose = definePrimitive("prose", {
         letterSpacing: tokens.element.h4.type.tracking,
         lineHeight: tokens.element.h4.type.leading,
         marginBlockStart: tokens.spacing[4],
+        marginBlockEnd: tokens.spacing[2],
       },
       h5: {
         fontFamily: tokens.element.h5.type.family,
@@ -50,6 +53,7 @@ export const prose = definePrimitive("prose", {
         letterSpacing: tokens.element.h5.type.tracking,
         lineHeight: tokens.element.h5.type.leading,
         marginBlockStart: tokens.spacing[4],
+        marginBlockEnd: tokens.spacing[2],
       },
       h6: {
         fontFamily: tokens.element.h6.type.family,
@@ -58,6 +62,7 @@ export const prose = definePrimitive("prose", {
         letterSpacing: tokens.element.h6.type.tracking,
         lineHeight: tokens.element.h6.type.leading,
         marginBlockStart: tokens.spacing[4],
+        marginBlockEnd: tokens.spacing[2],
       },
       p: {
         fontFamily: tokens.element.p.type.family,

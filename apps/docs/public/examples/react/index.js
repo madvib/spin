@@ -13360,6 +13360,7 @@ var label = definePrimitive("label", {
 		color: tokens.color.text,
 		nest: { "&:has(> input:is([type=\"checkbox\"], [type=\"radio\"]))": {
 			flexDirection: "row",
+			flexWrap: "wrap",
 			alignItems: "center",
 			width: "fit",
 			cursor: "pointer",

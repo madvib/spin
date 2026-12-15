@@ -8,16 +8,14 @@
  * Memory is the design constraint. Every step runs in its own process under an
  * address-space cap, and no step imports a module it does not use.
  *
- * `public/examples/examples.css` is FROZEN: the subjects still wear string
- * classes, and no generator compiles strings anymore. If the subjects
- * change, convert them to typed calls and rebuild their stylesheet from
- * the recipe pipeline — or regenerate this file's CSS by hand.
+ * `public/examples/examples.css` is generated from the subjects' typed
+ * calls by the recipe pipeline (the `css` step) — never edited by hand.
  *
  * Usage: `bun run tooling/build-examples.ts [--only=<step>]`.
  */
 import { spawnSync } from "node:child_process";
-import { mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { build } from "vite";
 
 const docs = resolve(import.meta.dirname, "..");
@@ -128,7 +126,43 @@ async function buildFramework(name: Framework): Promise<void> {
   }
 }
 
+/** Compile every subject's typed calls into the preview stylesheet. */
+async function generateExamplesCss(): Promise<void> {
+  const { installNativeOxcParser } = await import("@spinjs/spinnaret/node-parser");
+  installNativeOxcParser();
+  const { createProjectCache } = await import("@spinjs/spinnaret");
+  const { compileRecipesSheet } = await import("../../../packages/dev/src/plugin/recipes-sheet.ts");
+  const { designLanguages } = await import("@spinjs/theme");
+  const subjectFiles = [
+    "solid/subjects.tsx",
+    "react/subjects.tsx",
+    "vanilla/subjects.ts",
+    "vue/subjects/FieldsetSubject.vue",
+    "vue/subjects/TokensSubject.vue",
+    "vue/subjects/DialogSubject.vue",
+    "vue/subjects/StatsSubject.vue",
+    "svelte/subjects/FieldsetSubject.svelte",
+    "svelte/subjects/TokensSubject.svelte",
+    "svelte/subjects/DialogSubject.svelte",
+    "svelte/subjects/StatsSubject.svelte",
+  ];
+  const files: Record<string, string> = {};
+  for (const rel of subjectFiles) {
+    files[rel] = await readFile(resolve(docs, "examples", rel), "utf8");
+  }
+  const sheet = compileRecipesSheet({
+    files,
+    themes: designLanguages,
+    emitReset: true,
+    specifierPrefix: ["minimal-ui"],
+    cache: createProjectCache(),
+  });
+  await mkdir(out, { recursive: true });
+  await writeFile(join(out, "examples.css"), sheet.css, "utf8");
+}
+
 const steps: Record<string, () => Promise<void>> = {
+  css: generateExamplesCss,
   ...Object.fromEntries(
     (Object.keys(frameworks) as Framework[]).map((name) => [
       name,

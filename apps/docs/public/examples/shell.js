@@ -19,8 +19,19 @@ const reportHeight = () => {
   requestAnimationFrame(() => {
     reportQueued = false;
     const padding = getComputedStyle(document.body);
+    // Measure content by its rects, not root.scrollHeight: scrollHeight
+    // follows the (resized) root height once content fits, which would
+    // ratchet the reported height upward on every resize cycle.
+    const rootTop = root.getBoundingClientRect().top;
+    let contentBottom = rootTop;
+    for (const child of root.children) {
+      contentBottom = Math.max(contentBottom, child.getBoundingClientRect().bottom);
+    }
     const height = Math.ceil(
-      root.scrollHeight + parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom),
+      contentBottom -
+        rootTop +
+        parseFloat(padding.paddingTop) +
+        parseFloat(padding.paddingBottom),
     );
     // Body padding is viewport-relative, so resizing the iframe changes the
     // padding itself; re-reporting until stable converges in a step or two.

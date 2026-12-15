@@ -192,16 +192,55 @@ const SUBJECT_BUILDER = {
   stats: "statsSubject",
 } as const satisfies Record<Subject, string>;
 
-/** Authored subject sources per framework, exactly as the docs examples ship-plug them. */
-export const SUBJECT_SOURCES: Record<PlaygroundFramework, string> = {
-  solid: solidSubjectsSource,
-  react: reactSubjectsSource,
-  vanilla: vanillaSubjectsSource,
-  vue: [vueFieldsetSource, vueTokensSource, vueDialogSource, vueStatsSource].join("\n\n"),
-  svelte: [svelteFieldsetSource, svelteTokensSource, svelteDialogSource, svelteStatsSource].join(
-    "\n\n",
-  ),
+const VUE_SUBJECT_SOURCES: Record<Subject, string> = {
+  fieldset: vueFieldsetSource,
+  tokens: vueTokensSource,
+  dialog: vueDialogSource,
+  stats: vueStatsSource,
 };
+const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = {
+  fieldset: svelteFieldsetSource,
+  tokens: svelteTokensSource,
+  dialog: svelteDialogSource,
+  stats: svelteStatsSource,
+};
+
+/** One exported component/builder's source, sliced from the authored module. */
+function sliceExport(source: string, name: string): string {
+  let start = source.indexOf(`export function ${name}`);
+  if (start < 0) start = source.indexOf(`function ${name}`);
+  if (start < 0) return source;
+  const nextExport = source.indexOf("\nexport function ", start + 1);
+  const nextHelper = source.indexOf("\nfunction ", start + 1);
+  const next = [nextExport, nextHelper].filter((i) => i >= 0).sort((a, b) => a - b)[0];
+  return source.slice(start, next).trim();
+}
+
+/** Authored source for one subject in one framework, as the docs examples ship it. */
+export function subjectSource(framework: PlaygroundFramework, subject: Subject): string {
+  switch (framework) {
+    case "vue":
+      return VUE_SUBJECT_SOURCES[subject];
+    case "svelte":
+      return SVELTE_SUBJECT_SOURCES[subject];
+    case "vanilla": {
+      const builder = SUBJECT_BUILDER[subject];
+      const fn = sliceExport(vanillaSubjectsSource, builder);
+      return builder === "statsSubject"
+        ? `${sliceExport(vanillaSubjectsSource, "statBlock") !== vanillaSubjectsSource ? `${sliceExport(vanillaSubjectsSource, "statBlock")}\n\n` : ""}${fn}`
+        : fn;
+    }
+    case "solid":
+    case "react": {
+      const source = framework === "solid" ? solidSubjectsSource : reactSubjectsSource;
+      const fn = sliceExport(source, SUBJECT_COMPONENT[subject]);
+      if (subject !== "tokens") return fn;
+      const rowsStart = source.indexOf("const TOKEN_ROWS");
+      const rows = source.slice(rowsStart, source.indexOf("export function TokensSubject")).trim();
+      return `${rows}\n\n${fn}`;
+    }
+  }
+}
 
 export function workspaceFiles(
   framework: PlaygroundFramework,

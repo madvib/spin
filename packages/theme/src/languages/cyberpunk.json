@@ -182,7 +182,7 @@
       "$value": "{color.neutral.900}",
       "$description": "Default body text.",
       "$modes": {
-        "dark": "#f7f7ff"
+        "dark": "#e8ebf2"
       }
     },
     "text-muted": {

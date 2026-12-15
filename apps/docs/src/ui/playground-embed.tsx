@@ -7,7 +7,7 @@ import { ExamplePreview } from "../playground/example-preview.tsx";
 import {
   activeFileForFramework,
   SpinEmbed,
-  SUBJECT_SOURCES,
+  subjectSource,
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import type { Subject } from "../../examples/subjects.ts";
@@ -122,7 +122,7 @@ export function PlaygroundEmbed(props: {
         />
         <Show when={showCode()}>
           <CodeFrame
-            code={SUBJECT_SOURCES[props.framework ?? "solid"]}
+            code={subjectSource(props.framework ?? "solid", recipe().subject)}
             lang={props.framework === "vue" ? "vue" : props.framework === "svelte" ? "svelte" : props.framework === "vanilla" ? "ts" : "tsx"}
             title="Source"
           />
