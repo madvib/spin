@@ -339,6 +339,58 @@ function parseForFormat(html: string): FormatNode[] {
   return roots;
 }
 
+/** Top-level comma entries inside an object span, string/brace aware. */
+function topLevelEntries(inner: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  let i = 0;
+  while (i < inner.length) {
+    const ch = inner[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(inner, i, inner.length);
+      continue;
+    }
+    if (ch === "{" || ch === "(" || ch === "[") depth += 1;
+    else if (ch === "}" || ch === ")" || ch === "]") depth -= 1;
+    else if (ch === "," && depth === 0) {
+      out.push(inner.slice(start, i));
+      start = i + 1;
+    }
+    i += 1;
+  }
+  const last = inner.slice(start);
+  if (last.trim() !== "") out.push(last);
+  return out.map((entry) => entry.trim()).filter((entry) => entry !== "");
+}
+
+/** Break the first long object literal (>=3 entries, >64 chars) in an attribute expression onto its own lines. */
+function breakObjectExpr(expr: string, depth: number): string | null {
+  if (!expr.startsWith("{")) return null;
+  let i = 0;
+  while (i < expr.length) {
+    const ch = expr[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(expr, i, expr.length);
+      continue;
+    }
+    if (ch === "{") {
+      const close = matchBrace(expr, i, expr.length);
+      const entries = topLevelEntries(expr.slice(i + 1, close));
+      if (entries.length >= 3 && close - i > 64) {
+        const padIn = FORMAT_INDENT.repeat(depth + 2);
+        const padOut = FORMAT_INDENT.repeat(depth + 1);
+        const body = entries
+          .map((entry, index) => `${padIn}${entry}${index < entries.length - 1 ? "," : ""}`)
+          .join("\n");
+        return `${expr.slice(0, i + 1)}\n${body}\n${padOut}}${expr.slice(close + 1)}`;
+      }
+    }
+    i += 1;
+  }
+  return null;
+}
+
 /** One open tag: attrs one per line past 80 chars (≥2 attrs); `data:` URIs elided. */
 function formatOpenTag(
   tag: string,
@@ -347,11 +399,16 @@ function formatOpenTag(
 ): string {
   const spelled = attrs.map(([name, value]) => {
     if (value === undefined) return name;
-    return /^["']data:/.test(value)
-      ? `${value[0]}data:…${value[0]}`
-      : `${name}=${value}`;
+    if (/^["']data:/.test(value)) return `${value[0]}data:…${value[0]}`;
+    return `${name}=${breakObjectExpr(value, depth) ?? value}`;
   });
   if (spelled.length >= 2 && spelled.join(" ").length > 80) {
+    const pad = FORMAT_INDENT.repeat(depth + 1);
+    return `<${tag}\n${spelled.map((s) => `${pad}${s}`).join("\n")}\n${
+      FORMAT_INDENT.repeat(depth)
+    }`;
+  }
+  if (spelled.some((s) => s.includes("\n"))) {
     const pad = FORMAT_INDENT.repeat(depth + 1);
     return `<${tag}\n${spelled.map((s) => `${pad}${s}`).join("\n")}\n${
       FORMAT_INDENT.repeat(depth)

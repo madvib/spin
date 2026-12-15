@@ -2,7 +2,7 @@
 import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip, HOVERABLE_CLASS, hoverRangesFor, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
+import { annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip, formatExampleHtml, HOVERABLE_CLASS, hoverRangesFor, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
 import { CATALOG } from "../shell/catalog.ts";
 
 const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
@@ -97,7 +97,12 @@ export function CodeFrame(props: {
     return "ts";
   };
 
-  const shown = () => rewriteExampleImports(props.code.trim());
+  const shown = () => {
+    const raw = props.code.trim();
+    const lang = effectiveLang();
+    const text = lang === "html" || lang === "spin" ? formatExampleHtml(raw) : raw;
+    return rewriteExampleImports(text, "minimal-ui");
+  };
   const codeTokens = createMemo(() => tokenizeCode(shown(), effectiveLang()));
   const resolvedValues = createMemo(() => {
     const name = theme();

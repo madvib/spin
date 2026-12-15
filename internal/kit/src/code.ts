@@ -207,7 +207,12 @@ export function annotateHovers(
     const start = at;
     const end = at + token.value.length;
     at = end;
-    if (token.type === "string" || token.type === "code-string" || token.type === "comment") {
+    if (
+      token.title !== undefined ||
+      token.type === "string" ||
+      token.type === "code-string" ||
+      token.type === "comment"
+    ) {
       out.push(token);
       continue;
     }
@@ -312,14 +317,25 @@ function blockCommentEnd(source: string, start: number): number {
   return end === -1 ? source.length : end + 2;
 }
 
-export function rewriteExampleImports(source: string): string {
-  return source.replace(
+export function rewriteExampleImports(source: string, brandPrefix?: string): string {
+  const rewritten = source.replace(
     /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def|machine)\.[tj]s\1/g,
     (statement, quote: string, stem: string) => {
       const id = machineSubpaths.get(stem);
       return id === undefined ? statement : `from ${quote}@spinjs/runtime/${id}${quote}`;
     },
   );
+  let out = rewritten.replace(
+    /from\s+(["'])@spinjs\/spinnaret\/runtime\1/g,
+    (_statement, quote: string) => `from ${quote}@spinjs/runtime${quote}`,
+  );
+  if (brandPrefix !== undefined) {
+    out = out.replace(
+      /from\s+(["'])@spinjs\/runtime\/primitives\1/g,
+      (_statement, quote: string) => `from ${quote}${brandPrefix}/primitives${quote}`,
+    );
+  }
+  return out;
 }
 
 function withOffsets(tokens: readonly CodeToken[], source: string): readonly CodeToken[] {

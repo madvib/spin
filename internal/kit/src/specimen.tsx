@@ -129,6 +129,8 @@ export interface SpecimenProps {
   readonly isolatedCss?: string;
   /** The view the row opens on. */
   readonly initial?: "component" | "code";
+  /** Brand specifier prefix (`acme-ui`) for rewriting shipped import specifiers in the code view. */
+  readonly brandPrefix?: string;
   /** A rendered tree instead of the HTML, for a component-built preview. */
   readonly preview?: JSX.Element;
   /** Extra controls in the section header row. */
@@ -201,7 +203,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
   onCleanup(() => clearTimeout(timer));
 
   const showCode = () => props.source !== undefined && view() === "code";
-  const format = (source: string) => rewriteExampleImports(formatExampleHtml(source));
+  const format = (source: string) => rewriteExampleImports(formatExampleHtml(source), props.brandPrefix);
   const codeTokens = createMemo(() => {
     const source = props.source;
     if (source === undefined) return [];

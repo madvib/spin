@@ -12,6 +12,21 @@ import ts from "typescript";
 import { createTwoslasher } from "twoslash";
 import { parseSync } from "oxc-parser";
 import { MACHINES } from "@spinjs/runtime";
+
+const RUNTIME_NAMES = Object.keys(await import("@spinjs/runtime"));
+const PRIMITIVE_NAMES = Object.keys(await import("@spinjs/primitives"));
+
+function syntheticHeader(text: string): string {
+  const used = (names: readonly string[]): string[] =>
+    names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
+  const parts: string[] = [];
+  const rt = used(RUNTIME_NAMES);
+  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/runtime";`);
+  const pr = used(PRIMITIVE_NAMES);
+  if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/primitives";`);
+  if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);
+  return parts.length > 0 ? `${parts.join("\n")}\n` : "";
+}
 import { matchBrace } from "@spinjs/runtime/runtime";
 import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/code.ts";
 
@@ -57,7 +72,8 @@ function withHoles(displayed: string, header: string): void {
     }
   }
   if (holes.length === 0) return;
-  let synth = header.endsWith("\n") ? header : `${header}\n`;
+  const effectiveHeader = header.trim() !== "" ? header : syntheticHeader(displayed);
+  let synth = effectiveHeader.endsWith("\n") || effectiveHeader === "" ? effectiveHeader : `${effectiveHeader}\n`;
   const segments: Segment[] = [];
   for (const hole of holes) {
     segments.push({ displayStart: hole.start, synthStart: synth.length + 1, length: hole.expr.length });
@@ -88,24 +104,58 @@ function withSpin(displayed: string): void {
   addSnippet(displayed, synth, segments);
 }
 
-function sniffTs(code: string): void {
-  const displayed = rewriteExampleImports(code.trim());
-  if (displayed.startsWith("<")) {
-    if (displayed.includes("<script")) withSpin(displayed);
-    return;
+function brandForms(code: string): string[] {
+  const plain = rewriteExampleImports(code.trim());
+  const branded = rewriteExampleImports(code.trim(), "minimal-ui");
+  return branded === plain ? [plain] : [plain, branded];
+}
+
+function formattedForms(code: string): string[] {
+  const out = new Set<string>();
+  for (const form of brandForms(code)) {
+    out.add(form);
+    out.add(rewriteExampleImports(formatExampleHtml(form), "minimal-ui"));
   }
-  whole(displayed);
+  return [...out];
+}
+
+function sniffTs(code: string): void {
+  for (const displayed of brandForms(code)) {
+    if (displayed.startsWith("<")) {
+      if (displayed.includes("<script")) withSpin(displayed);
+      continue;
+    }
+    whole(displayed);
+  }
 }
 
 function sniffSpinOrTs(code: string, header = ""): void {
-  const displayed = rewriteExampleImports(code.trim());
-  if (displayed.includes("<script")) withSpin(displayed);
-  else if (!displayed.startsWith("<")) whole(displayed);
-  else if (header !== "") withHoles(displayed, header);
+  const trimmed = code.trim();
+  if (trimmed.includes("<script")) {
+    for (const displayed of formattedForms(code)) withSpin(displayed);
+  } else if (!trimmed.startsWith("<")) {
+    for (const displayed of brandForms(code)) whole(displayed);
+  } else {
+    for (const displayed of formattedForms(code)) withHoles(displayed, header);
+  }
 }
 
 function importHeaderOf(text: string): string {
-  return [...text.matchAll(/^import[\s\S]*?;\n/gm)].map((m) => m[0]).join("");
+  let parsed: { program?: { body?: readonly Record<string, unknown>[] } };
+  try {
+    parsed = parseSync("file.tsx", text, { sourceType: "module" }) as typeof parsed;
+  } catch {
+    return "";
+  }
+  const parts: string[] = [];
+  for (const node of parsed.program?.body ?? []) {
+    if (node.type !== "ImportDeclaration") break;
+    const start = node.start;
+    const end = node.end;
+    if (typeof start !== "number" || typeof end !== "number") break;
+    parts.push(text.slice(start, end));
+  }
+  return parts.length > 0 ? `${parts.join("\n")}\n` : "";
 }
 
 async function collectStrings(value: unknown, out: string[]): Promise<void> {
@@ -225,8 +275,7 @@ async function enumerate(): Promise<void> {
   walk(join(ROOT, "packages/primitives/src/fixtures"), /\.examples\.ts$/, fixtureFiles);
   for (const file of fixtureFiles.sort()) {
     const source = readFileSync(file, "utf8");
-    const head = source.slice(0, source.indexOf("export const") === -1 ? source.length : source.indexOf("export const"));
-    const imports = [...head.matchAll(/^import[\s\S]*?;\n/gm)].map((m) => m[0]).join("");
+    const imports = importHeaderOf(source);
     const mod = (await import(file)) as Record<string, unknown>;
     for (const [name, value] of Object.entries(mod)) {
       if (!name.endsWith("_EXAMPLES") || !Array.isArray(value)) continue;
@@ -234,6 +283,8 @@ async function enumerate(): Promise<void> {
         const code = typeof row.source === "string" ? row.source : typeof row.html === "string" ? row.html : "";
         if (code === "") continue;
         withHoles(rewriteExampleImports(formatExampleHtml(code)), imports);
+        withHoles(rewriteExampleImports(formatExampleHtml(code), "minimal-ui"), imports);
+        withHoles(rewriteExampleImports(formatExampleHtml(code), "acme-ui"), imports);
       }
     }
   }
@@ -243,7 +294,7 @@ async function enumerate(): Promise<void> {
   for (const file of spinFiles.sort()) {
     const text = readFileSync(file, "utf8");
     sniffSpinOrTs(text);
-    withSpin(rewriteExampleImports(formatExampleHtml(text.trim())));
+    withSpin(rewriteExampleImports(formatExampleHtml(text.trim()), "acme-ui"));
   }
 
   const exampleFiles: string[] = [];
@@ -272,6 +323,9 @@ function compilerOptions(): ts.CompilerOptions {
     "minimal-ui/tokens": [`${ROOT}/apps/docs/spin/tokens.d.ts`],
     "minimal-ui/icons": [`${ROOT}/apps/docs/spin/icons.d.ts`],
     "minimal-ui/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
+    "acme-ui/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
+    "acme-ui/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
+    "acme-ui/icons": [`${ROOT}/packages/spinnaret/src/runtime/index.ts`],
     "playground-ui/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
     "playground-ui/primitives": [`${ROOT}/apps/docs/examples/primitives-barrel.ts`],
     "playground-ui/icons": [`${ROOT}/packages/spinnaret/src/runtime/index.ts`],
@@ -297,10 +351,11 @@ function compilerOptions(): ts.CompilerOptions {
 
 const SKIP_TEXTS = new Set(["any", "unknown", "TokenRef", "string", "number", "boolean", "void", "never"]);
 const BARE_TYPE_NAME = /^[A-Z][A-Za-z0-9]*$/;
-const DOM_TYPE = /^(?:HTML|SVG)[A-Za-z]*Element$|^(?:Document|Window|Element|Node|Event|DOMStringMap|NamedNodeMap|NodeList|HTMLCollection|CSSStyleDeclaration|DOMTokenList|FileList|File|Blob|URL|DOMRect)$/;
+const DOM_TYPE = /^(?:HTML|SVG)[A-Za-z]*Element\b|^(?:Document|Window|Element|Node|Event|DOMStringMap|NamedNodeMap|NodeList|HTMLCollection|CSSStyleDeclaration|DOMTokenList|FileList|File|Blob|URL|DOMRect)\b/;
 const MAX_TEXT = 480;
 
 interface HoverNodeLike {
+  readonly target?: string;
   readonly type?: string;
   readonly text?: string;
   readonly docs?: string;
@@ -317,9 +372,11 @@ function normalizeHoverText(node: HoverNodeLike): string | null {
   sig = sig.replace(/\s+import [\w$]+$/, "");
   sig = sig.replace(/^([\w$][\w$.[\]"']*): \(/, "$1(");
   if (sig === "" || sig.length > MAX_TEXT) return null;
+  if (sig.startsWith("import ") && !sig.includes("(")) return null;
   if (SKIP_TEXTS.has(sig) || BARE_TYPE_NAME.test(sig)) return null;
   if (/^[\w$]+: (string|number|boolean|unknown|any|void|never|object|symbol|bigint)$/.test(sig)) return null;
   if (sig.startsWith("{") || sig.startsWith("[") || /: \{\s*readonly/.test(sig)) return null;
+  if (DOM_TYPE.test(sig)) return null;
   const colon = sig.indexOf(": ");
   if (colon > 0 && DOM_TYPE.test(sig.slice(colon + 2).trim())) return null;
   let docs = (node.docs ?? "").trim();
@@ -366,16 +423,32 @@ async function main(): Promise<void> {
       hovers = [];
     }
     requests += hovers.length;
+    const importSpans = [
+      ...snippet.synth.matchAll(/^import[\s\S]*?from\s+["'][^"']+["'];?\n/gm),
+      ...snippet.synth.matchAll(/^import\s+["'][^"']+["'];?\n/gm),
+    ].map((m) => [m.index, m.index + m[0].length] as const);
+    const inImport = (offset: number): boolean =>
+      importSpans.some(([from, to]) => offset >= from && offset < to);
     const ranges = new Map<string, [number, number, string]>();
     for (const node of hovers) {
       if (node.start === undefined || node.length === undefined) continue;
+      if (inImport(node.start)) continue;
       const text = normalizeHoverText(node);
       if (text === null) continue;
       const start = node.start;
       const end = start + node.length;
       const key = `${start}:${end}`;
       const prior = ranges.get(key);
-      if (prior === undefined || text.length < prior[2].length) ranges.set(key, [start, end, text]);
+      const target = typeof node.target === "string" ? node.target : "";
+      const isSig = (t: string): boolean =>
+        t.startsWith(`${target}(`) || t.startsWith(`${target}<`);
+      if (
+        prior === undefined ||
+        (isSig(text) && !isSig(prior[2])) ||
+        (isSig(text) === isSig(prior[2]) && text.length < prior[2].length)
+      ) {
+        ranges.set(key, [start, end, text]);
+      }
     }
     const mapped: [number, number, number][] = [];
     for (const [start, end, text] of ranges.values()) {

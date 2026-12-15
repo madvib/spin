@@ -243,6 +243,7 @@ export default function ComponentPage(): JSX.Element {
                   source={row.source}
                   onLoad={row.onLoad ?? entry()!.onLoad}
                   overlay={entry()!.overlay}
+                  brandPrefix="minimal-ui"
                 />
               )}
             </For>
@@ -399,6 +400,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
               html={row.html}
               source={row.source}
               onLoad={row.onLoad}
+              brandPrefix="minimal-ui"
             />
           )}
         </For>

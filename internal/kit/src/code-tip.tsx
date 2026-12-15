@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
-import { rem, ui } from "@spinjs/spinnaret/runtime";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 import { tokenizeCode, type CodeTokenType } from "./code.ts";
 
@@ -34,7 +34,6 @@ const DOCS_CLASS = ui({
   display: "flex",
   flexDirection: "column",
   gap: tokens.spacing[2],
-  marginTop: tokens.spacing[3],
   color: tokens.color.text_muted,
   textStyle: "body",
 });
@@ -190,6 +189,74 @@ export function CodeTip(props: {
         const sig = cut === -1 ? value() : value().slice(0, cut);
         const docs = cut === -1 ? "" : value().slice(cut + 2).trim();
         const blocks = docs === "" ? [] : docs.split(/\n\n+/).filter((b) => b.trim() !== "");
+        const tokenValue =
+          cut === -1 && !sig.includes("(") ? /^([\w.\[\]]+) = (.+)$/.exec(sig.trim()) : null;
+        const registrySummary = cut === -1 && tokenValue === null && /^[\w$]+ — /.test(sig.trim());
+        if (registrySummary) {
+          return (
+            <div
+              ref={(el) => {
+                tip = el;
+              }}
+              role="tooltip"
+              class={TIP_CLASS}
+              style={{
+                left: `${pos()?.left ?? 0}px`,
+                top: `${pos()?.top ?? 0}px`,
+                opacity: pos() === null ? "0" : "1",
+              }}
+            >
+              <div class={DOCS_CLASS}>
+                <p class={ui({ margin: 0 })}>{sig.trim()}</p>
+              </div>
+            </div>
+          );
+        }
+        if (tokenValue !== null) {
+          const path = tokenValue[1]!;
+          const resolved = tokenValue[2]!;
+          const isHex = /^#[\da-f]{3,8}$/i.test(resolved);
+          return (
+            <div
+              ref={(el) => {
+                tip = el;
+              }}
+              role="tooltip"
+              class={TIP_CLASS}
+              style={{
+                left: `${pos()?.left ?? 0}px`,
+                top: `${pos()?.top ?? 0}px`,
+                opacity: pos() === null ? "0" : "1",
+              }}
+            >
+              <div
+                class={ui({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacing[2],
+                  textStyle: "code",
+                })}
+              >
+                <Show when={isHex}>
+                  <span
+                    class={ui({
+                      width: tokens.spacing[4],
+                      height: tokens.spacing[4],
+                      flexShrink: 0,
+                      borderRadius: tokens.radius.sm,
+                      borderWidth: tokens.border.width,
+                      borderStyle: "solid",
+                      borderColor: tokens.color.border,
+                      backgroundColor: resolved,
+                    })}
+                  />
+                </Show>
+                <span>{path}</span>
+                <span class={ui({ color: tokens.color.text_muted })}>= {resolved}</span>
+              </div>
+            </div>
+          );
+        }
         return (
           <div
             ref={(el) => {
@@ -209,7 +276,7 @@ export function CodeTip(props: {
               </For>
             </div>
             <Show when={blocks.length > 0}>
-              <div class={DOCS_CLASS}>
+              <div class={cx(DOCS_CLASS, ui({ marginTop: tokens.spacing[3] }))}>
                 <For each={blocks}>{(block, index) => renderDocsBlock(block, index())}</For>
               </div>
             </Show>
