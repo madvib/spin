@@ -3,8 +3,8 @@ import { icon } from "minimal-ui/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
-  activeFileForFramework,
   SpinEmbed,
+  subjectFilePath,
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
 import type { Subject } from "../../examples/subjects.ts";
@@ -305,7 +305,7 @@ export default function PlaygroundPage(): JSX.Element {
           files={{}}
           framework={framework()}
           subject={current().subject}
-          activeFile={activeFileForFramework(framework())}
+          activeFile={subjectFilePath(framework(), current().subject)}
           chrome="ide"
           view="split"
           studio={true}

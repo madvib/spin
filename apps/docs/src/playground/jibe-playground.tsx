@@ -17,9 +17,18 @@ import {
   resolveTheme,
 } from "@spinjs/theme";
 import type { Subject } from "../../examples/subjects.ts";
-import solidSubjectsSource from "../../examples/solid/subjects.tsx?raw";
-import reactSubjectsSource from "../../examples/react/subjects.tsx?raw";
-import vanillaSubjectsSource from "../../examples/vanilla/subjects.ts?raw";
+import solidDialogSource from "../../examples/solid/subjects/DialogSubject.tsx?raw";
+import solidFieldsetSource from "../../examples/solid/subjects/FieldsetSubject.tsx?raw";
+import solidStatsSource from "../../examples/solid/subjects/StatsSubject.tsx?raw";
+import solidTokensSource from "../../examples/solid/subjects/TokensSubject.tsx?raw";
+import reactDialogSource from "../../examples/react/subjects/DialogSubject.tsx?raw";
+import reactFieldsetSource from "../../examples/react/subjects/FieldsetSubject.tsx?raw";
+import reactStatsSource from "../../examples/react/subjects/StatsSubject.tsx?raw";
+import reactTokensSource from "../../examples/react/subjects/TokensSubject.tsx?raw";
+import vanillaDialogSource from "../../examples/vanilla/subjects/dialog.ts?raw";
+import vanillaFieldsetSource from "../../examples/vanilla/subjects/fieldset.ts?raw";
+import vanillaStatsSource from "../../examples/vanilla/subjects/stats.ts?raw";
+import vanillaTokensSource from "../../examples/vanilla/subjects/tokens.ts?raw";
 import vueDialogSource from "../../examples/vue/subjects/DialogSubject.vue?raw";
 import vueFieldsetSource from "../../examples/vue/subjects/FieldsetSubject.vue?raw";
 import vueStatsSource from "../../examples/vue/subjects/StatsSubject.vue?raw";
@@ -162,20 +171,6 @@ export default defineVentConfig({
 
 const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
-export function activeFileForFramework(framework: PlaygroundFramework): string {
-  switch (framework) {
-    case "solid":
-    case "react":
-      return "src/App.tsx";
-    case "vue":
-      return "src/App.vue";
-    case "svelte":
-      return "src/App.svelte";
-    case "vanilla":
-      return "src/main.ts";
-  }
-}
-
 /** The subject component each framework file exports for a subject. */
 const SUBJECT_COMPONENT = {
   fieldset: "FieldsetSubject",
@@ -192,6 +187,24 @@ const SUBJECT_BUILDER = {
   stats: "statsSubject",
 } as const satisfies Record<Subject, string>;
 
+const SOLID_SUBJECT_SOURCES: Record<Subject, string> = {
+  fieldset: solidFieldsetSource,
+  tokens: solidTokensSource,
+  dialog: solidDialogSource,
+  stats: solidStatsSource,
+};
+const REACT_SUBJECT_SOURCES: Record<Subject, string> = {
+  fieldset: reactFieldsetSource,
+  tokens: reactTokensSource,
+  dialog: reactDialogSource,
+  stats: reactStatsSource,
+};
+const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = {
+  fieldset: vanillaFieldsetSource,
+  tokens: vanillaTokensSource,
+  dialog: vanillaDialogSource,
+  stats: vanillaStatsSource,
+};
 const VUE_SUBJECT_SOURCES: Record<Subject, string> = {
   fieldset: vueFieldsetSource,
   tokens: vueTokensSource,
@@ -205,40 +218,34 @@ const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = {
   stats: svelteStatsSource,
 };
 
-/** One exported component/builder's source, sliced from the authored module. */
-function sliceExport(source: string, name: string): string {
-  let start = source.indexOf(`export function ${name}`);
-  if (start < 0) start = source.indexOf(`function ${name}`);
-  if (start < 0) return source;
-  const nextExport = source.indexOf("\nexport function ", start + 1);
-  const nextHelper = source.indexOf("\nfunction ", start + 1);
-  const next = [nextExport, nextHelper].filter((i) => i >= 0).sort((a, b) => a - b)[0];
-  return source.slice(start, next).trim();
-}
-
 /** Authored source for one subject in one framework, as the docs examples ship it. */
 export function subjectSource(framework: PlaygroundFramework, subject: Subject): string {
   switch (framework) {
+    case "solid":
+      return SOLID_SUBJECT_SOURCES[subject];
+    case "react":
+      return REACT_SUBJECT_SOURCES[subject];
     case "vue":
       return VUE_SUBJECT_SOURCES[subject];
     case "svelte":
       return SVELTE_SUBJECT_SOURCES[subject];
-    case "vanilla": {
-      const builder = SUBJECT_BUILDER[subject];
-      const fn = sliceExport(vanillaSubjectsSource, builder);
-      return builder === "statsSubject"
-        ? `${sliceExport(vanillaSubjectsSource, "statBlock") !== vanillaSubjectsSource ? `${sliceExport(vanillaSubjectsSource, "statBlock")}\n\n` : ""}${fn}`
-        : fn;
-    }
+    case "vanilla":
+      return VANILLA_SUBJECT_SOURCES[subject];
+  }
+}
+
+/** The one example file a snippet project contains for `subject`. */
+export function subjectFilePath(framework: PlaygroundFramework, subject: Subject): string {
+  switch (framework) {
     case "solid":
-    case "react": {
-      const source = framework === "solid" ? solidSubjectsSource : reactSubjectsSource;
-      const fn = sliceExport(source, SUBJECT_COMPONENT[subject]);
-      if (subject !== "tokens") return fn;
-      const rowsStart = source.indexOf("const TOKEN_ROWS");
-      const rows = source.slice(rowsStart, source.indexOf("export function TokensSubject")).trim();
-      return `${rows}\n\n${fn}`;
-    }
+    case "react":
+      return `src/${SUBJECT_COMPONENT[subject]}.tsx`;
+    case "vue":
+      return `src/${SUBJECT_COMPONENT[subject]}.vue`;
+    case "svelte":
+      return `src/${SUBJECT_COMPONENT[subject]}.svelte`;
+    case "vanilla":
+      return `src/${subject}.ts`;
   }
 }
 
@@ -281,42 +288,36 @@ export function workspaceFiles(
       return {
         ...common,
         [entry]: `${prelude}import { render } from "solid-js/web";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
-        "src/subjects.tsx": ds(solidSubjectsSource),
-        "src/App.tsx": `import { ${component} } from "./subjects.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
+        [subjectFilePath("solid", subject)]: ds(SOLID_SUBJECT_SOURCES[subject]),
+        "src/App.tsx": `import { ${component} } from "./${component}.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
       };
     case "react":
       return {
         ...common,
         [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
-        "src/subjects.tsx": ds(reactSubjectsSource),
-        "src/App.tsx": `import { ${component} } from "./subjects.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
+        [subjectFilePath("react", subject)]: ds(REACT_SUBJECT_SOURCES[subject]),
+        "src/App.tsx": `import { ${component} } from "./${component}.tsx";\n\nexport function App() {\n  return <${component} />;\n}\n`,
       };
     case "vue":
       return {
         ...common,
         [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
-        "src/subjects/FieldsetSubject.vue": ds(vueFieldsetSource),
-        "src/subjects/TokensSubject.vue": ds(vueTokensSource),
-        "src/subjects/DialogSubject.vue": ds(vueDialogSource),
-        "src/subjects/StatsSubject.vue": ds(vueStatsSource),
-        "src/App.vue": `<script setup>\nimport ${component} from "./subjects/${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
+        [subjectFilePath("vue", subject)]: ds(VUE_SUBJECT_SOURCES[subject]),
+        "src/App.vue": `<script setup>\nimport ${component} from "./${component}.vue";\n</script>\n\n<template>\n  <${component} />\n</template>\n`,
       };
     case "svelte":
       return {
         ...common,
         [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
-        "src/subjects/FieldsetSubject.svelte": ds(svelteFieldsetSource),
-        "src/subjects/TokensSubject.svelte": ds(svelteTokensSource),
-        "src/subjects/DialogSubject.svelte": ds(svelteDialogSource),
-        "src/subjects/StatsSubject.svelte": ds(svelteStatsSource),
-        "src/App.svelte": `<script>\n  import ${component} from "./subjects/${component}.svelte";\n</script>\n\n<${component} />\n`,
+        [subjectFilePath("svelte", subject)]: ds(SVELTE_SUBJECT_SOURCES[subject]),
+        "src/App.svelte": `<script>\n  import ${component} from "./${component}.svelte";\n</script>\n\n<${component} />\n`,
       };
     case "vanilla": {
       const builder = SUBJECT_BUILDER[subject];
       return {
         ...common,
-        [entry]: `${prelude}import { ${builder} } from "./subjects.ts";\n\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
-        "src/subjects.ts": ds(vanillaSubjectsSource),
+        [entry]: `${prelude}import { ${builder} } from "./${subject}.ts";\n\ndocument.getElementById("app")!.replaceChildren(${builder}());\n`,
+        [subjectFilePath("vanilla", subject)]: ds(VANILLA_SUBJECT_SOURCES[subject]),
       };
     }
   }
@@ -473,18 +474,14 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     const fw = props.framework ?? "solid";
-    const defaultActive = activeFileForFramework(fw);
+    const defaultActive = subjectFilePath(fw, props.subject ?? "fieldset");
+    const plumbing = /^(vent\.config\.ts|vent\.json|spin\.ts|package\.json|index\.html)$|^spin\//;
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
       files: { ...files, ...seed },
       theme: resolveSpinJibeTheme(theme(), mode(), palette(), spacing()),
       activeFile: props.activeFile ?? defaultActive,
-      visibleFiles: props.visibleFiles ?? [
-        defaultActive,
-        ...Object.keys(files).filter(
-          (path) => path.startsWith("src/subjects") || /^src\/main\./.test(path),
-        ),
-      ],
+      visibleFiles: props.visibleFiles ?? Object.keys(files).filter((path) => !plumbing.test(path)),
       chrome: props.chrome ?? "studio",
       pluginModules:
         props.studio === false ? [] : [spinEmbedPluginModule({ studioOrigin: STUDIO_ORIGIN })],

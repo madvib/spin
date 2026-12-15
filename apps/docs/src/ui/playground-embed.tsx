@@ -5,8 +5,8 @@ import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
 import { ExamplePreview } from "../playground/example-preview.tsx";
 import {
-  activeFileForFramework,
   SpinEmbed,
+  subjectFilePath,
   subjectSource,
   type PlaygroundFramework,
 } from "../playground/jibe-playground.tsx";
@@ -92,7 +92,7 @@ export function PlaygroundEmbed(props: {
             files={{}}
             framework={props.framework ?? "solid"}
             subject={recipe().subject}
-            activeFile={activeFileForFramework(props.framework ?? "solid")}
+            activeFile={subjectFilePath(props.framework ?? "solid", recipe().subject)}
             chrome="studio"
             view="split"
             height={props.height ?? EMBED_HEIGHT_CLASS}
