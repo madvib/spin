@@ -118,7 +118,6 @@ ${pluginImport}${spinImport}
 // hard-throws without one); pin matches @spinjs/dev's oxc-parser dep.
 import { parseSync } from "oxc-parser";
 import { readdir, readFile } from "node:fs/promises";
-import spinVirtualSpecifiers from "./plugins/spin-virtual.ts";
 
 // The sandbox externalizes @spinjs/dev to a CDN, where node:fs is a stub:
 // the stylesheet plugin cannot read the workspace itself. This config is
@@ -146,7 +145,6 @@ if (tokensText === undefined) throw new Error("spinVent: spin/playground/tokens.
 export default defineVentConfig({
   provider: "jspm.io",
   plugins: [
-    spinVirtualSpecifiers,
     ${pluginCall}spinVent({
       files,
       themes: { playground: JSON.parse(tokensText) },
@@ -219,24 +217,6 @@ export function workspaceFiles(
   const ds = (source: string): string => source.replaceAll("minimal-ui/", "playground-ui/");
   const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
   const common = {
-    // Local resolveId for the brand namespace: runs before any package
-    // install/trace, so playground-ui/* never reaches a registry. spinVent
-    // serves the virtual modules these ids name.
-    "plugins/spin-virtual.ts": `const VIRTUAL: Record<string, string> = {
-  "playground-ui/styles.css": "/__spin.css",
-  "playground-ui/tokens": "/__spin_tokens.ts",
-  "playground-ui/primitives": "/__spin_primitives.ts",
-  "playground-ui/icons": "/__spin_icons.ts",
-  "playground-ui/components": "/__spin_components.ts",
-};
-
-export default {
-  name: "spin-virtual-specifiers",
-  resolveId(id: string) {
-    return VIRTUAL[id] ?? null;
-  },
-};
-`,
     "package.json": `${JSON.stringify(
       {
         name: "spin-playground",
