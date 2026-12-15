@@ -108,3 +108,59 @@ declare module "solid-js" {
     }
   }
 }
+
+declare module "vue" {
+  interface GlobalComponents {
+    "alert": SpinProjectComponentAttributes;
+    "badge": SpinProjectComponentAttributes;
+    "card": SpinProjectComponentAttributes;
+    "card-action": SpinProjectComponentAttributes;
+    "card-content": SpinProjectComponentAttributes;
+    "card-description": SpinProjectComponentAttributes;
+    "card-figure": SpinProjectComponentAttributes;
+    "card-footer": SpinProjectComponentAttributes;
+    "card-header": SpinProjectComponentAttributes;
+    "card-title": SpinProjectComponentAttributes;
+    "docs-select": import("vue").DefineComponent<SpinElementProps<typeof import("@spinjs/runtime").select> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime").select>) as `on${Capitalize<K & string>}` | `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime").select>)[K]) => void }>;
+    "docs-toc": import("vue").DefineComponent<SpinElementProps<typeof import("@spinjs/runtime/toc").toc> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>) as `on${Capitalize<K & string>}` | `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>)[K]) => void }>;
+    "docs-view-tabs": import("vue").DefineComponent<SpinElementProps<typeof import("@spinjs/runtime/tabs").tabs> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>) as `on${Capitalize<K & string>}` | `on${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>)[K]) => void }>;
+    "field-group": SpinProjectComponentAttributes;
+    "hide": SpinProjectComponentAttributes;
+    "loader": SpinProjectComponentAttributes;
+    "loading": SpinProjectComponentAttributes;
+    "overflow": SpinProjectComponentAttributes;
+    "prose": SpinProjectComponentAttributes;
+    "scroll": SpinProjectComponentAttributes;
+    "scroll-area": SpinProjectComponentAttributes;
+    "spinner": SpinProjectComponentAttributes;
+    "swatch": SpinProjectComponentAttributes;
+  }
+}
+
+declare module "svelte/elements" {
+  export interface SvelteHTMLElements {
+    "alert": SpinProjectComponentAttributes;
+    "badge": SpinProjectComponentAttributes;
+    "card": SpinProjectComponentAttributes;
+    "card-action": SpinProjectComponentAttributes;
+    "card-content": SpinProjectComponentAttributes;
+    "card-description": SpinProjectComponentAttributes;
+    "card-figure": SpinProjectComponentAttributes;
+    "card-footer": SpinProjectComponentAttributes;
+    "card-header": SpinProjectComponentAttributes;
+    "card-title": SpinProjectComponentAttributes;
+    "docs-select": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["docs-select"]>, `on${keyof (SpinElementEvents<typeof import("@spinjs/runtime").select>) & string}` | `on:${keyof (SpinElementEvents<typeof import("@spinjs/runtime").select>) & string}`> & SpinElementProps<typeof import("@spinjs/runtime").select> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime").select>) as `on${K & string}` | `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime").select>)[K]) => void };
+    "docs-toc": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["docs-toc"]>, `on${keyof (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>) & string}` | `on:${keyof (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>) & string}`> & SpinElementProps<typeof import("@spinjs/runtime/toc").toc> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>) as `on${K & string}` | `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime/toc").toc>)[K]) => void };
+    "docs-view-tabs": Omit<import("svelte/elements").HTMLAttributes<HTMLElementTagNameMap["docs-view-tabs"]>, `on${keyof (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>) & string}` | `on:${keyof (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>) & string}`> & SpinElementProps<typeof import("@spinjs/runtime/tabs").tabs> & { [K in keyof (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>) as `on${K & string}` | `on:${K & string}`]?: (event: (SpinElementEvents<typeof import("@spinjs/runtime/tabs").tabs>)[K]) => void };
+    "field-group": SpinProjectComponentAttributes;
+    "hide": SpinProjectComponentAttributes;
+    "loader": SpinProjectComponentAttributes;
+    "loading": SpinProjectComponentAttributes;
+    "overflow": SpinProjectComponentAttributes;
+    "prose": SpinProjectComponentAttributes;
+    "scroll": SpinProjectComponentAttributes;
+    "scroll-area": SpinProjectComponentAttributes;
+    "spinner": SpinProjectComponentAttributes;
+    "swatch": SpinProjectComponentAttributes;
+  }
+}
