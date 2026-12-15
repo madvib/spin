@@ -23,7 +23,7 @@
     "solid-js": "^1.9.3"
   },
   "devDependencies": {
-    "typescript": "5.9.2"
+    "oxc-parser": "^0.126.0"
   },
   "scripts": {
     "hover": "bun tooling/hover.ts",

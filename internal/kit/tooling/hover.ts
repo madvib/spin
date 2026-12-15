@@ -1,14 +1,16 @@
 /**
- * Hover map generator: one TS program (typescript 5.9.2, the last major
- * with a JS compiler API) over every snippet the docs, reference, and
+ * Hover map generator: drives the workspace TypeScript 7 native server
+ * (`tsc --lsp --stdio`) over every snippet the docs, reference, and
  * playground surfaces display, emitting per-identifier hover text keyed by
- * a hash of the displayed text. Run `bun tooling/hover.ts` from
- * internal/kit to regenerate src/hover-map.json; docs builds run it too.
+ * a hash of the displayed text. Identifier positions come from oxc.
+ * Run `bun tooling/hover.ts` from internal/kit to regenerate
+ * src/hover-map.json; docs builds run it too.
  */
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, extname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseSync } from "oxc-parser";
 import { MACHINES } from "@spinjs/runtime";
 import { matchBrace } from "@spinjs/runtime/runtime";
 import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/code.ts";
@@ -16,7 +18,8 @@ import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/cod
 const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(dirname(KIT));
 const OUT = join(KIT, "src", "hover-map.json");
-const WORK = join(ROOT, "apps/docs/.hover-work/synth");
+const WORK = join(ROOT, "apps/docs/.hover-work");
+const SYNTH_DIR = join(WORK, "synth");
 
 interface Segment {
   readonly displayStart: number;
@@ -207,73 +210,269 @@ async function enumerate(): Promise<void> {
   }
 }
 
-function compilerPaths(): Record<string, string[]> {
+function tsconfigJson(): string {
+  const rel = (absolute: string): string => relative(WORK, absolute).split("\\").join("/");
   const paths: Record<string, string[]> = {
-    "@spinjs/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
-    "@spinjs/primitives/*": [`${ROOT}/packages/primitives/src/*`],
-    "@spinjs/runtime": [`${ROOT}/packages/runtime/src/index.ts`],
-    "@spinjs/runtime/*": [`${ROOT}/packages/runtime/src/*`],
-    "@spinjs/theme/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
-    "@spinjs/theme": [`${ROOT}/packages/theme/src/index.ts`],
-    "@spinjs/theme/*": [`${ROOT}/packages/theme/src/*`],
-    "@spinjs/spinnaret": [`${ROOT}/packages/spinnaret/src/index.ts`],
-    "@spinjs/spinnaret/*": [`${ROOT}/packages/spinnaret/src/*`],
-    "@spinjs/dev/*": [`${ROOT}/packages/dev/src/*`],
-    "minimal-ui/tokens": [`${ROOT}/apps/docs/spin/tokens.d.ts`],
-    "minimal-ui/icons": [`${ROOT}/apps/docs/spin/icons.d.ts`],
-    "minimal-ui/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
-    "playground-ui/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
-    "playground-ui/primitives": [`${ROOT}/apps/docs/examples/primitives-barrel.ts`],
-    "playground-ui/icons": [`${ROOT}/packages/spinnaret/src/runtime/index.ts`],
-    "@docs/*": [`${ROOT}/apps/docs/src/*`],
+    "@spinjs/primitives": [rel(`${ROOT}/packages/primitives/src/primitives/index.ts`)],
+    "@spinjs/primitives/*": [rel(`${ROOT}/packages/primitives/src/*`)],
+    "@spinjs/runtime": [rel(`${ROOT}/packages/runtime/src/index.ts`)],
+    "@spinjs/runtime/*": [rel(`${ROOT}/packages/runtime/src/*`)],
+    "@spinjs/theme/tokens": [rel(`${ROOT}/packages/theme/src/tokens.ts`)],
+    "@spinjs/theme": [rel(`${ROOT}/packages/theme/src/index.ts`)],
+    "@spinjs/theme/*": [rel(`${ROOT}/packages/theme/src/*`)],
+    "@spinjs/spinnaret": [rel(`${ROOT}/packages/spinnaret/src/index.ts`)],
+    "@spinjs/spinnaret/*": [rel(`${ROOT}/packages/spinnaret/src/*`)],
+    "@spinjs/dev/*": [rel(`${ROOT}/packages/dev/src/*`)],
+    "minimal-ui/tokens": [rel(`${ROOT}/apps/docs/spin/tokens.d.ts`)],
+    "minimal-ui/icons": [rel(`${ROOT}/apps/docs/spin/icons.d.ts`)],
+    "minimal-ui/primitives": [rel(`${ROOT}/packages/primitives/src/primitives/index.ts`)],
+    "playground-ui/tokens": [rel(`${ROOT}/packages/theme/src/tokens.ts`)],
+    "playground-ui/primitives": [rel(`${ROOT}/apps/docs/examples/primitives-barrel.ts`)],
+    "playground-ui/icons": [rel(`${ROOT}/packages/spinnaret/src/runtime/index.ts`)],
+    "@docs/*": [rel(`${ROOT}/apps/docs/src/*`)],
   };
   for (const { id } of MACHINES) {
     const candidate = `${ROOT}/packages/runtime/src/${id}/${id}.machine.ts`;
-    if (existsSync(candidate)) paths[`@spinjs/runtime/${id}`] = [candidate];
+    if (existsSync(candidate)) paths[`@spinjs/runtime/${id}`] = [rel(candidate)];
   }
-  return paths;
+  return `${JSON.stringify({
+    compilerOptions: {
+      target: "ES2022",
+      module: "ESNext",
+      moduleResolution: "bundler",
+      strict: true,
+      skipLibCheck: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      jsx: "preserve",
+      types: [],
+      paths,
+    },
+    include: ["synth/*.tsx"],
+  }, null, 2)}\n`;
+}
+
+interface LspHoverResult {
+  readonly contents?: unknown;
+  readonly range?: {
+    readonly start: { readonly line: number; readonly character: number };
+    readonly end: { readonly line: number; readonly character: number };
+  };
+}
+
+class LspClient {
+  readonly #server: ChildProcess;
+  readonly #pending = new Map<number, (msg: { result?: unknown; error?: unknown }) => void>();
+  #buffer = Buffer.alloc(0);
+  #nextId = 1;
+
+  constructor(exe: string) {
+    this.#server = spawn(exe, ["--lsp", "--stdio"], { cwd: WORK, stdio: ["pipe", "pipe", "ignore"] });
+    this.#server.stdout?.on("data", (data: Buffer) => this.#drain(data));
+  }
+
+  #drain(data: Buffer): void {
+    this.#buffer = Buffer.concat([this.#buffer, data]);
+    for (;;) {
+      const headEnd = this.#buffer.indexOf("\r\n\r\n");
+      if (headEnd < 0) return;
+      const head = this.#buffer.subarray(0, headEnd).toString();
+      const match = /Content-Length: (\d+)/i.exec(head);
+      if (match === null) {
+        this.#buffer = this.#buffer.subarray(headEnd + 4);
+        continue;
+      }
+      const length = Number(match[1]);
+      if (this.#buffer.length < headEnd + 4 + length) return;
+      const body = this.#buffer.subarray(headEnd + 4, headEnd + 4 + length).toString();
+      this.#buffer = this.#buffer.subarray(headEnd + 4 + length);
+      let msg: { id?: number; method?: string; params?: { items?: unknown[] }; result?: unknown };
+      try {
+        msg = JSON.parse(body);
+      } catch {
+        continue;
+      }
+      if (msg.id !== undefined && msg.method === undefined) {
+        this.#pending.get(msg.id)?.(msg);
+        this.#pending.delete(msg.id);
+      } else if (msg.id !== undefined && msg.method !== undefined) {
+        const result = msg.method === "workspace/configuration" ? (msg.params?.items ?? []).map(() => null) : null;
+        this.#send({ jsonrpc: "2.0", id: msg.id, result });
+      }
+    }
+  }
+
+  #send(obj: unknown): void {
+    const body = JSON.stringify(obj);
+    this.#server.stdin?.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
+  }
+
+  request(method: string, params: unknown, timeoutMs = 30000): Promise<{ result?: unknown }> {
+    return Promise.race([
+      new Promise<{ result?: unknown }>((resolve) => {
+        const id = this.#nextId++;
+        this.#pending.set(id, resolve);
+        this.#send({ jsonrpc: "2.0", id, method, params });
+      }),
+      new Promise<{ result?: unknown }>((resolve) => setTimeout(() => resolve({}), timeoutMs)),
+    ]);
+  }
+
+  notify(method: string, params: unknown): void {
+    this.#send({ jsonrpc: "2.0", method, params });
+  }
+
+  stop(): void {
+    this.#server.kill();
+  }
+}
+
+async function tsgoExe(): Promise<string> {
+  const getExePath = (
+    await import(pathToFileURL(join(ROOT, "node_modules/typescript/lib/getExePath.js")).href)
+  ).default as () => string;
+  return getExePath();
+}
+
+interface IdentifierSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
+function identifiersOf(synth: string, filename: string): IdentifierSpan[] {
+  const parsed = parseSync(filename, synth, { sourceType: "module" }) as {
+    program?: unknown;
+    errors?: unknown[];
+  };
+  const out: IdentifierSpan[] = [];
+  const DECLARERS = new Set(["VariableDeclarator", "FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+  const visit = (value: unknown, parentType: string, inImport: boolean, binding: boolean, parentKey = ""): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, parentType, inImport, binding, parentKey);
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+    const node = value as Record<string, unknown>;
+    const type = typeof node.type === "string" ? node.type : "";
+    const childInImport = inImport || type === "ImportDeclaration";
+    if (
+      type === "Identifier" &&
+      !childInImport &&
+      !binding &&
+      parentType !== "ImportSpecifier" &&
+      parentType !== "ExportSpecifier" &&
+      !(parentType === "Property" && parentKey === "key")
+    ) {
+      const start = node.start;
+      const end = node.end;
+      if (typeof start === "number" && typeof end === "number") out.push({ start, end });
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === "loc") continue;
+      const childBinding =
+        binding ||
+        (key === "id" && DECLARERS.has(type)) ||
+        (key === "params" && DECLARERS.has(type));
+      visit(child, type, childInImport, childBinding, key);
+    }
+  };
+  visit(parsed.program, "", false, false);
+  out.sort((a, b) => a.start - b.start);
+  return out;
+}
+
+function lineStartsOf(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === "\n") starts.push(i + 1);
+  }
+  return starts;
+}
+
+function positionAt(starts: readonly number[], offset: number): { line: number; character: number } {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (starts[mid]! <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return { line: lo, character: offset - starts[lo]! };
+}
+
+function offsetAt(starts: readonly number[], pos: { line: number; character: number }): number {
+  return (starts[pos.line] ?? starts[starts.length - 1]!) + pos.character;
 }
 
 const SKIP_TEXTS = new Set(["any", "unknown", "TokenRef", "string", "number", "boolean", "void", "never"]);
 const BARE_TYPE_NAME = /^[A-Z][A-Za-z0-9]*$/;
-const MAX_TEXT = 340;
+const MAX_TEXT = 480;
+
+function normalizeHover(value: string): string | null {
+  const paragraphs = value.split(/\n\n+/);
+  let sig = (paragraphs[0] ?? "").replace(/\s*\n\s*/g, " ").trim();
+  sig = sig.replace(/^\([^)]*\)\s*/, "");
+  sig = sig.replace(/^(const|let|var|function|class|interface|type|enum|namespace)\s+/, "");
+  sig = sig.replace(/^([\w$][\w$.[\]"']*): \(/, "$1(");
+  if (sig === "" || sig.length > MAX_TEXT) return null;
+  if (SKIP_TEXTS.has(sig) || BARE_TYPE_NAME.test(sig)) return null;
+  if (/^[\w$]+: (string|number|boolean|unknown|any|void|never|object|symbol|bigint)$/.test(sig)) return null;
+  if (sig.startsWith("{") || sig.startsWith("[") || /: \{\s*readonly/.test(sig)) return null;
+  const docs = paragraphs.slice(1).join("\n\n").trim();
+  return docs === "" ? sig : `${sig}\n${docs}`;
+}
+
+function hoverTextOf(result: unknown): string | null {
+  if (result === null || typeof result !== "object") return null;
+  const contents = (result as LspHoverResult).contents;
+  if (typeof contents === "string") return normalizeHover(contents);
+  if (Array.isArray(contents)) {
+    const joined = contents.map((c) => (typeof c === "string" ? c : ((c as { value?: string })?.value ?? ""))).join("\n\n");
+    return normalizeHover(joined);
+  }
+  if (contents !== null && typeof contents === "object") {
+    const v = (contents as { value?: string }).value;
+    return typeof v === "string" ? normalizeHover(v) : null;
+  }
+  return null;
+}
 
 async function main(): Promise<void> {
   const checkOnly = process.argv.includes("--check");
   await enumerate();
   const hashes = [...snippets.keys()].sort();
-  const names = new Map<string, string>();
+
+  rmSync(SYNTH_DIR, { recursive: true, force: true });
+  mkdirSync(SYNTH_DIR, { recursive: true });
+  writeFileSync(join(WORK, "tsconfig.json"), tsconfigJson());
+  const fileOf = new Map<string, string>();
   hashes.forEach((hash, index) => {
-    names.set(hash, join(WORK, `s${index}.tsx`));
+    const path = join(SYNTH_DIR, `s${index}.tsx`);
+    fileOf.set(hash, path);
+    writeFileSync(path, snippets.get(hash)!.synth);
   });
 
-  const options: ts.CompilerOptions = {
-    strict: true,
-    skipLibCheck: true,
-    noEmit: true,
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    allowImportingTsExtensions: true,
-    jsx: ts.JsxEmit.Preserve,
-    types: [],
-    paths: compilerPaths(),
-  };
-  const byName = new Map<string, Snippet>();
-  for (const hash of hashes) byName.set(names.get(hash)!, snippets.get(hash)!);
-  const host = ts.createCompilerHost(options);
-  const originalGetSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, languageVersion, onError, shouldCreateNew) => {
-    const snippet = byName.get(name);
-    if (snippet !== undefined) return ts.createSourceFile(name, snippet.synth, languageVersion, true);
-    return originalGetSourceFile(name, languageVersion, onError, shouldCreateNew);
-  };
-  host.fileExists = (name) => byName.has(name) || ts.sys.fileExists(name);
-  host.readFile = (name) => byName.get(name)?.synth ?? ts.sys.readFile(name);
-
+  const exe = await tsgoExe();
+  const client = new LspClient(exe);
   const t0 = Date.now();
-  const program = ts.createProgram([...byName.keys()], options, host);
-  const checker = program.getTypeChecker();
+  const rootUri = pathToFileURL(WORK).href;
+  await client.request("initialize", {
+    processId: null,
+    rootUri,
+    capabilities: { window: { workDoneProgress: true } },
+  });
+  client.notify("initialized", {});
+  for (const hash of hashes) {
+    const path = fileOf.get(hash)!;
+    client.notify("textDocument/didOpen", {
+      textDocument: {
+        uri: pathToFileURL(path).href,
+        languageId: "typescriptreact",
+        version: 1,
+        text: snippets.get(hash)!.synth,
+      },
+    });
+  }
 
   const texts: string[] = [];
   const textIds = new Map<string, number>();
@@ -286,59 +485,32 @@ async function main(): Promise<void> {
     return id;
   };
   const byHash: Record<string, [number, number, number][]> = {};
+  let requests = 0;
 
-  for (const hash of hashes) {
+  for (let h = 0; h < hashes.length; h += 1) {
+    const hash = hashes[h]!;
     const snippet = snippets.get(hash)!;
-    const sf = program.getSourceFile(names.get(hash)!);
-    if (sf === undefined) continue;
+    const path = fileOf.get(hash)!;
+    const uri = pathToFileURL(path).href;
+    const starts = lineStartsOf(snippet.synth);
+    const identifiers = identifiersOf(snippet.synth, path);
     const ranges = new Map<string, [number, number, string]>();
-    const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node)) {
-        const parent = node.parent;
-        const inImport =
-          ts.isImportSpecifier(parent) ||
-          ts.isExportSpecifier(parent) ||
-          (ts.isImportClause(parent) && parent.name === node);
-        if (!inImport) {
-          const symbol = checker.getSymbolAtLocation(node);
-          if (symbol !== undefined && !symbol.name.startsWith("__")) {
-            const type = checker.getTypeOfSymbolAtLocation(symbol, node);
-            const calls = type.getCallSignatures();
-            let text = calls.length > 0 ? `${node.text}${checker.signatureToString(calls[0]!)}` : checker.typeToString(type);
-            let docs = "";
-            for (const declaration of symbol.getDeclarations() ?? []) {
-              const jsDocs = ts.getJSDocCommentsAndTags(declaration);
-              const comment = jsDocs[0]?.comment;
-              if (comment !== undefined) {
-                docs = (
-                  typeof comment === "string"
-                    ? comment
-                    : comment.map((part) => ("text" in part && typeof part.text === "string" ? part.text : "")).join("")
-                ).trim();
-                break;
-              }
-            }
-            if (docs !== "") text = `${text}\n${docs}`;
-            if (
-              text.length <= MAX_TEXT &&
-              !SKIP_TEXTS.has(text) &&
-              !text.startsWith("{") &&
-              !text.startsWith("[") &&
-              !BARE_TYPE_NAME.test(text)
-            ) {
-              const start = node.getStart(sf);
-              const end = node.getEnd();
-              const key = `${start}:${end}`;
-              const prior = ranges.get(key);
-              if (prior === undefined || text.length < prior[2].length) ranges.set(key, [start, end, text]);
-            }
-          }
-        }
-      }
-      node.forEachChild(visit);
-    };
-    visit(sf);
-
+    for (const ident of identifiers) {
+      const position = positionAt(starts, ident.start);
+      requests += 1;
+      const response = await client.request("textDocument/hover", {
+        textDocument: { uri },
+        position,
+      });
+      const result = response.result as LspHoverResult | undefined;
+      const text = hoverTextOf(result);
+      if (text === null || result?.range === undefined) continue;
+      const start = offsetAt(starts, result.range.start);
+      const end = offsetAt(starts, result.range.end);
+      const key = `${start}:${end}`;
+      const prior = ranges.get(key);
+      if (prior === undefined || text.length < prior[2].length) ranges.set(key, [start, end, text]);
+    }
     const mapped: [number, number, number][] = [];
     for (const [start, end, text] of ranges.values()) {
       const segment = snippet.segments.find(
@@ -353,7 +525,11 @@ async function main(): Promise<void> {
     }
     mapped.sort((a, b) => a[0] - b[0]);
     if (mapped.length > 0) byHash[hash] = mapped;
+    if ((h + 1) % 100 === 0) {
+      console.error(`hover: ${h + 1}/${hashes.length} files, ${requests} requests, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    }
   }
+  client.stop();
 
   const json = `${JSON.stringify({ texts, byHash })}\n`;
   const rangeCount = Object.values(byHash).reduce((n, rs) => n + rs.length, 0);
@@ -368,7 +544,7 @@ async function main(): Promise<void> {
   }
   writeFileSync(OUT, json);
   console.log(
-    `hover map: ${snippets.size} snippets enumerated, ${Object.keys(byHash).length} with hovers, ${rangeCount} ranges, ${texts.length} texts, ${(json.length / 1024).toFixed(0)} KiB, program+check ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+    `hover map: ${snippets.size} snippets enumerated, ${Object.keys(byHash).length} with hovers, ${rangeCount} ranges, ${texts.length} texts, ${(json.length / 1024).toFixed(0)} KiB, ${requests} hover requests, ${((Date.now() - t0) / 1000).toFixed(1)}s`,
   );
 }
 
