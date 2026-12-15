@@ -198,12 +198,17 @@ test("a token's $modes.dark value — literal or alias — lands in the dark blo
   };
   const css = generateCss(treeOf(parseTokens(JSON.stringify(doc))));
   const base = blockWithSelector(css, ":root");
-  const dark = blockWithSelector(css, ':root[data-mode="dark"]');
+  const dark = blockWithSelector(css, ':root[data-mode="dark"], :where([data-mode="dark"])');
 
   deepStrictEqual(base.declarations["--color-brand"], "#000000");
   deepStrictEqual(base.declarations["--color-on-brand"], "#111111");
   deepStrictEqual(dark.declarations["--color-brand"], "#ffffff");
   deepStrictEqual(dark.declarations["--color-on-brand"], "var(--color-brand)");
+  // The light block restates the base values, so a light subtree inside a
+  // dark page flips instead of inheriting the dark overrides.
+  const light = blockWithSelector(css, ':root[data-mode="light"], :where([data-mode="light"])');
+  deepStrictEqual(light.declarations["--color-brand"], "#000000");
+  deepStrictEqual(light.declarations["--color-on-brand"], "#111111");
 });
 
 test("a boolean token emits its answer loudly: 1 when on, 0 when off", () => {
@@ -284,13 +289,12 @@ test("a token's light value lands in the light block, and the base keeps its own
 
   deepStrictEqual(blockWithSelector(css, ":root").declarations["--color-brand"], "#101820");
   deepStrictEqual(
-    blockWithSelector(css, ':root[data-mode="light"]').declarations["--color-brand"],
+    blockWithSelector(css, ':root[data-mode="light"], :where([data-mode="light"])').declarations["--color-brand"],
     "#f8f8ff",
   );
-  // A token the light mode does not restate is not restated: the block
-  // carries only what the mode says, and the base answers the rest.
+  // A token with no mode restatement is not restated anywhere.
   deepStrictEqual(
-    blockWithSelector(css, ':root[data-mode="light"]').declarations["--color-accent"],
+    blockWithSelector(css, ':root[data-mode="light"], :where([data-mode="light"])').declarations["--color-accent"],
     undefined,
   );
 });
@@ -407,7 +411,7 @@ test("a theme's dark block also matches scopes nested under a moded ancestor", (
   const css = generateThemeCss({ daylight: LIGHT_WITH_DARK_MODES });
   assert(
     css.includes(
-      '[data-theme="daylight"][data-mode="dark"], [data-mode="dark"] [data-theme="daylight"]',
+      '[data-theme="daylight"][data-mode="dark"], :where([data-mode="dark"]) [data-theme="daylight"]',
     ),
     "the dark block carries both forms",
   );
@@ -579,7 +583,8 @@ test("a theme in force beats the root theme's dark block", () => {
   // The root theme's blocks are defaults: no specificity of their own, so any
   // theme in force beats them.
   assert(
-    css.includes(":where(:root) {") && css.includes(':where(:root[data-mode="dark"]) {'),
+    css.includes(":where(:root) {") &&
+      css.includes(':where(:root[data-mode="dark"]), :where([data-mode="dark"]) {'),
     "the root theme's blocks carry no specificity",
   );
   // A project's own block is a bare attribute selector, and it is written after
@@ -625,7 +630,7 @@ test("a palette facet emits after its theme carrying only its own ink", () => {
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
+      '[data-palette="catppuccin"][data-mode="dark"], :where([data-mode="dark"]) [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
     ).declarations["--color-surface"],
     "#11111b",
   );
@@ -650,7 +655,7 @@ test("a mode subtree under a themed ancestor carries the mode's values", () => {
   const css = generateThemeCss({ minimal });
   const dark = blockWithSelector(
     css,
-    '[data-theme="minimal"][data-mode="dark"], [data-mode="dark"] [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
+    '[data-theme="minimal"][data-mode="dark"], :where([data-mode="dark"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
   );
   assert(Object.keys(dark.declarations).length > 0, "the dark subtree block carries mode values");
 });
@@ -711,7 +716,7 @@ test("a palette block and a spacing block compose without clobbering", () => {
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
+      '[data-palette="catppuccin"][data-mode="dark"], :where([data-mode="dark"]) [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
     ).declarations["--color-text"],
     "#cdd6f4",
   );

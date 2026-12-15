@@ -94,13 +94,16 @@ function collectLeaves(
   if (node.kind === "token") {
     const name = cssVarName(node.path, prefix);
     into.declarations.push([name, valueAsCss(node.value, index, prefix)]);
-    for (const [mode, block] of [
-      ["light", light],
-      ["dark", dark],
-    ] as const) {
-      const modeValue = node.modes?.[mode];
-      if (modeValue !== undefined && block !== undefined) {
-        block.declarations.push([name, valueAsCss(modeValue, index, prefix)]);
+    const modes = node.modes;
+    if (modes !== undefined && (modes.light !== undefined || modes.dark !== undefined)) {
+      // Restate every mode-sensitive token in both blocks (missing mode
+      // falls back to the base value), so a [data-mode] subtree flips even
+      // when an ancestor already overrode the other mode.
+      if (light !== undefined) {
+        light.declarations.push([name, valueAsCss(modes.light ?? node.value, index, prefix)]);
+      }
+      if (dark !== undefined) {
+        dark.declarations.push([name, valueAsCss(modes.dark ?? node.value, index, prefix)]);
       }
     }
     return;
@@ -125,12 +128,13 @@ function renderBlock(block: Block, indent: string): string {
 export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
   const indent = opts.indent ?? "  ";
   const selector = opts.selector ?? ":root";
+  const generic = selector === ":root";
   const blocks = collectBlocks(
     tree,
     selector,
     opts.prefix,
-    `${selector}[data-mode="dark"]`,
-    `${selector}[data-mode="light"]`,
+    generic ? `${selector}[data-mode="dark"], :where([data-mode="dark"])` : `${selector}[data-mode="dark"]`,
+    generic ? `${selector}[data-mode="light"], :where([data-mode="light"])` : `${selector}[data-mode="light"]`,
   );
   const base = blocks[0];
   if (base !== undefined) {
@@ -161,8 +165,8 @@ export function generateThemeCss(themes: Record<string, TokenTree>, opts: CssOpt
       themes[opts.rootTheme] as TokenTree,
       ":where(:root)",
       opts.prefix,
-      ':where(:root[data-mode="dark"])',
-      ':where(:root[data-mode="light"])',
+      ':where(:root[data-mode="dark"]), :where([data-mode="dark"])',
+      ':where(:root[data-mode="light"]), :where([data-mode="light"])',
     )) {
       if (block.declarations.length === 0) continue;
       chunks.push(renderBlock(block, indent));
@@ -211,10 +215,10 @@ function pushScopedBlocks(
     selector,
     opts.prefix,
     descendantModes
-      ? `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}, ${selector} [data-mode="dark"]`
+      ? `${selector}[data-mode="dark"], :where([data-mode="dark"]) ${selector}, ${selector} [data-mode="dark"]`
       : `${selector}[data-mode="dark"]`,
     descendantModes
-      ? `${selector}[data-mode="light"], [data-mode="light"] ${selector}, ${selector} [data-mode="light"]`
+      ? `${selector}[data-mode="light"], :where([data-mode="light"]) ${selector}, ${selector} [data-mode="light"]`
       : `${selector}[data-mode="light"]`,
   );
   const base = blocks[0];

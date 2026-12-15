@@ -2,7 +2,7 @@
 import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip, hoverRangesFor, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
+import { annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip, HOVERABLE_CLASS, hoverRangesFor, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
 import { CATALOG } from "../shell/catalog.ts";
 
 const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
@@ -139,7 +139,7 @@ export function CodeFrame(props: {
         <code class={CODE_CLASS}>
           <For each={annotatedTokens()}>
             {(token) => (
-              <span class={CODE_INK[token.type]} data-hover={token.title}>
+              <span class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")} data-hover={token.title}>
                 {token.value}
               </span>
             )}

@@ -99,10 +99,15 @@ function sniffTs(code: string): void {
   whole(displayed);
 }
 
-function sniffSpinOrTs(code: string): void {
+function sniffSpinOrTs(code: string, header = ""): void {
   const displayed = rewriteExampleImports(code.trim());
   if (displayed.includes("<script")) withSpin(displayed);
   else if (!displayed.startsWith("<")) whole(displayed);
+  else if (header !== "") withHoles(displayed, header);
+}
+
+function importHeaderOf(text: string): string {
+  return [...text.matchAll(/^import[\s\S]*?;\n/gm)].map((m) => m[0]).join("");
 }
 
 async function collectStrings(value: unknown, out: string[]): Promise<void> {
@@ -121,6 +126,37 @@ function walk(dir: string, names: RegExp, out: string[]): void {
     if (statSync(path).isDirectory()) walk(path, names, out);
     else if (names.test(entry)) out.push(path);
   }
+}
+
+const CODE_LIKE = /(^|\n)\s*(import|export|const|let|function|return|<[A-Za-z][\w-]*)|ui\(|button\(|tokens\.|class=\{|from ["']/;
+
+function stringLiteralsOf(file: string): string[] {
+  const source = readFileSync(file, "utf8");
+  let parsed: { program?: unknown };
+  try {
+    parsed = parseSync(file, source, { sourceType: "module" }) as { program?: unknown };
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+    const node = value as Record<string, unknown>;
+    if (node.type === "Literal" && typeof node.value === "string") {
+      out.push(node.value);
+    } else if (node.type === "TemplateLiteral" && Array.isArray(node.expressions) && node.expressions.length === 0) {
+      const quasis = node.quasis as readonly { value?: { cooked?: string } }[] | undefined;
+      const cooked = (quasis ?? []).map((q) => q.value?.cooked ?? "").join("");
+      if (cooked !== "") out.push(cooked);
+    }
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(parsed.program);
+  return out;
 }
 
 async function enumerate(): Promise<void> {
@@ -153,9 +189,10 @@ async function enumerate(): Promise<void> {
   walk(join(ROOT, "apps/docs/src"), /\.snippets\.ts$/, snippetFiles);
   for (const file of snippetFiles.sort()) {
     const mod = (await import(file)) as Record<string, unknown>;
+    const header = importHeaderOf(readFileSync(file, "utf8"));
     const strings: string[] = [];
     await collectStrings(Object.values(mod), strings);
-    for (const code of strings) sniffSpinOrTs(code);
+    for (const code of strings) sniffSpinOrTs(code, header);
   }
 
   const pageFiles: string[] = [];
@@ -171,6 +208,18 @@ async function enumerate(): Promise<void> {
       } catch {
         // not a plain literal; the registry pass covers authored snippets
       }
+    }
+  }
+
+  const docsSourceFiles: string[] = [];
+  walk(join(ROOT, "apps/docs/src"), /\.(ts|tsx)$/, docsSourceFiles);
+  for (const file of docsSourceFiles.sort()) {
+    const header = importHeaderOf(readFileSync(file, "utf8"));
+    for (const literal of stringLiteralsOf(file)) {
+      if (literal.length < 24) continue;
+      if (!literal.includes("\n") && !CODE_LIKE.test(literal)) continue;
+      if (!CODE_LIKE.test(literal) && !literal.trimStart().startsWith("<")) continue;
+      sniffSpinOrTs(literal, header);
     }
   }
 

@@ -29,6 +29,11 @@ import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export { CodeTip } from "./code-tip.tsx";
+
+export const HOVERABLE_CLASS = ui({
+  textDecoration: "underline dotted",
+  cursor: "help",
+});
 export {
   annotateCalls,
   annotateHovers,
@@ -387,7 +392,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <code>
                 <For each={codeTokens()}>
                   {(token) => (
-                    <span class={CODE_INK[token.type]} data-hover={token.title}>
+                    <span class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")} data-hover={token.title}>
                       {token.value}
                     </span>
                   )}
