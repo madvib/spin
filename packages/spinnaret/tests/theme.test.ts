@@ -64,6 +64,6 @@ test("a used sizing formula keeps its normal and mode-specific inputs", () => {
   assert.match(css, /--height-control: calc\(2 \* var\(--spacing-inset\)\);/);
   assert.match(css, /--spacing-inset: var\(--spacing-base\);/);
   assert.match(css, /--spacing-base: 1rem;/);
-  assert.match(css, /:root\[data-mode="dark"\] \{\n\s+--height-control: calc\(2 \* var\(--spacing-compact\)\);/);
+  assert.match(css, /:root\[data-mode="dark"\], :where\(\[data-mode="dark"\]\) \{\n\s+--height-control: calc\(2 \* var\(--spacing-compact\)\);/);
   assert.match(css, /--spacing-compact: 0\.5rem;/);
 });

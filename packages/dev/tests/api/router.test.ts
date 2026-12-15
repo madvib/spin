@@ -293,7 +293,7 @@ test("the organization lists the recipe props under reader intent", async () => 
  * `project.skills.{status,install}`,
  * `components.tokens`, `components.specimen`, `preview.css`,
  * `overlay.{set,get,studioPing}`,
- * `fonts.catalog`, `icons.collections`, `icons.saved.*`,
+ * `fonts.catalog`, `icons.collections`, `icons.saved.*`, `hover.ranges`,
  * `findings.{list,fix}` (also used by `spin lsp`).
  * Daemon machinery: `overlay.clear`, `project.detect`.
  */
@@ -330,6 +330,7 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "icons.saved.remove",
   "findings.list",
   "findings.fix",
+  "hover.ranges",
   "issues.remove",
 ]);
 
