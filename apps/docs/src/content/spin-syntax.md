@@ -33,7 +33,7 @@ const s = tabs({
 </div>
 ```
 
-Copy an example with `npx spin component copy select basic`, edit the markup, and render the tag. The full copy-and-render flow is in [Write a .spin component](/docs/components/spin-tutorial) and [Interactive components](/docs/components/overview).
+Copy an example with `npx spin component copy select basic`, edit the markup, and render the tag. The full copy-and-render flow is in [Write a .spin component](/docs/components/spin-tutorial) and [Components](/docs/components/overview).
 
 ## Script and markup
 

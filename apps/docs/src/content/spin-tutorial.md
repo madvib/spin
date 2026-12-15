@@ -157,4 +157,4 @@ An expression in braces re-evaluates when the state it reads changes. `{row.labe
 
 Try changing `tokens.spacing[4]` in the trigger to `tokens.spacing[2]`. Both tabs get narrower because `base` applies all the time. Change the background in `selected` instead and only the active tab changes. Keep `s.Trigger()` on the button so keyboard navigation and accessibility attributes still work.
 
-Next steps: browse the [component catalog](/components) for a behavior to copy, read [Interactive components](/docs/components/overview) for props and events, and [Actions](/docs/components/actions) when one node needs direct DOM work.
+Next steps: browse the [component catalog](/components) for a behavior to copy, read [Components](/docs/components/overview) for props and events, and [Actions](/docs/components/actions) when one node needs direct DOM work.

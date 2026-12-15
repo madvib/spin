@@ -108,7 +108,7 @@ function withSpin(displayed: string): void {
 
 function brandForms(code: string): string[] {
   const plain = rewriteExampleImports(code.trim());
-  const branded = rewriteExampleImports(code.trim(), "minimal-ui");
+  const branded = rewriteExampleImports(code.trim(), "acme-ui");
   return branded === plain ? [plain] : [plain, branded];
 }
 
@@ -116,7 +116,7 @@ function formattedForms(code: string): string[] {
   const out = new Set<string>();
   for (const form of brandForms(code)) {
     out.add(form);
-    out.add(rewriteExampleImports(formatExampleHtml(form), "minimal-ui"));
+    out.add(rewriteExampleImports(formatExampleHtml(form), "acme-ui"));
   }
   return [...out];
 }
@@ -285,7 +285,6 @@ async function enumerate(): Promise<void> {
         const code = typeof row.source === "string" ? row.source : typeof row.html === "string" ? row.html : "";
         if (code === "") continue;
         withHoles(rewriteExampleImports(formatExampleHtml(code)), imports);
-        withHoles(rewriteExampleImports(formatExampleHtml(code), "minimal-ui"), imports);
         withHoles(rewriteExampleImports(formatExampleHtml(code), "acme-ui"), imports);
       }
     }

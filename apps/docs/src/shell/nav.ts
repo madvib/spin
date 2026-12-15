@@ -185,9 +185,9 @@ export const DOCS_GROUPS: readonly NavGroup[] = [
     label: "Components",
     items: [
       {
-        title: "Interactive components",
+        title: "Components",
         href: "/docs/components/overview",
-        summary: "Add a select, menu, or other interactive component.",
+        summary: "Add a select, menu, or other machine-backed component.",
       },
       {
         title: "Write a .spin component",

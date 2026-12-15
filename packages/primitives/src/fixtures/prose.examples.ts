@@ -98,25 +98,25 @@ export const TYPOGRAPHY_EXAMPLES: readonly ProseExample[] = [
   {
     name: "Heading scale",
     html: `<div class="${ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3], maxWidth: ch(65), textAlign: "start" })}">
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h1 · display</span><h1 class="${ui({ textStyle: "display" })}">Rolling back a release</h1></div>
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h2 · title</span><h2 class="${ui({ textStyle: "title" })}">What to check before you start</h2></div>
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h3 · heading</span><h3 class="${ui({ textStyle: "heading" })}">Health checks in eu-west-1</h3></div>
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h4 · subtitle</span><h4 class="${ui({ textStyle: "subtitle" })}">Regional status</h4></div>
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h5 · label</span><h5 class="${ui({ textStyle: "label" })}">Eu-west-1</h5></div>
-        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h6 · overline</span><h6 class="${ui({ textStyle: "overline", textTransform: "uppercase" })}">Updated 09:14 UTC</h6></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h1 · display</span><h1 class="${ui({ textStyle: "display", color: tokens.color.text })}">Rolling back a release</h1></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h2 · title</span><h2 class="${ui({ textStyle: "title", color: tokens.color.text })}">What to check before you start</h2></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h3 · heading</span><h3 class="${ui({ textStyle: "heading", color: tokens.color.text })}">Health checks in eu-west-1</h3></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h4 · subtitle</span><h4 class="${ui({ textStyle: "subtitle", color: tokens.color.text })}">Regional status</h4></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h5 · label</span><h5 class="${ui({ textStyle: "label", color: tokens.color.text })}">Eu-west-1</h5></div>
+        <div class="${ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}"><span class="${ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}">h6 · overline</span><h6 class="${ui({ textStyle: "overline", textTransform: "uppercase", color: tokens.color.text })}">Updated 09:14 UTC</h6></div>
       </div>`,
     source: `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3], maxWidth: ch(65), textAlign: "start" })}>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h1 · display</span><h1 class={ui({ textStyle: "display" })}>Rolling back a release</h1></div>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h2 · title</span><h2 class={ui({ textStyle: "title" })}>What to check before you start</h2></div>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h3 · heading</span><h3 class={ui({ textStyle: "heading" })}>Health checks in eu-west-1</h3></div>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h4 · subtitle</span><h4 class={ui({ textStyle: "subtitle" })}>Regional status</h4></div>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h5 · label</span><h5 class={ui({ textStyle: "label" })}>Eu-west-1</h5></div>
-        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h6 · overline</span><h6 class={ui({ textStyle: "overline", textTransform: "uppercase" })}>Updated 09:14 UTC</h6></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h1 · display</span><h1 class={ui({ textStyle: "display", color: tokens.color.text })}>Rolling back a release</h1></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h2 · title</span><h2 class={ui({ textStyle: "title", color: tokens.color.text })}>What to check before you start</h2></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h3 · heading</span><h3 class={ui({ textStyle: "heading", color: tokens.color.text })}>Health checks in eu-west-1</h3></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h4 · subtitle</span><h4 class={ui({ textStyle: "subtitle", color: tokens.color.text })}>Regional status</h4></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h5 · label</span><h5 class={ui({ textStyle: "label", color: tokens.color.text })}>Eu-west-1</h5></div>
+        <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: tokens.spacing[4] })}><span class={ui({ textStyle: "caption", color: tokens.color.text_muted, minWidth: ch(14), textAlign: "start" })}>h6 · overline</span><h6 class={ui({ textStyle: "overline", textTransform: "uppercase", color: tokens.color.text })}>Updated 09:14 UTC</h6></div>
       </div>`,
   },
   {
     name: "Body copy",
-    html: `<h2 class="${ui({ textStyle: "title", maxWidth: ch(65), textAlign: "start" })}">Rolling back</h2>
+    html: `<h2 class="${ui({ textStyle: "title", color: tokens.color.text, maxWidth: ch(65), textAlign: "start" })}">Rolling back</h2>
         <p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy. It takes under two minutes, and traffic moves only after each instance passes its health check.</p>
         <ul class="${ui({ textStyle: "body", width: "full", maxWidth: ch(65), textAlign: "start", marginBlockStart: 0, marginBlockEnd: tokens.spacing[4], listStyleType: "disc", paddingInlineStart: mul(tokens.spacing[4], 1.5) })}"><li>Every instance returns to the previous release</li><li>The failed one stays in the history for inspection</li><li>Traffic shifts back only after the health checks pass</li></ul>
         <p class="${ui({ textStyle: "body", maxWidth: ch(65), textAlign: "start" })}">If a rollback stalls, stop it and page the release manager before retrying: a second rollback over a half-moved fleet is how a small incident becomes an outage.</p>`,
@@ -163,13 +163,13 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
   {
     name: "A constrained measure",
     html: `<prose class="${prose({})}">
-          <h2 class="${ui({ textStyle: "title" })}">Rolling back</h2>
+          <h2 class="${ui({ textStyle: "title", color: tokens.color.text })}">Rolling back</h2>
           <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release and keeps the failed one in the history, so the failed build stays available for inspection. It takes under two minutes when the fleet is idle, and a little longer while traffic is still draining out of the new version.</p>
           <h3>What to watch</h3>
           <p>Error rates should return to baseline within a minute of the first instances moving. If they do not, the problem is probably not the release, and rolling back further will only move the same fault to older code.</p>
         </prose>`,
     source: `<prose class={prose({})}>
-          <h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
+          <h2 class={ui({ textStyle: "title", color: tokens.color.text })}>Rolling back</h2>
           <p class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history, so the failed build stays available for inspection. It takes under two minutes when the fleet is idle, and a little longer while traffic is still draining out of the new version.</p>
           <h3>What to watch</h3>
           <p>Error rates should return to baseline within a minute of the first instances moving. If they do not, the problem is probably not the release, and rolling back further will only move the same fault to older code.</p>
@@ -235,9 +235,9 @@ export const PROSE_DOC_EXAMPLES: readonly ProseExample[] = [
  * every rule.
  */
 export const BARE_DOCUMENT_BEFORE_HTML = `<article>
-  <h1 class="${ui({ textStyle: "display" })}">Rolling back a release</h1>
+  <h1 class="${ui({ textStyle: "display", color: tokens.color.text })}">Rolling back a release</h1>
   <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release. It takes under two minutes.</p>
-  <h2 class="${ui({ textStyle: "title" })}">What changes</h2>
+  <h2 class="${ui({ textStyle: "title", color: tokens.color.text })}">What changes</h2>
   <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release. The failed one stays in the history.</p>
   <hr class="${hr({})}">
   <dl><dt class="${ui({ textStyle: "body-emphasized" })}">Rollback</dt><dd>Return to the previous release.</dd><dd>Keep the failed one in the history.</dd></dl>
@@ -245,9 +245,9 @@ export const BARE_DOCUMENT_BEFORE_HTML = `<article>
 </article>`;
 
 export const BARE_DOCUMENT_AFTER_HTML = `<article>
-  <h1 class="${ui({ textStyle: "display" })}">Rolling back a release</h1>
+  <h1 class="${ui({ textStyle: "display", color: tokens.color.text })}">Rolling back a release</h1>
   <p class="${ui({ textStyle: "body" })}">A rollback sends every instance back to the previous release. It takes under two minutes.</p>
-  <h2 class="${ui({ textStyle: "title" })}">What changes</h2>
+  <h2 class="${ui({ textStyle: "title", color: tokens.color.text })}">What changes</h2>
   <p class="${ui({ textStyle: "body" })}">Every instance returns to the previous release. The failed one stays in the history.</p>
   <hr class="${hr({})}">
   <dl><dt class="${ui({ textStyle: "body-emphasized" })}">Rollback</dt><dd>Return to the previous release.</dd><dd>Keep the failed one in the history.</dd></dl>

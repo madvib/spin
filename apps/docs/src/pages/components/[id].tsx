@@ -193,7 +193,7 @@ export default function ComponentPage(): JSX.Element {
       >
         <main class={PAGE_CLASS}>
           <span class={OVERLINE_CLASS}>
-            {`${entry()!.groupLabel} · Primitive`}
+            {`${entry()!.groupLabel} · Element`}
           </span>
           <div
             class={ui({
@@ -220,14 +220,18 @@ export default function ComponentPage(): JSX.Element {
             </div>
           </div>
           <Show when={entry()!.note.trim() !== ""}>
-            <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{entry()!.note}</p>
+            <p class={ui({ maxWidth: tokens.prose.measure, textStyle: "body", color: tokens.color.text_muted, marginTop: tokens.spacing[3] })}>{entry()!.note}</p>
           </Show>
-          <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted, marginTop: tokens.spacing[2] })}>
-            A design-system recipe. Apps import it from your design system's primitives module
-            and bind it to the element — no copy needed unless you customize it.
-          </p>
 
-          <Section title="In your app" fact="App">
+          <Section title="In your app">
+          <Show when={entry()!.id !== "icon"}>
+            <div class={ui({ display: "flex", justifyContent: "end", marginBottom: tokens.spacing[3] })}>
+              <CopyCliButton
+                command={() => `npx spin primitive copy ${entry()?.id ?? params.id}`}
+                ariaLabel="Copy CLI primitive command"
+              />
+            </div>
+          </Show>
           <div
             class={ui({
               display: "flex",
@@ -243,36 +247,22 @@ export default function ComponentPage(): JSX.Element {
                   source={row.source}
                   onLoad={row.onLoad ?? entry()!.onLoad}
                   overlay={entry()!.overlay}
-                  brandPrefix="minimal-ui"
+                  brandPrefix="acme-ui"
                 />
               )}
             </For>
           </div>
           </Section>
 
-          <Show when={entry()!.id !== "icon"}>
-            <Section title="Customize" fact="Design system">
-              <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-                Copy the recipe source into your design system to change its variants or
-                tokens. Apps keep importing the same primitives module.
-              </p>
-              <div class={ui({ marginTop: tokens.spacing[3] })}>
-                <CopyCliButton
-                  command={() => `npx spin primitive copy ${entry()?.id ?? params.id}`}
-                  ariaLabel="Copy CLI primitive command"
-                />
-              </div>
-            </Section>
-          </Show>
 
           <Show when={(entry()!.classes ?? []).length > 0}>
-            <Section title="Style reference" fact="Design system">
+            <Section title="Style reference">
               <StyleReference entries={entry()!.classes ?? []} />
             </Section>
           </Show>
 
           <Show when={(entry()!.contractTokens ?? []).length > 0}>
-            <Section title="Theme tokens" fact="Design system">
+            <Section title="Theme tokens">
               <TokenTable rows={entry()!.contractTokens ?? []} />
             </Section>
           </Show>
@@ -385,12 +375,11 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
         <h1 class={ui({ textStyle: "display" })}>{props.entry.title}</h1>
       </div>
 
-      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted, marginTop: tokens.spacing[3] })}>
-        A .spin component owned by your design system. Apps register it once from the
-        components module, then use it as an element with props.
-      </p>
 
-      <Section title="In your app" fact="App">
+      <Section title="In your app">
+      <div class={ui({ display: "flex", justifyContent: "end", marginBottom: tokens.spacing[3] })}>
+        <CopyCliButton command={cliCommand} ariaLabel="Copy CLI scaffold command" />
+      </div>
       <div class={ui({ marginTop: tokens.spacing[3] })}>
         <For each={props.entry.examples}>
           {(row) => (
@@ -400,7 +389,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
               html={row.html}
               source={row.source}
               onLoad={row.onLoad}
-              brandPrefix="minimal-ui"
+              brandPrefix="acme-ui"
             />
           )}
         </For>
@@ -409,14 +398,14 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
 
       <Show when={handle() !== undefined}>
         <Show when={(handle()?.fields ?? []).length > 0}>
-          <Section title="Props" fact="App">
+          <Section title="Props">
             <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
               <For each={handle()?.fields ?? []}>{(field) => <Chip>{field}</Chip>}</For>
             </div>
           </Section>
         </Show>
         <Show when={events().length > 0}>
-          <Section title="Events" fact="App">
+          <Section title="Events">
             <TableBox>
               <thead>
                 <tr class={HEADER_ROW_CLASS}>
@@ -442,7 +431,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
           </Section>
         </Show>
         <Show when={(manifest()?.commands ?? []).length > 0 || (manifest()?.readers ?? []).length > 0}>
-          <Section title="Commands & readers" fact="App">
+          <Section title="Commands & readers">
             <Show when={(manifest()?.commands ?? []).length > 0}>
               <h3 class={ui({ textStyle: "heading" })}>Commands</h3>
               <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
@@ -458,7 +447,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
           </Section>
         </Show>
         <Show when={(manifest()?.parts ?? []).length > 0 || (manifest()?.slots ?? []).length > 0}>
-          <Section title="Template anatomy" fact="Design system">
+          <Section title="Template anatomy">
             <TableBox>
               <tbody>
                 <For
@@ -484,18 +473,9 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
         </Show>
       </Show>
 
-      <Section title="Vendor" fact="Design system">
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          Copy the component source into your design system to reskin or extend it. Apps keep
-          using the same element.
-        </p>
-        <div class={ui({ marginTop: tokens.spacing[3] })}>
-          <CopyCliButton command={cliCommand} ariaLabel="Copy CLI scaffold command" />
-        </div>
-      </Section>
 
       <Show when={componentTokens().length > 0}>
-        <Section title="Theme tokens" fact="Design system">
+        <Section title="Theme tokens">
           <TokenTable rows={componentTokens()} />
         </Section>
       </Show>

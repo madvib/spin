@@ -12,6 +12,7 @@ export const prose = definePrimitive("prose", {
     overflowWrap: "anywhere",
     nest: {
       h1: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h1.type.family,
         fontSize: tokens.element.h1.type.size,
         fontWeight: tokens.element.h1.type.weight,
@@ -20,6 +21,7 @@ export const prose = definePrimitive("prose", {
         marginBlockStart: tokens.spacing[6],
       },
       h2: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h2.type.family,
         fontSize: tokens.element.h2.type.size,
         fontWeight: tokens.element.h2.type.weight,
@@ -29,6 +31,7 @@ export const prose = definePrimitive("prose", {
         marginBlockEnd: tokens.spacing[3],
       },
       h3: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h3.type.family,
         fontSize: tokens.element.h3.type.size,
         fontWeight: tokens.element.h3.type.weight,
@@ -38,6 +41,7 @@ export const prose = definePrimitive("prose", {
         marginBlockEnd: tokens.spacing[2],
       },
       h4: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h4.type.family,
         fontSize: tokens.element.h4.type.size,
         fontWeight: tokens.element.h4.type.weight,
@@ -47,6 +51,7 @@ export const prose = definePrimitive("prose", {
         marginBlockEnd: tokens.spacing[2],
       },
       h5: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h5.type.family,
         fontSize: tokens.element.h5.type.size,
         fontWeight: tokens.element.h5.type.weight,
@@ -56,6 +61,7 @@ export const prose = definePrimitive("prose", {
         marginBlockEnd: tokens.spacing[2],
       },
       h6: {
+        color: tokens.color.text,
         fontFamily: tokens.element.h6.type.family,
         fontSize: tokens.element.h6.type.size,
         fontWeight: tokens.element.h6.type.weight,

@@ -347,6 +347,14 @@ export function rewriteExampleImports(source: string, brandPrefix?: string): str
       /from\s+(["'])@spinjs\/runtime\/primitives\1/g,
       (_statement, quote: string) => `from ${quote}${brandPrefix}/primitives${quote}`,
     );
+    out = out.replace(
+      /from\s+(["'])@spinjs\/theme\/tokens\1/g,
+      (_statement, quote: string) => `from ${quote}${brandPrefix}/tokens${quote}`,
+    );
+    out = out.replace(
+      /from\s+(["'])[a-z0-9-]+-ui\//g,
+      (_statement, quote: string) => `from ${quote}${brandPrefix}/`,
+    );
   }
   return out;
 }

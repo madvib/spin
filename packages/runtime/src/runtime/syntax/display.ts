@@ -417,6 +417,141 @@ function formatOpenTag(
   return `<${tag}${spelled.length === 0 ? "" : ` ${spelled.join(" ")}`}`;
 }
 
+/** One matched bracket span in JS source, with its top-level entries. */
+interface BracketSpan {
+  readonly open: number;
+  readonly close: number;
+  readonly depth: number;
+  readonly entries: readonly string[];
+}
+
+function bracketSpans(src: string): BracketSpan[] {
+  const spans: BracketSpan[] = [];
+  const stack: { open: number; kind: string; commas: number; entryStart: number }[] = [];
+  let prevSignificant = "";
+  let prevWord = "";
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i]!;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipQuoted(src, i, src.length);
+      prevSignificant = ch;
+      prevWord = "";
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "/") {
+      const nl = src.indexOf("\n", i);
+      i = nl === -1 ? src.length : nl;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      const end = src.indexOf("*/", i + 2);
+      i = end === -1 ? src.length : end + 2;
+      continue;
+    }
+    if (
+      ch === "/" &&
+      (prevSignificant === "" ||
+        "(,=:[!&|?{};+-*%<>~^".includes(prevSignificant) ||
+        ["return", "typeof", "case", "new", "delete", "in", "of", "instanceof", "else", "do"].includes(prevWord))
+    ) {
+      i += 1;
+      let inClass = false;
+      while (i < src.length) {
+        const c = src[i]!;
+        if (c === "\\") i += 2;
+        else if (c === "[") { inClass = true; i += 1; }
+        else if (c === "]") { inClass = false; i += 1; }
+        else if (c === "/" && !inClass) { i += 1; break; }
+        else if (c === "\n") break;
+        else i += 1;
+      }
+      while (i < src.length && /[a-z]/i.test(src[i]!)) i += 1;
+      prevSignificant = "/";
+      prevWord = "";
+      continue;
+    }
+    if (ch === "{" || ch === "(" || ch === "[") {
+      stack.push({ open: i, kind: ch, commas: 0, entryStart: i + 1 });
+      prevSignificant = ch;
+      prevWord = "";
+      i += 1;
+      continue;
+    }
+    if (ch === "}" || ch === ")" || ch === "]") {
+      const top = stack.pop();
+      if (top !== undefined) {
+        const entries: string[] = [];
+        let depth = 0;
+        let start = top.open + 1;
+        let j = top.open + 1;
+        while (j < i) {
+          const c = src[j]!;
+          if (c === '"' || c === "'" || c === "`") { j = skipQuoted(src, j, i); continue; }
+          if (c === "{" || c === "(" || c === "[") depth += 1;
+          else if (c === "}" || c === ")" || c === "]") depth -= 1;
+          else if (c === "," && depth === 0) { entries.push(src.slice(start, j)); start = j + 1; }
+          j += 1;
+        }
+        const tail = src.slice(start, i);
+        if (tail.trim() !== "") entries.push(tail);
+        spans.push({
+          open: top.open,
+          close: i,
+          depth: stack.length,
+          entries: entries.map((e) => e.trim()).filter((e) => e !== ""),
+        });
+      }
+      prevSignificant = ch;
+      prevWord = "";
+      i += 1;
+      continue;
+    }
+    if (ch === "," && stack.length > 0) stack[stack.length - 1]!.commas += 1;
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1;
+      while (j < src.length && /[\w$]/.test(src[j]!)) j += 1;
+      prevWord = src.slice(i, j);
+      prevSignificant = src[j - 1]!;
+      i = j;
+      continue;
+    }
+    if (!/\s/.test(ch)) {
+      prevSignificant = ch;
+      prevWord = "";
+    }
+    i += 1;
+  }
+  return spans;
+}
+
+/**
+ * Reflow long bracket spans in a script body (≥3 entries, >64 chars):
+ * one entry per line at bracket depth. Everything else is copied verbatim,
+ * so the result is idempotent and semantics-preserving.
+ */
+function formatJsBlock(dedented: string): string {
+  const spans = bracketSpans(dedented)
+    .filter((s) => s.entries.length >= 3 && s.close - s.open > 64)
+    .sort((a, b) => a.open - b.open);
+  if (spans.length === 0) return dedented;
+  let out = "";
+  let at = 0;
+  let coveredUntil = -1;
+  for (const span of spans) {
+    if (span.open < coveredUntil) continue;
+    const padIn = FORMAT_INDENT.repeat(span.depth + 1);
+    const padOut = FORMAT_INDENT.repeat(span.depth);
+    const body = span.entries
+      .map((entry, index) => `${padIn}${entry}${index < span.entries.length - 1 ? "," : ""}`)
+      .join("\n");
+    out += `${dedented.slice(at, span.open + 1)}\n${body}\n${padOut}`;
+    at = span.close;
+    coveredUntil = span.close;
+  }
+  return out + dedented.slice(at);
+}
+
 /** Script/style body re-indented to column zero: tabs→2 spaces, blank edges dropped, common indent removed. */
 function dedentBlock(raw: string): string {
   const lines = raw.replace(/\t/g, "  ").split("\n");
@@ -440,7 +575,7 @@ function formatNode(node: FormatNode, depth: number): string {
   if (node.raw !== undefined) {
     const lower = node.tag.toLowerCase();
     if (lower === "script" || lower === "style") {
-      const body = dedentBlock(node.raw);
+      const body = formatJsBlock(dedentBlock(node.raw));
       return body === ""
         ? `${pad}${open}></${node.tag}>`
         : `${pad}${open}>\n${body}\n${pad}</${node.tag}>`;

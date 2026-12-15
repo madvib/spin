@@ -1,5 +1,5 @@
 /**
- * Interactive components: the shared copy, register, render, and styling model.
+ * Components: the shared copy, register, render, and styling model.
  */
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
@@ -15,7 +15,7 @@ export default function AuthoringComponents(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
-        title="Interactive components"
+        title="Components"
         lede="Add a working picker, then change the way it looks without rewriting its keyboard controls."
         playgroundExample="components-select"
       />

@@ -101,7 +101,7 @@ export function CodeFrame(props: {
     const raw = props.code.trim();
     const lang = effectiveLang();
     const text = lang === "html" || lang === "spin" ? formatExampleHtml(raw) : raw;
-    return rewriteExampleImports(text, "minimal-ui");
+    return rewriteExampleImports(text, "acme-ui");
   };
   const codeTokens = createMemo(() => tokenizeCode(shown(), effectiveLang()));
   const resolvedValues = createMemo(() => {
