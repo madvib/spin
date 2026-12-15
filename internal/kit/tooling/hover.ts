@@ -457,8 +457,21 @@ const SKIP_TEXTS = new Set(["any", "unknown", "TokenRef", "string", "number", "b
 const BARE_TYPE_NAME = /^[A-Z][A-Za-z0-9]*$/;
 const MAX_TEXT = 480;
 
+const DOM_TYPE = /^(?:HTML|SVG)[A-Za-z]*Element$|^(?:Document|Window|Element|Node|Event|DOMStringMap|NamedNodeMap|NodeList|HTMLCollection|CSSStyleDeclaration|DOMTokenList|FileList|File|Blob|URL|DOMRect)$/;
+
+function cleanDocs(docs: string): string {
+  return docs
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
 function normalizeHover(value: string): string | null {
-  const paragraphs = value.split(/\n\n+/);
+  const fenced = /^```\w*\n([\s\S]*?)```\n?([\s\S]*)$/.exec(value.trim());
+  const paragraphs = fenced !== null ? [fenced[1]!, fenced[2] ?? ""] : value.split(/\n\n+/);
   let sig = (paragraphs[0] ?? "").replace(/\s*\n\s*/g, " ").trim();
   sig = sig.replace(/^\([^)]*\)\s*/, "");
   sig = sig.replace(/^(const|let|var|function|class|interface|type|enum|namespace)\s+/, "");
@@ -467,7 +480,9 @@ function normalizeHover(value: string): string | null {
   if (SKIP_TEXTS.has(sig) || BARE_TYPE_NAME.test(sig)) return null;
   if (/^[\w$]+: (string|number|boolean|unknown|any|void|never|object|symbol|bigint)$/.test(sig)) return null;
   if (sig.startsWith("{") || sig.startsWith("[") || /: \{\s*readonly/.test(sig)) return null;
-  const docs = paragraphs.slice(1).join("\n\n").trim();
+  const colon = sig.indexOf(": ");
+  if (colon > 0 && DOM_TYPE.test(sig.slice(colon + 2).trim())) return null;
+  const docs = cleanDocs(paragraphs.slice(1).join("\n\n"));
   return docs === "" ? sig : `${sig}\n${docs}`;
 }
 
@@ -508,7 +523,10 @@ async function main(): Promise<void> {
   await client.request("initialize", {
     processId: null,
     rootUri,
-    capabilities: { window: { workDoneProgress: true } },
+    capabilities: {
+      window: { workDoneProgress: true },
+      textDocument: { hover: { contentFormat: ["markdown", "plaintext"] } },
+    },
   });
   client.notify("initialized", {});
   for (const hash of hashes) {

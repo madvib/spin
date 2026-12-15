@@ -30,7 +30,7 @@ const WRAP_ROW_CLASS = ui({
   gap: tokens.spacing[2],
 });
 const TOP_ROW_CLASS = cx(WRAP_ROW_CLASS, ui({ justifyContent: "between" }));
-const LEDE_CLASS = ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted });
+const LEDE_CLASS = ui({ maxWidth: tokens.prose.measure, textStyle: "body", color: tokens.color.text_muted });
 const H1_CLASS = ui({ textStyle: "display" });
 const GROUP_CLASS = ui({
   textStyle: "overline",

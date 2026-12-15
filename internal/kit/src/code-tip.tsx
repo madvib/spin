@@ -6,7 +6,7 @@ const TIP_CLASS = ui({
   position: "fixed",
   zIndex: 60,
   pointerEvents: "none",
-  maxWidth: rem(30),
+  maxWidth: rem(26),
   backgroundColor: tokens.color.surface_raised,
   color: tokens.color.text,
   borderWidth: tokens.border.width,
@@ -18,12 +18,22 @@ const TIP_CLASS = ui({
   paddingInline: tokens.spacing[3],
 });
 
-const HEAD_CLASS = ui({ fontWeight: 600, whiteSpace: "pre-wrap", overflowWrap: "anywhere" });
+const HEAD_CLASS = ui({
+  textStyle: "code",
+  fontWeight: 600,
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
+});
 const BODY_CLASS = ui({
+  textStyle: "caption",
   color: tokens.color.text_muted,
   whiteSpace: "pre-wrap",
   overflowWrap: "anywhere",
-  marginTop: tokens.spacing[1],
+  borderTopWidth: tokens.border.width,
+  borderTopStyle: "solid",
+  borderTopColor: tokens.color.border,
+  paddingTop: tokens.spacing[2],
+  marginTop: tokens.spacing[2],
 });
 
 /**

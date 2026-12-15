@@ -280,7 +280,7 @@ function renderHeading(level: number, id: string, text: string): JSX.Element {
 
 export function Markdown(props: { text: string; class?: string }): JSX.Element {
   return (
-    <prose class={cx(ui({ marginBottom: tokens.spacing[6], width: "full" }), props.class ?? "")}>
+    <prose class={cx(ui({ marginBottom: tokens.spacing[6], width: "full", color: tokens.color.text_muted }), props.class ?? "")}>
       <For each={blocks(props.text)}>
         {(block) => {
           if (block.kind === "heading") {
