@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ui } from "@spinjs/spinnaret/runtime";
+import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { alert, badge, button, card, checkbox, label, stat, table } from "minimal-ui/primitives";
 

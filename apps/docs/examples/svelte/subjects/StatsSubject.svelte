@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ui } from "@spinjs/spinnaret/runtime";
+  import { ui } from "@spinjs/runtime";
   import { tokens } from "minimal-ui/tokens";
   import { badge, card, stat } from "minimal-ui/primitives";
 </script>
