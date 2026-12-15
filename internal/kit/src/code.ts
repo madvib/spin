@@ -30,6 +30,64 @@ export interface CodeToken {
   readonly value: string;
 }
 
+export interface AnnotatedToken extends CodeToken {
+  readonly title?: string;
+}
+
+const TOKEN_PATH = /tokens(?:\.[A-Za-z_][A-Za-z0-9_-]*|\[\s*\d+\s*\]|\[\s*["'][^"']+["']\s*\])+/g;
+
+/** Title `tokens.<path>` occurrences with their resolved values, splitting host tokens. */
+export function annotateTokenPaths(
+  tokens: readonly CodeToken[],
+  values: Readonly<Record<string, unknown>>,
+): readonly AnnotatedToken[] {
+  const text = tokens.map((t) => t.value).join("");
+  const spans: { start: number; end: number; type: CodeTokenType }[] = [];
+  let cursor = 0;
+  for (const token of tokens) {
+    spans.push({ start: cursor, end: cursor + token.value.length, type: token.type });
+    cursor += token.value.length;
+  }
+  const typeAt = (pos: number): CodeTokenType =>
+    spans.find((s) => pos >= s.start && pos < s.end)?.type ?? "plain";
+  const out: AnnotatedToken[] = [];
+  let at = 0;
+  for (const match of text.matchAll(TOKEN_PATH)) {
+    const start = match.index;
+    const hostType = typeAt(start);
+    if (hostType === "string" || hostType === "code-string" || hostType === "comment") continue;
+    const path = match[0]
+      .slice("tokens.".length)
+      .replace(/\[\s*(\d+)\s*\]/g, ".$1")
+      .replace(/\[\s*["']([^"']+)["']\s*\]/g, ".$1");
+    const value = values[path];
+    if (value === undefined) continue;
+    if (start > at) {
+      // Preserve original token boundaries in the untouched run.
+      let runAt = at;
+      for (const span of spans) {
+        if (span.end <= at || span.start >= start) continue;
+        const from = Math.max(span.start, at);
+        const to = Math.min(span.end, start);
+        if (to > from) out.push({ type: span.type, value: text.slice(from, to) });
+        runAt = Math.max(runAt, to);
+      }
+      void runAt;
+    }
+    out.push({ type: "property", value: match[0], title: `${path} = ${String(value)}` });
+    at = start + match[0].length;
+  }
+  if (at === 0) return [...tokens];
+  if (at < text.length) {
+    for (const span of spans) {
+      if (span.end <= at) continue;
+      const from = Math.max(span.start, at);
+      if (span.end > from) out.push({ type: span.type, value: text.slice(from, span.end) });
+    }
+  }
+  return out;
+}
+
 const WHITESPACE = /\s/;
 const NAME_STOP = /[\s=/>]/;
 

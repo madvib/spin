@@ -3,9 +3,11 @@
  * it, and the copy control for the markup.
  */
 import { icon } from "@spinjs/spinnaret/runtime";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
+  annotateTokenPaths,
+  type AnnotatedToken,
   type CodeToken,
   type CodeTokenType,
   formatExampleHtml,
@@ -13,11 +15,15 @@ import {
   rewriteExampleImports,
   tokenizeHtml,
 } from "./code.ts";
+import { designLanguages, isDesignLanguage, resolveTheme } from "@spinjs/theme";
+import { mode, theme } from "./theme-state.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export {
+  annotateTokenPaths,
   rewriteExampleImports,
+  type AnnotatedToken,
   type CodeToken,
   type CodeTokenType,
   formatExampleHtml,
@@ -61,9 +67,9 @@ const CODE_PRE = ui({
   marginBlock: 0,
   maxHeight: rem(22),
   maxWidth: "full",
-  whiteSpace: "pre",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "break-word",
   overflowY: "auto",
-  overflowX: "auto",
   scrollbarWidth: "none",
   backgroundColor: tokens.color.surface,
   padding: tokens.spacing[4],
@@ -177,6 +183,13 @@ export function Specimen(props: SpecimenProps): JSX.Element {
 
   const showCode = () => props.source !== undefined && view() === "code";
   const format = (source: string) => rewriteExampleImports(formatExampleHtml(source));
+  const codeTokens = createMemo(() => {
+    const source = props.source;
+    if (source === undefined) return [];
+    const name = theme();
+    const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
+    return annotateTokenPaths(tokenizeHtml(format(source)), resolveTheme(doc, mode()).values);
+  });
 
   const copy = async () => {
     const source = props.source;
@@ -346,8 +359,12 @@ export function Specimen(props: SpecimenProps): JSX.Element {
           <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
             <pre class={cx(CODE_PRE, props.codeClass ?? "")}>
               <code>
-                <For each={tokenizeHtml(format(source()))}>
-                  {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
+                <For each={codeTokens()}>
+                  {(token) => (
+                    <span class={CODE_INK[token.type]} title={token.title}>
+                      {token.value}
+                    </span>
+                  )}
                 </For>
               </code>
             </pre>

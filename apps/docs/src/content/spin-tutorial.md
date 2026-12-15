@@ -16,29 +16,85 @@ import { tokens } from "acme-ui/tokens";
 
 const s = tabs({
   items: [
-    { value: "desk", label: "Front desk", content: "3 parties waiting." },
-    { value: "kitchen", label: "Kitchen", content: "Order #4821 is on the pass." },
+    {
+      value: "desk",
+      label: "Front desk",
+      content: "3 parties waiting.",
+    },
+    {
+      value: "kitchen",
+      label: "Kitchen",
+      content: "Order #4821 is on the pass.",
+    },
   ],
   defaultValue: "desk",
 });
 </script>
 
-<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.md, flexDirection: "column", alignItems: "center" }) })}>
-  <div {...s.List({ base: ui({ marginBottom: tokens.spacing[4], display: "flex", gap: tokens.spacing[1], borderRadius: tokens.radius.lg, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[1] }) })}>
+<div
+  {...s.Root({
+    base: ui({
+      marginInline: "auto",
+      display: "flex",
+      width: "full",
+      maxWidth: tokens.breakpoint.md,
+      flexDirection: "column",
+      alignItems: "center",
+    }),
+  })}
+>
+  <div
+    {...s.List({
+      base: ui({
+        marginBottom: tokens.spacing[4],
+        display: "flex",
+        gap: tokens.spacing[1],
+        borderRadius: tokens.radius.lg,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[1],
+      }),
+    })}
+  >
     <template for={s.items} as={row} key={row.value}>
       <button
         {...s.Trigger(row, {
-          base: ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label", transitionProperty: "colors" }),
-          selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
+          base: ui({
+            borderRadius: tokens.radius.md,
+            paddingInline: tokens.spacing[4],
+            paddingBlock: tokens.spacing[2],
+            textStyle: "label",
+            transitionProperty: "colors",
+          }),
+          selected: ui({
+            backgroundColor: tokens.color.surface,
+            boxShadow: tokens.shadow.sm,
+          }),
           notSelected: ui({ color: tokens.color.text_muted }),
         })}
       >{row.label}</button>
     </template>
   </div>
   <template for={s.items} as={row} key={row.value}>
-    <p {...s.Content(row, { base: ui({ textAlign: "center", color: tokens.color.text_muted }) })}>{row.content}</p>
+    <p
+      {...s.Content(row, {
+        base: ui({ textAlign: "center", color: tokens.color.text_muted }),
+      })}
+    >
+      {row.content}
+    </p>
   </template>
-  <button class={ui({ marginTop: tokens.spacing[4], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "label" })} on:click={() => s.select("kitchen")}>Show kitchen</button>
+  <button
+    class={ui({
+      marginTop: tokens.spacing[4],
+      borderRadius: tokens.radius.md,
+      paddingInline: tokens.spacing[4],
+      paddingBlock: tokens.spacing[2],
+      textStyle: "label",
+    })}
+    on:click={() => s.select("kitchen")}
+  >
+    Show kitchen
+  </button>
 </div>
 ```
 
@@ -58,7 +114,9 @@ In the plain TypeScript project, keep the stylesheet and component imports in `s
 const heading = document.createElement("h1");
 heading.textContent = "Cafe board";
 
-document.querySelector("#app")!.append(heading, document.createElement("acme-desk"));
+document
+  .querySelector("#app")!
+  .append(heading, document.createElement("acme-desk"));
 ```
 
 In the React project, keep the imports in `src/main.tsx` and replace `src/App.tsx` with:

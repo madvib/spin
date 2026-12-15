@@ -119,19 +119,19 @@ const KINDS: readonly {
   {
     id: "all",
     label: "All",
-    note: "Native HTML elements & stateful UI components",
+    note: "Primitives and components from the shipped library",
     href: "/components",
   },
   {
     id: "primitive",
-    label: "HTML Elements",
-    note: "Styled native HTML tags — CSS only, zero JS (@spinjs/dev)",
+    label: "Primitives",
+    note: "Design-system recipes — typed calls over your brand tokens",
     href: "/components?kind=primitives",
   },
   {
     id: "machine",
-    label: "Interactive UI",
-    note: "Accessible stateful components — copyable markup + statecharts (@spinjs/runtime)",
+    label: "Components",
+    note: "Stateful .spin components — elements with props and events",
     href: "/components?kind=machines",
   },
 ];

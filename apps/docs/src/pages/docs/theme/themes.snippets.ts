@@ -67,17 +67,17 @@ export default spin({ brand: "minimal" });`,
     "6": { "$value": "1rem" }
   }
 }`,
-  brandLayers: `spin.ts                     # App integration (project root, auto-discovered)
+  brandLayers: `spin.ts                     # App integration (project root)
 spin/
-  index.ts                 # createDesignSystem(manifest) — embedded design system
+  index.ts                 # createDesignSystem(manifest)
   manifest.gen.ts          # Generated from the brand files below
-  reference.json           # Optional global scale overrides (color ramps, spacing steps)
+  reference.json           # Optional global scale overrides
   acme/
-    brand.json             # Brand definition: { "name": "acme" }
-    tokens.json            # Every token override: "$extends", faces, type styles, palette, shape
+    brand.json             # Brand definition
+    tokens.json            # Every token override
     themes/
-      catppuccin.palette.json  # Optional palette facet (data-palette="catppuccin")
-      compact.spacing.json     # Optional spacing facet (data-spacing="compact")
+      catppuccin.palette.json  # Optional palette facet
+      compact.spacing.json     # Optional spacing facet
   icons/
     <name>.svg             # Saved icon glyphs`,
   compositeStyle: `{

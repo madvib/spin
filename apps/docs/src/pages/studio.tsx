@@ -216,8 +216,8 @@ export default function Studio(): JSX.Element {
 
         <Section id="components" title="Components are part of the preview">
           <p class={ui({ textStyle: "body" })}>
-            The Components area shows primitives and machine components against the active brand. A
-            primitive exposes its editable tokens; a machine exposes its recipes and a{" "}
+            The Components area shows primitives and components against the active brand. A
+            primitive exposes its editable tokens; a component exposes its recipes and a{" "}
             <strong>Copy to project</strong> action.
           </p>
           <p class={ui({ textStyle: "body" })}>
