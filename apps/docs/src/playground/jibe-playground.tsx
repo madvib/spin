@@ -26,11 +26,21 @@ import capacityMeterSource from "../../examples/shared/capacity-meter.spin?raw";
 import dialogComponentSource from "../../examples/shared/dialog.spin?raw";
 import selectComponentSource from "../../examples/shared/select.spin?raw";
 import capacityPrimitiveSource from "../../examples/shared/capacity.primitive.ts?raw";
-import solidShowcaseSource from "../../examples/solid/subjects/Showcase.tsx?raw";
-import reactShowcaseSource from "../../examples/react/subjects/Showcase.tsx?raw";
-import vanillaShowcaseSource from "../../examples/vanilla/subjects/showcase.ts?raw";
-import vueShowcaseSource from "../../examples/vue/subjects/Showcase.vue?raw";
-import svelteShowcaseSource from "../../examples/svelte/subjects/Showcase.svelte?raw";
+import solidStylesSource from "../../examples/solid/subjects/Styles.tsx?raw";
+import solidPrimitivesSource from "../../examples/solid/subjects/Primitives.tsx?raw";
+import solidComponentSource from "../../examples/solid/subjects/Component.tsx?raw";
+import reactStylesSource from "../../examples/react/subjects/Styles.tsx?raw";
+import reactPrimitivesSource from "../../examples/react/subjects/Primitives.tsx?raw";
+import reactComponentSource from "../../examples/react/subjects/Component.tsx?raw";
+import vanillaStylesSource from "../../examples/vanilla/subjects/styles.ts?raw";
+import vanillaPrimitivesSource from "../../examples/vanilla/subjects/primitives.ts?raw";
+import vanillaComponentSource from "../../examples/vanilla/subjects/component.ts?raw";
+import vueStylesSource from "../../examples/vue/subjects/Styles.vue?raw";
+import vuePrimitivesSource from "../../examples/vue/subjects/Primitives.vue?raw";
+import vueComponentSource from "../../examples/vue/subjects/Component.vue?raw";
+import svelteStylesSource from "../../examples/svelte/subjects/Styles.svelte?raw";
+import sveltePrimitivesSource from "../../examples/svelte/subjects/Primitives.svelte?raw";
+import svelteComponentSource from "../../examples/svelte/subjects/Component.svelte?raw";
 import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
@@ -166,11 +176,31 @@ export default defineVentConfig({
 
 const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
-const SOLID_SUBJECT_SOURCES: Record<Subject, string> = { showcase: solidShowcaseSource };
-const REACT_SUBJECT_SOURCES: Record<Subject, string> = { showcase: reactShowcaseSource };
-const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = { showcase: vanillaShowcaseSource };
-const VUE_SUBJECT_SOURCES: Record<Subject, string> = { showcase: vueShowcaseSource };
-const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = { showcase: svelteShowcaseSource };
+const SOLID_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: solidStylesSource,
+  primitives: solidPrimitivesSource,
+  component: solidComponentSource,
+};
+const REACT_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: reactStylesSource,
+  primitives: reactPrimitivesSource,
+  component: reactComponentSource,
+};
+const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: vanillaStylesSource,
+  primitives: vanillaPrimitivesSource,
+  component: vanillaComponentSource,
+};
+const VUE_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: vueStylesSource,
+  primitives: vuePrimitivesSource,
+  component: vueComponentSource,
+};
+const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: svelteStylesSource,
+  primitives: sveltePrimitivesSource,
+  component: svelteComponentSource,
+};
 
 /** Authored source for one subject in one framework, as the docs examples ship it. */
 export function subjectSource(framework: PlaygroundFramework, subject: Subject): string {
@@ -201,7 +231,7 @@ export function subjectFilePath(framework: PlaygroundFramework, subject: Subject
     case "svelte":
       return "src/App.svelte";
     case "vanilla":
-      return "src/main.ts";
+      return `src/${subject}.ts`;
   }
 }
 
@@ -243,32 +273,32 @@ export function workspaceFiles(
     case "solid":
       return {
         ...common,
-        [entry]: `${prelude}${mainSource(solidMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [entry]: `${prelude}${mainSource(solidMainSource, "./subjects/Styles.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.tsx": SOLID_SUBJECT_SOURCES[subject],
       };
     case "react":
       return {
         ...common,
-        [entry]: `${prelude}${mainSource(reactMainSource, "./subjects/Showcase.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [entry]: `${prelude}${mainSource(reactMainSource, "./subjects/Styles.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.tsx": REACT_SUBJECT_SOURCES[subject],
       };
     case "vue":
       return {
         ...common,
-        [entry]: `${prelude}${mainSource(vueMainSource, "./subjects/Showcase.vue", "./App.vue")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [entry]: `${prelude}${mainSource(vueMainSource, "./subjects/Styles.vue", "./App.vue")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.vue": VUE_SUBJECT_SOURCES[subject],
       };
     case "svelte":
       return {
         ...common,
-        [entry]: `${prelude}${mainSource(svelteMainSource, "./subjects/Showcase.svelte", "./App.svelte")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [entry]: `${prelude}${mainSource(svelteMainSource, "./subjects/Styles.svelte", "./App.svelte")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
         "src/App.svelte": SVELTE_SUBJECT_SOURCES[subject],
       };
     case "vanilla":
       return {
         ...common,
-        [entry]: `${prelude}${mainSource(vanillaMainSource, "./subjects/showcase.ts", "./showcase.ts")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
-        "src/showcase.ts": VANILLA_SUBJECT_SOURCES[subject],
+        [entry]: `${prelude}${mainSource(vanillaMainSource, "./subjects/styles.ts", `./${subject}.ts`)}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [`src/${subject}.ts`]: VANILLA_SUBJECT_SOURCES[subject],
       };
   }
 }
@@ -434,7 +464,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     const fw = props.framework ?? "solid";
-    const defaultActive = subjectFilePath(fw, props.subject ?? "showcase");
+    const defaultActive = subjectFilePath(fw, props.subject ?? "styles");
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
       files: withHidden({ ...files, ...seed }),
@@ -478,7 +508,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       try {
         await activeHandle.reset({
           files: withHidden(full),
-          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "showcase"),
+          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "styles"),
         });
         appliedFiles = full;
         appliedSignature = signature;
@@ -511,7 +541,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (node === undefined) return undefined;
     const files = themedFiles(
       props.framework ?? "solid",
-      props.subject ?? "showcase",
+      props.subject ?? "styles",
       theme(),
       mode(),
       palette(),

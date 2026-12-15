@@ -26,7 +26,6 @@ function nextHydrateContext() {
 	};
 }
 var equalFn = (a, b) => a === b;
-var $TRACK = Symbol("solid-track");
 var signalOptions = { equals: equalFn };
 var ERROR = null;
 var runEffects = runQueue;
@@ -87,18 +86,6 @@ function createRenderEffect(fn, value, options) {
 	if (Scheduler && Transition && Transition.running) Updates.push(c);
 	else updateComputation(c);
 }
-function createMemo(fn, value, options) {
-	options = options ? Object.assign({}, signalOptions, options) : signalOptions;
-	const c = createComputation(fn, value, true, 0);
-	c.observers = null;
-	c.observerSlots = null;
-	c.comparator = options.equals || void 0;
-	if (Scheduler && Transition && Transition.running) {
-		c.tState = STALE;
-		Updates.push(c);
-	} else updateComputation(c);
-	return readSignal.bind(c);
-}
 function untrack$1(fn) {
 	if (!ExternalSourceConfig && Listener === null) return fn();
 	const listener = Listener;
@@ -115,9 +102,6 @@ function onCleanup(fn) {
 	else if (Owner.cleanups === null) Owner.cleanups = [fn];
 	else Owner.cleanups.push(fn);
 	return fn;
-}
-function getOwner() {
-	return Owner;
 }
 function startTransition(fn) {
 	if (Transition && Transition.running) {
@@ -530,95 +514,6 @@ function handleError(err, owner = Owner) {
 	});
 	else runErrors(error, fns, owner);
 }
-var FALLBACK = Symbol("fallback");
-function dispose(d) {
-	for (let i = 0; i < d.length; i++) d[i]();
-}
-function mapArray(list, mapFn, options = {}) {
-	let items = [], mapped = [], disposers = [], len = 0, indexes = mapFn.length > 1 ? [] : null;
-	onCleanup(() => dispose(disposers));
-	return () => {
-		let newItems = list() || [], newLen = newItems.length, i, j;
-		newItems[$TRACK];
-		return untrack$1(() => {
-			let newIndices, newIndicesNext, temp, tempdisposers, tempIndexes, start, end, newEnd, item;
-			if (newLen === 0) {
-				if (len !== 0) {
-					dispose(disposers);
-					disposers = [];
-					items = [];
-					mapped = [];
-					len = 0;
-					indexes && (indexes = []);
-				}
-				if (options.fallback) {
-					items = [FALLBACK];
-					mapped[0] = createRoot((disposer) => {
-						disposers[0] = disposer;
-						return options.fallback();
-					});
-					len = 1;
-				}
-			} else if (len === 0) {
-				mapped = new Array(newLen);
-				for (j = 0; j < newLen; j++) {
-					items[j] = newItems[j];
-					mapped[j] = createRoot(mapper);
-				}
-				len = newLen;
-			} else {
-				temp = new Array(newLen);
-				tempdisposers = new Array(newLen);
-				indexes && (tempIndexes = new Array(newLen));
-				for (start = 0, end = Math.min(len, newLen); start < end && items[start] === newItems[start]; start++);
-				for (end = len - 1, newEnd = newLen - 1; end >= start && newEnd >= start && items[end] === newItems[newEnd]; end--, newEnd--) {
-					temp[newEnd] = mapped[end];
-					tempdisposers[newEnd] = disposers[end];
-					indexes && (tempIndexes[newEnd] = indexes[end]);
-				}
-				newIndices = /* @__PURE__ */ new Map();
-				newIndicesNext = new Array(newEnd + 1);
-				for (j = newEnd; j >= start; j--) {
-					item = newItems[j];
-					i = newIndices.get(item);
-					newIndicesNext[j] = i === void 0 ? -1 : i;
-					newIndices.set(item, j);
-				}
-				for (i = start; i <= end; i++) {
-					item = items[i];
-					j = newIndices.get(item);
-					if (j !== void 0 && j !== -1) {
-						temp[j] = mapped[i];
-						tempdisposers[j] = disposers[i];
-						indexes && (tempIndexes[j] = indexes[i]);
-						j = newIndicesNext[j];
-						newIndices.set(item, j);
-					} else disposers[i]();
-				}
-				for (j = start; j < newLen; j++) if (j in temp) {
-					mapped[j] = temp[j];
-					disposers[j] = tempdisposers[j];
-					if (indexes) {
-						indexes[j] = tempIndexes[j];
-						indexes[j](j);
-					}
-				} else mapped[j] = createRoot(mapper);
-				mapped = mapped.slice(0, len = newLen);
-				items = newItems.slice(0);
-			}
-			return mapped;
-		});
-		function mapper(disposer) {
-			disposers[j] = disposer;
-			if (indexes) {
-				const [s, set] = createSignal(j);
-				indexes[j] = set;
-				return mapFn(newItems[j], s);
-			}
-			return mapFn(newItems[j]);
-		}
-	};
-}
 var hydrationEnabled = false;
 function createComponent(Comp, props) {
 	if (hydrationEnabled) {
@@ -631,10 +526,6 @@ function createComponent(Comp, props) {
 		}
 	}
 	return untrack$1(() => Comp(props || {}));
-}
-function For(props) {
-	const fallback = "fallback" in props && { fallback: () => props.fallback };
-	return createMemo(mapArray(() => props.each, props.children, fallback || void 0));
 }
 // ../../node_modules/.bun/solid-js@1.9.21/node_modules/solid-js/web/dist/web.js
 function reconcileArrays(parentNode, a, b) {
@@ -4007,7 +3898,6 @@ var mix = (a, b, percent) => ({ mix: [
 	percent
 ] });
 var blur = (radius) => ({ blur: radius });
-var neg = (value) => ({ neg: value });
 var translate = (x, y) => ({ translate: [x, y] });
 var side = (width, style, color) => ({ side: color === void 0 ? [width, style] : [
 	width,
@@ -4018,12 +3908,7 @@ var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
 var sub = calcOp("sub");
 var mul = calcOp("mul");
-var div = calcOp("div");
 var min = calcOp("min");
-var polygon = (points) => ({ clip: {
-	kind: "polygon",
-	points
-} });
 var inset = (...args) => ({ clip: {
 	kind: "inset",
 	args
@@ -4037,26 +3922,6 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
-/** Runtime-varying value: the runtime writes the custom property; the
-*  fallback is the static default before the first write. */
-var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
-	varRef: name,
-	fallback
-};
-var flex = (grow, shrink, basis) => ({ flexTriple: [
-	grow,
-	shrink,
-	basis
-] });
-var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
-	inset,
-	x,
-	y,
-	blur,
-	spread,
-	color
-} });
-var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -4817,517 +4682,6 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
-// ../../packages/primitives/src/primitives/alert.primitive.ts
-var alert = defineSlotPrimitive("alert", {
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				alignItems: "start",
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				backgroundColor: tokens.color.surface_raised,
-				paddingBlock: tokens.spacing[3],
-				paddingInline: tokens.spacing[4],
-				color: tokens.color.text,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				nest: { "& .alert-description": { color: "inherit" } }
-			},
-			variants: {
-				tone: {
-					accent: { vars: { "--alert-tone": tokens.color.accent } },
-					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
-					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
-					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
-					primary: { vars: { "--alert-tone": tokens.color.primary } },
-					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
-					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
-				},
-				style: {
-					solid: {},
-					muted: {},
-					filled: {},
-					outline: {}
-				}
-			},
-			compoundVariants: [
-				{
-					when: {
-						tone: "accent",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
-				},
-				{
-					when: {
-						tone: "success",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_accent },
-						backgroundColor: tokens.color.accent,
-						color: tokens.color.on_accent,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_success },
-						backgroundColor: tokens.color.semantic.success,
-						color: tokens.color.on_semantic_success,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_warning },
-						backgroundColor: tokens.color.semantic.warning,
-						color: tokens.color.on_semantic_warning,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_error },
-						backgroundColor: tokens.color.semantic.error,
-						color: tokens.color.on_semantic_error,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_primary },
-						backgroundColor: tokens.color.primary,
-						color: tokens.color.on_primary,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_secondary },
-						backgroundColor: tokens.color.secondary,
-						color: tokens.color.on_secondary,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.surface_raised },
-						backgroundColor: tokens.color.text_muted,
-						color: tokens.color.surface_raised,
-						borderColor: tokens.color.text_muted
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.border
-					}
-				}
-			]
-		},
-		icon: { base: {
-			display: "flex",
-			flexShrink: 0,
-			color: v("--alert-tone", tokens.color.text_muted),
-			nest: { "& > svg, & > img": {
-				width: tokens.spacing[5],
-				height: tokens.spacing[5]
-			} }
-		} },
-		body: { base: {
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1],
-			minWidth: 0,
-			flex: 1
-		} },
-		title: { base: {
-			textStyle: "label",
-			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
-			minWidth: 0
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			minWidth: 0
-		} },
-		action: { base: {
-			display: "flex",
-			alignItems: "center",
-			flexShrink: 0,
-			marginInlineStart: "auto"
-		} }
-	}
-});
-// ../../packages/primitives/src/primitives/badge.primitive.ts
-var badge = definePrimitive("badge", {
-	base: {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: tokens.spacing[1],
-		width: "fit",
-		borderRadius: tokens.radius.badge,
-		textStyle: "caption-emphasized",
-		paddingInline: tokens.spacing[2],
-		paddingBlock: tokens.spacing[1],
-		lineHeight: 1,
-		color: tokens.color.text,
-		borderWidth: tokens.badge.edge,
-		borderStyle: "solid",
-		borderColor: tokens.color.border
-	},
-	variants: {
-		tone: {
-			primary: {
-				backgroundColor: tokens.color.primary,
-				color: tokens.color.on_primary
-			},
-			secondary: {
-				backgroundColor: tokens.color.secondary,
-				color: tokens.color.on_secondary
-			},
-			neutral: {
-				backgroundColor: tokens.color.surface_raised,
-				borderWidth: tokens.border.width
-			},
-			accent: {
-				backgroundColor: tokens.color.accent,
-				color: tokens.color.on_accent
-			},
-			success: {
-				backgroundColor: tokens.color.semantic.success,
-				color: tokens.color.on_semantic_success
-			},
-			warning: {
-				backgroundColor: tokens.color.semantic.warning,
-				color: tokens.color.on_semantic_warning
-			},
-			danger: {
-				backgroundColor: tokens.color.semantic.error,
-				color: tokens.color.on_semantic_error
-			},
-			info: {
-				backgroundColor: tokens.color.semantic.info,
-				color: tokens.color.on_semantic_info
-			}
-		},
-		style: {
-			solid: {},
-			muted: {}
-		},
-		size: {
-			sm: {
-				textStyle: "caption",
-				paddingInline: tokens.spacing[1],
-				paddingBlock: div(tokens.spacing[1], 2)
-			},
-			lg: {
-				textStyle: "label",
-				paddingInline: tokens.spacing[4],
-				paddingBlock: tokens.spacing[1]
-			}
-		},
-		dot: { true: { nest: { "&::before": {
-			content: text(""),
-			flexShrink: 0,
-			width: div(tokens.spacing[3], 2),
-			height: div(tokens.spacing[3], 2),
-			borderRadius: tokens.radius.full,
-			backgroundColor: "currentColor"
-		} } } },
-		pill: { true: { borderRadius: tokens.radius.full } }
-	},
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	compoundVariants: [
-		{
-			when: {
-				tone: "primary",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.primary,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 92)
-			}
-		},
-		{
-			when: {
-				tone: "secondary",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.secondary,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 92)
-			}
-		},
-		{
-			when: {
-				tone: "neutral",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.border,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 92)
-			}
-		},
-		{
-			when: {
-				tone: "accent",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.accent,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 92)
-			}
-		},
-		{
-			when: {
-				tone: "success",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.success,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 92)
-			}
-		},
-		{
-			when: {
-				tone: "warning",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.warning,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 92)
-			}
-		},
-		{
-			when: {
-				tone: "danger",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.error,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 92)
-			}
-		},
-		{
-			when: {
-				tone: "info",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.info,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.info, 92)
-			}
-		}
-	]
-});
 // ../../packages/primitives/src/primitives/button.primitive.ts
 var button = definePrimitive("button", {
 	base: {
@@ -5672,381 +5026,6 @@ var button = definePrimitive("button", {
 		}
 	]
 });
-// ../../packages/primitives/src/primitives/card.primitive.ts
-var compactInset = tokens.spacing[3];
-var spaciousInset = tokens.spacing[8];
-var defaultBleed = neg(tokens.card.padding);
-var compactBleed = neg(compactInset);
-var spaciousBleed = neg(spaciousInset);
-var card = defineSlotPrimitive("card", {
-	defaultVariants: { width: "default" },
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				flexDirection: "column",
-				width: pct(100),
-				minWidth: 0,
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				boxShadow: tokens.shadow.surface,
-				backgroundColor: tokens.color.surface_raised,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				padding: tokens.card.padding,
-				backdropFilter: blur(tokens.surface.blur),
-				WebkitBackdropFilter: blur(tokens.surface.blur),
-				nest: {
-					"& > .card-figure": { marginInline: defaultBleed },
-					"& > .card-figure:first-child": {
-						marginBlockStart: defaultBleed,
-						borderStartStartRadius: tokens.radius.surface,
-						borderStartEndRadius: tokens.radius.surface
-					},
-					"& > .card-figure:last-child": {
-						marginBlockEnd: defaultBleed,
-						borderEndStartRadius: tokens.radius.surface,
-						borderEndEndRadius: tokens.radius.surface
-					}
-				}
-			},
-			variants: {
-				width: {
-					narrow: { maxWidth: rem(24) },
-					default: { maxWidth: tokens.card.width },
-					wide: { maxWidth: rem(48) }
-				},
-				interactive: { true: {
-					transitionProperty: "colors",
-					transitionDuration: tokens.motion.duration.fast,
-					transitionTimingFunction: tokens.motion.easing.standard
-				} },
-				ghost: { true: {
-					boxShadow: "none",
-					backgroundColor: "transparent",
-					borderStyle: "none",
-					backdropFilter: "none",
-					WebkitBackdropFilter: "none"
-				} },
-				padding: {
-					compact: {
-						padding: compactInset,
-						nest: {
-							"& > .card-figure": { marginInline: compactBleed },
-							"& > .card-figure:first-child": { marginBlockStart: compactBleed },
-							"& > .card-figure:last-child": { marginBlockEnd: compactBleed }
-						}
-					},
-					spacious: {
-						padding: spaciousInset,
-						nest: {
-							"& > .card-figure": { marginInline: spaciousBleed },
-							"& > .card-figure:first-child": { marginBlockStart: spaciousBleed },
-							"& > .card-figure:last-child": { marginBlockEnd: spaciousBleed }
-						}
-					}
-				},
-				radius: {
-					sharp: { borderRadius: tokens.radius.none },
-					round: { borderRadius: tokens.radius.lg }
-				}
-			},
-			compoundVariants: [{
-				when: { interactive: "true" },
-				state: "hover",
-				apply: { borderColor: tokens.color.border_strong }
-			}, {
-				when: { interactive: "true" },
-				state: "focusWithin",
-				apply: { borderColor: tokens.color.border_strong }
-			}]
-		},
-		header: { base: {
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "start",
-			gap: tokens.spacing[4],
-			rowGap: tokens.spacing[2],
-			nest: { "& > :first-child": {
-				minWidth: 0,
-				flex: flex(1, 1, tokens.spacing[36])
-			} }
-		} },
-		title: { base: {
-			textStyle: "subtitle-emphasized",
-			minWidth: 0,
-			color: tokens.color.text,
-			overflowWrap: "anywhere"
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			color: tokens.color.text_muted,
-			minWidth: 0,
-			width: "full",
-			order: "last",
-			overflowWrap: "anywhere"
-		} },
-		action: { base: {
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "center",
-			gap: tokens.spacing[2],
-			marginInlineStart: "auto",
-			maxWidth: "full"
-		} },
-		content: { base: {
-			display: "block",
-			minWidth: 0
-		} },
-		footer: {
-			base: {
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[4],
-				marginBlockStart: tokens.spacing[2]
-			},
-			variants: { align: {
-				end: { justifyContent: "end" },
-				between: { justifyContent: "between" }
-			} }
-		},
-		figure: { base: {
-			display: "block",
-			overflow: "hidden",
-			minWidth: 0,
-			nest: { "& > svg, & > img": {
-				display: "block",
-				maxWidth: "full",
-				height: "auto"
-			} }
-		} }
-	}
-});
-// ../../packages/primitives/src/primitives/checkbox.primitive.ts
-var depthScale = div(tokens.checkbox.depth, 1.5);
-var tickInset = div(tokens.spacing[5], 8);
-var smTickInset = div(tokens.spacing[4], 8);
-var lgTickInset = div(tokens.spacing[6], 8);
-var checkedState = {
-	backgroundColor: tokens.color.primary,
-	color: tokens.color.on_primary,
-	borderColor: tokens.checkbox.checked_border,
-	boxShadow: [tokens.checkbox.shadow, insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border)]
-};
-var checkbox = definePrimitive("checkbox", {
-	base: {
-		display: "inline-block",
-		position: "relative",
-		padding: tokens.spacing[0],
-		minHeight: 0,
-		cursor: "pointer",
-		borderRadius: tokens.radius.sm,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border_strong,
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		appearance: "none",
-		flex: "none",
-		verticalAlign: div(mul(tokens.icon.md, -1), 8),
-		width: tokens.spacing[5],
-		height: tokens.spacing[5],
-		backgroundColor: tokens.color.field,
-		color: tokens.color.text,
-		boxShadow: [
-			tokens.checkbox.shadow,
-			insetShadow(0, mul(tokens.border.width, depthScale), mul(tokens.border.width, 2, depthScale), 0, tokens.color.border),
-			insetShadow(0, mul(tokens.border.width, -1, depthScale), 0, 0, tokens.color.surface_raised)
-		],
-		transitionProperty: [
-			"background-color",
-			"box-shadow",
-			"border-color"
-		],
-		nest: {
-			"&::before": {
-				display: "block",
-				position: "absolute",
-				backgroundColor: "currentColor",
-				opacity: tokens.opacity[0],
-				content: text(""),
-				inset: tickInset,
-				rotate: 45,
-				transformOrigin: "center",
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(70), pct(80)],
-					[pct(70), pct(100)]
-				]),
-				transitionProperty: [
-					"clip-path",
-					"opacity",
-					"scale"
-				],
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard,
-				transitionDelay: tokens.motion.duration.fast
-			},
-			"&:checked::before": [{
-				opacity: tokens.opacity[100],
-				translate: translate(0, mul(-1, tokens.border.width)),
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(0)],
-					[pct(70), pct(0)],
-					[pct(70), pct(100)]
-				])
-			}, {
-				at: "starting-style",
-				opacity: tokens.opacity[0],
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(70), pct(80)],
-					[pct(70), pct(100)]
-				])
-			}],
-			"&:indeterminate::before": {
-				opacity: tokens.opacity[100],
-				rotate: 0,
-				scale: [1, .5],
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(80), pct(80)],
-					[pct(80), pct(100)]
-				])
-			}
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: tokens.spacing[4],
-			height: tokens.spacing[4],
-			nest: { "&::before": { inset: smTickInset } }
-		},
-		md: {
-			width: tokens.spacing[5],
-			height: tokens.spacing[5],
-			nest: { "&::before": { inset: tickInset } }
-		},
-		lg: {
-			width: tokens.spacing[6],
-			height: tokens.spacing[6],
-			nest: { "&::before": { inset: lgTickInset } }
-		}
-	} },
-	states: {
-		checked: checkedState,
-		indeterminate: checkedState,
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			boxShadow: "none",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/details.primitive.ts
-var chevronSize = div(mul(tokens.icon.md, 3), 8);
-var fastTiming = {
-	transitionDuration: tokens.motion.duration.fast,
-	transitionTimingFunction: tokens.motion.easing.standard
-};
-var details = defineSlotPrimitive("details", { slots: {
-	root: { base: {
-		backgroundColor: tokens.color.surface_raised,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border,
-		borderRadius: tokens.radius.surface,
-		inlineSize: pct(100),
-		minInlineSize: 0,
-		nest: {
-			"&[open] .details-content": {
-				gridTemplateRows: [1],
-				visibility: "visible"
-			},
-			summary: {
-				display: "flex",
-				textStyle: "label",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[2],
-				padding: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				cursor: "pointer",
-				...fastTiming,
-				transitionProperty: "colors",
-				listStyleType: "none",
-				color: tokens.color.text
-			},
-			"summary:hover": { backgroundColor: tokens.color.surface_sunken },
-			"&[open] > summary": {
-				borderEndEndRadius: 0,
-				borderEndStartRadius: 0
-			},
-			"summary::-webkit-details-marker": { display: "none" },
-			"summary:focus-visible": {
-				outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-				outlineOffset: tokens.focus.offset
-			},
-			"summary::after": {
-				content: text(""),
-				display: "block",
-				...fastTiming,
-				borderColor: tokens.color.text_muted,
-				flex: "none",
-				marginInlineStart: "auto",
-				width: chevronSize,
-				height: chevronSize,
-				borderInlineEnd: side(tokens.border.width, "solid"),
-				borderBlockEnd: side(tokens.border.width, "solid"),
-				rotate: -45,
-				transitionProperty: ["rotate", "border-color"]
-			},
-			"summary:hover::after": { borderColor: tokens.color.text },
-			"&[open] > summary::after": { rotate: 45 }
-		}
-	} },
-	content: { base: {
-		display: "grid",
-		gridTemplateRows: [0],
-		visibility: "hidden",
-		transitionProperty: ["grid-template-rows", "visibility"],
-		transitionDuration: tokens.motion.duration.slow,
-		transitionTimingFunction: tokens.motion.easing.standard
-	} },
-	inner: { base: {
-		overflow: "hidden",
-		minHeight: 0,
-		paddingInline: tokens.spacing[3],
-		paddingBlockStart: tokens.spacing[2],
-		paddingBlockEnd: tokens.spacing[3],
-		overflowWrap: "anywhere",
-		nest: {
-			"& > details": { marginBlockEnd: tokens.spacing[2] },
-			"& > details:last-child": { marginBlockEnd: tokens.spacing[3] }
-		}
-	} }
-} });
 // ../../packages/primitives/src/primitives/dialog.primitive.ts
 var headerRow = {
 	display: "flex",
@@ -6445,351 +5424,6 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
-// ../../packages/primitives/src/primitives/radio.primitive.ts
-var dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
-var smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
-var lgDot = div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2);
-var radio = definePrimitive("radio", {
-	base: {
-		display: "inline-block",
-		position: "relative",
-		cursor: "pointer",
-		minHeight: 0,
-		padding: tokens.spacing[0],
-		backgroundColor: tokens.color.field,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border_strong,
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		appearance: "none",
-		verticalAlign: "middle",
-		flex: "none",
-		width: tokens.spacing[5],
-		height: tokens.spacing[5],
-		borderRadius: pct(50),
-		transitionProperty: ["background-color", "border-color"],
-		nest: {
-			"&::after": {
-				position: "absolute",
-				margin: "auto",
-				top: tokens.spacing[0],
-				right: tokens.spacing[0],
-				bottom: tokens.spacing[0],
-				left: tokens.spacing[0],
-				backgroundColor: tokens.color.primary,
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard,
-				content: text(""),
-				borderRadius: pct(50),
-				width: dot,
-				height: dot,
-				scale: 0,
-				transitionProperty: ["scale"]
-			},
-			"&:checked::after": { scale: 1 },
-			"&:is(:disabled, [aria-disabled=\"true\"])::after": { backgroundColor: "currentColor" }
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: tokens.spacing[4],
-			height: tokens.spacing[4],
-			nest: { "&::after": {
-				width: smDot,
-				height: smDot
-			} }
-		},
-		md: {
-			width: tokens.spacing[5],
-			height: tokens.spacing[5],
-			nest: { "&::after": {
-				width: dot,
-				height: dot
-			} }
-		},
-		lg: {
-			width: tokens.spacing[6],
-			height: tokens.spacing[6],
-			nest: { "&::after": {
-				width: lgDot,
-				height: lgDot
-			} }
-		}
-	} },
-	states: {
-		checked: { borderColor: tokens.color.primary },
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			boxShadow: "none",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/stat.primitive.ts
-var stat = defineSlotPrimitive("stat", { slots: {
-	root: { base: {
-		display: "flex",
-		minWidth: 0,
-		flexDirection: "column",
-		gap: tokens.spacing[1],
-		overflowWrap: "anywhere"
-	} },
-	row: { base: {
-		display: "flex",
-		flexWrap: "wrap",
-		alignItems: "start",
-		gap: tokens.spacing[4],
-		nest: { "& > *": {
-			minWidth: 0,
-			flex: flex(1, 1, tokens.spacing[36])
-		} }
-	} },
-	title: { base: {
-		textStyle: "caption-emphasized",
-		color: tokens.color.text_muted
-	} },
-	value: { base: {
-		textStyle: "title",
-		fontVariantNumeric: "tabular-nums",
-		color: tokens.color.text
-	} },
-	delta: {
-		base: {
-			display: "inline-flex",
-			alignItems: "baseline",
-			gap: tokens.spacing[1],
-			textStyle: "caption-emphasized",
-			fontVariantNumeric: "tabular-nums",
-			color: tokens.color.text_muted
-		},
-		variants: { tone: {
-			success: { color: tokens.color.semantic.success },
-			danger: { color: tokens.color.semantic.error },
-			warning: { color: tokens.color.semantic.warning },
-			neutral: { color: tokens.color.text_muted }
-		} }
-	},
-	desc: { base: {
-		textStyle: "caption",
-		color: tokens.color.text_muted
-	} }
-} });
-// ../../packages/primitives/src/primitives/switch.primitive.ts
-var thumb = sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8));
-var smThumb = sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8));
-var lgThumb = sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8));
-var switchInput = definePrimitive("switch", {
-	base: {
-		backgroundColor: tokens.color.surface_raised,
-		appearance: "none",
-		display: "inline-grid",
-		gridTemplateColumns: [
-			0,
-			1,
-			1
-		],
-		position: "relative",
-		cursor: "pointer",
-		verticalAlign: "middle",
-		userSelect: "none",
-		justifyItems: "center",
-		alignItems: "center",
-		padding: 0,
-		minHeight: 0,
-		width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
-		height: tokens.spacing[5],
-		border: side(tokens.border.width, "solid", tokens.color.border_control),
-		borderRadius: tokens.switch.radius,
-		boxShadow: tokens.switch.shadow,
-		transitionProperty: [
-			"grid-template-columns",
-			"background-color",
-			"border-color"
-		],
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		nest: {
-			"&::before": {
-				backgroundColor: tokens.color.text,
-				borderRadius: tokens.switch.thumb_radius,
-				content: text(""),
-				gridColumn: 2,
-				gridRow: 1,
-				display: "block",
-				alignSelf: "center",
-				height: thumb,
-				width: thumb,
-				opacity: tokens.opacity[50],
-				transitionProperty: ["background-color"],
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard
-			},
-			"&:checked::before": {
-				backgroundColor: tokens.color.on_primary,
-				opacity: tokens.opacity[100]
-			},
-			"&:is(:disabled, [aria-disabled=\"true\"])::before": { backgroundColor: "currentColor" }
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[4],
-			nest: { "&::before": {
-				width: smThumb,
-				height: smThumb
-			} }
-		},
-		md: {
-			width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[5],
-			nest: { "&::before": {
-				width: thumb,
-				height: thumb
-			} }
-		},
-		lg: {
-			width: sub(mul(tokens.spacing[6], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[6],
-			nest: { "&::before": {
-				width: lgThumb,
-				height: lgThumb
-			} }
-		}
-	} },
-	states: {
-		checked: {
-			backgroundColor: tokens.color.primary,
-			color: tokens.color.on_primary,
-			borderColor: tokens.switch.checked_border,
-			gridTemplateColumns: [
-				1,
-				1,
-				0
-			]
-		},
-		indeterminate: { gridTemplateColumns: [
-			.5,
-			1,
-			.5
-		] },
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled,
-			boxShadow: "none"
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/table.primitive.ts
-var cellRule = side(tokens.border.width, "solid", tokens.color.border);
-var table = definePrimitive("table", {
-	base: {
-		textStyle: "body-sm",
-		width: "full",
-		color: tokens.color.text,
-		borderCollapse: "collapse",
-		borderSpacing: 0,
-		fontVariantNumeric: "tabular-nums",
-		textAlign: "start",
-		nest: {
-			"td, th": {
-				paddingInline: tokens.spacing[3],
-				paddingBlock: tokens.spacing[2],
-				borderBottom: cellRule
-			},
-			th: {
-				fontFamily: tokens.element.th.type.family,
-				fontSize: tokens.element.th.type.size,
-				fontWeight: tokens.element.th.type.weight,
-				letterSpacing: tokens.element.th.type.tracking,
-				lineHeight: tokens.element.th.type.leading,
-				color: tokens.color.text_muted,
-				backgroundColor: tokens.color.surface,
-				borderBottom: side(tokens.border.width, "solid", tokens.color.border_strong),
-				position: "sticky",
-				zIndex: 1,
-				textAlign: "start",
-				insetBlockStart: 0
-			},
-			"th[scope=\"row\"]": {
-				fontFamily: tokens.font.style.body_emphasized.family,
-				fontSize: tokens.font.style.body_emphasized.size,
-				fontWeight: tokens.font.style.body_emphasized.weight,
-				letterSpacing: tokens.font.style.body_emphasized.tracking,
-				lineHeight: tokens.font.style.body_emphasized.leading,
-				color: tokens.color.text,
-				backgroundColor: "transparent",
-				borderBottom: cellRule,
-				position: "static",
-				textAlign: "start"
-			},
-			"[data-align=\"end\"]": {
-				textAlign: "end",
-				whiteSpace: "nowrap"
-			},
-			"[data-align=\"center\"]": { textAlign: "center" },
-			caption: {
-				fontFamily: tokens.element.caption.type.family,
-				fontSize: tokens.element.caption.type.size,
-				fontWeight: tokens.element.caption.type.weight,
-				letterSpacing: tokens.element.caption.type.tracking,
-				lineHeight: tokens.element.caption.type.leading,
-				color: tokens.color.text,
-				textAlign: "start",
-				paddingBlockEnd: tokens.spacing[2]
-			},
-			":is(tbody, tfoot) > tr:last-child > :is(td, th)": { borderBottom: "none" },
-			":is(tbody, thead) > tr:first-child > *": { borderTop: "none" },
-			"tfoot > tr > :is(td, th)": {
-				fontWeight: tokens.font.style.body_emphasized.weight,
-				borderTop: cellRule,
-				borderBottom: "none"
-			}
-		}
-	},
-	variants: {
-		striped: { true: { nest: { "table& tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.color.surface_sunken } } } },
-		wrap: { true: {
-			tableLayout: "fixed",
-			nest: { "table& :is(td, th)": {
-				whiteSpace: "normal",
-				verticalAlign: "top",
-				overflowWrap: "anywhere"
-			} }
-		} },
-		bordered: { true: {
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
-			nest: { "td:not(:last-child), th:not(:last-child)": { borderInlineEnd: cellRule } }
-		} },
-		density: {
-			compact: { nest: { "td, th": {
-				paddingInline: tokens.spacing[2],
-				paddingBlock: tokens.spacing[1]
-			} } },
-			spacious: { nest: { "td, th": {
-				paddingInline: tokens.spacing[4],
-				paddingBlock: tokens.spacing[3]
-			} } }
-		}
-	}
-});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -8447,268 +7081,136 @@ define("playground-select", {
 		for (const node of nodes) el.appendChild(node);
 	}
 });
-// examples/solid/subjects/Showcase.tsx
-var _tmpl$ = /*#__PURE__*/ template(`<main><header><div><span><i></i></span><div><div>Acme Workspace</div><div>Production · all regions healthy</div></div></div><div><button type=button aria-label=Search><i></i></button><button type=button aria-label=Alerts><i></i></button><button type=button><i></i>New deployment</button></div></header><section><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours</div></div></section><section><article><div><div><h3>Recent deployments</h3><p>Latest releases across regions</p></div><div><badge>Live</badge></div></div><div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article><div><div role=status><div><p>Canary analysis passes. Promote when ready.</p></div></div><details><summary>Release notes</summary><div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details><article><div><div><h3>Capacity</h3><p>Quota usage per region</p></div></div><div><div></div></div></article></div></section><article><div><div><h3>Release settings</h3><p>How new builds reach production</p></div></div><div><div><div><label for=ws-name>Workspace name</label><input id=ws-name type=text value=Acme></div><playground-select label="Primary region"></playground-select><label><input type=checkbox role=switch checked>Auto-deploy on green checks</label><div><span>Rollout strategy</span><label><input type=radio name=rollout checked> Canary first</label><label><input type=radio name=rollout> All regions at once</label></div><label><input type=checkbox checked> Notify #releases on promotion</label><div><label for=ws-desc>Description</label><input id=ws-desc type=text aria-invalid=true value="Acme Inc (duplicate)"><span>That name is taken.</span></div><div><button type=button>Save changes</button><button type=button>Reset</button><playground-dialog></playground-dialog></div></div></div></article><footer><span>Badge tones</span><badge>Primary</badge><badge>Secondary</badge><badge>Neutral</badge><badge>Accent</badge><badge>Success</badge><badge>Warning</badge><badge>Danger</badge><span><i></i><i></i><i>`, true, false, false);
-var _tmpl$2 = /*#__PURE__*/ template(`<tr><td></td><td></td><td><badge></badge></td><td>`);
-var _tmpl$3 = /*#__PURE__*/ template(`<playground-capacity-meter>`, true, false, false);
-var DEPLOYMENTS = [
-	[
-		"v2.4.0",
-		"eu-west-1",
-		"Healthy",
-		"12m ago"
-	],
-	[
-		"v2.3.9",
-		"us-east-1",
-		"Healthy",
-		"2h ago"
-	],
-	[
-		"v2.3.8",
-		"ap-south-1",
-		"Paused",
-		"1d ago"
-	],
-	[
-		"v2.3.7",
-		"eu-west-1",
-		"Healthy",
-		"2d ago"
-	]
+// examples/solid/subjects/Styles.tsx
+var _tmpl$ = /*#__PURE__*/ template(`<section><span>Tokens, not classes</span><h2>One card, styled entirely from the theme</h2><p>Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens through ui(). Switch the theme above and the same code re-skins.</p><div></div><div><div><div></div></div><span>Roll-out progress</span></div><div>`);
+var _tmpl$2 = /*#__PURE__*/ template(`<div><span></span><span>`);
+var METRICS = [
+	["Deploys this week", "18"],
+	["Median roll-out", "4m 12s"],
+	["Failed releases", "0"]
 ];
-var REGIONS = [
-	[
-		"eu-west-1",
-		82,
-		"ok"
-	],
-	[
-		"us-east-1",
-		91,
-		"warn"
-	],
-	[
-		"ap-south-1",
-		97,
-		"bad"
-	]
+var SWATCHES = [
+	["primary", tokens.color.primary],
+	["accent", tokens.color.accent],
+	["success", tokens.color.success],
+	["warning", tokens.color.warning],
+	["danger", tokens.color.danger]
 ];
 function App() {
 	return (() => {
-		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.firstChild, _el$4 = _el$3.firstChild, _el$5 = _el$4.firstChild, _el$7 = _el$4.nextSibling.firstChild, _el$8 = _el$7.nextSibling, _el$9 = _el$3.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$0.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$10.nextSibling, _el$13 = _el$12.firstChild, _el$14 = _el$2.nextSibling, _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$16.nextSibling, _el$18 = _el$17.nextSibling, _el$19 = _el$18.nextSibling, _el$20 = _el$15.nextSibling, _el$21 = _el$20.firstChild, _el$22 = _el$21.nextSibling, _el$23 = _el$22.nextSibling, _el$24 = _el$23.nextSibling, _el$25 = _el$20.nextSibling, _el$26 = _el$25.firstChild, _el$27 = _el$26.nextSibling, _el$28 = _el$27.nextSibling, _el$29 = _el$28.nextSibling, _el$30 = _el$14.nextSibling, _el$31 = _el$30.firstChild, _el$32 = _el$31.firstChild, _el$33 = _el$32.firstChild, _el$34 = _el$33.firstChild, _el$35 = _el$34.nextSibling, _el$36 = _el$33.nextSibling, _el$37 = _el$36.firstChild, _el$38 = _el$32.nextSibling, _el$39 = _el$38.firstChild, _el$41 = _el$39.firstChild.nextSibling, _el$42 = _el$31.nextSibling, _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild, _el$45 = _el$44.firstChild, _el$46 = _el$43.nextSibling, _el$48 = _el$46.firstChild.nextSibling, _el$49 = _el$48.firstChild, _el$50 = _el$49.firstChild, _el$51 = _el$46.nextSibling, _el$52 = _el$51.firstChild, _el$54 = _el$52.firstChild.firstChild, _el$55 = _el$54.nextSibling, _el$56 = _el$52.nextSibling, _el$57 = _el$56.firstChild, _el$58 = _el$30.nextSibling, _el$59 = _el$58.firstChild, _el$61 = _el$59.firstChild.firstChild, _el$62 = _el$61.nextSibling, _el$63 = _el$59.nextSibling, _el$64 = _el$63.firstChild, _el$65 = _el$64.firstChild, _el$67 = _el$65.firstChild.nextSibling, _el$68 = _el$65.nextSibling, _el$69 = _el$68.nextSibling, _el$70 = _el$69.firstChild, _el$71 = _el$69.nextSibling, _el$73 = _el$71.firstChild.nextSibling, _el$74 = _el$73.firstChild, _el$75 = _el$73.nextSibling, _el$76 = _el$75.firstChild, _el$77 = _el$71.nextSibling, _el$78 = _el$77.firstChild, _el$79 = _el$77.nextSibling, _el$81 = _el$79.firstChild.nextSibling, _el$82 = _el$81.nextSibling, _el$83 = _el$79.nextSibling, _el$84 = _el$83.firstChild, _el$85 = _el$84.nextSibling, _el$86 = _el$85.nextSibling, _el$87 = _el$58.nextSibling, _el$88 = _el$87.firstChild, _el$89 = _el$88.nextSibling, _el$90 = _el$89.nextSibling, _el$91 = _el$90.nextSibling, _el$92 = _el$91.nextSibling, _el$93 = _el$92.nextSibling, _el$94 = _el$93.nextSibling, _el$95 = _el$94.nextSibling, _el$96 = _el$95.nextSibling, _el$97 = _el$96.firstChild, _el$98 = _el$97.nextSibling, _el$99 = _el$98.nextSibling;
-		insert(_el$41, createComponent(For, {
-			each: DEPLOYMENTS,
-			children: ([version, region, status, age]) => (() => {
-				var _el$100 = _tmpl$2(), _el$101 = _el$100.firstChild, _el$102 = _el$101.nextSibling, _el$103 = _el$102.nextSibling, _el$104 = _el$103.firstChild, _el$105 = _el$103.nextSibling;
-				insert(_el$101, version);
-				insert(_el$102, region);
-				insert(_el$104, status);
-				insert(_el$105, age);
-				createRenderEffect(() => className(_el$104, badge({ tone: status === "Healthy" ? "success" : "warning" })));
-				return _el$100;
-			})()
-		}));
-		insert(_el$57, createComponent(For, {
-			each: REGIONS,
-			children: ([region, usage, tone]) => (() => {
-				var _el$106 = _tmpl$3();
-				_el$106.label = region;
-				_el$106.value = usage;
-				_el$106.tone = tone;
-				_el$106._$owner = getOwner();
-				return _el$106;
-			})()
-		}));
-		_el$68._$owner = getOwner();
-		_el$86._$owner = getOwner();
+		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.nextSibling, _el$5 = _el$4.nextSibling, _el$6 = _el$5.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$7.firstChild, _el$9 = _el$7.nextSibling, _el$0 = _el$6.nextSibling;
+		insert(_el$5, () => METRICS.map(([label, value]) => (() => {
+			var _el$1 = _tmpl$2(), _el$10 = _el$1.firstChild, _el$11 = _el$10.nextSibling;
+			insert(_el$10, value);
+			insert(_el$11, label);
+			createRenderEffect((_p$) => {
+				var _v$1 = ui({
+					display: "flex",
+					flexDirection: "column",
+					gap: tokens.spacing[1]
+				}), _v$10 = ui({ textStyle: "display" }), _v$11 = ui({
+					textStyle: "caption",
+					color: tokens.color.text_muted
+				});
+				_v$1 !== _p$.e && className(_el$1, _p$.e = _v$1);
+				_v$10 !== _p$.t && className(_el$10, _p$.t = _v$10);
+				_v$11 !== _p$.a && className(_el$11, _p$.a = _v$11);
+				return _p$;
+			}, {
+				e: void 0,
+				t: void 0,
+				a: void 0
+			});
+			return _el$1;
+		})()));
+		insert(_el$0, () => SWATCHES.map(([name, token]) => (() => {
+			var _el$12 = _tmpl$2(), _el$13 = _el$12.firstChild, _el$14 = _el$13.nextSibling;
+			insert(_el$14, name);
+			createRenderEffect((_p$) => {
+				var _v$12 = ui({
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
+					gap: tokens.spacing[1]
+				}), _v$13 = ui({
+					width: tokens.spacing[8],
+					height: tokens.spacing[8],
+					borderRadius: tokens.radius.md,
+					backgroundColor: token
+				}), _v$14 = ui({
+					textStyle: "caption",
+					color: tokens.color.text_muted
+				});
+				_v$12 !== _p$.e && className(_el$12, _p$.e = _v$12);
+				_v$13 !== _p$.t && className(_el$13, _p$.t = _v$13);
+				_v$14 !== _p$.a && className(_el$14, _p$.a = _v$14);
+				return _p$;
+			}, {
+				e: void 0,
+				t: void 0,
+				a: void 0
+			});
+			return _el$12;
+		})()));
 		createRenderEffect((_p$) => {
 			var _v$ = ui({
 				display: "flex",
 				flexDirection: "column",
-				gap: tokens.spacing[6],
-				padding: tokens.spacing[6],
-				backgroundColor: tokens.color.surface,
-				color: tokens.color.text,
-				minWidth: 0
-			}), _v$2 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "center",
-				justifyContent: "between",
-				gap: tokens.spacing[3]
-			}), _v$3 = ui({
-				display: "flex",
-				alignItems: "center",
-				gap: tokens.spacing[3],
-				minWidth: 0
-			}), _v$4 = ui({
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				backgroundColor: tokens.color.primary,
-				color: tokens.color.on_primary,
-				borderRadius: tokens.radius.md,
-				padding: tokens.spacing[2]
-			}), _v$5 = icon("settings", { size: "sm" }), _v$6 = ui({ textStyle: "title" }), _v$7 = ui({
-				color: tokens.color.text_muted,
-				textStyle: "caption"
-			}), _v$8 = ui({
-				display: "flex",
-				alignItems: "center",
-				gap: tokens.spacing[2]
-			}), _v$9 = button({ tone: "ghost" }), _v$0 = icon("search", { size: "sm" }), _v$1 = button({ tone: "ghost" }), _v$10 = icon("check", { size: "sm" }), _v$11 = button({ tone: "primary" }), _v$12 = icon("plus", { size: "sm" }), _v$13 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				gap: tokens.spacing[6]
-			}), _v$14 = stat().root, _v$15 = stat().title, _v$16 = stat().value, _v$17 = stat({ tone: "success" }).delta, _v$18 = stat().desc, _v$19 = stat().root, _v$20 = stat().title, _v$21 = stat().value, _v$22 = stat({ tone: "success" }).delta, _v$23 = stat().desc, _v$24 = stat().root, _v$25 = stat().title, _v$26 = stat().value, _v$27 = stat({ tone: "success" }).delta, _v$28 = stat().desc, _v$29 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "start",
-				gap: tokens.spacing[6]
-			}), _v$30 = `${card().root} ${ui({
-				flexGrow: 1,
-				flexBasis: "30rem",
-				minWidth: 0
-			})}`, _v$31 = card().header, _v$32 = card().title, _v$33 = card().description, _v$34 = card().action, _v$35 = badge({ tone: "success" }), _v$36 = card().content, _v$37 = table({ wrap: "true" }), _v$38 = ui({
-				display: "flex",
-				flexDirection: "column",
 				gap: tokens.spacing[4],
-				flexGrow: 1,
-				flexBasis: "20rem",
-				minWidth: 0
-			}), _v$39 = alert({ tone: "accent" }).root, _v$40 = alert({}).body, _v$41 = alert({}).description, _v$42 = details().root, _v$43 = details().content, _v$44 = details().inner, _v$45 = ui({ textStyle: "body" }), _v$46 = card().root, _v$47 = card().header, _v$48 = card().title, _v$49 = card().description, _v$50 = card().content, _v$51 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[4]
-			}), _v$52 = card({ width: "narrow" }).root, _v$53 = card().header, _v$54 = card().title, _v$55 = card().description, _v$56 = card().content, _v$57 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[4]
-			}), _v$58 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[1]
-			}), _v$59 = field(), _v$60 = label({}), _v$61 = switchInput({}), _v$62 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[1]
-			}), _v$63 = label({}), _v$64 = radio({}), _v$65 = label({}), _v$66 = radio({}), _v$67 = label({}), _v$68 = checkbox({}), _v$69 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[1]
-			}), _v$70 = `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`, _v$71 = ui({
-				color: tokens.color.semantic.error,
-				textStyle: "caption"
-			}), _v$72 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[2]
-			}), _v$73 = button({ tone: "primary" }), _v$74 = button({ tone: "ghost" }), _v$75 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[2]
-			}), _v$76 = ui({
-				color: tokens.color.text_muted,
-				textStyle: "caption"
-			}), _v$77 = badge({ tone: "primary" }), _v$78 = badge({ tone: "secondary" }), _v$79 = badge({ tone: "neutral" }), _v$80 = badge({ tone: "accent" }), _v$81 = badge({ tone: "success" }), _v$82 = badge({ tone: "warning" }), _v$83 = badge({ tone: "danger" }), _v$84 = ui({
-				display: "flex",
-				alignItems: "center",
-				gap: tokens.spacing[3],
-				marginInlineStart: tokens.spacing[4],
+				padding: tokens.spacing[6],
+				backgroundColor: tokens.color.surface_raised,
+				borderWidth: tokens.border.width,
+				borderStyle: "solid",
+				borderColor: tokens.color.border,
+				borderRadius: tokens.radius.lg,
+				boxShadow: tokens.shadow.sm,
+				states: { hover: { borderColor: tokens.color.border_strong } }
+			}), _v$2 = ui({
+				textStyle: "overline",
 				color: tokens.color.text_muted
-			}), _v$85 = icon("search", { size: "sm" }), _v$86 = icon("search", { size: "md" }), _v$87 = icon("search", { size: "lg" });
+			}), _v$3 = ui({
+				textStyle: "heading",
+				margin: 0
+			}), _v$4 = ui({
+				textStyle: "body",
+				color: tokens.color.text_muted,
+				margin: 0
+			}), _v$5 = ui({
+				display: "flex",
+				flexWrap: "wrap",
+				gap: tokens.spacing[8]
+			}), _v$6 = ui({
+				display: "flex",
+				flexDirection: "column",
+				gap: tokens.spacing[2]
+			}), _v$7 = ui({
+				height: tokens.spacing[2],
+				backgroundColor: tokens.color.surface,
+				borderRadius: tokens.radius.full,
+				overflow: "hidden"
+			}), _v$8 = ui({
+				height: "100%",
+				width: "68%",
+				backgroundColor: tokens.color.primary,
+				borderRadius: tokens.radius.full
+			}), _v$9 = ui({
+				textStyle: "caption",
+				color: tokens.color.text_muted
+			}), _v$0 = ui({
+				display: "flex",
+				flexWrap: "wrap",
+				gap: tokens.spacing[4]
+			});
 			_v$ !== _p$.e && className(_el$, _p$.e = _v$);
 			_v$2 !== _p$.t && className(_el$2, _p$.t = _v$2);
 			_v$3 !== _p$.a && className(_el$3, _p$.a = _v$3);
 			_v$4 !== _p$.o && className(_el$4, _p$.o = _v$4);
 			_v$5 !== _p$.i && className(_el$5, _p$.i = _v$5);
-			_v$6 !== _p$.n && className(_el$7, _p$.n = _v$6);
-			_v$7 !== _p$.s && className(_el$8, _p$.s = _v$7);
-			_v$8 !== _p$.h && className(_el$9, _p$.h = _v$8);
-			_v$9 !== _p$.r && className(_el$0, _p$.r = _v$9);
-			_v$0 !== _p$.d && className(_el$1, _p$.d = _v$0);
-			_v$1 !== _p$.l && className(_el$10, _p$.l = _v$1);
-			_v$10 !== _p$.u && className(_el$11, _p$.u = _v$10);
-			_v$11 !== _p$.c && className(_el$12, _p$.c = _v$11);
-			_v$12 !== _p$.w && className(_el$13, _p$.w = _v$12);
-			_v$13 !== _p$.m && className(_el$14, _p$.m = _v$13);
-			_v$14 !== _p$.f && className(_el$15, _p$.f = _v$14);
-			_v$15 !== _p$.y && className(_el$16, _p$.y = _v$15);
-			_v$16 !== _p$.g && className(_el$17, _p$.g = _v$16);
-			_v$17 !== _p$.p && className(_el$18, _p$.p = _v$17);
-			_v$18 !== _p$.b && className(_el$19, _p$.b = _v$18);
-			_v$19 !== _p$.T && className(_el$20, _p$.T = _v$19);
-			_v$20 !== _p$.A && className(_el$21, _p$.A = _v$20);
-			_v$21 !== _p$.O && className(_el$22, _p$.O = _v$21);
-			_v$22 !== _p$.I && className(_el$23, _p$.I = _v$22);
-			_v$23 !== _p$.S && className(_el$24, _p$.S = _v$23);
-			_v$24 !== _p$.W && className(_el$25, _p$.W = _v$24);
-			_v$25 !== _p$.C && className(_el$26, _p$.C = _v$25);
-			_v$26 !== _p$.B && className(_el$27, _p$.B = _v$26);
-			_v$27 !== _p$.v && className(_el$28, _p$.v = _v$27);
-			_v$28 !== _p$.k && className(_el$29, _p$.k = _v$28);
-			_v$29 !== _p$.x && className(_el$30, _p$.x = _v$29);
-			_v$30 !== _p$.j && className(_el$31, _p$.j = _v$30);
-			_v$31 !== _p$.q && className(_el$32, _p$.q = _v$31);
-			_v$32 !== _p$.z && className(_el$34, _p$.z = _v$32);
-			_v$33 !== _p$.P && className(_el$35, _p$.P = _v$33);
-			_v$34 !== _p$.H && className(_el$36, _p$.H = _v$34);
-			_v$35 !== _p$.F && className(_el$37, _p$.F = _v$35);
-			_v$36 !== _p$.M && className(_el$38, _p$.M = _v$36);
-			_v$37 !== _p$.D && className(_el$39, _p$.D = _v$37);
-			_v$38 !== _p$.R && className(_el$42, _p$.R = _v$38);
-			_v$39 !== _p$.E && className(_el$43, _p$.E = _v$39);
-			_v$40 !== _p$.L && className(_el$44, _p$.L = _v$40);
-			_v$41 !== _p$.N && className(_el$45, _p$.N = _v$41);
-			_v$42 !== _p$.G && className(_el$46, _p$.G = _v$42);
-			_v$43 !== _p$.U && className(_el$48, _p$.U = _v$43);
-			_v$44 !== _p$.K && className(_el$49, _p$.K = _v$44);
-			_v$45 !== _p$.V && className(_el$50, _p$.V = _v$45);
-			_v$46 !== _p$.Y && className(_el$51, _p$.Y = _v$46);
-			_v$47 !== _p$.J && className(_el$52, _p$.J = _v$47);
-			_v$48 !== _p$.Q && className(_el$54, _p$.Q = _v$48);
-			_v$49 !== _p$.Z && className(_el$55, _p$.Z = _v$49);
-			_v$50 !== _p$.X && className(_el$56, _p$.X = _v$50);
-			_v$51 !== _p$._ && className(_el$57, _p$._ = _v$51);
-			_v$52 !== _p$.$ && className(_el$58, _p$.$ = _v$52);
-			_v$53 !== _p$.te && className(_el$59, _p$.te = _v$53);
-			_v$54 !== _p$.tt && className(_el$61, _p$.tt = _v$54);
-			_v$55 !== _p$.ta && className(_el$62, _p$.ta = _v$55);
-			_v$56 !== _p$.to && className(_el$63, _p$.to = _v$56);
-			_v$57 !== _p$.ti && className(_el$64, _p$.ti = _v$57);
-			_v$58 !== _p$.tn && className(_el$65, _p$.tn = _v$58);
-			_v$59 !== _p$.ts && className(_el$67, _p$.ts = _v$59);
-			_v$60 !== _p$.th && className(_el$69, _p$.th = _v$60);
-			_v$61 !== _p$.tr && className(_el$70, _p$.tr = _v$61);
-			_v$62 !== _p$.td && className(_el$71, _p$.td = _v$62);
-			_v$63 !== _p$.tl && className(_el$73, _p$.tl = _v$63);
-			_v$64 !== _p$.tu && className(_el$74, _p$.tu = _v$64);
-			_v$65 !== _p$.tc && className(_el$75, _p$.tc = _v$65);
-			_v$66 !== _p$.tw && className(_el$76, _p$.tw = _v$66);
-			_v$67 !== _p$.tm && className(_el$77, _p$.tm = _v$67);
-			_v$68 !== _p$.tf && className(_el$78, _p$.tf = _v$68);
-			_v$69 !== _p$.ty && className(_el$79, _p$.ty = _v$69);
-			_v$70 !== _p$.tg && className(_el$81, _p$.tg = _v$70);
-			_v$71 !== _p$.tp && className(_el$82, _p$.tp = _v$71);
-			_v$72 !== _p$.tb && className(_el$83, _p$.tb = _v$72);
-			_v$73 !== _p$.tT && className(_el$84, _p$.tT = _v$73);
-			_v$74 !== _p$.tA && className(_el$85, _p$.tA = _v$74);
-			_v$75 !== _p$.tO && className(_el$87, _p$.tO = _v$75);
-			_v$76 !== _p$.tI && className(_el$88, _p$.tI = _v$76);
-			_v$77 !== _p$.tS && className(_el$89, _p$.tS = _v$77);
-			_v$78 !== _p$.tW && className(_el$90, _p$.tW = _v$78);
-			_v$79 !== _p$.tC && className(_el$91, _p$.tC = _v$79);
-			_v$80 !== _p$.tB && className(_el$92, _p$.tB = _v$80);
-			_v$81 !== _p$.tv && className(_el$93, _p$.tv = _v$81);
-			_v$82 !== _p$.tk && className(_el$94, _p$.tk = _v$82);
-			_v$83 !== _p$.tx && className(_el$95, _p$.tx = _v$83);
-			_v$84 !== _p$.tj && className(_el$96, _p$.tj = _v$84);
-			_v$85 !== _p$.tq && className(_el$97, _p$.tq = _v$85);
-			_v$86 !== _p$.tz && className(_el$98, _p$.tz = _v$86);
-			_v$87 !== _p$.tP && className(_el$99, _p$.tP = _v$87);
+			_v$6 !== _p$.n && className(_el$6, _p$.n = _v$6);
+			_v$7 !== _p$.s && className(_el$7, _p$.s = _v$7);
+			_v$8 !== _p$.h && className(_el$8, _p$.h = _v$8);
+			_v$9 !== _p$.r && className(_el$9, _p$.r = _v$9);
+			_v$0 !== _p$.d && className(_el$0, _p$.d = _v$0);
 			return _p$;
 		}, {
 			e: void 0,
@@ -8720,86 +7222,7 @@ function App() {
 			s: void 0,
 			h: void 0,
 			r: void 0,
-			d: void 0,
-			l: void 0,
-			u: void 0,
-			c: void 0,
-			w: void 0,
-			m: void 0,
-			f: void 0,
-			y: void 0,
-			g: void 0,
-			p: void 0,
-			b: void 0,
-			T: void 0,
-			A: void 0,
-			O: void 0,
-			I: void 0,
-			S: void 0,
-			W: void 0,
-			C: void 0,
-			B: void 0,
-			v: void 0,
-			k: void 0,
-			x: void 0,
-			j: void 0,
-			q: void 0,
-			z: void 0,
-			P: void 0,
-			H: void 0,
-			F: void 0,
-			M: void 0,
-			D: void 0,
-			R: void 0,
-			E: void 0,
-			L: void 0,
-			N: void 0,
-			G: void 0,
-			U: void 0,
-			K: void 0,
-			V: void 0,
-			Y: void 0,
-			J: void 0,
-			Q: void 0,
-			Z: void 0,
-			X: void 0,
-			_: void 0,
-			$: void 0,
-			te: void 0,
-			tt: void 0,
-			ta: void 0,
-			to: void 0,
-			ti: void 0,
-			tn: void 0,
-			ts: void 0,
-			th: void 0,
-			tr: void 0,
-			td: void 0,
-			tl: void 0,
-			tu: void 0,
-			tc: void 0,
-			tw: void 0,
-			tm: void 0,
-			tf: void 0,
-			ty: void 0,
-			tg: void 0,
-			tp: void 0,
-			tb: void 0,
-			tT: void 0,
-			tA: void 0,
-			tO: void 0,
-			tI: void 0,
-			tS: void 0,
-			tW: void 0,
-			tC: void 0,
-			tB: void 0,
-			tv: void 0,
-			tk: void 0,
-			tx: void 0,
-			tj: void 0,
-			tq: void 0,
-			tz: void 0,
-			tP: void 0
+			d: void 0
 		});
 		return _el$;
 	})();

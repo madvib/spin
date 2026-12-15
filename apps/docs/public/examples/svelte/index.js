@@ -3167,7 +3167,6 @@ var mix = (a, b, percent) => ({ mix: [
 	percent
 ] });
 var blur = (radius) => ({ blur: radius });
-var neg = (value) => ({ neg: value });
 var translate = (x, y) => ({ translate: [x, y] });
 var side = (width, style, color) => ({ side: color === void 0 ? [width, style] : [
 	width,
@@ -3178,12 +3177,7 @@ var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
 var add = calcOp("add");
 var sub = calcOp("sub");
 var mul = calcOp("mul");
-var div = calcOp("div");
 var min = calcOp("min");
-var polygon = (points) => ({ clip: {
-	kind: "polygon",
-	points
-} });
 var inset = (...args) => ({ clip: {
 	kind: "inset",
 	args
@@ -3197,26 +3191,6 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
-/** Runtime-varying value: the runtime writes the custom property; the
-*  fallback is the static default before the first write. */
-var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
-	varRef: name,
-	fallback
-};
-var flex = (grow, shrink, basis) => ({ flexTriple: [
-	grow,
-	shrink,
-	basis
-] });
-var layer = (inset, x, y, blur, spread, color) => ({ shadowLayer: {
-	inset,
-	x,
-	y,
-	blur,
-	spread,
-	color
-} });
-var insetShadow = (x, y, blur, spread, color) => layer(true, x, y, blur, spread, color);
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -3977,517 +3951,6 @@ var tokens = {
 		offset: { token: "link.offset" }
 	}
 };
-// ../../packages/primitives/src/primitives/alert.primitive.ts
-var alert = defineSlotPrimitive("alert", {
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				alignItems: "start",
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				backgroundColor: tokens.color.surface_raised,
-				paddingBlock: tokens.spacing[3],
-				paddingInline: tokens.spacing[4],
-				color: tokens.color.text,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				nest: { "& .alert-description": { color: "inherit" } }
-			},
-			variants: {
-				tone: {
-					accent: { vars: { "--alert-tone": tokens.color.accent } },
-					success: { vars: { "--alert-tone": tokens.color.semantic.success } },
-					warning: { vars: { "--alert-tone": tokens.color.semantic.warning } },
-					danger: { vars: { "--alert-tone": tokens.color.semantic.error } },
-					primary: { vars: { "--alert-tone": tokens.color.primary } },
-					secondary: { vars: { "--alert-tone": tokens.color.secondary } },
-					neutral: { vars: { "--alert-tone": tokens.color.text_muted } }
-				},
-				style: {
-					solid: {},
-					muted: {},
-					filled: {},
-					outline: {}
-				}
-			},
-			compoundVariants: [
-				{
-					when: {
-						tone: "accent",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.accent, 70)
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 70)
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 70)
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 70)
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.primary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "solid"
-					},
-					apply: {
-						backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 88),
-						borderColor: mix(tokens.color.surface_raised, tokens.color.secondary, 70)
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 95) }
-				},
-				{
-					when: {
-						tone: "success",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 95) }
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 95) }
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 95) }
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 95) }
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 95) }
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "muted"
-					},
-					apply: { backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 95) }
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_accent },
-						backgroundColor: tokens.color.accent,
-						color: tokens.color.on_accent,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_success },
-						backgroundColor: tokens.color.semantic.success,
-						color: tokens.color.on_semantic_success,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_warning },
-						backgroundColor: tokens.color.semantic.warning,
-						color: tokens.color.on_semantic_warning,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_semantic_error },
-						backgroundColor: tokens.color.semantic.error,
-						color: tokens.color.on_semantic_error,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_primary },
-						backgroundColor: tokens.color.primary,
-						color: tokens.color.on_primary,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.on_secondary },
-						backgroundColor: tokens.color.secondary,
-						color: tokens.color.on_secondary,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "filled"
-					},
-					apply: {
-						vars: { "--alert-tone": tokens.color.surface_raised },
-						backgroundColor: tokens.color.text_muted,
-						color: tokens.color.surface_raised,
-						borderColor: tokens.color.text_muted
-					}
-				},
-				{
-					when: {
-						tone: "accent",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.accent
-					}
-				},
-				{
-					when: {
-						tone: "success",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.success
-					}
-				},
-				{
-					when: {
-						tone: "warning",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.warning
-					}
-				},
-				{
-					when: {
-						tone: "danger",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.semantic.error
-					}
-				},
-				{
-					when: {
-						tone: "primary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.primary
-					}
-				},
-				{
-					when: {
-						tone: "secondary",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.secondary
-					}
-				},
-				{
-					when: {
-						tone: "neutral",
-						style: "outline"
-					},
-					apply: {
-						backgroundColor: tokens.color.surface_raised,
-						borderColor: tokens.color.border
-					}
-				}
-			]
-		},
-		icon: { base: {
-			display: "flex",
-			flexShrink: 0,
-			color: v("--alert-tone", tokens.color.text_muted),
-			nest: { "& > svg, & > img": {
-				width: tokens.spacing[5],
-				height: tokens.spacing[5]
-			} }
-		} },
-		body: { base: {
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1],
-			minWidth: 0,
-			flex: 1
-		} },
-		title: { base: {
-			textStyle: "label",
-			color: mix(v("--alert-tone", tokens.color.text), "currentColor", 72),
-			minWidth: 0
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			minWidth: 0
-		} },
-		action: { base: {
-			display: "flex",
-			alignItems: "center",
-			flexShrink: 0,
-			marginInlineStart: "auto"
-		} }
-	}
-});
-// ../../packages/primitives/src/primitives/badge.primitive.ts
-var badge = definePrimitive("badge", {
-	base: {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: tokens.spacing[1],
-		width: "fit",
-		borderRadius: tokens.radius.badge,
-		textStyle: "caption-emphasized",
-		paddingInline: tokens.spacing[2],
-		paddingBlock: tokens.spacing[1],
-		lineHeight: 1,
-		color: tokens.color.text,
-		borderWidth: tokens.badge.edge,
-		borderStyle: "solid",
-		borderColor: tokens.color.border
-	},
-	variants: {
-		tone: {
-			primary: {
-				backgroundColor: tokens.color.primary,
-				color: tokens.color.on_primary
-			},
-			secondary: {
-				backgroundColor: tokens.color.secondary,
-				color: tokens.color.on_secondary
-			},
-			neutral: {
-				backgroundColor: tokens.color.surface_raised,
-				borderWidth: tokens.border.width
-			},
-			accent: {
-				backgroundColor: tokens.color.accent,
-				color: tokens.color.on_accent
-			},
-			success: {
-				backgroundColor: tokens.color.semantic.success,
-				color: tokens.color.on_semantic_success
-			},
-			warning: {
-				backgroundColor: tokens.color.semantic.warning,
-				color: tokens.color.on_semantic_warning
-			},
-			danger: {
-				backgroundColor: tokens.color.semantic.error,
-				color: tokens.color.on_semantic_error
-			},
-			info: {
-				backgroundColor: tokens.color.semantic.info,
-				color: tokens.color.on_semantic_info
-			}
-		},
-		style: {
-			solid: {},
-			muted: {}
-		},
-		size: {
-			sm: {
-				textStyle: "caption",
-				paddingInline: tokens.spacing[1],
-				paddingBlock: div(tokens.spacing[1], 2)
-			},
-			lg: {
-				textStyle: "label",
-				paddingInline: tokens.spacing[4],
-				paddingBlock: tokens.spacing[1]
-			}
-		},
-		dot: { true: { nest: { "&::before": {
-			content: text(""),
-			flexShrink: 0,
-			width: div(tokens.spacing[3], 2),
-			height: div(tokens.spacing[3], 2),
-			borderRadius: tokens.radius.full,
-			backgroundColor: "currentColor"
-		} } } },
-		pill: { true: { borderRadius: tokens.radius.full } }
-	},
-	defaultVariants: {
-		tone: "neutral",
-		style: "solid"
-	},
-	compoundVariants: [
-		{
-			when: {
-				tone: "primary",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.primary,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.primary, 92)
-			}
-		},
-		{
-			when: {
-				tone: "secondary",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.secondary,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.secondary, 92)
-			}
-		},
-		{
-			when: {
-				tone: "neutral",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.border,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.border, 92)
-			}
-		},
-		{
-			when: {
-				tone: "accent",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.accent,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.accent, 92)
-			}
-		},
-		{
-			when: {
-				tone: "success",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.success,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.success, 92)
-			}
-		},
-		{
-			when: {
-				tone: "warning",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.warning,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.warning, 92)
-			}
-		},
-		{
-			when: {
-				tone: "danger",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.error,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.error, 92)
-			}
-		},
-		{
-			when: {
-				tone: "info",
-				style: "muted"
-			},
-			apply: {
-				color: tokens.color.text,
-				borderColor: tokens.color.semantic.info,
-				backgroundColor: mix(tokens.color.surface_raised, tokens.color.semantic.info, 92)
-			}
-		}
-	]
-});
 // ../../packages/primitives/src/primitives/button.primitive.ts
 var button = definePrimitive("button", {
 	base: {
@@ -4832,381 +4295,6 @@ var button = definePrimitive("button", {
 		}
 	]
 });
-// ../../packages/primitives/src/primitives/card.primitive.ts
-var compactInset = tokens.spacing[3];
-var spaciousInset = tokens.spacing[8];
-var defaultBleed = neg(tokens.card.padding);
-var compactBleed = neg(compactInset);
-var spaciousBleed = neg(spaciousInset);
-var card = defineSlotPrimitive("card", {
-	defaultVariants: { width: "default" },
-	slots: {
-		root: {
-			base: {
-				display: "flex",
-				flexDirection: "column",
-				width: pct(100),
-				minWidth: 0,
-				gap: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				boxShadow: tokens.shadow.surface,
-				backgroundColor: tokens.color.surface_raised,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
-				padding: tokens.card.padding,
-				backdropFilter: blur(tokens.surface.blur),
-				WebkitBackdropFilter: blur(tokens.surface.blur),
-				nest: {
-					"& > .card-figure": { marginInline: defaultBleed },
-					"& > .card-figure:first-child": {
-						marginBlockStart: defaultBleed,
-						borderStartStartRadius: tokens.radius.surface,
-						borderStartEndRadius: tokens.radius.surface
-					},
-					"& > .card-figure:last-child": {
-						marginBlockEnd: defaultBleed,
-						borderEndStartRadius: tokens.radius.surface,
-						borderEndEndRadius: tokens.radius.surface
-					}
-				}
-			},
-			variants: {
-				width: {
-					narrow: { maxWidth: rem(24) },
-					default: { maxWidth: tokens.card.width },
-					wide: { maxWidth: rem(48) }
-				},
-				interactive: { true: {
-					transitionProperty: "colors",
-					transitionDuration: tokens.motion.duration.fast,
-					transitionTimingFunction: tokens.motion.easing.standard
-				} },
-				ghost: { true: {
-					boxShadow: "none",
-					backgroundColor: "transparent",
-					borderStyle: "none",
-					backdropFilter: "none",
-					WebkitBackdropFilter: "none"
-				} },
-				padding: {
-					compact: {
-						padding: compactInset,
-						nest: {
-							"& > .card-figure": { marginInline: compactBleed },
-							"& > .card-figure:first-child": { marginBlockStart: compactBleed },
-							"& > .card-figure:last-child": { marginBlockEnd: compactBleed }
-						}
-					},
-					spacious: {
-						padding: spaciousInset,
-						nest: {
-							"& > .card-figure": { marginInline: spaciousBleed },
-							"& > .card-figure:first-child": { marginBlockStart: spaciousBleed },
-							"& > .card-figure:last-child": { marginBlockEnd: spaciousBleed }
-						}
-					}
-				},
-				radius: {
-					sharp: { borderRadius: tokens.radius.none },
-					round: { borderRadius: tokens.radius.lg }
-				}
-			},
-			compoundVariants: [{
-				when: { interactive: "true" },
-				state: "hover",
-				apply: { borderColor: tokens.color.border_strong }
-			}, {
-				when: { interactive: "true" },
-				state: "focusWithin",
-				apply: { borderColor: tokens.color.border_strong }
-			}]
-		},
-		header: { base: {
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "start",
-			gap: tokens.spacing[4],
-			rowGap: tokens.spacing[2],
-			nest: { "& > :first-child": {
-				minWidth: 0,
-				flex: flex(1, 1, tokens.spacing[36])
-			} }
-		} },
-		title: { base: {
-			textStyle: "subtitle-emphasized",
-			minWidth: 0,
-			color: tokens.color.text,
-			overflowWrap: "anywhere"
-		} },
-		description: { base: {
-			textStyle: "body-sm",
-			color: tokens.color.text_muted,
-			minWidth: 0,
-			width: "full",
-			order: "last",
-			overflowWrap: "anywhere"
-		} },
-		action: { base: {
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "center",
-			gap: tokens.spacing[2],
-			marginInlineStart: "auto",
-			maxWidth: "full"
-		} },
-		content: { base: {
-			display: "block",
-			minWidth: 0
-		} },
-		footer: {
-			base: {
-				display: "flex",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[4],
-				marginBlockStart: tokens.spacing[2]
-			},
-			variants: { align: {
-				end: { justifyContent: "end" },
-				between: { justifyContent: "between" }
-			} }
-		},
-		figure: { base: {
-			display: "block",
-			overflow: "hidden",
-			minWidth: 0,
-			nest: { "& > svg, & > img": {
-				display: "block",
-				maxWidth: "full",
-				height: "auto"
-			} }
-		} }
-	}
-});
-// ../../packages/primitives/src/primitives/checkbox.primitive.ts
-var depthScale = div(tokens.checkbox.depth, 1.5);
-var tickInset = div(tokens.spacing[5], 8);
-var smTickInset = div(tokens.spacing[4], 8);
-var lgTickInset = div(tokens.spacing[6], 8);
-var checkedState = {
-	backgroundColor: tokens.color.primary,
-	color: tokens.color.on_primary,
-	borderColor: tokens.checkbox.checked_border,
-	boxShadow: [tokens.checkbox.shadow, insetShadow(0, mul(tokens.border.width, depthScale), 0, 0, tokens.color.border)]
-};
-var checkbox = definePrimitive("checkbox", {
-	base: {
-		display: "inline-block",
-		position: "relative",
-		padding: tokens.spacing[0],
-		minHeight: 0,
-		cursor: "pointer",
-		borderRadius: tokens.radius.sm,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border_strong,
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		appearance: "none",
-		flex: "none",
-		verticalAlign: div(mul(tokens.icon.md, -1), 8),
-		width: tokens.spacing[5],
-		height: tokens.spacing[5],
-		backgroundColor: tokens.color.field,
-		color: tokens.color.text,
-		boxShadow: [
-			tokens.checkbox.shadow,
-			insetShadow(0, mul(tokens.border.width, depthScale), mul(tokens.border.width, 2, depthScale), 0, tokens.color.border),
-			insetShadow(0, mul(tokens.border.width, -1, depthScale), 0, 0, tokens.color.surface_raised)
-		],
-		transitionProperty: [
-			"background-color",
-			"box-shadow",
-			"border-color"
-		],
-		nest: {
-			"&::before": {
-				display: "block",
-				position: "absolute",
-				backgroundColor: "currentColor",
-				opacity: tokens.opacity[0],
-				content: text(""),
-				inset: tickInset,
-				rotate: 45,
-				transformOrigin: "center",
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(70), pct(80)],
-					[pct(70), pct(100)]
-				]),
-				transitionProperty: [
-					"clip-path",
-					"opacity",
-					"scale"
-				],
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard,
-				transitionDelay: tokens.motion.duration.fast
-			},
-			"&:checked::before": [{
-				opacity: tokens.opacity[100],
-				translate: translate(0, mul(-1, tokens.border.width)),
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(0)],
-					[pct(70), pct(0)],
-					[pct(70), pct(100)]
-				])
-			}, {
-				at: "starting-style",
-				opacity: tokens.opacity[0],
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(70), pct(80)],
-					[pct(70), pct(100)]
-				])
-			}],
-			"&:indeterminate::before": {
-				opacity: tokens.opacity[100],
-				rotate: 0,
-				scale: [1, .5],
-				clipPath: polygon([
-					[pct(20), pct(100)],
-					[pct(20), pct(80)],
-					[pct(50), pct(80)],
-					[pct(50), pct(80)],
-					[pct(80), pct(80)],
-					[pct(80), pct(100)]
-				])
-			}
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: tokens.spacing[4],
-			height: tokens.spacing[4],
-			nest: { "&::before": { inset: smTickInset } }
-		},
-		md: {
-			width: tokens.spacing[5],
-			height: tokens.spacing[5],
-			nest: { "&::before": { inset: tickInset } }
-		},
-		lg: {
-			width: tokens.spacing[6],
-			height: tokens.spacing[6],
-			nest: { "&::before": { inset: lgTickInset } }
-		}
-	} },
-	states: {
-		checked: checkedState,
-		indeterminate: checkedState,
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			boxShadow: "none",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/details.primitive.ts
-var chevronSize = div(mul(tokens.icon.md, 3), 8);
-var fastTiming = {
-	transitionDuration: tokens.motion.duration.fast,
-	transitionTimingFunction: tokens.motion.easing.standard
-};
-var details = defineSlotPrimitive("details", { slots: {
-	root: { base: {
-		backgroundColor: tokens.color.surface_raised,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border,
-		borderRadius: tokens.radius.surface,
-		inlineSize: pct(100),
-		minInlineSize: 0,
-		nest: {
-			"&[open] .details-content": {
-				gridTemplateRows: [1],
-				visibility: "visible"
-			},
-			summary: {
-				display: "flex",
-				textStyle: "label",
-				flexWrap: "wrap",
-				alignItems: "center",
-				gap: tokens.spacing[2],
-				padding: tokens.spacing[3],
-				borderRadius: tokens.radius.surface,
-				cursor: "pointer",
-				...fastTiming,
-				transitionProperty: "colors",
-				listStyleType: "none",
-				color: tokens.color.text
-			},
-			"summary:hover": { backgroundColor: tokens.color.surface_sunken },
-			"&[open] > summary": {
-				borderEndEndRadius: 0,
-				borderEndStartRadius: 0
-			},
-			"summary::-webkit-details-marker": { display: "none" },
-			"summary:focus-visible": {
-				outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-				outlineOffset: tokens.focus.offset
-			},
-			"summary::after": {
-				content: text(""),
-				display: "block",
-				...fastTiming,
-				borderColor: tokens.color.text_muted,
-				flex: "none",
-				marginInlineStart: "auto",
-				width: chevronSize,
-				height: chevronSize,
-				borderInlineEnd: side(tokens.border.width, "solid"),
-				borderBlockEnd: side(tokens.border.width, "solid"),
-				rotate: -45,
-				transitionProperty: ["rotate", "border-color"]
-			},
-			"summary:hover::after": { borderColor: tokens.color.text },
-			"&[open] > summary::after": { rotate: 45 }
-		}
-	} },
-	content: { base: {
-		display: "grid",
-		gridTemplateRows: [0],
-		visibility: "hidden",
-		transitionProperty: ["grid-template-rows", "visibility"],
-		transitionDuration: tokens.motion.duration.slow,
-		transitionTimingFunction: tokens.motion.easing.standard
-	} },
-	inner: { base: {
-		overflow: "hidden",
-		minHeight: 0,
-		paddingInline: tokens.spacing[3],
-		paddingBlockStart: tokens.spacing[2],
-		paddingBlockEnd: tokens.spacing[3],
-		overflowWrap: "anywhere",
-		nest: {
-			"& > details": { marginBlockEnd: tokens.spacing[2] },
-			"& > details:last-child": { marginBlockEnd: tokens.spacing[3] }
-		}
-	} }
-} });
 // ../../packages/primitives/src/primitives/dialog.primitive.ts
 var headerRow = {
 	display: "flex",
@@ -5605,351 +4693,6 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
-// ../../packages/primitives/src/primitives/radio.primitive.ts
-var dot = div(sub(tokens.spacing[5], mul(tokens.border.width, 2)), 2);
-var smDot = div(sub(tokens.spacing[4], mul(tokens.border.width, 2)), 2);
-var lgDot = div(sub(tokens.spacing[6], mul(tokens.border.width, 2)), 2);
-var radio = definePrimitive("radio", {
-	base: {
-		display: "inline-block",
-		position: "relative",
-		cursor: "pointer",
-		minHeight: 0,
-		padding: tokens.spacing[0],
-		backgroundColor: tokens.color.field,
-		borderWidth: tokens.border.width,
-		borderStyle: "solid",
-		borderColor: tokens.color.border_strong,
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		appearance: "none",
-		verticalAlign: "middle",
-		flex: "none",
-		width: tokens.spacing[5],
-		height: tokens.spacing[5],
-		borderRadius: pct(50),
-		transitionProperty: ["background-color", "border-color"],
-		nest: {
-			"&::after": {
-				position: "absolute",
-				margin: "auto",
-				top: tokens.spacing[0],
-				right: tokens.spacing[0],
-				bottom: tokens.spacing[0],
-				left: tokens.spacing[0],
-				backgroundColor: tokens.color.primary,
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard,
-				content: text(""),
-				borderRadius: pct(50),
-				width: dot,
-				height: dot,
-				scale: 0,
-				transitionProperty: ["scale"]
-			},
-			"&:checked::after": { scale: 1 },
-			"&:is(:disabled, [aria-disabled=\"true\"])::after": { backgroundColor: "currentColor" }
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: tokens.spacing[4],
-			height: tokens.spacing[4],
-			nest: { "&::after": {
-				width: smDot,
-				height: smDot
-			} }
-		},
-		md: {
-			width: tokens.spacing[5],
-			height: tokens.spacing[5],
-			nest: { "&::after": {
-				width: dot,
-				height: dot
-			} }
-		},
-		lg: {
-			width: tokens.spacing[6],
-			height: tokens.spacing[6],
-			nest: { "&::after": {
-				width: lgDot,
-				height: lgDot
-			} }
-		}
-	} },
-	states: {
-		checked: { borderColor: tokens.color.primary },
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			boxShadow: "none",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/stat.primitive.ts
-var stat = defineSlotPrimitive("stat", { slots: {
-	root: { base: {
-		display: "flex",
-		minWidth: 0,
-		flexDirection: "column",
-		gap: tokens.spacing[1],
-		overflowWrap: "anywhere"
-	} },
-	row: { base: {
-		display: "flex",
-		flexWrap: "wrap",
-		alignItems: "start",
-		gap: tokens.spacing[4],
-		nest: { "& > *": {
-			minWidth: 0,
-			flex: flex(1, 1, tokens.spacing[36])
-		} }
-	} },
-	title: { base: {
-		textStyle: "caption-emphasized",
-		color: tokens.color.text_muted
-	} },
-	value: { base: {
-		textStyle: "title",
-		fontVariantNumeric: "tabular-nums",
-		color: tokens.color.text
-	} },
-	delta: {
-		base: {
-			display: "inline-flex",
-			alignItems: "baseline",
-			gap: tokens.spacing[1],
-			textStyle: "caption-emphasized",
-			fontVariantNumeric: "tabular-nums",
-			color: tokens.color.text_muted
-		},
-		variants: { tone: {
-			success: { color: tokens.color.semantic.success },
-			danger: { color: tokens.color.semantic.error },
-			warning: { color: tokens.color.semantic.warning },
-			neutral: { color: tokens.color.text_muted }
-		} }
-	},
-	desc: { base: {
-		textStyle: "caption",
-		color: tokens.color.text_muted
-	} }
-} });
-// ../../packages/primitives/src/primitives/switch.primitive.ts
-var thumb = sub(sub(tokens.spacing[5], mul(tokens.border.width, 2)), div(tokens.spacing[5], 8));
-var smThumb = sub(sub(tokens.spacing[4], mul(tokens.border.width, 2)), div(tokens.spacing[4], 8));
-var lgThumb = sub(sub(tokens.spacing[6], mul(tokens.border.width, 2)), div(tokens.spacing[6], 8));
-var switchInput = definePrimitive("switch", {
-	base: {
-		backgroundColor: tokens.color.surface_raised,
-		appearance: "none",
-		display: "inline-grid",
-		gridTemplateColumns: [
-			0,
-			1,
-			1
-		],
-		position: "relative",
-		cursor: "pointer",
-		verticalAlign: "middle",
-		userSelect: "none",
-		justifyItems: "center",
-		alignItems: "center",
-		padding: 0,
-		minHeight: 0,
-		width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
-		height: tokens.spacing[5],
-		border: side(tokens.border.width, "solid", tokens.color.border_control),
-		borderRadius: tokens.switch.radius,
-		boxShadow: tokens.switch.shadow,
-		transitionProperty: [
-			"grid-template-columns",
-			"background-color",
-			"border-color"
-		],
-		transitionDuration: tokens.motion.duration.fast,
-		transitionTimingFunction: tokens.motion.easing.standard,
-		nest: {
-			"&::before": {
-				backgroundColor: tokens.color.text,
-				borderRadius: tokens.switch.thumb_radius,
-				content: text(""),
-				gridColumn: 2,
-				gridRow: 1,
-				display: "block",
-				alignSelf: "center",
-				height: thumb,
-				width: thumb,
-				opacity: tokens.opacity[50],
-				transitionProperty: ["background-color"],
-				transitionDuration: tokens.motion.duration.fast,
-				transitionTimingFunction: tokens.motion.easing.standard
-			},
-			"&:checked::before": {
-				backgroundColor: tokens.color.on_primary,
-				opacity: tokens.opacity[100]
-			},
-			"&:is(:disabled, [aria-disabled=\"true\"])::before": { backgroundColor: "currentColor" }
-		}
-	},
-	variants: { size: {
-		sm: {
-			width: sub(mul(tokens.spacing[4], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[4],
-			nest: { "&::before": {
-				width: smThumb,
-				height: smThumb
-			} }
-		},
-		md: {
-			width: sub(mul(tokens.spacing[5], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[5],
-			nest: { "&::before": {
-				width: thumb,
-				height: thumb
-			} }
-		},
-		lg: {
-			width: sub(mul(tokens.spacing[6], 2), mul(tokens.border.width, 2)),
-			height: tokens.spacing[6],
-			nest: { "&::before": {
-				width: lgThumb,
-				height: lgThumb
-			} }
-		}
-	} },
-	states: {
-		checked: {
-			backgroundColor: tokens.color.primary,
-			color: tokens.color.on_primary,
-			borderColor: tokens.switch.checked_border,
-			gridTemplateColumns: [
-				1,
-				1,
-				0
-			]
-		},
-		indeterminate: { gridTemplateColumns: [
-			.5,
-			1,
-			.5
-		] },
-		focusVisible: {
-			borderColor: tokens.color.focus_ring,
-			outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
-			outlineOffset: tokens.focus.offset
-		},
-		disabled: {
-			cursor: "not-allowed",
-			backgroundColor: tokens.color.disabled,
-			color: tokens.color.on_disabled,
-			borderColor: tokens.color.on_disabled,
-			boxShadow: "none"
-		}
-	}
-});
-// ../../packages/primitives/src/primitives/table.primitive.ts
-var cellRule = side(tokens.border.width, "solid", tokens.color.border);
-var table = definePrimitive("table", {
-	base: {
-		textStyle: "body-sm",
-		width: "full",
-		color: tokens.color.text,
-		borderCollapse: "collapse",
-		borderSpacing: 0,
-		fontVariantNumeric: "tabular-nums",
-		textAlign: "start",
-		nest: {
-			"td, th": {
-				paddingInline: tokens.spacing[3],
-				paddingBlock: tokens.spacing[2],
-				borderBottom: cellRule
-			},
-			th: {
-				fontFamily: tokens.element.th.type.family,
-				fontSize: tokens.element.th.type.size,
-				fontWeight: tokens.element.th.type.weight,
-				letterSpacing: tokens.element.th.type.tracking,
-				lineHeight: tokens.element.th.type.leading,
-				color: tokens.color.text_muted,
-				backgroundColor: tokens.color.surface,
-				borderBottom: side(tokens.border.width, "solid", tokens.color.border_strong),
-				position: "sticky",
-				zIndex: 1,
-				textAlign: "start",
-				insetBlockStart: 0
-			},
-			"th[scope=\"row\"]": {
-				fontFamily: tokens.font.style.body_emphasized.family,
-				fontSize: tokens.font.style.body_emphasized.size,
-				fontWeight: tokens.font.style.body_emphasized.weight,
-				letterSpacing: tokens.font.style.body_emphasized.tracking,
-				lineHeight: tokens.font.style.body_emphasized.leading,
-				color: tokens.color.text,
-				backgroundColor: "transparent",
-				borderBottom: cellRule,
-				position: "static",
-				textAlign: "start"
-			},
-			"[data-align=\"end\"]": {
-				textAlign: "end",
-				whiteSpace: "nowrap"
-			},
-			"[data-align=\"center\"]": { textAlign: "center" },
-			caption: {
-				fontFamily: tokens.element.caption.type.family,
-				fontSize: tokens.element.caption.type.size,
-				fontWeight: tokens.element.caption.type.weight,
-				letterSpacing: tokens.element.caption.type.tracking,
-				lineHeight: tokens.element.caption.type.leading,
-				color: tokens.color.text,
-				textAlign: "start",
-				paddingBlockEnd: tokens.spacing[2]
-			},
-			":is(tbody, tfoot) > tr:last-child > :is(td, th)": { borderBottom: "none" },
-			":is(tbody, thead) > tr:first-child > *": { borderTop: "none" },
-			"tfoot > tr > :is(td, th)": {
-				fontWeight: tokens.font.style.body_emphasized.weight,
-				borderTop: cellRule,
-				borderBottom: "none"
-			}
-		}
-	},
-	variants: {
-		striped: { true: { nest: { "table& tbody > tr:nth-of-type(odd) > *": { backgroundColor: tokens.color.surface_sunken } } } },
-		wrap: { true: {
-			tableLayout: "fixed",
-			nest: { "table& :is(td, th)": {
-				whiteSpace: "normal",
-				verticalAlign: "top",
-				overflowWrap: "anywhere"
-			} }
-		} },
-		bordered: { true: {
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
-			nest: { "td:not(:last-child), th:not(:last-child)": { borderInlineEnd: cellRule } }
-		} },
-		density: {
-			compact: { nest: { "td, th": {
-				paddingInline: tokens.spacing[2],
-				paddingBlock: tokens.spacing[1]
-			} } },
-			spacious: { nest: { "td, th": {
-				paddingInline: tokens.spacing[4],
-				paddingBlock: tokens.spacing[3]
-			} } }
-		}
-	}
-});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -7627,7 +6370,6 @@ function run_all(arr) {
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/constants.js
 var STATE_SYMBOL = Symbol("$state");
-var LOADING_ATTR_SYMBOL = Symbol("");
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/equality.js
 /** @import { Equals } from '#client' */
 /** @type {Equals} */
@@ -7923,6 +6665,7 @@ function mark_reactions(signal, status) {
 		}
 	}
 }
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/warnings.js
 /**
 * Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near %location%
 * @param {string | undefined | null} [location]
@@ -7968,14 +6711,6 @@ function reset(node) {
 		throw HYDRATION_ERROR;
 	}
 	hydrate_node = node;
-}
-function next(count = 1) {
-	if (hydrating) {
-		var i = count;
-		var node = hydrate_node;
-		while (i--) node = /* @__PURE__ */ get_next_sibling(node);
-		hydrate_node = node;
-	}
 }
 /**
 * Removes all nodes starting at `hydrate_node` up until the next hydration end comment
@@ -8439,19 +7174,11 @@ function resume_children(effect, local) {
 	}
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/task.js
-var request_idle_callback = typeof requestIdleCallback === "undefined" ? (cb) => setTimeout(cb, 1) : requestIdleCallback;
 /** @type {Array<() => void>} */
 var micro_tasks = [];
-/** @type {Array<() => void>} */
-var idle_tasks = [];
 function run_micro_tasks() {
 	var tasks = micro_tasks;
 	micro_tasks = [];
-	run_all(tasks);
-}
-function run_idle_tasks() {
-	var tasks = idle_tasks;
-	idle_tasks = [];
 	run_all(tasks);
 }
 /**
@@ -8460,13 +7187,6 @@ function run_idle_tasks() {
 function queue_micro_task(fn) {
 	if (micro_tasks.length === 0) queueMicrotask(run_micro_tasks);
 	micro_tasks.push(fn);
-}
-/**
-* @param {() => void} fn
-*/
-function queue_idle_task(fn) {
-	if (idle_tasks.length === 0) request_idle_callback(run_idle_tasks);
-	idle_tasks.push(fn);
 }
 var is_throwing_error = false;
 var is_flushing = false;
@@ -8989,18 +7709,6 @@ var PASSIVE_EVENTS = ["touchstart", "touchmove"];
 */
 function is_passive_event(name) {
 	return PASSIVE_EVENTS.includes(name);
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
-var listening_to_form_reset = false;
-function add_form_reset_listener() {
-	if (!listening_to_form_reset) {
-		listening_to_form_reset = true;
-		document.addEventListener("reset", (evt) => {
-			Promise.resolve().then(() => {
-				if (!evt.defaultPrevented) for (const e of evt.target.elements) e.__on_r?.();
-			});
-		}, { capture: true });
-	}
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/events.js
 /** @type {Set<string>} */
@@ -9690,105 +8398,6 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
 	}
 	return next_classes;
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
-var IS_CUSTOM_ELEMENT = Symbol("is custom element");
-var IS_HTML = Symbol("is html");
-/**
-* The value/checked attribute in the template actually corresponds to the defaultValue property, so we need
-* to remove it upon hydration to avoid a bug when someone resets the form value.
-* @param {HTMLInputElement} input
-* @returns {void}
-*/
-function remove_input_defaults(input) {
-	if (!hydrating) return;
-	var already_removed = false;
-	var remove_defaults = () => {
-		if (already_removed) return;
-		already_removed = true;
-		if (input.hasAttribute("value")) {
-			var value = input.value;
-			set_attribute(input, "value", null);
-			input.value = value;
-		}
-		if (input.hasAttribute("checked")) {
-			var checked = input.checked;
-			set_attribute(input, "checked", null);
-			input.checked = checked;
-		}
-	};
-	input.__on_r = remove_defaults;
-	queue_idle_task(remove_defaults);
-	add_form_reset_listener();
-}
-/**
-* @param {Element} element
-* @param {string} attribute
-* @param {string | null} value
-* @param {boolean} [skip_warning]
-*/
-function set_attribute(element, attribute, value, skip_warning) {
-	var attributes = get_attributes(element);
-	if (hydrating) {
-		attributes[attribute] = element.getAttribute(attribute);
-		if (attribute === "src" || attribute === "srcset" || attribute === "href" && element.nodeName === "LINK") {
-			if (!skip_warning);
-			return;
-		}
-	}
-	if (attributes[attribute] === (attributes[attribute] = value)) return;
-	if (attribute === "loading") element[LOADING_ATTR_SYMBOL] = value;
-	if (value == null) element.removeAttribute(attribute);
-	else if (typeof value !== "string" && get_setters(element).includes(attribute)) element[attribute] = value;
-	else element.setAttribute(attribute, value);
-}
-/**
-* @param {HTMLElement} node
-* @param {string} prop
-* @param {any} value
-*/
-function set_custom_element_data(node, prop, value) {
-	var previous_reaction = active_reaction;
-	var previous_effect = active_effect;
-	let was_hydrating = hydrating;
-	if (hydrating) set_hydrating(false);
-	set_active_reaction(null);
-	set_active_effect(null);
-	try {
-		if (prop !== "style" && (setters_cache.has(node.nodeName) || !customElements || customElements.get(node.tagName.toLowerCase()) ? get_setters(node).includes(prop) : value && typeof value === "object")) node[prop] = value;
-		else set_attribute(node, prop, value == null ? value : String(value));
-	} finally {
-		set_active_reaction(previous_reaction);
-		set_active_effect(previous_effect);
-		if (was_hydrating) set_hydrating(true);
-	}
-}
-/**
-*
-* @param {Element} element
-*/
-function get_attributes(element) {
-	return element.__attributes ??= {
-		[IS_CUSTOM_ELEMENT]: element.nodeName.includes("-"),
-		[IS_HTML]: element.namespaceURI === "http://www.w3.org/1999/xhtml"
-	};
-}
-/** @type {Map<string, string[]>} */
-var setters_cache = /* @__PURE__ */ new Map();
-/** @param {Element} element */
-function get_setters(element) {
-	var setters = setters_cache.get(element.nodeName);
-	if (setters) return setters;
-	setters_cache.set(element.nodeName, setters = []);
-	var descriptors;
-	var proto = element;
-	var element_proto = Element.prototype;
-	while (element_proto !== proto) {
-		descriptors = get_descriptors(proto);
-		for (var key in descriptors) if (descriptors[key].set) setters.push(key);
-		proto = get_prototype_of(proto);
-	}
-	return setters;
-}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
 /** @import { ComponentContextLegacy } from '#client' */
 /**
@@ -9845,532 +8454,183 @@ if (typeof HTMLElement === "function");
 if (typeof window !== "undefined") ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add("5");
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/legacy.js
 enable_legacy_mode_flag();
-// examples/svelte/subjects/Showcase.svelte
-var root_1 = /* @__PURE__ */ template(`<tr><td> </td><td> </td><td><badge> </badge></td><td> </td></tr>`);
-var root_2 = /* @__PURE__ */ template(`<playground-capacity-meter></playground-capacity-meter>`, 2);
-var root = /* @__PURE__ */ template(`<main><header><div><span><i></i></span> <div><div>Acme Workspace</div> <div>Production · all regions healthy</div></div></div> <div><button type="button" aria-label="Search"><i></i></button> <button type="button" aria-label="Alerts"><i></i></button> <button type="button"><i></i> New deployment</button></div></header> <section><div><div>Active users</div> <div>12,480</div> <div>+8.2%</div> <div>vs last week</div></div> <div><div>p95 latency</div> <div>214 ms</div> <div>-18 ms</div> <div>vs previous 7 days</div></div> <div><div>Error rate</div> <div>0.42%</div> <div>-0.11%</div> <div>vs previous 24 hours</div></div></section> <section><article><div><div><h3>Recent deployments</h3> <p>Latest releases across regions</p></div> <div><badge>Live</badge></div></div> <div><table><thead><tr><th>Version</th><th>Region</th><th>Status</th><th>Age</th></tr></thead><tbody></tbody></table></div></article> <div><div role="status"><div><p>Canary analysis passes. Promote when ready.</p></div></div> <details><summary>Release notes</summary> <div><div><p>Rolled out at 09:14 UTC. 12 of 12 health checks passed in 48 seconds.</p></div></div></details> <article><div><div><h3>Capacity</h3> <p>Quota usage per region</p></div></div> <div><div></div></div></article></div></section> <article><div><div><h3>Release settings</h3> <p>How new builds reach production</p></div></div> <div><div><div><label for="ws-name">Workspace name</label> <input id="ws-name" type="text" value="Acme"></div> <playground-select></playground-select> <label><input type="checkbox" role="switch" checked> Auto-deploy on green checks</label> <div><span>Rollout strategy</span> <label><input type="radio" name="rollout" checked> Canary first</label> <label><input type="radio" name="rollout"> All regions at once</label></div> <label><input type="checkbox" checked> Notify #releases on promotion</label> <div><label for="ws-desc">Description</label> <input id="ws-desc" type="text" aria-invalid="true" value="Acme Inc (duplicate)"> <span>That name is taken.</span></div> <div><button type="button">Save changes</button> <button type="button">Reset</button> <playground-dialog></playground-dialog></div></div></div></article> <footer><span>Badge tones</span> <badge>Primary</badge> <badge>Secondary</badge> <badge>Neutral</badge> <badge>Accent</badge> <badge>Success</badge> <badge>Warning</badge> <badge>Danger</badge> <span><i></i> <i></i> <i></i></span></footer></main>`, 2);
-function Showcase($$anchor, $$props) {
+// examples/svelte/subjects/Styles.svelte
+var root_1 = /* @__PURE__ */ template(`<div><span> </span> <span> </span></div>`);
+var root_2 = /* @__PURE__ */ template(`<div><span></span> <span> </span></div>`);
+var root = /* @__PURE__ */ template(`<section><span>Tokens, not classes</span> <h2>One card, styled entirely from the theme</h2> <p>Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens
+    through ui(). Switch the theme above and the same code re-skins.</p> <div></div> <div><div><div></div></div> <span>Roll-out progress</span></div> <div></div></section>`);
+function Styles($$anchor, $$props) {
 	push($$props, false);
-	const deployments = [
-		[
-			"v2.4.0",
-			"eu-west-1",
-			"Healthy",
-			"12m ago"
-		],
-		[
-			"v2.3.9",
-			"us-east-1",
-			"Healthy",
-			"2h ago"
-		],
-		[
-			"v2.3.8",
-			"ap-south-1",
-			"Paused",
-			"1d ago"
-		],
-		[
-			"v2.3.7",
-			"eu-west-1",
-			"Healthy",
-			"2d ago"
-		]
+	const metrics = [
+		["Deploys this week", "18"],
+		["Median roll-out", "4m 12s"],
+		["Failed releases", "0"]
 	];
-	const regions = [
-		[
-			"eu-west-1",
-			82,
-			"ok"
-		],
-		[
-			"us-east-1",
-			91,
-			"warn"
-		],
-		[
-			"ap-south-1",
-			97,
-			"bad"
-		]
+	const swatches = [
+		["primary", tokens.color.primary],
+		["accent", tokens.color.accent],
+		["success", tokens.color.success],
+		["warning", tokens.color.warning],
+		["danger", tokens.color.danger]
 	];
 	init();
-	var main = root();
-	var header = child(main);
-	var div = child(header);
-	var span = child(div);
-	var i = child(span);
-	reset(span);
-	var div_1 = sibling(span, 2);
-	var div_2 = child(div_1);
-	var div_3 = sibling(div_2, 2);
-	reset(div_1);
+	var section = root();
+	var span = child(section);
+	var h2 = sibling(span, 2);
+	var p = sibling(h2, 2);
+	var div = sibling(p, 2);
+	each(div, 5, () => metrics, index, ($$anchor, $$item) => {
+		let label = () => get($$item)[0];
+		let value = () => get($$item)[1];
+		var div_1 = root_1();
+		var span_1 = child(div_1);
+		var text = child(span_1, true);
+		reset(span_1);
+		var span_2 = sibling(span_1, 2);
+		var text_1 = child(span_2, true);
+		reset(span_2);
+		reset(div_1);
+		template_effect(($0, $1, $2) => {
+			set_class(div_1, 1, $0);
+			set_class(span_1, 1, $1);
+			set_text(text, value());
+			set_class(span_2, 1, $2);
+			set_text(text_1, label());
+		}, [
+			() => clsx(ui({
+				display: "flex",
+				flexDirection: "column",
+				gap: tokens.spacing[1]
+			})),
+			() => clsx(ui({ textStyle: "display" })),
+			() => clsx(ui({
+				textStyle: "caption",
+				color: tokens.color.text_muted
+			}))
+		], derived_safe_equal);
+		append($$anchor, div_1);
+	});
 	reset(div);
-	var div_4 = sibling(div, 2);
-	var button_1 = child(div_4);
-	var i_1 = child(button_1);
-	reset(button_1);
-	var button_2 = sibling(button_1, 2);
-	var i_2 = child(button_2);
-	reset(button_2);
-	var button_3 = sibling(button_2, 2);
-	var i_3 = child(button_3);
-	next();
-	reset(button_3);
-	reset(div_4);
-	reset(header);
-	var section = sibling(header, 2);
-	var div_5 = child(section);
-	var div_6 = child(div_5);
-	var div_7 = sibling(div_6, 2);
-	var div_8 = sibling(div_7, 2);
-	var div_9 = sibling(div_8, 2);
+	var div_2 = sibling(div, 2);
+	var div_3 = child(div_2);
+	var div_4 = child(div_3);
+	reset(div_3);
+	var span_3 = sibling(div_3, 2);
+	reset(div_2);
+	var div_5 = sibling(div_2, 2);
+	each(div_5, 5, () => swatches, index, ($$anchor, $$item) => {
+		let name = () => get($$item)[0];
+		let token = () => get($$item)[1];
+		var div_6 = root_2();
+		var span_4 = child(div_6);
+		var span_5 = sibling(span_4, 2);
+		var text_2 = child(span_5, true);
+		reset(span_5);
+		reset(div_6);
+		template_effect(($0, $1, $2) => {
+			set_class(div_6, 1, $0);
+			set_class(span_4, 1, $1);
+			set_class(span_5, 1, $2);
+			set_text(text_2, name());
+		}, [
+			() => clsx(ui({
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "center",
+				gap: tokens.spacing[1]
+			})),
+			() => clsx(ui({
+				width: tokens.spacing[8],
+				height: tokens.spacing[8],
+				borderRadius: tokens.radius.md,
+				backgroundColor: token()
+			})),
+			() => clsx(ui({
+				textStyle: "caption",
+				color: tokens.color.text_muted
+			}))
+		], derived_safe_equal);
+		append($$anchor, div_6);
+	});
 	reset(div_5);
-	var div_10 = sibling(div_5, 2);
-	var div_11 = child(div_10);
-	var div_12 = sibling(div_11, 2);
-	var div_13 = sibling(div_12, 2);
-	var div_14 = sibling(div_13, 2);
-	reset(div_10);
-	var div_15 = sibling(div_10, 2);
-	var div_16 = child(div_15);
-	var div_17 = sibling(div_16, 2);
-	var div_18 = sibling(div_17, 2);
-	var div_19 = sibling(div_18, 2);
-	reset(div_15);
 	reset(section);
-	var section_1 = sibling(section, 2);
-	var article = child(section_1);
-	var div_20 = child(article);
-	var div_21 = child(div_20);
-	var h3 = child(div_21);
-	var p = sibling(h3, 2);
-	reset(div_21);
-	var div_22 = sibling(div_21, 2);
-	var badge_1 = child(div_22);
-	reset(div_22);
-	reset(div_20);
-	var div_23 = sibling(div_20, 2);
-	var table_1 = child(div_23);
-	var tbody = sibling(child(table_1));
-	each(tbody, 5, () => deployments, index, ($$anchor, $$item) => {
-		let version = () => get($$item)[0];
-		let region = () => get($$item)[1];
-		let status = () => get($$item)[2];
-		let age = () => get($$item)[3];
-		var tr = root_1();
-		var td = child(tr);
-		var text = child(td, true);
-		reset(td);
-		var td_1 = sibling(td);
-		var text_1 = child(td_1, true);
-		reset(td_1);
-		var td_2 = sibling(td_1);
-		var badge_2 = child(td_2);
-		var text_2 = child(badge_2, true);
-		reset(badge_2);
-		reset(td_2);
-		var td_3 = sibling(td_2);
-		var text_3 = child(td_3, true);
-		reset(td_3);
-		reset(tr);
-		template_effect(($0) => {
-			set_text(text, version());
-			set_text(text_1, region());
-			set_class(badge_2, 1, $0);
-			set_text(text_2, status());
-			set_text(text_3, age());
-		}, [() => clsx(badge({ tone: status() === "Healthy" ? "success" : "warning" }))], derived_safe_equal);
-		append($$anchor, tr);
-	});
-	reset(tbody);
-	reset(table_1);
-	reset(div_23);
-	reset(article);
-	var div_24 = sibling(article, 2);
-	var div_25 = child(div_24);
-	var div_26 = child(div_25);
-	var p_1 = child(div_26);
-	reset(div_26);
-	reset(div_25);
-	var details_1 = sibling(div_25, 2);
-	var div_27 = sibling(child(details_1), 2);
-	var div_28 = child(div_27);
-	var p_2 = child(div_28);
-	reset(div_28);
-	reset(div_27);
-	reset(details_1);
-	var article_1 = sibling(details_1, 2);
-	var div_29 = child(article_1);
-	var div_30 = child(div_29);
-	var h3_1 = child(div_30);
-	var p_3 = sibling(h3_1, 2);
-	reset(div_30);
-	reset(div_29);
-	var div_31 = sibling(div_29, 2);
-	var div_32 = child(div_31);
-	each(div_32, 5, () => regions, index, ($$anchor, $$item) => {
-		let region = () => get($$item)[0];
-		let usage = () => get($$item)[1];
-		let tone = () => get($$item)[2];
-		var playground_capacity_meter = root_2();
-		template_effect(() => set_custom_element_data(playground_capacity_meter, "label", region()));
-		template_effect(() => set_custom_element_data(playground_capacity_meter, "value", usage()));
-		template_effect(() => set_custom_element_data(playground_capacity_meter, "tone", tone()));
-		append($$anchor, playground_capacity_meter);
-	});
-	reset(div_32);
-	reset(div_31);
-	reset(article_1);
-	reset(div_24);
-	reset(section_1);
-	var article_2 = sibling(section_1, 2);
-	var div_33 = child(article_2);
-	var div_34 = child(div_33);
-	var h3_2 = child(div_34);
-	var p_4 = sibling(h3_2, 2);
-	reset(div_34);
-	reset(div_33);
-	var div_35 = sibling(div_33, 2);
-	var div_36 = child(div_35);
-	var div_37 = child(div_36);
-	var input = sibling(child(div_37), 2);
-	reset(div_37);
-	var playground_select = sibling(div_37, 2);
-	set_custom_element_data(playground_select, "label", "Primary region");
-	var label_1 = sibling(playground_select, 2);
-	var input_1 = child(label_1);
-	remove_input_defaults(input_1);
-	next();
-	reset(label_1);
-	var div_38 = sibling(label_1, 2);
-	var label_2 = sibling(child(div_38), 2);
-	var input_2 = child(label_2);
-	remove_input_defaults(input_2);
-	next();
-	reset(label_2);
-	var label_3 = sibling(label_2, 2);
-	var input_3 = child(label_3);
-	next();
-	reset(label_3);
-	reset(div_38);
-	var label_4 = sibling(div_38, 2);
-	var input_4 = child(label_4);
-	remove_input_defaults(input_4);
-	next();
-	reset(label_4);
-	var div_39 = sibling(label_4, 2);
-	var input_5 = sibling(child(div_39), 2);
-	var span_1 = sibling(input_5, 2);
-	reset(div_39);
-	var div_40 = sibling(div_39, 2);
-	var button_4 = child(div_40);
-	var button_5 = sibling(button_4, 2);
-	sibling(button_5, 2);
-	reset(div_40);
-	reset(div_36);
-	reset(div_35);
-	reset(article_2);
-	var footer = sibling(article_2, 2);
-	var span_2 = child(footer);
-	var badge_3 = sibling(span_2, 2);
-	var badge_4 = sibling(badge_3, 2);
-	var badge_5 = sibling(badge_4, 2);
-	var badge_6 = sibling(badge_5, 2);
-	var badge_7 = sibling(badge_6, 2);
-	var badge_8 = sibling(badge_7, 2);
-	var badge_9 = sibling(badge_8, 2);
-	var span_3 = sibling(badge_9, 2);
-	var i_4 = child(span_3);
-	var i_5 = sibling(i_4, 2);
-	var i_6 = sibling(i_5, 2);
-	reset(span_3);
-	reset(footer);
-	reset(main);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63, $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74, $75, $76, $77, $78, $79, $80, $81, $82, $83, $84, $85, $86, $87, $88) => {
-		set_class(main, 1, $0);
-		set_class(header, 1, $1);
-		set_class(div, 1, $2);
-		set_class(span, 1, $3);
-		set_class(i, 1, $4);
+	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9) => {
+		set_class(section, 1, $0);
+		set_class(span, 1, $1);
+		set_class(h2, 1, $2);
+		set_class(p, 1, $3);
+		set_class(div, 1, $4);
 		set_class(div_2, 1, $5);
 		set_class(div_3, 1, $6);
 		set_class(div_4, 1, $7);
-		set_class(button_1, 1, $8);
-		set_class(i_1, 1, $9);
-		set_class(button_2, 1, $10);
-		set_class(i_2, 1, $11);
-		set_class(button_3, 1, $12);
-		set_class(i_3, 1, $13);
-		set_class(section, 1, $14);
-		set_class(div_5, 1, $15);
-		set_class(div_6, 1, $16);
-		set_class(div_7, 1, $17);
-		set_class(div_8, 1, $18);
-		set_class(div_9, 1, $19);
-		set_class(div_10, 1, $20);
-		set_class(div_11, 1, $21);
-		set_class(div_12, 1, $22);
-		set_class(div_13, 1, $23);
-		set_class(div_14, 1, $24);
-		set_class(div_15, 1, $25);
-		set_class(div_16, 1, $26);
-		set_class(div_17, 1, $27);
-		set_class(div_18, 1, $28);
-		set_class(div_19, 1, $29);
-		set_class(section_1, 1, $30);
-		set_class(article, 1, $31);
-		set_class(div_20, 1, $32);
-		set_class(h3, 1, $33);
-		set_class(p, 1, $34);
-		set_class(div_22, 1, $35);
-		set_class(badge_1, 1, $36);
-		set_class(div_23, 1, $37);
-		set_class(table_1, 1, $38);
-		set_class(div_24, 1, $39);
-		set_class(div_25, 1, $40);
-		set_class(div_26, 1, $41);
-		set_class(p_1, 1, $42);
-		set_class(details_1, 1, $43);
-		set_class(div_27, 1, $44);
-		set_class(div_28, 1, $45);
-		set_class(p_2, 1, $46);
-		set_class(article_1, 1, $47);
-		set_class(div_29, 1, $48);
-		set_class(h3_1, 1, $49);
-		set_class(p_3, 1, $50);
-		set_class(div_31, 1, $51);
-		set_class(div_32, 1, $52);
-		set_class(article_2, 1, $53);
-		set_class(div_33, 1, $54);
-		set_class(h3_2, 1, $55);
-		set_class(p_4, 1, $56);
-		set_class(div_35, 1, $57);
-		set_class(div_36, 1, $58);
-		set_class(div_37, 1, $59);
-		set_class(input, 1, $60);
-		set_class(label_1, 1, $61);
-		set_class(input_1, 1, $62);
-		set_class(div_38, 1, $63);
-		set_class(label_2, 1, $64);
-		set_class(input_2, 1, $65);
-		set_class(label_3, 1, $66);
-		set_class(input_3, 1, $67);
-		set_class(label_4, 1, $68);
-		set_class(input_4, 1, $69);
-		set_class(div_39, 1, $70);
-		set_class(input_5, 1, $71);
-		set_class(span_1, 1, $72);
-		set_class(div_40, 1, $73);
-		set_class(button_4, 1, $74);
-		set_class(button_5, 1, $75);
-		set_class(footer, 1, $76);
-		set_class(span_2, 1, $77);
-		set_class(badge_3, 1, $78);
-		set_class(badge_4, 1, $79);
-		set_class(badge_5, 1, $80);
-		set_class(badge_6, 1, $81);
-		set_class(badge_7, 1, $82);
-		set_class(badge_8, 1, $83);
-		set_class(badge_9, 1, $84);
-		set_class(span_3, 1, $85);
-		set_class(i_4, 1, $86);
-		set_class(i_5, 1, $87);
-		set_class(i_6, 1, $88);
+		set_class(span_3, 1, $8);
+		set_class(div_5, 1, $9);
 	}, [
 		() => clsx(ui({
 			display: "flex",
 			flexDirection: "column",
-			gap: tokens.spacing[6],
-			padding: tokens.spacing[6],
-			backgroundColor: tokens.color.surface,
-			color: tokens.color.text,
-			minWidth: 0
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "center",
-			justifyContent: "between",
-			gap: tokens.spacing[3]
-		})),
-		() => clsx(ui({
-			display: "flex",
-			alignItems: "center",
-			gap: tokens.spacing[3],
-			minWidth: 0
-		})),
-		() => clsx(ui({
-			display: "flex",
-			alignItems: "center",
-			justifyContent: "center",
-			backgroundColor: tokens.color.primary,
-			color: tokens.color.on_primary,
-			borderRadius: tokens.radius.md,
-			padding: tokens.spacing[2]
-		})),
-		() => clsx(icon("settings", { size: "sm" })),
-		() => clsx(ui({ textStyle: "title" })),
-		() => clsx(ui({
-			color: tokens.color.text_muted,
-			textStyle: "caption"
-		})),
-		() => clsx(ui({
-			display: "flex",
-			alignItems: "center",
-			gap: tokens.spacing[2]
-		})),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(icon("search", { size: "sm" })),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(icon("check", { size: "sm" })),
-		() => clsx(button({ tone: "primary" })),
-		() => clsx(icon("plus", { size: "sm" })),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			gap: tokens.spacing[6]
-		})),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc),
-		() => clsx(stat().root),
-		() => clsx(stat().title),
-		() => clsx(stat().value),
-		() => clsx(stat({ tone: "success" }).delta),
-		() => clsx(stat().desc),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "start",
-			gap: tokens.spacing[6]
-		})),
-		() => `${card().root} ${ui({
-			flexGrow: 1,
-			flexBasis: "30rem",
-			minWidth: 0
-		})}`,
-		() => clsx(card().header),
-		() => clsx(card().title),
-		() => clsx(card().description),
-		() => clsx(card().action),
-		() => clsx(badge({ tone: "success" })),
-		() => clsx(card().content),
-		() => clsx(table({ wrap: "true" })),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
 			gap: tokens.spacing[4],
-			flexGrow: 1,
-			flexBasis: "20rem",
-			minWidth: 0
-		})),
-		() => clsx(alert({ tone: "accent" }).root),
-		() => clsx(alert({}).body),
-		() => clsx(alert({}).description),
-		() => clsx(details().root),
-		() => clsx(details().content),
-		() => clsx(details().inner),
-		() => clsx(ui({ textStyle: "body" })),
-		() => clsx(card().root),
-		() => clsx(card().header),
-		() => clsx(card().title),
-		() => clsx(card().description),
-		() => clsx(card().content),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4]
-		})),
-		() => clsx(card({ width: "narrow" }).root),
-		() => clsx(card().header),
-		() => clsx(card().title),
-		() => clsx(card().description),
-		() => clsx(card().content),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4]
+			padding: tokens.spacing[6],
+			backgroundColor: tokens.color.surface_raised,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.lg,
+			boxShadow: tokens.shadow.sm,
+			states: { hover: { borderColor: tokens.color.border_strong } }
 		})),
 		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1]
-		})),
-		() => clsx(field()),
-		() => clsx(label({})),
-		() => clsx(switchInput({})),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1]
-		})),
-		() => clsx(label({})),
-		() => clsx(radio({})),
-		() => clsx(label({})),
-		() => clsx(radio({})),
-		() => clsx(label({})),
-		() => clsx(checkbox({})),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[1]
-		})),
-		() => `${field()} ${ui({ borderColor: tokens.color.semantic.error })}`,
-		() => clsx(ui({
-			color: tokens.color.semantic.error,
-			textStyle: "caption"
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "center",
-			gap: tokens.spacing[2]
-		})),
-		() => clsx(button({ tone: "primary" })),
-		() => clsx(button({ tone: "ghost" })),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			alignItems: "center",
-			gap: tokens.spacing[2]
-		})),
-		() => clsx(ui({
-			color: tokens.color.text_muted,
-			textStyle: "caption"
-		})),
-		() => clsx(badge({ tone: "primary" })),
-		() => clsx(badge({ tone: "secondary" })),
-		() => clsx(badge({ tone: "neutral" })),
-		() => clsx(badge({ tone: "accent" })),
-		() => clsx(badge({ tone: "success" })),
-		() => clsx(badge({ tone: "warning" })),
-		() => clsx(badge({ tone: "danger" })),
-		() => clsx(ui({
-			display: "flex",
-			alignItems: "center",
-			gap: tokens.spacing[3],
-			marginInlineStart: tokens.spacing[4],
+			textStyle: "overline",
 			color: tokens.color.text_muted
 		})),
-		() => clsx(icon("search", { size: "sm" })),
-		() => clsx(icon("search", { size: "md" })),
-		() => clsx(icon("search", { size: "lg" }))
+		() => clsx(ui({
+			textStyle: "heading",
+			margin: 0
+		})),
+		() => clsx(ui({
+			textStyle: "body",
+			color: tokens.color.text_muted,
+			margin: 0
+		})),
+		() => clsx(ui({
+			display: "flex",
+			flexWrap: "wrap",
+			gap: tokens.spacing[8]
+		})),
+		() => clsx(ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: tokens.spacing[2]
+		})),
+		() => clsx(ui({
+			height: tokens.spacing[2],
+			backgroundColor: tokens.color.surface,
+			borderRadius: tokens.radius.full,
+			overflow: "hidden"
+		})),
+		() => clsx(ui({
+			height: "100%",
+			width: "68%",
+			backgroundColor: tokens.color.primary,
+			borderRadius: tokens.radius.full
+		})),
+		() => clsx(ui({
+			textStyle: "caption",
+			color: tokens.color.text_muted
+		})),
+		() => clsx(ui({
+			display: "flex",
+			flexWrap: "wrap",
+			gap: tokens.spacing[4]
+		}))
 	], derived_safe_equal);
-	append($$anchor, main);
+	append($$anchor, section);
 	pop();
 }
 // examples/svelte/main.ts
 function mount(root) {
 	root.replaceChildren();
-	const app = mount$1(Showcase, { target: root });
+	const app = mount$1(Styles, { target: root });
 	return () => {
 		unmount(app);
 	};

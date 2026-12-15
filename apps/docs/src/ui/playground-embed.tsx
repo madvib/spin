@@ -54,9 +54,9 @@ const EMBED_HEIGHT_CLASS = ui({ height: rem(26) });
 const PREVIEW_HEIGHT_CLASS = ui({ height: rem(22) });
 
 const DEFAULT_RECIPE: PlaygroundRecipe = {
-  id: "showcase",
-  title: "Workspace",
-  subject: "showcase",
+  id: "styles",
+  title: "Styles & tokens",
+  subject: "styles",
 };
 
 export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [DEFAULT_RECIPE];

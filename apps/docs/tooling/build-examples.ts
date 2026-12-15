@@ -171,11 +171,21 @@ async function generateExamplesCss(): Promise<void> {
     specifierPrefixes: ["minimal-ui"],
   });
   const subjectFiles = [
-    "solid/subjects/Showcase.tsx",
-    "react/subjects/Showcase.tsx",
-    "vanilla/subjects/showcase.ts",
-    "vue/subjects/Showcase.vue",
-    "svelte/subjects/Showcase.svelte",
+    "solid/subjects/Styles.tsx",
+    "solid/subjects/Primitives.tsx",
+    "solid/subjects/Component.tsx",
+    "react/subjects/Styles.tsx",
+    "react/subjects/Primitives.tsx",
+    "react/subjects/Component.tsx",
+    "vanilla/subjects/styles.ts",
+    "vanilla/subjects/primitives.ts",
+    "vanilla/subjects/component.ts",
+    "vue/subjects/Styles.vue",
+    "vue/subjects/Primitives.vue",
+    "vue/subjects/Component.vue",
+    "svelte/subjects/Styles.svelte",
+    "svelte/subjects/Primitives.svelte",
+    "svelte/subjects/Component.svelte",
   ];
   const files: Record<string, string> = {};
   for (const rel of subjectFiles) {

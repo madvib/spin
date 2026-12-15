@@ -1,5 +1,5 @@
 import "playground-ui/components";
-import { showcaseSubject } from "./subjects/showcase.ts";
+import { showcaseSubject } from "./subjects/styles.ts";
 
 export function mount(root: HTMLElement): () => void {
   root.replaceChildren(showcaseSubject());
