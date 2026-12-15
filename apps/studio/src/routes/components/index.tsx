@@ -24,9 +24,9 @@ const MUTED = ui({ color: tokens.color.text_muted });
 
 function provenance(component: RpcComponent | undefined): string {
   if (component?.kind === "spin") return component.source === "project" ? "project" : "spin";
-  if (component?.origin === "custom") return "project css";
+  if (component?.origin === "custom") return "project primitive";
   if (component?.origin === "copied") return "copied";
-  return "css";
+  return "primitive";
 }
 
 export default function ComponentsIndex() {

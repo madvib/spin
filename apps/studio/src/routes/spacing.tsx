@@ -374,8 +374,9 @@ export default function SpacingPage() {
                             <code
                               data-studio-chrome=""
                               class={ui({
-                                width: tokens.spacing[16],
+                                minWidth: tokens.spacing[16],
                                 flexShrink: 0,
+                                whiteSpace: "nowrap",
                                 textAlign: "right",
                                 fontVariantNumeric: "tabular-nums",
                               })}

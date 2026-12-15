@@ -596,7 +596,7 @@ export default function ComponentPage() {
           <div class={COLUMN_SM}>
             <div class={KEY_VALUE_ROW}>
               <span class={MUTED_TEXT}>Kind</span>
-              <span>{component.kind === "spin" ? ".spin Component" : "CSS Primitive"}</span>
+              <span>{component.kind === "spin" ? ".spin Component" : "Primitive"}</span>
             </div>
             <div class={KEY_VALUE_ROW}>
               <span class={MUTED_TEXT}>Origin</span>
@@ -735,7 +735,7 @@ export default function ComponentPage() {
                   })}
                 >
                   <badge class={cx(badge({ tone: "primary" }), ui({ flexShrink: 0 }))}>
-                    {component.kind === "spin" ? ".spin Component" : "CSS Primitive"}
+                    {component.kind === "spin" ? ".spin Component" : "Primitive"}
                   </badge>
                   <badge class={cx(badge({ tone: "neutral" }), ui({ flexShrink: 0 }))}>
                     {originText(component)}

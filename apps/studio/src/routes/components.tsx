@@ -167,7 +167,7 @@ export function ComponentNav() {
             value={kindFilter()}
             items={[
               { value: "all", label: "All" },
-              { value: "css", label: "CSS Primitives" },
+              { value: "css", label: "Primitives" },
               { value: "spin", label: ".spin Components" },
             ]}
             onPick={(value) => pickKind(value as "all" | "css" | "spin")}

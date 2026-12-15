@@ -64,6 +64,7 @@ export default function TokenRow_(props: {
         class={ui({
           minHeight: tokens.spacing[12],
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "between",
           gap: tokens.spacing[4],
@@ -72,7 +73,14 @@ export default function TokenRow_(props: {
         })}
       >
         <div
-          class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], minWidth: 0 })}
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            gap: tokens.spacing[2],
+            minWidth: 0,
+            flexGrow: 1,
+            flexBasis: tokens.spacing[24],
+          })}
         >
           <Show when={props.swatch ?? false}>
             <div class={SWATCH} style={{ "--token-swatch": `var(${props.row.variable})` }} />

@@ -269,18 +269,18 @@ const COMPONENT_CARDS: readonly OwnedCard[] = [
     value: COMPONENTS_PATH,
     label: "All",
     icon: icon("layout-dashboard"),
-    description: "Every CSS primitive and .spin component",
+    description: "Every primitive and .spin component",
     badge: () => {
       const counts = componentCounts();
-      return counts === undefined ? undefined : `${counts.css} CSS · ${counts.spin} .spin`;
+      return counts === undefined ? undefined : `${counts.css} primitives · ${counts.spin} .spin`;
     },
   },
   {
     href: `${COMPONENTS_PATH}?kind=css`,
     value: `${COMPONENTS_PATH}?kind=css`,
-    label: "CSS Primitives",
+    label: "Primitives",
     icon: icon("box"),
-    description: "Zero-JS HTML element styles and token reads",
+    description: "Typed element styles and token reads",
     badge: () => {
       const counts = componentCounts();
       return counts === undefined ? undefined : `${counts.css}`;
