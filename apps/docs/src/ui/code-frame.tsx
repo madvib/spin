@@ -10,6 +10,7 @@ import { button } from "minimal-ui/primitives";
 const COPIED_MS = 1400;
 
 const FRAME_CLASS = ui({
+  position: "relative",
   maxWidth: "full",
   overflow: "hidden",
   borderRadius: tokens.radius.lg,
@@ -35,9 +36,18 @@ const LABEL_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted })
 const COPY_CLASS = cx(
   button({ tone: "subtle", size: "xs" }),
   ui({
+    position: "absolute",
+    right: tokens.spacing[2],
+    bottom: tokens.spacing[2],
     display: "inline-flex",
     alignItems: "center",
     gap: tokens.spacing[1],
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    boxShadow: tokens.shadow.sm,
     textStyle: "code",
     color: tokens.color.text_muted,
     transitionProperty: "colors",
@@ -103,20 +113,6 @@ export function CodeFrame(props: {
     <div class={cx(FRAME_CLASS, props.class)}>
       <div class={HEADER_CLASS}>
         <span class={LABEL_CLASS}>{headerLabel()}</span>
-        <Show when={showCopy()}>
-          <button
-            type="button"
-            onClick={onCopy}
-            aria-label={props.title ? `Copy ${props.title}` : "Copy code snippet"}
-            class={COPY_CLASS}
-          >
-            <span
-              class={copied() ? CHECKED_ICON_CLASS : icon("copy", { size: "sm" })}
-              aria-hidden="true"
-            />
-            <span>{copied() ? "Copied" : "Copy"}</span>
-          </button>
-        </Show>
       </div>
       <pre class={PRE_CLASS}>
         <code class={CODE_CLASS}>
@@ -125,6 +121,20 @@ export function CodeFrame(props: {
           </For>
         </code>
       </pre>
+      <Show when={showCopy()}>
+        <button
+          type="button"
+          onClick={onCopy}
+          aria-label={props.title ? `Copy ${props.title}` : "Copy code snippet"}
+          class={COPY_CLASS}
+        >
+          <span
+            class={copied() ? CHECKED_ICON_CLASS : icon("copy", { size: "sm" })}
+            aria-hidden="true"
+          />
+          <span>{copied() ? "Copied" : "Copy"}</span>
+        </button>
+      </Show>
     </div>
   );
 }

@@ -111,7 +111,7 @@ export function PlaygroundEmbed(props: {
           <CodeFrame
             code={subjectSource(props.framework ?? "solid", recipe().subject)}
             lang={props.framework === "vue" ? "vue" : props.framework === "svelte" ? "svelte" : props.framework === "vanilla" ? "ts" : "tsx"}
-            title="Source"
+            title={subjectFilePath(props.framework ?? "solid", recipe().subject)}
           />
         </Show>
       </Show>
