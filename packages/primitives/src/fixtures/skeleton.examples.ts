@@ -10,7 +10,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * put. The variants shape the block into the thing it waits for — a line of
  * copy, a face — and the size itself is the consumer's, because only the
  * consumer knows how big the content will be. Every class used here resolves
- * against the preset's own catalog; the self-resolution test fails the suite
+ * against the shipped catalog; the self-resolution test fails the suite
  * if an example demonstrates what the package cannot do.
  */
 

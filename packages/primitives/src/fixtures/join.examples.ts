@@ -8,7 +8,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * Join is the class-entry spelling of the joined control: a `join`
  * container whose children each carry `join-item`. It owns geometry only —
  * the buttons, the field and the select keep the paints their own rules
- * give them. Every class used here resolves against the preset's own
+ * give them. Every class used here resolves against the shipped
  * catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */

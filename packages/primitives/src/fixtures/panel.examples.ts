@@ -6,8 +6,8 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * A `.panel` carries the floating surface; `.panel-list` is the option
- * column inside it. Every class used here resolves against the preset's
- * own catalog; the self-resolution test fails the suite if an example
+ * column inside it. Every class used here resolves against the shipped
+ * catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */
 import type { ClassDoc, FixtureExample } from "./example.ts";

@@ -13,7 +13,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * scroller, whose title stays outside the scrollport so the bar never runs
  * through it. `striped` and `wrap` are the two variants: no element
  * expresses "every other row", and no element says "this table carries
- * sentences". Every class used here resolves against the preset's own
+ * sentences". Every class used here resolves against the shipped
  * catalog; the self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */

@@ -12,7 +12,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * `desc` naming the comparison ("vs previous 24 hours"). A row of stats
  * lays them out as equal columns that wrap, so figures in a grid stay
  * comparable. There is no `stat` tag; the class-entry parts are the opt-in.
- * Every class used here resolves against the preset's own catalog; the
+ * Every class used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  */

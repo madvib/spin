@@ -7,7 +7,7 @@ import { tokens } from "@spinjs/theme/tokens";
  *
  * An `<input type="radio">>` carries the base; there are no variant classes
  * and no custom tags — the control draws itself. Every class used here
- * resolves against the preset's own catalog; the self-resolution test fails
+ * resolves against the shipped catalog; the self-resolution test fails
  * the suite if an example demonstrates what the package cannot do.
  */
 

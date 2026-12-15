@@ -6,8 +6,8 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * A bare `<button>>` carries the base; variants and sizes are classes on the
- * tag. There is no `btn` class and never was one — the tag is the opt-in.
- * Every class used here resolves against the preset's own catalog; the
+ * tag.
+ * Every class used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  */

@@ -2,7 +2,10 @@
 import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { annotateTokenPaths, CODE_INK, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
+import { annotateCalls, annotateTokenPaths, callSummaries, CODE_INK, mode, rewriteExampleImports, theme, tokenizeCode } from "@spinjs/kit";
+import { CATALOG } from "../shell/catalog.ts";
+
+const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
 import { designLanguages, isDesignLanguage, parseTokens, resolveTheme } from "@spinjs/theme";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
@@ -100,7 +103,9 @@ export function CodeFrame(props: {
     const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
     return resolveTheme(doc, mode()).values;
   });
-  const annotatedTokens = createMemo(() => annotateTokenPaths(codeTokens(), resolvedValues()));
+  const annotatedTokens = createMemo(() =>
+    annotateCalls(annotateTokenPaths(codeTokens(), resolvedValues()), CALL_SUMMARIES),
+  );
 
   const onCopy = async () => {
     try {

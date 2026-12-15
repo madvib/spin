@@ -6,8 +6,8 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * A bare `<progress>>` carries the base; the tag is the opt-in.
- * There is no `progress` class and never was one. Every class used here
- * resolves against the preset's own catalog; the self-resolution test fails
+ * Every class used here resolves against the shipped catalog; the
+ * self-resolution test fails
  * the suite if an example demonstrates what the package cannot do.
  */
 

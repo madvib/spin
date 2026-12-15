@@ -7,7 +7,7 @@ import { tokens } from "@spinjs/theme/tokens";
  *
  * The class carries the scroll behavior and the bar styling; the
  * consumer owns the size. Every class used here resolves against the
- * preset's own catalog; the self-resolution test fails the suite if an
+ * shipped catalog; the self-resolution test fails the suite if an
  * example demonstrates what the package cannot do.
  */
 

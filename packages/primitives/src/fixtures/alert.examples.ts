@@ -7,7 +7,7 @@ import { tokens } from "@spinjs/theme/tokens";
  *
  * `alert({ tone }).root` carries the surface; title, description, icon
  * and action are slots on the same call.
- * Every variant used here resolves against the preset's own catalog; the
+ * Every variant used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  */

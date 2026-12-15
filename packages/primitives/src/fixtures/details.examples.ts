@@ -6,8 +6,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * A bare `<details>>` carries the base; the `open` attribute is the state.
- * There is no class to opt in and never was one — the tag is the opt-in.
- * Every class used here resolves against the preset's own catalog; the
+ * Every class used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  */

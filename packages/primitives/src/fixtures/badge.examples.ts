@@ -6,8 +6,8 @@ import { tokens } from "@spinjs/theme/tokens";
  * styles it.
  *
  * A bare `<badge>>` carries the base; tones are classes on the tag.
- * tag is the opt-in. Every class used here resolves against the preset's
- * own catalog; the self-resolution test fails the suite if an example
+ * Every class used here resolves against the shipped catalog; the
+ * self-resolution test fails the suite if an example
  * demonstrates what the package cannot do.
  */
 

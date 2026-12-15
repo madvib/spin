@@ -13,7 +13,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * variants give the divider its range: `style: "vertical"` turns the same
  * rule on its side for a row of items, and `style: "dashed"` keeps the line
  * but breaks it, which reads as continuation where the solid rule reads as
- * a stop. Every class used here resolves against the preset's own catalog;
+ * a stop. Every class used here resolves against the shipped catalog;
  * the self-resolution test fails the suite if an example demonstrates what
  * the package cannot do.
  */

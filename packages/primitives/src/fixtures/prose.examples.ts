@@ -19,7 +19,7 @@ import type { ClassDoc, FixtureExample } from "./example.ts";
  * the inserted and deleted runs. Those are a long-form column's furniture,
  * and the examples that show them are wrapped in the column they belong to.
  *
- * Every class used here resolves against the preset's own catalog; the
+ * Every class used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  *

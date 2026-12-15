@@ -6,7 +6,9 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
+  annotateCalls,
   annotateTokenPaths,
+  callSummaries,
   type AnnotatedToken,
   type CodeToken,
   type CodeTokenType,
@@ -16,12 +18,17 @@ import {
   tokenizeHtml,
 } from "./code.ts";
 import { designLanguages, isDesignLanguage, resolveTheme } from "@spinjs/theme";
+import { CATALOG } from "./shipped-catalog.ts";
+
+const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
 import { mode, theme } from "./theme-state.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
 export {
+  annotateCalls,
   annotateTokenPaths,
+  callSummaries,
   rewriteExampleImports,
   type AnnotatedToken,
   type CodeToken,
@@ -188,7 +195,10 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     if (source === undefined) return [];
     const name = theme();
     const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
-    return annotateTokenPaths(tokenizeHtml(format(source)), resolveTheme(doc, mode()).values);
+    return annotateCalls(
+      annotateTokenPaths(tokenizeHtml(format(source)), resolveTheme(doc, mode()).values),
+      CALL_SUMMARIES,
+    );
   });
 
   const copy = async () => {

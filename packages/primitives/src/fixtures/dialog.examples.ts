@@ -9,7 +9,7 @@ import { tokens } from "@spinjs/theme/tokens";
  * were any — the tag is the opt-in. The native element brings focus trapping,
  * Escape to close, and the page inert; what is ours is a card that looks like
  * every other card, centred and capped so it cannot outgrow the viewport.
- * Every class used here resolves against the preset's own catalog; the
+ * Every class used here resolves against the shipped catalog; the
  * self-resolution test fails the suite if an example demonstrates what the
  * package cannot do.
  */

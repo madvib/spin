@@ -7,7 +7,7 @@ import { tokens } from "@spinjs/theme/tokens";
  *
  * A bare `<loader>` element carries the base ring; sizes step the ring
  * and its stroke together. Every class used here resolves against the
- * preset's own catalog; the self-resolution test fails the suite if an
+ * shipped catalog; the self-resolution test fails the suite if an
  * example demonstrates what the package cannot do.
  */
 

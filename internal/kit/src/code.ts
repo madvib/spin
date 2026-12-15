@@ -88,6 +88,75 @@ export function annotateTokenPaths(
   return out;
 }
 
+const CALL_NAME = /[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g;
+
+/** Hover titles for primitive calls, keyed by call name, from catalog variants. */
+export function callSummaries(
+  entries: readonly { readonly id: string; readonly kind: string; readonly variants?: readonly string[] }[],
+): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.kind !== "primitive" || entry.variants === undefined || entry.variants.length === 0) continue;
+    const axes = new Map<string, string[]>();
+    for (const variant of entry.variants) {
+      const cut = variant.indexOf(":");
+      const axis = (cut === -1 ? variant : variant.slice(0, cut)).trim();
+      const value = (cut === -1 ? "" : variant.slice(cut + 1)).trim();
+      const list = axes.get(axis) ?? [];
+      if (value !== "") list.push(value);
+      axes.set(axis, list);
+    }
+    const summary = `${entry.id} — ${[...axes.entries()]
+      .map(([axis, values]) => (values.length > 0 ? `${axis}: ${values.join(" · ")}` : axis))
+      .join(" · ")}`;
+    out.set(entry.id, summary);
+    if (entry.id === "switch") out.set("switchInput", summary);
+  }
+  return out;
+}
+
+/** Title primitive call names with their variant summaries, splitting host tokens. */
+export function annotateCalls(
+  tokens: readonly AnnotatedToken[],
+  summaries: ReadonlyMap<string, string>,
+): readonly AnnotatedToken[] {
+  if (summaries.size === 0) return tokens;
+  const out: AnnotatedToken[] = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i]!;
+    if (token.type === "string" || token.type === "code-string" || token.type === "comment") {
+      out.push(token);
+      continue;
+    }
+    const whole = summaries.get(token.value.trim());
+    if (whole !== undefined && token.title === undefined) {
+      let next = i + 1;
+      while (next < tokens.length && tokens[next]!.value.trim() === "") next += 1;
+      if (next < tokens.length && tokens[next]!.value.startsWith("(")) {
+        out.push({ ...token, title: whole });
+        continue;
+      }
+    }
+    let at = 0;
+    let split = false;
+    for (const match of token.value.matchAll(CALL_NAME)) {
+      const summary = summaries.get(match[0]);
+      if (summary === undefined) continue;
+      const start = match.index;
+      if (start > at) out.push({ type: token.type, value: token.value.slice(at, start) });
+      out.push({ type: token.type, value: match[0], title: token.title ?? summary });
+      at = start + match[0].length;
+      split = true;
+    }
+    if (!split) {
+      out.push(token);
+    } else if (at < token.value.length) {
+      out.push({ type: token.type, value: token.value.slice(at) });
+    }
+  }
+  return out;
+}
+
 const WHITESPACE = /\s/;
 const NAME_STOP = /[\s=/>]/;
 
