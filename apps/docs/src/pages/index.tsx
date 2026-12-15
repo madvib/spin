@@ -977,17 +977,17 @@ export default function Home(): JSX.Element {
                   })}
                 />
                 <span class={TRUNCATED_CLASS}>
-                  UI for developers and coding agents
+                  For developers and coding agents
                 </span>
               </span>
 
               <div class={HEADING_BOX_CLASS}>
-                <h1 class={ui({ textStyle: "display" })}>A design system your build can check.</h1>
+                <h1 class={ui({ textStyle: "display" })}>Turn your design system into agent tools</h1>
 
                 <p class={MUTED_CLASS}>
-                  Choose your colors, type and spacing in Studio. Spin gives you and your coding
-                  agent the same styles and components. If either of you uses a button style that
-                  doesn’t exist, the build points to the line.
+                  Spin starts with design tokens and turns them into styling and component
+                  libraries unique to your brand. No handoff between design and code — for you,
+                  or your coding agents.
                 </p>
               </div>
 
