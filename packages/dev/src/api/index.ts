@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { createSpinClient, type SpinClient } from "./client.ts";
 import {
   fontsRouter,
+  hoverRouter,
   iconsRouter,
   issuesRouter,
   overlayRouter,
@@ -41,6 +42,7 @@ export { componentsContract } from "./components-contract.ts";
 export { fontsContract, fontsRouter } from "@spinjs/server/procedures";
 export { iconsContract, iconsRouter } from "@spinjs/server/procedures";
 export { issuesContract, issuesRouter } from "@spinjs/server/procedures";
+export { hoverContract, hoverRouter } from "@spinjs/server/procedures";
 export { findingsContract, findingsRouter } from "./findings-procedures.ts";
 export { createSpinClient, type SpinClient } from "./client.ts";
 
@@ -78,6 +80,7 @@ export const router = {
   ...iconsRouter,
   ...issuesRouter,
   ...findingsRouter,
+  ...hoverRouter,
 };
 
 export const rpcHandler = new RPCHandler(router);

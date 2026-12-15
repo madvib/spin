@@ -14,3 +14,4 @@ export { iconGlyph, installedIconSets } from "./icons-procedures.ts";
 export type { IconBody } from "./icons-procedures.ts";
 export { overlayContract, overlayRouter } from "./overlay.ts";
 export { issuesContract, issuesRouter } from "./issues.ts";
+export { hoverContract, hoverRouter } from "./hover-procedures.ts";

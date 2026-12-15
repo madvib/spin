@@ -4,8 +4,8 @@
 
 import { createSignal } from "solid-js";
 import { MACHINES } from "@spinjs/runtime";
-import { matchBrace } from "@spinjs/runtime/runtime";
-export { formatExampleHtml } from "@spinjs/runtime/runtime";
+import { formatExampleHtml, matchBrace } from "@spinjs/runtime/runtime";
+export { formatExampleHtml };
 
 export type CodeTokenType =
   | "tag"
@@ -358,6 +358,11 @@ function withOffsets(tokens: readonly CodeToken[], source: string): readonly Cod
     at += token.value.length;
     return { ...token, start, end: at };
   });
+}
+
+/** The code view's displayed text for a specimen source: formatted, then brand-rewritten. */
+export function formatSpecimenSource(source: string, brandPrefix?: string): string {
+  return rewriteExampleImports(formatExampleHtml(source), brandPrefix);
 }
 
 export function tokenizeCode(

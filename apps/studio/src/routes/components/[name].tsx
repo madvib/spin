@@ -1,6 +1,7 @@
 import { icon } from "studio-ui/icons";
 import {
   createEffect,
+  on,
   createMemo,
   createResource,
   createSignal,
@@ -35,7 +36,8 @@ import { createToken, editToken } from "../../lib/editing.ts";
 import { analyzeTheme } from "../../lib/theme.ts";
 import { tokenRowAt } from "../../lib/tokens.ts";
 import { measure } from "../../lib/scale.ts";
-import { Specimen } from "@spinjs/kit";
+import { formatSpecimenSource, Specimen, type HoverRange } from "@spinjs/kit";
+import { spinClient } from "../../lib/client.ts";
 import TokenRow from "../../components/demos/TokenRow.tsx";
 import { Badge } from "../../components/Concern.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShell.tsx";
@@ -132,8 +134,28 @@ function ExampleSection(props: {
   readonly isProject?: boolean;
   readonly tags?: readonly string[];
   readonly allowCopy?: boolean;
+  readonly file?: string;
 }) {
   const [copiedFile, setCopiedFile] = createSignal<string | null>(null);
+  const [hoverRanges, setHoverRanges] = createSignal<readonly HoverRange[]>([]);
+  let hoverTicket = 0;
+  const sourceText = () => (props.kind === "spin" ? props.row.html : props.row.source);
+  createEffect(
+    on(
+      () => [props.file, sourceText()] as const,
+      async ([file, source]) => {
+        if (file === undefined || source === undefined) {
+          setHoverRanges([]);
+          return;
+        }
+        const ticket = ++hoverTicket;
+        const res = await (await spinClient())
+          .hover.ranges({ file, text: formatSpecimenSource(source) })
+          .catch(() => null);
+        if (ticket === hoverTicket) setHoverRanges(res?.ranges ?? []);
+      },
+    ),
+  );
   const isNarrow = () =>
     !props.row.html.trimStart().startsWith("<header") &&
     props.componentName !== undefined &&
@@ -229,6 +251,7 @@ function ExampleSection(props: {
       name={props.row.name}
       html={props.row.mountHtml ?? props.row.html}
       source={props.kind === "spin" ? props.row.html : props.row.source}
+      hoverRanges={() => (props.isProject ? hoverRanges() : undefined)}
       onLoad={props.row.onLoad ?? props.onLoad}
       isolatedCss={projectCss()}
       stage={cx(stageMeasure(), overlayClass())}
@@ -760,6 +783,7 @@ export default function ComponentPage() {
                   allowCopy={projectWritable() && component.source !== "project"}
                   isProject={component.source === "project"}
                   tags={component.tags}
+                  file={component.source === "project" ? component.file : undefined}
                 />
               )}
             </For>

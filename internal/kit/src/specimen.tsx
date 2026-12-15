@@ -13,8 +13,10 @@ import {
   hoverRangesFor,
   type AnnotatedToken,
   type CodeToken,
+  type HoverRange,
   type CodeTokenType,
   formatExampleHtml,
+  formatSpecimenSource,
   tokenizeCode,
   rewriteExampleImports,
   tokenizeHtml,
@@ -35,6 +37,7 @@ export const HOVERABLE_CLASS = ui({
   cursor: "help",
 });
 export {
+  formatSpecimenSource,
   annotateCalls,
   annotateHovers,
   annotateTokenPaths,
@@ -43,6 +46,7 @@ export {
   rewriteExampleImports,
   type AnnotatedToken,
   type CodeToken,
+  type HoverRange,
   type CodeTokenType,
   formatExampleHtml,
   tokenizeCode,
@@ -131,6 +135,8 @@ export interface SpecimenProps {
   readonly initial?: "component" | "code";
   /** Brand specifier prefix (`acme-ui`) for rewriting shipped import specifiers in the code view. */
   readonly brandPrefix?: string;
+  /** Live hover ranges for the displayed source (project-backed hosts); falls back to the shipped map when unset. */
+  readonly hoverRanges?: () => readonly HoverRange[] | undefined;
   /** A rendered tree instead of the HTML, for a component-built preview. */
   readonly preview?: JSX.Element;
   /** Extra controls in the section header row. */
@@ -203,7 +209,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
   onCleanup(() => clearTimeout(timer));
 
   const showCode = () => props.source !== undefined && view() === "code";
-  const format = (source: string) => rewriteExampleImports(formatExampleHtml(source), props.brandPrefix);
+  const format = (source: string) => formatSpecimenSource(source, props.brandPrefix);
   const codeTokens = createMemo(() => {
     const source = props.source;
     if (source === undefined) return [];
@@ -213,7 +219,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     return annotateCalls(
       annotateHovers(
         annotateTokenPaths(tokenizeHtml(displayed), resolveTheme(doc, mode()).values),
-        hoverRangesFor(displayed),
+        props.hoverRanges?.() ?? hoverRangesFor(displayed),
       ),
       CALL_SUMMARIES,
     );
