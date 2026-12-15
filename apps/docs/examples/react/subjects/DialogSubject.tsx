@@ -1,3 +1,5 @@
+// A native dialog element skinned by generated primitives over brand tokens.
+// Open/close is the platform; the styling and colors come from Spin.
 import { useRef } from "react";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";

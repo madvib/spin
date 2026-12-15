@@ -55,7 +55,7 @@ const PREVIEW_HEIGHT_CLASS = ui({ height: rem(22) });
 
 const DEFAULT_RECIPE: PlaygroundRecipe = {
   id: "elements-form",
-  title: "Invite Form",
+  title: "Primitives: Invite Form",
   subject: "fieldset",
 };
 
@@ -63,12 +63,12 @@ export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
   DEFAULT_RECIPE,
   {
     id: "utilities-layout",
-    title: "Theme Token Inspector",
+    title: "Brand Tokens",
     subject: "tokens",
   },
   {
     id: "themes-dual-mode",
-    title: "Dialog & Form Actions",
+    title: "Dialog & Interaction",
     subject: "dialog",
   },
 ];

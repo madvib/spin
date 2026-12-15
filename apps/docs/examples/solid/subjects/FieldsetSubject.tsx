@@ -1,3 +1,5 @@
+// Primitives are typed calls generated from your brand's tokens; layout is ui() over token values.
+// No CSS or CSS variables in authored code. Tokens are edited in Studio — tokens.json is that output.
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { alert, badge, button, checkbox, field, fieldset, label } from "minimal-ui/primitives";
