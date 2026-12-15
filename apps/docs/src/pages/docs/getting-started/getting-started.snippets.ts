@@ -8,13 +8,29 @@ const fruits = `const fruits = [
 ];`;
 const entry = `import "acme-ui/styles.css";`;
 const componentsEntry = `import "acme-ui/components";`;
-const vanillaForm = `document.querySelector("#app")!.innerHTML = \`
-  <form class="\${ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] })}">
-    <h1>Fruit delivery</h1>
-    <label for="order">Order name</label>
-    <input id="order" class="\${field()}" value="Weekly fruit box" />`;
-const resetButton = `    <button type="reset" class="\${button({ tone: "primary" })}">Reset name</button>
-  </form>\`;`;
+const vanillaForm = `const form = document.createElement("form");
+form.className = ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] });
+
+const heading = document.createElement("h1");
+heading.textContent = "Fruit delivery";
+
+const orderLabel = document.createElement("label");
+orderLabel.htmlFor = "order";
+orderLabel.textContent = "Order name";
+
+const order = document.createElement("input");
+order.id = "order";
+order.className = field();
+order.value = "Weekly fruit box";
+
+form.append(heading, orderLabel, order);`;
+const resetButton = `const reset = document.createElement("button");
+reset.type = "reset";
+reset.className = button({ tone: "primary" });
+reset.textContent = "Reset name";
+
+form.append(reset);
+document.querySelector("#app")!.append(form);`;
 const reactForm = `    <form className={ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] })}>
       <h1>Fruit delivery</h1>
       <label htmlFor="order">Order name</label>
@@ -60,11 +76,16 @@ ${imports}
 ${fruits}
 
 ${vanillaForm}
-    <acme-select-basic id="fruit"></acme-select-basic>
-    <p id="pick">Current pick: Apple.</p>
+const select = document.createElement("acme-select-basic");
+select.id = "fruit";
+
+const pick = document.createElement("p");
+pick.id = "pick";
+pick.textContent = "Current pick: Apple.";
+
+form.append(select, pick);
 ${resetButton}
 
-const select = document.querySelector("#fruit")!;
 Object.assign(select, { items: fruits, value: ["apple"] });
 select.addEventListener("value-change", (event) => {
   const { value } = (event as CustomEvent<{ value: string[] }>).detail;

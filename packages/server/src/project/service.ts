@@ -585,6 +585,34 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
         `import designSystem from "./${PROJECT_DIR}/${INDEX_FILENAME}";\n\nexport default designSystem({\n  brand: ${JSON.stringify(options.name)},\n});\n`,
       );
     }
+    // Brand module types live in generated declarations under the themes
+    // dir; without a tsconfig including them, every <brand>-ui import is
+    // an editor error. Scaffold one only when the project has none.
+    const tsconfigPath = join(options.root, "tsconfig.json");
+    if (!(await exists(tsconfigPath))) {
+      const dsPrefix = options.specifierPrefix ?? `${options.name}-ui`;
+      await writeTextAtomic(
+        tsconfigPath,
+        jsonText({
+          compilerOptions: {
+            target: "ES2023",
+            module: "ESNext",
+            moduleResolution: "bundler",
+            allowImportingTsExtensions: true,
+            strict: true,
+            skipLibCheck: true,
+            noEmit: true,
+            ...(bundler === "vite" ? { types: ["vite/client"] } : {}),
+            paths: {
+              [`${dsPrefix}/primitives`]: [`./${themesDir}/primitives/index.ts`],
+            },
+          },
+          // Declarations only under the themes dir: the generated entry and
+          // manifest are runtime config, not app code to typecheck.
+          include: ["src", `${themesDir}/**/*.d.ts`],
+        }),
+      );
+    }
     if (existing !== null) {
       if (!isWired(existingText!)) {
         await writeTextAtomic(existing, wireConfigText(existingText!, bundler));

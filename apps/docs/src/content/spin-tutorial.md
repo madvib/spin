@@ -55,7 +55,10 @@ import "acme-ui/components";
 In the plain TypeScript project, keep the stylesheet and component imports in `src/main.ts` and replace the rest with:
 
 ```ts
-document.querySelector("#app")!.innerHTML = "<h1>Cafe board</h1><acme-desk></acme-desk>";
+const heading = document.createElement("h1");
+heading.textContent = "Cafe board";
+
+document.querySelector("#app")!.append(heading, document.createElement("acme-desk"));
 ```
 
 In the React project, keep the imports in `src/main.tsx` and replace `src/App.tsx` with:
