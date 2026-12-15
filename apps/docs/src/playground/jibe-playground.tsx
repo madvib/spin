@@ -226,7 +226,7 @@ export function subjectSource(framework: PlaygroundFramework, subject: Subject):
   }
 }
 
-const HOST_ONLY = /(^|\/)vent\.config\.ts$|(^|\/)vent\.json$|(^|\/)index\.html$/;
+const HOST_ONLY = /(^|\/)vent\.config\.ts$|(^|\/)vent\.json$|(^|\/)index\.html$|(^|\/)main\.(ts|tsx)$/;
 
 /** The one example file a snippet project contains for `subject`. */
 export function subjectFilePath(framework: PlaygroundFramework, subject: Subject): string {
