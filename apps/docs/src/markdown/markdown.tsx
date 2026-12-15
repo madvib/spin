@@ -6,6 +6,7 @@ import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { CodeFrame } from "../ui/code-frame.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { HeadingLink } from "@spinjs/kit";
 import { alert, table } from "minimal-ui/primitives";
 import { tokens } from "minimal-ui/tokens";
 
@@ -259,23 +260,10 @@ function inline(text: string): JSX.Element[] {
 
 function renderHeading(level: number, id: string, text: string): JSX.Element {
   const children = inline(text);
-  if (level <= 2)
-    return (
-      <h2 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
-        {children}
-      </h2>
-    );
-  if (level === 3)
-    return (
-      <h3 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
-        {children}
-      </h3>
-    );
-  return (
-    <h4 id={id} class={ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text })}>
-      {children}
-    </h4>
-  );
+  const cls = ui({ scrollMarginTop: tokens.spacing[20], color: tokens.color.text });
+  if (level <= 2) return <HeadingLink level={2} id={id} class={cls}>{children}</HeadingLink>;
+  if (level === 3) return <HeadingLink level={3} id={id} class={cls}>{children}</HeadingLink>;
+  return <HeadingLink level={4} id={id} class={cls}>{children}</HeadingLink>;
 }
 
 export function Markdown(props: { text: string; class?: string }): JSX.Element {

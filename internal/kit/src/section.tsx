@@ -9,6 +9,7 @@
  */
 import { icon } from "@spinjs/spinnaret/runtime";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode, type CodeToken } from "./specimen.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
@@ -63,6 +64,71 @@ export function Marker(props: { tone?: "primary" | "accent" }) {
 }
 
 /**
+ * A heading with its copyable anchor: the title links to `#id` and a `#`
+ * affordance fades in on hover. One implementation for section headings
+ * and markdown headings alike.
+ */
+export function HeadingLink(props: {
+  readonly id?: string;
+  readonly level?: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly marker?: boolean;
+  readonly tone?: "primary" | "accent";
+  readonly aside?: JSX.Element;
+  readonly class?: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const Tag = (() => `h${props.level ?? 2}`) as () => "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+  return (
+    <Dynamic
+      component={Tag()}
+      id={props.id}
+      class={cx(
+        ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }),
+        props.class ?? "",
+      )}
+    >
+      <Show when={props.marker === true}>
+        <Marker tone={props.tone} />
+      </Show>
+      <Show when={props.id} fallback={<span class={ui({ minWidth: 0 })}>{props.children}</span>}>
+        {(id) => (
+          <a
+            href={`#${id()}`}
+            class={cx(
+              "group",
+              ui({
+                display: "inline-flex",
+                minWidth: 0,
+                alignItems: "center",
+                gap: tokens.spacing[2],
+                textDecorationLine: "none",
+                color: tokens.color.text,
+              }),
+            )}
+          >
+            <span class={ui({ minWidth: 0 })}>{props.children}</span>
+            <span
+              class={ui({
+                textStyle: "code",
+                color: tokens.color.text_muted,
+                opacity: 0,
+                transitionProperty: "opacity",
+                transitionDuration: tokens.motion.duration.fast,
+                states: { groupHover: { opacity: 1 } },
+              })}
+              aria-hidden="true"
+            >
+              #
+            </span>
+          </a>
+        )}
+      </Show>
+      {props.aside}
+    </Dynamic>
+  );
+}
+
+/**
  * A section: a marked title, an optional fact and control on the right, an
  * optional line of copy, and the content under it.
  */
@@ -103,41 +169,9 @@ export function Section(props: {
           gap: tokens.spacing[4],
         })}
       >
-        <h2 class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
-          <Marker tone={props.tone} />
-          <Show when={props.id} fallback={<span class={ui({ minWidth: 0 })}>{props.title}</span>}>
-            {(id) => (
-              <a
-                href={`#${id()}`}
-                class={cx(
-                  "group",
-                  ui({
-                    display: "inline-flex",
-                    minWidth: 0,
-                    alignItems: "center",
-                    gap: tokens.spacing[2],
-                    textDecorationLine: "none",
-                    color: tokens.color.text,
-                  }),
-                )}
-              >
-                <span class={ui({ minWidth: 0 })}>{props.title}</span>
-                <span
-                  class={ui({
-                    textStyle: "code",
-                    color: tokens.color.text_muted,
-                    opacity: 0,
-                    transitionProperty: "opacity",
-                    transitionDuration: tokens.motion.duration.fast,
-                    states: { groupHover: { opacity: 1 } },
-                  })}
-                  aria-hidden="true"
-                >
-                  #
-                </span>
-              </a>
-            )}
-          </Show>
+        <HeadingLink id={props.id} marker tone={props.tone}>
+          {props.title}
+        </HeadingLink>
           <Show when={props.info}>
             {(info) => (
               <span
@@ -177,7 +211,6 @@ export function Section(props: {
               </span>
             )}
           </Show>
-        </h2>
         <div
           class={ui({
             display: "flex",
