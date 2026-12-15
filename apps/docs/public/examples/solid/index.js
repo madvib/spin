@@ -904,6 +904,8 @@ function cleanChildren(parent, current, marker, replacement) {
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
+var vw = (n) => ({ vw: n });
+var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -918,13 +920,18 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 	color
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
+var add = calcOp("add");
+var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
+var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
+var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
+var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
@@ -2853,6 +2860,277 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
+// ../../packages/primitives/src/primitives/dialog.primitive.ts
+var headerRow = {
+	display: "flex",
+	alignItems: "start",
+	gap: tokens.spacing[3],
+	marginBottom: tokens.spacing[4]
+};
+var titleText = {
+	textStyle: "subtitle-emphasized",
+	color: tokens.color.text,
+	margin: tokens.spacing[0],
+	minWidth: 0,
+	flexGrow: 1
+};
+var footerRow = {
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	justifyContent: "end",
+	gap: tokens.spacing[2],
+	marginTop: tokens.spacing[4]
+};
+var enterTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var viewportGap = sub(vw(100), tokens.spacing[8]);
+var cardWidth = min(tokens.card.width, viewportGap);
+var dialog = defineSlotPrimitive("dialog", { slots: {
+	root: {
+		base: {
+			position: "relative",
+			margin: "auto",
+			padding: tokens.card.padding,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.surface,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.lg,
+			overflowY: "auto",
+			color: tokens.color.text,
+			backdropFilter: blur(tokens.surface.blur),
+			WebkitBackdropFilter: blur(tokens.surface.blur),
+			width: cardWidth,
+			maxHeight: sub(vh(100), tokens.spacing[16]),
+			nest: {
+				"&:not(:modal)": {
+					margin: tokens.spacing[0],
+					boxShadow: "none",
+					maxHeight: "none"
+				},
+				"&:modal::backdrop": {
+					backgroundColor: tokens.color.scrim,
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transitionProperty: ["opacity"]
+				},
+				"& > header:first-of-type": { ...headerRow },
+				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+				"& > footer:last-of-type": { ...footerRow },
+				"&[open]": [{
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transform: [translateY(0), scale(1)],
+					transitionProperty: [
+						"opacity",
+						"transform",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0],
+					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
+				}],
+				"&[open]::backdrop": [{
+					...enterTiming,
+					transitionProperty: [
+						"opacity",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0]
+				}]
+			}
+		},
+		variants: { size: {
+			sm: { width: min(rem(20), viewportGap) },
+			md: { width: cardWidth },
+			lg: { width: min(rem(40), viewportGap) }
+		} }
+	},
+	header: { base: {
+		...headerRow,
+		minWidth: 0
+	} },
+	title: { base: { ...titleText } },
+	description: { base: {
+		textStyle: "body-sm",
+		color: tokens.color.text_muted,
+		minWidth: 0
+	} },
+	action: { base: { flexShrink: 0 } },
+	content: { base: {
+		display: "block",
+		minWidth: 0
+	} },
+	footer: { base: {
+		...footerRow,
+		minWidth: 0
+	} }
+} });
+// ../../packages/primitives/src/primitives/field.primitive.ts
+var focusRing = {
+	borderColor: tokens.color.focus_ring,
+	outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+	outlineOffset: tokens.focus.offset
+};
+var textareaMinHeight = add(tokens.spacing[16], tokens.spacing[4]);
+var field = definePrimitive("field", {
+	base: {
+		width: "full",
+		minWidth: 0,
+		minHeight: tokens.height.control,
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_strong,
+		borderRadius: tokens.radius.control,
+		paddingInline: tokens.spacing[3],
+		paddingBlock: tokens.spacing[2],
+		textStyle: "body-sm",
+		color: tokens.color.text,
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		transitionProperty: [
+			"color",
+			"background-color",
+			"border-color",
+			"outline"
+		],
+		nest: {
+			"select&:not([multiple]):is(:not([size]), [size=\"1\"])": { paddingBlock: tokens.spacing[0] },
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"], [type=\"file\"], [type=\"image\"], [type=\"hidden\"])": {
+				padding: tokens.spacing[0],
+				width: "auto"
+			},
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"])": {
+				boxShadow: tokens.shadow.control,
+				cursor: "pointer",
+				textAlign: "center",
+				userSelect: "none",
+				verticalAlign: "middle",
+				touchAction: "manipulation",
+				WebkitTapHighlightColor: "transparent"
+			},
+			"textarea&": {
+				display: "block",
+				borderRadius: tokens.radius.surface,
+				resize: "vertical",
+				minHeight: textareaMinHeight
+			},
+			"&::placeholder": {
+				color: tokens.color.text_muted,
+				opacity: tokens.opacity[100]
+			},
+			"&[aria-invalid]:not([aria-invalid=\"true\"]):not([aria-invalid=\"false\"])": { borderColor: tokens.color.primary },
+			"&[aria-invalid=\"false\"]": { borderColor: tokens.color.semantic.success },
+			"&[aria-invalid=\"true\"]": { borderColor: tokens.color.semantic.error },
+			"&:focus:not(:focus-visible)": { outline: "none" },
+			"&:focus": { ...focusRing },
+			"&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
+				WebkitAppearance: "none",
+				margin: 0
+			},
+			"&[type='number']": {
+				appearance: "textfield",
+				MozAppearance: "textfield"
+			}
+		}
+	},
+	variants: {
+		size: {
+			sm: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_sm,
+				nest: { "textarea&": { minHeight: 0 } }
+			},
+			md: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[3],
+				paddingBlock: tokens.spacing[2],
+				minHeight: tokens.height.control
+			},
+			lg: {
+				textStyle: "lead",
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[4],
+				minHeight: tokens.height.control_lg
+			}
+		},
+		bare: { true: {
+			backgroundColor: "transparent",
+			borderWidth: 0,
+			borderColor: "transparent",
+			borderRadius: tokens.radius.none,
+			boxShadow: "none",
+			backdropFilter: "none",
+			WebkitBackdropFilter: "none",
+			padding: tokens.spacing[0],
+			minHeight: 0,
+			width: "auto",
+			height: "auto",
+			color: "inherit",
+			fontWeight: "normal",
+			letterSpacing: "normal",
+			textTransform: "none",
+			nest: {
+				"textarea&": { minHeight: 0 },
+				"input&:focus, textarea&:focus, select&:focus": {
+					outlineWidth: tokens.focus.width,
+					outlineStyle: "solid",
+					outlineColor: "transparent"
+				}
+			}
+		} }
+	},
+	states: {
+		disabled: {
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			cursor: "not-allowed"
+		},
+		focusVisible: { ...focusRing }
+	}
+});
+// ../../packages/primitives/src/primitives/fieldset.primitive.ts
+var fieldset = definePrimitive("fieldset", { base: {
+	width: "full",
+	minWidth: 0,
+	display: "flex",
+	flexDirection: "column",
+	alignItems: "stretch",
+	gap: tokens.spacing[4],
+	borderRadius: tokens.radius.surface,
+	borderWidth: tokens.border.width,
+	borderStyle: "solid",
+	borderColor: tokens.color.border,
+	paddingTop: tokens.spacing[3],
+	paddingInline: tokens.spacing[4],
+	paddingBottom: tokens.spacing[4],
+	nest: { "& > legend": {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: tokens.spacing[2],
+		fontFamily: tokens.element.legend.type.family,
+		fontSize: tokens.element.legend.type.size,
+		fontWeight: tokens.element.legend.type.weight,
+		letterSpacing: tokens.element.legend.type.tracking,
+		lineHeight: tokens.element.legend.type.leading,
+		paddingInline: tokens.spacing[2]
+	} }
+} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -3028,24 +3306,24 @@ var table = definePrimitive("table", {
 var _tmpl$ = /*#__PURE__*/ template(`<fieldset><legend>Invite a teammate</legend><p>Workspace members can edit themes and deploy previews.</p><div><label for=guest>Work email</label><input id=guest type=email placeholder=ada@acme.dev></div><label><input type=checkbox> Grant admin access</label><div role=status><div><p>Invites expire after 7 days.</p></div></div><div><button type=button>Send invite</button><button type=button>Copy link</button></div><badge>Admin`);
 var _tmpl$2 = /*#__PURE__*/ template(`<table><thead><tr><th>Token</th><th>Sample</th></tr></thead><tbody>`);
 var _tmpl$3 = /*#__PURE__*/ template(`<tr><td></td><td>`);
-var _tmpl$4 = /*#__PURE__*/ template(`<fieldset><legend>Release to production</legend><p>Native dialog styled by Spin tokens; Escape or Cancel closes it.</p><button type=button>Open dialog</button><dialog><form method=dialog><header><h2>Confirm deployment</h2></header><p>Promote build 2.4.0 to all production regions?</p><footer><button value=cancel>Cancel</button><button value=confirm>Deploy now`);
+var _tmpl$4 = /*#__PURE__*/ template(`<fieldset><legend>Release to production</legend><p>Native dialog styled by Spin tokens; Escape or Cancel closes it.</p><button type=button>Open dialog</button><dialog><header><h2>Confirm deployment</h2></header><p>Promote build 2.4.0 to all production regions?</p><footer><button>Cancel</button><button>Deploy now`);
 var _tmpl$5 = /*#__PURE__*/ template(`<section><div><div><div>Active users</div><div>12,480</div><div>+8.2%</div><div>vs last week</div></div><div><div>p95 latency</div><div>214 ms</div><div>-18 ms</div><div>vs previous 7 days</div></div></div><article><div><div><h3>Release health</h3><p>Rolling 24 hours</p></div><div><badge>Healthy</badge></div></div><div><div><div>Error rate</div><div>0.42%</div><div>-0.11%</div><div>vs previous 24 hours`);
 function FieldsetSubject() {
 	return (() => {
-		var _el$ = _tmpl$(), _el$3 = _el$.firstChild.nextSibling, _el$4 = _el$3.nextSibling, _el$5 = _el$4.nextSibling, _el$6 = _el$5.firstChild, _el$7 = _el$5.nextSibling, _el$8 = _el$7.firstChild, _el$9 = _el$8.firstChild, _el$0 = _el$7.nextSibling, _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling, _el$11 = _el$0.nextSibling;
+		var _el$ = _tmpl$(), _el$3 = _el$.firstChild.nextSibling, _el$4 = _el$3.nextSibling, _el$6 = _el$4.firstChild.nextSibling, _el$7 = _el$4.nextSibling, _el$8 = _el$7.firstChild, _el$9 = _el$7.nextSibling, _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$9.nextSibling, _el$11 = _el$10.firstChild, _el$12 = _el$11.nextSibling, _el$13 = _el$10.nextSibling;
 		createRenderEffect((_p$) => {
-			var _v$ = ui({ color: tokens.color.text_muted }), _v$2 = ui({
+			var _v$ = fieldset(), _v$2 = ui({ color: tokens.color.text_muted }), _v$3 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[1]
-			}), _v$3 = label({}), _v$4 = checkbox({}), _v$5 = alert({ tone: "accent" }).root, _v$6 = alert({}).body, _v$7 = alert({}).description, _v$8 = ui({
+			}), _v$4 = field(), _v$5 = label({}), _v$6 = checkbox({}), _v$7 = alert({ tone: "accent" }).root, _v$8 = alert({}).body, _v$9 = alert({}).description, _v$0 = ui({
 				display: "flex",
 				flexWrap: "wrap",
 				gap: tokens.spacing[2]
-			}), _v$9 = button({ tone: "primary" }), _v$0 = button({ tone: "secondary" }), _v$1 = badge({ tone: "primary" });
-			_v$ !== _p$.e && className(_el$3, _p$.e = _v$);
-			_v$2 !== _p$.t && className(_el$4, _p$.t = _v$2);
-			_v$3 !== _p$.a && className(_el$5, _p$.a = _v$3);
+			}), _v$1 = button({ tone: "primary" }), _v$10 = button({ tone: "secondary" }), _v$11 = badge({ tone: "primary" });
+			_v$ !== _p$.e && className(_el$, _p$.e = _v$);
+			_v$2 !== _p$.t && className(_el$3, _p$.t = _v$2);
+			_v$3 !== _p$.a && className(_el$4, _p$.a = _v$3);
 			_v$4 !== _p$.o && className(_el$6, _p$.o = _v$4);
 			_v$5 !== _p$.i && className(_el$7, _p$.i = _v$5);
 			_v$6 !== _p$.n && className(_el$8, _p$.n = _v$6);
@@ -3054,6 +3332,8 @@ function FieldsetSubject() {
 			_v$9 !== _p$.r && className(_el$1, _p$.r = _v$9);
 			_v$0 !== _p$.d && className(_el$10, _p$.d = _v$0);
 			_v$1 !== _p$.l && className(_el$11, _p$.l = _v$1);
+			_v$10 !== _p$.u && className(_el$12, _p$.u = _v$10);
+			_v$11 !== _p$.c && className(_el$13, _p$.c = _v$11);
 			return _p$;
 		}, {
 			e: void 0,
@@ -3066,7 +3346,9 @@ function FieldsetSubject() {
 			h: void 0,
 			r: void 0,
 			d: void 0,
-			l: void 0
+			l: void 0,
+			u: void 0,
+			c: void 0
 		});
 		return _el$;
 	})();
@@ -3096,87 +3378,89 @@ var TOKEN_ROWS = [
 ];
 function TokensSubject() {
 	return (() => {
-		var _el$12 = _tmpl$2();
-		insert(_el$12.firstChild.nextSibling, createComponent(For, {
+		var _el$14 = _tmpl$2();
+		insert(_el$14.firstChild.nextSibling, createComponent(For, {
 			each: TOKEN_ROWS,
 			children: ([name, cls]) => (() => {
-				var _el$15 = _tmpl$3(), _el$16 = _el$15.firstChild, _el$17 = _el$16.nextSibling;
-				insert(_el$16, name);
-				className(_el$17, cls);
-				insert(_el$17, name);
-				return _el$15;
+				var _el$17 = _tmpl$3(), _el$18 = _el$17.firstChild, _el$19 = _el$18.nextSibling;
+				insert(_el$18, name);
+				className(_el$19, cls);
+				insert(_el$19, name);
+				return _el$17;
 			})()
 		}));
-		createRenderEffect(() => className(_el$12, table({ wrap: "true" })));
-		return _el$12;
+		createRenderEffect(() => className(_el$14, table({ wrap: "true" })));
+		return _el$14;
 	})();
 }
 function DialogSubject() {
-	let dialog;
+	let dialogEl;
 	return (() => {
-		var _el$18 = _tmpl$4(), _el$20 = _el$18.firstChild.nextSibling, _el$21 = _el$20.nextSibling, _el$22 = _el$21.nextSibling, _el$23 = _el$22.firstChild, _el$25 = _el$23.firstChild.nextSibling, _el$28 = _el$25.nextSibling.firstChild.nextSibling;
-		_el$21.$$click = () => dialog?.showModal();
-		use((el) => dialog = el, _el$22);
+		var _el$20 = _tmpl$4(), _el$22 = _el$20.firstChild.nextSibling, _el$23 = _el$22.nextSibling, _el$24 = _el$23.nextSibling, _el$26 = _el$24.firstChild.nextSibling, _el$28 = _el$26.nextSibling.firstChild, _el$29 = _el$28.nextSibling;
+		_el$23.$$click = () => dialogEl?.showModal();
+		use((el) => dialogEl = el, _el$24);
+		_el$28.$$click = () => dialogEl?.close();
+		_el$29.$$click = () => dialogEl?.close();
 		createRenderEffect((_p$) => {
-			var _v$10 = ui({ color: tokens.color.text_muted }), _v$11 = button({ tone: "primary" }), _v$12 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[4]
-			}), _v$13 = ui({ color: tokens.color.text_muted }), _v$14 = button({ tone: "primary" });
-			_v$10 !== _p$.e && className(_el$20, _p$.e = _v$10);
-			_v$11 !== _p$.t && className(_el$21, _p$.t = _v$11);
-			_v$12 !== _p$.a && className(_el$23, _p$.a = _v$12);
-			_v$13 !== _p$.o && className(_el$25, _p$.o = _v$13);
-			_v$14 !== _p$.i && className(_el$28, _p$.i = _v$14);
+			var _v$12 = fieldset(), _v$13 = ui({ color: tokens.color.text_muted }), _v$14 = button({ tone: "primary" }), _v$15 = dialog({}).root, _v$16 = dialog().description, _v$17 = button({ tone: "ghost" }), _v$18 = button({ tone: "primary" });
+			_v$12 !== _p$.e && className(_el$20, _p$.e = _v$12);
+			_v$13 !== _p$.t && className(_el$22, _p$.t = _v$13);
+			_v$14 !== _p$.a && className(_el$23, _p$.a = _v$14);
+			_v$15 !== _p$.o && className(_el$24, _p$.o = _v$15);
+			_v$16 !== _p$.i && className(_el$26, _p$.i = _v$16);
+			_v$17 !== _p$.n && className(_el$28, _p$.n = _v$17);
+			_v$18 !== _p$.s && className(_el$29, _p$.s = _v$18);
 			return _p$;
 		}, {
 			e: void 0,
 			t: void 0,
 			a: void 0,
 			o: void 0,
-			i: void 0
+			i: void 0,
+			n: void 0,
+			s: void 0
 		});
-		return _el$18;
+		return _el$20;
 	})();
 }
 function StatsSubject() {
 	return (() => {
-		var _el$29 = _tmpl$5(), _el$30 = _el$29.firstChild, _el$31 = _el$30.firstChild, _el$32 = _el$31.firstChild, _el$33 = _el$32.nextSibling, _el$34 = _el$33.nextSibling, _el$35 = _el$34.nextSibling, _el$36 = _el$31.nextSibling, _el$37 = _el$36.firstChild, _el$38 = _el$37.nextSibling, _el$39 = _el$38.nextSibling, _el$40 = _el$39.nextSibling, _el$41 = _el$30.nextSibling, _el$42 = _el$41.firstChild, _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild, _el$45 = _el$44.nextSibling, _el$46 = _el$43.nextSibling, _el$47 = _el$46.firstChild, _el$48 = _el$42.nextSibling, _el$49 = _el$48.firstChild, _el$50 = _el$49.firstChild, _el$51 = _el$50.nextSibling, _el$52 = _el$51.nextSibling, _el$53 = _el$52.nextSibling;
+		var _el$30 = _tmpl$5(), _el$31 = _el$30.firstChild, _el$32 = _el$31.firstChild, _el$33 = _el$32.firstChild, _el$34 = _el$33.nextSibling, _el$35 = _el$34.nextSibling, _el$36 = _el$35.nextSibling, _el$37 = _el$32.nextSibling, _el$38 = _el$37.firstChild, _el$39 = _el$38.nextSibling, _el$40 = _el$39.nextSibling, _el$41 = _el$40.nextSibling, _el$42 = _el$31.nextSibling, _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild, _el$45 = _el$44.firstChild, _el$46 = _el$45.nextSibling, _el$47 = _el$44.nextSibling, _el$48 = _el$47.firstChild, _el$49 = _el$43.nextSibling, _el$50 = _el$49.firstChild, _el$51 = _el$50.firstChild, _el$52 = _el$51.nextSibling, _el$53 = _el$52.nextSibling, _el$54 = _el$53.nextSibling;
 		createRenderEffect((_p$) => {
-			var _v$15 = ui({
+			var _v$19 = ui({
 				display: "flex",
 				flexDirection: "column",
 				gap: tokens.spacing[6]
-			}), _v$16 = ui({
+			}), _v$20 = ui({
 				display: "flex",
 				flexWrap: "wrap",
 				alignItems: "start",
 				gap: tokens.spacing[6]
-			}), _v$17 = stat().root, _v$18 = stat().title, _v$19 = stat().value, _v$20 = stat({ tone: "success" }).delta, _v$21 = stat().desc, _v$22 = stat().root, _v$23 = stat().title, _v$24 = stat().value, _v$25 = stat({ tone: "success" }).delta, _v$26 = stat().desc, _v$27 = card({ width: "narrow" }).root, _v$28 = card().header, _v$29 = card().title, _v$30 = card().description, _v$31 = card().action, _v$32 = badge({ tone: "success" }), _v$33 = card().content, _v$34 = stat().root, _v$35 = stat().title, _v$36 = stat().value, _v$37 = stat({ tone: "success" }).delta, _v$38 = stat().desc;
-			_v$15 !== _p$.e && className(_el$29, _p$.e = _v$15);
-			_v$16 !== _p$.t && className(_el$30, _p$.t = _v$16);
-			_v$17 !== _p$.a && className(_el$31, _p$.a = _v$17);
-			_v$18 !== _p$.o && className(_el$32, _p$.o = _v$18);
-			_v$19 !== _p$.i && className(_el$33, _p$.i = _v$19);
-			_v$20 !== _p$.n && className(_el$34, _p$.n = _v$20);
-			_v$21 !== _p$.s && className(_el$35, _p$.s = _v$21);
-			_v$22 !== _p$.h && className(_el$36, _p$.h = _v$22);
-			_v$23 !== _p$.r && className(_el$37, _p$.r = _v$23);
-			_v$24 !== _p$.d && className(_el$38, _p$.d = _v$24);
-			_v$25 !== _p$.l && className(_el$39, _p$.l = _v$25);
-			_v$26 !== _p$.u && className(_el$40, _p$.u = _v$26);
-			_v$27 !== _p$.c && className(_el$41, _p$.c = _v$27);
-			_v$28 !== _p$.w && className(_el$42, _p$.w = _v$28);
-			_v$29 !== _p$.m && className(_el$44, _p$.m = _v$29);
-			_v$30 !== _p$.f && className(_el$45, _p$.f = _v$30);
-			_v$31 !== _p$.y && className(_el$46, _p$.y = _v$31);
-			_v$32 !== _p$.g && className(_el$47, _p$.g = _v$32);
-			_v$33 !== _p$.p && className(_el$48, _p$.p = _v$33);
-			_v$34 !== _p$.b && className(_el$49, _p$.b = _v$34);
-			_v$35 !== _p$.T && className(_el$50, _p$.T = _v$35);
-			_v$36 !== _p$.A && className(_el$51, _p$.A = _v$36);
-			_v$37 !== _p$.O && className(_el$52, _p$.O = _v$37);
-			_v$38 !== _p$.I && className(_el$53, _p$.I = _v$38);
+			}), _v$21 = stat().root, _v$22 = stat().title, _v$23 = stat().value, _v$24 = stat({ tone: "success" }).delta, _v$25 = stat().desc, _v$26 = stat().root, _v$27 = stat().title, _v$28 = stat().value, _v$29 = stat({ tone: "success" }).delta, _v$30 = stat().desc, _v$31 = card({ width: "narrow" }).root, _v$32 = card().header, _v$33 = card().title, _v$34 = card().description, _v$35 = card().action, _v$36 = badge({ tone: "success" }), _v$37 = card().content, _v$38 = stat().root, _v$39 = stat().title, _v$40 = stat().value, _v$41 = stat({ tone: "success" }).delta, _v$42 = stat().desc;
+			_v$19 !== _p$.e && className(_el$30, _p$.e = _v$19);
+			_v$20 !== _p$.t && className(_el$31, _p$.t = _v$20);
+			_v$21 !== _p$.a && className(_el$32, _p$.a = _v$21);
+			_v$22 !== _p$.o && className(_el$33, _p$.o = _v$22);
+			_v$23 !== _p$.i && className(_el$34, _p$.i = _v$23);
+			_v$24 !== _p$.n && className(_el$35, _p$.n = _v$24);
+			_v$25 !== _p$.s && className(_el$36, _p$.s = _v$25);
+			_v$26 !== _p$.h && className(_el$37, _p$.h = _v$26);
+			_v$27 !== _p$.r && className(_el$38, _p$.r = _v$27);
+			_v$28 !== _p$.d && className(_el$39, _p$.d = _v$28);
+			_v$29 !== _p$.l && className(_el$40, _p$.l = _v$29);
+			_v$30 !== _p$.u && className(_el$41, _p$.u = _v$30);
+			_v$31 !== _p$.c && className(_el$42, _p$.c = _v$31);
+			_v$32 !== _p$.w && className(_el$43, _p$.w = _v$32);
+			_v$33 !== _p$.m && className(_el$45, _p$.m = _v$33);
+			_v$34 !== _p$.f && className(_el$46, _p$.f = _v$34);
+			_v$35 !== _p$.y && className(_el$47, _p$.y = _v$35);
+			_v$36 !== _p$.g && className(_el$48, _p$.g = _v$36);
+			_v$37 !== _p$.p && className(_el$49, _p$.p = _v$37);
+			_v$38 !== _p$.b && className(_el$50, _p$.b = _v$38);
+			_v$39 !== _p$.T && className(_el$51, _p$.T = _v$39);
+			_v$40 !== _p$.A && className(_el$52, _p$.A = _v$40);
+			_v$41 !== _p$.O && className(_el$53, _p$.O = _v$41);
+			_v$42 !== _p$.I && className(_el$54, _p$.I = _v$42);
 			return _p$;
 		}, {
 			e: void 0,
@@ -3204,7 +3488,7 @@ function StatsSubject() {
 			O: void 0,
 			I: void 0
 		});
-		return _el$29;
+		return _el$30;
 	})();
 }
 delegateEvents(["click"]);

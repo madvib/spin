@@ -1,18 +1,18 @@
 <script setup>
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { alert, badge, button, checkbox, label } from "minimal-ui/primitives";
+import { alert, badge, button, checkbox, field, fieldset, label } from "minimal-ui/primitives";
 </script>
 
 <template>
-  <fieldset>
+  <fieldset :class="fieldset()">
     <legend>Invite a teammate</legend>
     <p :class="ui({ color: tokens.color.text_muted })">
       Workspace members can edit themes and deploy previews.
     </p>
     <div :class="ui({ display: 'flex', flexDirection: 'column', gap: tokens.spacing[1] })">
       <label for="guest">Work email</label>
-      <input id="guest" type="email" placeholder="ada@acme.dev" />
+      <input id="guest" type="email" :class="field()" placeholder="ada@acme.dev" />
     </div>
     <label :class="label({})">
       <input type="checkbox" :class="checkbox({})" /> Grant admin access

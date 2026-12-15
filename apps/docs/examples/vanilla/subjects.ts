@@ -1,6 +1,6 @@
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { alert, badge, button, card, checkbox, label, stat, table } from "minimal-ui/primitives";
+import { alert, badge, button, card, checkbox, dialog, field, fieldset, label, stat, table } from "minimal-ui/primitives";
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -15,7 +15,7 @@ function el(tag: string, cls?: string, text?: string): HTMLElement {
 }
 
 export function fieldsetSubject(): HTMLElement {
-  const root = el("fieldset");
+  const root = el("fieldset", fieldset());
   root.append(el("legend", undefined, "Invite a teammate"));
   root.append(
     el(
@@ -30,7 +30,7 @@ export function fieldsetSubject(): HTMLElement {
   );
   const emailLabel = el("label", undefined, "Work email");
   emailLabel.htmlFor = "guest";
-  const email = el("input");
+  const email = el("input", field());
   email.id = "guest";
   email.type = "email";
   email.placeholder = "ada@acme.dev";
@@ -105,7 +105,7 @@ export function tokensSubject(): HTMLElement {
 }
 
 export function dialogSubject(): HTMLElement {
-  const root = el("fieldset");
+  const root = el("fieldset", fieldset());
   root.append(el("legend", undefined, "Release to production"));
   root.append(
     el(
@@ -114,36 +114,28 @@ export function dialogSubject(): HTMLElement {
       "Native dialog styled by Spin tokens; Escape or Cancel closes it.",
     ),
   );
-  const dialog = el("dialog");
+  const dialogEl = el("dialog", dialog({}).root);
   const open = el("button", button({ tone: "primary" }), "Open dialog");
   open.type = "button";
-  open.addEventListener("click", () => dialog.showModal());
+  open.addEventListener("click", () => dialogEl.showModal());
   root.append(open);
 
-  const form = el(
-    "form",
-    ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] }),
-  );
-  form.method = "dialog";
   const header = el("header");
   header.append(el("h2", undefined, "Confirm deployment"));
   const footer = el("footer");
-  const cancel = el("button", undefined, "Cancel");
-  cancel.value = "cancel";
+  const cancel = el("button", button({ tone: "ghost" }), "Cancel");
+  cancel.type = "button";
+  cancel.addEventListener("click", () => dialogEl.close());
   const deploy = el("button", button({ tone: "primary" }), "Deploy now");
-  deploy.value = "confirm";
+  deploy.type = "button";
+  deploy.addEventListener("click", () => dialogEl.close());
   footer.append(cancel, deploy);
-  form.append(
+  dialogEl.append(
     header,
-    el(
-      "p",
-      ui({ color: tokens.color.text_muted }),
-      "Promote build 2.4.0 to all production regions?",
-    ),
+    el("p", dialog().description, "Promote build 2.4.0 to all production regions?"),
     footer,
   );
-  dialog.append(form);
-  root.append(dialog);
+  root.append(dialogEl);
   return root;
 }
 

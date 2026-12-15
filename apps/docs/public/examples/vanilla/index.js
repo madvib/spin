@@ -1,6 +1,8 @@
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
+var vw = (n) => ({ vw: n });
+var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -15,13 +17,18 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 	color
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
+var add = calcOp("add");
+var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
+var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
+var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
+var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
@@ -1950,6 +1957,277 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
+// ../../packages/primitives/src/primitives/dialog.primitive.ts
+var headerRow = {
+	display: "flex",
+	alignItems: "start",
+	gap: tokens.spacing[3],
+	marginBottom: tokens.spacing[4]
+};
+var titleText = {
+	textStyle: "subtitle-emphasized",
+	color: tokens.color.text,
+	margin: tokens.spacing[0],
+	minWidth: 0,
+	flexGrow: 1
+};
+var footerRow = {
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	justifyContent: "end",
+	gap: tokens.spacing[2],
+	marginTop: tokens.spacing[4]
+};
+var enterTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var viewportGap = sub(vw(100), tokens.spacing[8]);
+var cardWidth = min(tokens.card.width, viewportGap);
+var dialog = defineSlotPrimitive("dialog", { slots: {
+	root: {
+		base: {
+			position: "relative",
+			margin: "auto",
+			padding: tokens.card.padding,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.surface,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.lg,
+			overflowY: "auto",
+			color: tokens.color.text,
+			backdropFilter: blur(tokens.surface.blur),
+			WebkitBackdropFilter: blur(tokens.surface.blur),
+			width: cardWidth,
+			maxHeight: sub(vh(100), tokens.spacing[16]),
+			nest: {
+				"&:not(:modal)": {
+					margin: tokens.spacing[0],
+					boxShadow: "none",
+					maxHeight: "none"
+				},
+				"&:modal::backdrop": {
+					backgroundColor: tokens.color.scrim,
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transitionProperty: ["opacity"]
+				},
+				"& > header:first-of-type": { ...headerRow },
+				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+				"& > footer:last-of-type": { ...footerRow },
+				"&[open]": [{
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transform: [translateY(0), scale(1)],
+					transitionProperty: [
+						"opacity",
+						"transform",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0],
+					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
+				}],
+				"&[open]::backdrop": [{
+					...enterTiming,
+					transitionProperty: [
+						"opacity",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0]
+				}]
+			}
+		},
+		variants: { size: {
+			sm: { width: min(rem(20), viewportGap) },
+			md: { width: cardWidth },
+			lg: { width: min(rem(40), viewportGap) }
+		} }
+	},
+	header: { base: {
+		...headerRow,
+		minWidth: 0
+	} },
+	title: { base: { ...titleText } },
+	description: { base: {
+		textStyle: "body-sm",
+		color: tokens.color.text_muted,
+		minWidth: 0
+	} },
+	action: { base: { flexShrink: 0 } },
+	content: { base: {
+		display: "block",
+		minWidth: 0
+	} },
+	footer: { base: {
+		...footerRow,
+		minWidth: 0
+	} }
+} });
+// ../../packages/primitives/src/primitives/field.primitive.ts
+var focusRing = {
+	borderColor: tokens.color.focus_ring,
+	outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+	outlineOffset: tokens.focus.offset
+};
+var textareaMinHeight = add(tokens.spacing[16], tokens.spacing[4]);
+var field = definePrimitive("field", {
+	base: {
+		width: "full",
+		minWidth: 0,
+		minHeight: tokens.height.control,
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_strong,
+		borderRadius: tokens.radius.control,
+		paddingInline: tokens.spacing[3],
+		paddingBlock: tokens.spacing[2],
+		textStyle: "body-sm",
+		color: tokens.color.text,
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		transitionProperty: [
+			"color",
+			"background-color",
+			"border-color",
+			"outline"
+		],
+		nest: {
+			"select&:not([multiple]):is(:not([size]), [size=\"1\"])": { paddingBlock: tokens.spacing[0] },
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"], [type=\"file\"], [type=\"image\"], [type=\"hidden\"])": {
+				padding: tokens.spacing[0],
+				width: "auto"
+			},
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"])": {
+				boxShadow: tokens.shadow.control,
+				cursor: "pointer",
+				textAlign: "center",
+				userSelect: "none",
+				verticalAlign: "middle",
+				touchAction: "manipulation",
+				WebkitTapHighlightColor: "transparent"
+			},
+			"textarea&": {
+				display: "block",
+				borderRadius: tokens.radius.surface,
+				resize: "vertical",
+				minHeight: textareaMinHeight
+			},
+			"&::placeholder": {
+				color: tokens.color.text_muted,
+				opacity: tokens.opacity[100]
+			},
+			"&[aria-invalid]:not([aria-invalid=\"true\"]):not([aria-invalid=\"false\"])": { borderColor: tokens.color.primary },
+			"&[aria-invalid=\"false\"]": { borderColor: tokens.color.semantic.success },
+			"&[aria-invalid=\"true\"]": { borderColor: tokens.color.semantic.error },
+			"&:focus:not(:focus-visible)": { outline: "none" },
+			"&:focus": { ...focusRing },
+			"&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
+				WebkitAppearance: "none",
+				margin: 0
+			},
+			"&[type='number']": {
+				appearance: "textfield",
+				MozAppearance: "textfield"
+			}
+		}
+	},
+	variants: {
+		size: {
+			sm: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_sm,
+				nest: { "textarea&": { minHeight: 0 } }
+			},
+			md: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[3],
+				paddingBlock: tokens.spacing[2],
+				minHeight: tokens.height.control
+			},
+			lg: {
+				textStyle: "lead",
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[4],
+				minHeight: tokens.height.control_lg
+			}
+		},
+		bare: { true: {
+			backgroundColor: "transparent",
+			borderWidth: 0,
+			borderColor: "transparent",
+			borderRadius: tokens.radius.none,
+			boxShadow: "none",
+			backdropFilter: "none",
+			WebkitBackdropFilter: "none",
+			padding: tokens.spacing[0],
+			minHeight: 0,
+			width: "auto",
+			height: "auto",
+			color: "inherit",
+			fontWeight: "normal",
+			letterSpacing: "normal",
+			textTransform: "none",
+			nest: {
+				"textarea&": { minHeight: 0 },
+				"input&:focus, textarea&:focus, select&:focus": {
+					outlineWidth: tokens.focus.width,
+					outlineStyle: "solid",
+					outlineColor: "transparent"
+				}
+			}
+		} }
+	},
+	states: {
+		disabled: {
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			cursor: "not-allowed"
+		},
+		focusVisible: { ...focusRing }
+	}
+});
+// ../../packages/primitives/src/primitives/fieldset.primitive.ts
+var fieldset = definePrimitive("fieldset", { base: {
+	width: "full",
+	minWidth: 0,
+	display: "flex",
+	flexDirection: "column",
+	alignItems: "stretch",
+	gap: tokens.spacing[4],
+	borderRadius: tokens.radius.surface,
+	borderWidth: tokens.border.width,
+	borderStyle: "solid",
+	borderColor: tokens.color.border,
+	paddingTop: tokens.spacing[3],
+	paddingInline: tokens.spacing[4],
+	paddingBottom: tokens.spacing[4],
+	nest: { "& > legend": {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: tokens.spacing[2],
+		fontFamily: tokens.element.legend.type.family,
+		fontSize: tokens.element.legend.type.size,
+		fontWeight: tokens.element.legend.type.weight,
+		letterSpacing: tokens.element.legend.type.tracking,
+		lineHeight: tokens.element.legend.type.leading,
+		paddingInline: tokens.spacing[2]
+	} }
+} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -2129,7 +2407,7 @@ function el(tag, cls, text) {
 	return node;
 }
 function fieldsetSubject() {
-	const root = el("fieldset");
+	const root = el("fieldset", fieldset());
 	root.append(el("legend", void 0, "Invite a teammate"));
 	root.append(el("p", ui({ color: tokens.color.text_muted }), "Workspace members can edit themes and deploy previews."));
 	const emailRow = el("div", ui({
@@ -2139,7 +2417,7 @@ function fieldsetSubject() {
 	}));
 	const emailLabel = el("label", void 0, "Work email");
 	emailLabel.htmlFor = "guest";
-	const email = el("input");
+	const email = el("input", field());
 	email.id = "guest";
 	email.type = "email";
 	email.placeholder = "ada@acme.dev";
@@ -2209,31 +2487,26 @@ function tokensSubject() {
 	return root;
 }
 function dialogSubject() {
-	const root = el("fieldset");
+	const root = el("fieldset", fieldset());
 	root.append(el("legend", void 0, "Release to production"));
 	root.append(el("p", ui({ color: tokens.color.text_muted }), "Native dialog styled by Spin tokens; Escape or Cancel closes it."));
-	const dialog = el("dialog");
+	const dialogEl = el("dialog", dialog({}).root);
 	const open = el("button", button({ tone: "primary" }), "Open dialog");
 	open.type = "button";
-	open.addEventListener("click", () => dialog.showModal());
+	open.addEventListener("click", () => dialogEl.showModal());
 	root.append(open);
-	const form = el("form", ui({
-		display: "flex",
-		flexDirection: "column",
-		gap: tokens.spacing[4]
-	}));
-	form.method = "dialog";
 	const header = el("header");
 	header.append(el("h2", void 0, "Confirm deployment"));
 	const footer = el("footer");
-	const cancel = el("button", void 0, "Cancel");
-	cancel.value = "cancel";
+	const cancel = el("button", button({ tone: "ghost" }), "Cancel");
+	cancel.type = "button";
+	cancel.addEventListener("click", () => dialogEl.close());
 	const deploy = el("button", button({ tone: "primary" }), "Deploy now");
-	deploy.value = "confirm";
+	deploy.type = "button";
+	deploy.addEventListener("click", () => dialogEl.close());
 	footer.append(cancel, deploy);
-	form.append(header, el("p", ui({ color: tokens.color.text_muted }), "Promote build 2.4.0 to all production regions?"), footer);
-	dialog.append(form);
-	root.append(dialog);
+	dialogEl.append(header, el("p", dialog().description, "Promote build 2.4.0 to all production regions?"), footer);
+	root.append(dialogEl);
 	return root;
 }
 function statBlock(title, value, delta, desc) {

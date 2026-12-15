@@ -2463,6 +2463,8 @@ enable_legacy_mode_flag();
 // ../../packages/spinnaret/src/values.ts
 var pct = (n) => ({ pct: n });
 var rem = (n) => ({ rem: n });
+var vw = (n) => ({ vw: n });
+var vh = (n) => ({ vh: n });
 var mix = (a, b, percent) => ({ mix: [
 	a,
 	b,
@@ -2477,13 +2479,18 @@ var side = (width, style, color) => ({ side: color === void 0 ? [width, style] :
 	color
 ] });
 var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
+var add = calcOp("add");
+var sub = calcOp("sub");
 var mul = calcOp("mul");
 var div = calcOp("div");
+var min = calcOp("min");
 var polygon = (points) => ({ clip: {
 	kind: "polygon",
 	points
 } });
 var text = (s) => ({ text: s });
+var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
+var translateY = (y) => ({ axisFn: ["y", y] });
 var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
 	name,
 	duration,
@@ -4412,6 +4419,277 @@ var checkbox = definePrimitive("checkbox", {
 		}
 	}
 });
+// ../../packages/primitives/src/primitives/dialog.primitive.ts
+var headerRow = {
+	display: "flex",
+	alignItems: "start",
+	gap: tokens.spacing[3],
+	marginBottom: tokens.spacing[4]
+};
+var titleText = {
+	textStyle: "subtitle-emphasized",
+	color: tokens.color.text,
+	margin: tokens.spacing[0],
+	minWidth: 0,
+	flexGrow: 1
+};
+var footerRow = {
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	justifyContent: "end",
+	gap: tokens.spacing[2],
+	marginTop: tokens.spacing[4]
+};
+var enterTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var viewportGap = sub(vw(100), tokens.spacing[8]);
+var cardWidth = min(tokens.card.width, viewportGap);
+var dialog = defineSlotPrimitive("dialog", { slots: {
+	root: {
+		base: {
+			position: "relative",
+			margin: "auto",
+			padding: tokens.card.padding,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.surface,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.lg,
+			overflowY: "auto",
+			color: tokens.color.text,
+			backdropFilter: blur(tokens.surface.blur),
+			WebkitBackdropFilter: blur(tokens.surface.blur),
+			width: cardWidth,
+			maxHeight: sub(vh(100), tokens.spacing[16]),
+			nest: {
+				"&:not(:modal)": {
+					margin: tokens.spacing[0],
+					boxShadow: "none",
+					maxHeight: "none"
+				},
+				"&:modal::backdrop": {
+					backgroundColor: tokens.color.scrim,
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transitionProperty: ["opacity"]
+				},
+				"& > header:first-of-type": { ...headerRow },
+				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+				"& > footer:last-of-type": { ...footerRow },
+				"&[open]": [{
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transform: [translateY(0), scale(1)],
+					transitionProperty: [
+						"opacity",
+						"transform",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0],
+					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
+				}],
+				"&[open]::backdrop": [{
+					...enterTiming,
+					transitionProperty: [
+						"opacity",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0]
+				}]
+			}
+		},
+		variants: { size: {
+			sm: { width: min(rem(20), viewportGap) },
+			md: { width: cardWidth },
+			lg: { width: min(rem(40), viewportGap) }
+		} }
+	},
+	header: { base: {
+		...headerRow,
+		minWidth: 0
+	} },
+	title: { base: { ...titleText } },
+	description: { base: {
+		textStyle: "body-sm",
+		color: tokens.color.text_muted,
+		minWidth: 0
+	} },
+	action: { base: { flexShrink: 0 } },
+	content: { base: {
+		display: "block",
+		minWidth: 0
+	} },
+	footer: { base: {
+		...footerRow,
+		minWidth: 0
+	} }
+} });
+// ../../packages/primitives/src/primitives/field.primitive.ts
+var focusRing = {
+	borderColor: tokens.color.focus_ring,
+	outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+	outlineOffset: tokens.focus.offset
+};
+var textareaMinHeight = add(tokens.spacing[16], tokens.spacing[4]);
+var field = definePrimitive("field", {
+	base: {
+		width: "full",
+		minWidth: 0,
+		minHeight: tokens.height.control,
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_strong,
+		borderRadius: tokens.radius.control,
+		paddingInline: tokens.spacing[3],
+		paddingBlock: tokens.spacing[2],
+		textStyle: "body-sm",
+		color: tokens.color.text,
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		transitionProperty: [
+			"color",
+			"background-color",
+			"border-color",
+			"outline"
+		],
+		nest: {
+			"select&:not([multiple]):is(:not([size]), [size=\"1\"])": { paddingBlock: tokens.spacing[0] },
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"], [type=\"file\"], [type=\"image\"], [type=\"hidden\"])": {
+				padding: tokens.spacing[0],
+				width: "auto"
+			},
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"])": {
+				boxShadow: tokens.shadow.control,
+				cursor: "pointer",
+				textAlign: "center",
+				userSelect: "none",
+				verticalAlign: "middle",
+				touchAction: "manipulation",
+				WebkitTapHighlightColor: "transparent"
+			},
+			"textarea&": {
+				display: "block",
+				borderRadius: tokens.radius.surface,
+				resize: "vertical",
+				minHeight: textareaMinHeight
+			},
+			"&::placeholder": {
+				color: tokens.color.text_muted,
+				opacity: tokens.opacity[100]
+			},
+			"&[aria-invalid]:not([aria-invalid=\"true\"]):not([aria-invalid=\"false\"])": { borderColor: tokens.color.primary },
+			"&[aria-invalid=\"false\"]": { borderColor: tokens.color.semantic.success },
+			"&[aria-invalid=\"true\"]": { borderColor: tokens.color.semantic.error },
+			"&:focus:not(:focus-visible)": { outline: "none" },
+			"&:focus": { ...focusRing },
+			"&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
+				WebkitAppearance: "none",
+				margin: 0
+			},
+			"&[type='number']": {
+				appearance: "textfield",
+				MozAppearance: "textfield"
+			}
+		}
+	},
+	variants: {
+		size: {
+			sm: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_sm,
+				nest: { "textarea&": { minHeight: 0 } }
+			},
+			md: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[3],
+				paddingBlock: tokens.spacing[2],
+				minHeight: tokens.height.control
+			},
+			lg: {
+				textStyle: "lead",
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[4],
+				minHeight: tokens.height.control_lg
+			}
+		},
+		bare: { true: {
+			backgroundColor: "transparent",
+			borderWidth: 0,
+			borderColor: "transparent",
+			borderRadius: tokens.radius.none,
+			boxShadow: "none",
+			backdropFilter: "none",
+			WebkitBackdropFilter: "none",
+			padding: tokens.spacing[0],
+			minHeight: 0,
+			width: "auto",
+			height: "auto",
+			color: "inherit",
+			fontWeight: "normal",
+			letterSpacing: "normal",
+			textTransform: "none",
+			nest: {
+				"textarea&": { minHeight: 0 },
+				"input&:focus, textarea&:focus, select&:focus": {
+					outlineWidth: tokens.focus.width,
+					outlineStyle: "solid",
+					outlineColor: "transparent"
+				}
+			}
+		} }
+	},
+	states: {
+		disabled: {
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			cursor: "not-allowed"
+		},
+		focusVisible: { ...focusRing }
+	}
+});
+// ../../packages/primitives/src/primitives/fieldset.primitive.ts
+var fieldset = definePrimitive("fieldset", { base: {
+	width: "full",
+	minWidth: 0,
+	display: "flex",
+	flexDirection: "column",
+	alignItems: "stretch",
+	gap: tokens.spacing[4],
+	borderRadius: tokens.radius.surface,
+	borderWidth: tokens.border.width,
+	borderStyle: "solid",
+	borderColor: tokens.color.border,
+	paddingTop: tokens.spacing[3],
+	paddingInline: tokens.spacing[4],
+	paddingBottom: tokens.spacing[4],
+	nest: { "& > legend": {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: tokens.spacing[2],
+		fontFamily: tokens.element.legend.type.family,
+		fontSize: tokens.element.legend.type.size,
+		fontWeight: tokens.element.legend.type.weight,
+		letterSpacing: tokens.element.legend.type.tracking,
+		lineHeight: tokens.element.legend.type.leading,
+		paddingInline: tokens.spacing[2]
+	} }
+} });
 // ../../packages/primitives/src/primitives/label.primitive.ts
 var label = definePrimitive("label", {
 	base: {
@@ -4584,44 +4862,47 @@ var table = definePrimitive("table", {
 	}
 });
 // examples/svelte/subjects/DialogSubject.svelte
-var on_click = (_, dialog) => get(dialog)?.showModal();
-var root$3 = /* @__PURE__ */ template(`<fieldset><legend>Release to production</legend> <p>Native dialog styled by Spin tokens; Escape or Cancel closes it.</p> <button type="button">Open dialog</button> <dialog><form method="dialog"><header><h2>Confirm deployment</h2></header> <p>Promote build 2.4.0 to all production regions?</p> <footer><button value="cancel">Cancel</button> <button value="confirm">Deploy now</button></footer></form></dialog></fieldset>`);
+var on_click = (_, dialogEl) => get(dialogEl)?.showModal();
+var on_click_1 = (__1, dialogEl) => get(dialogEl)?.close();
+var on_click_2 = (__2, dialogEl) => get(dialogEl)?.close();
+var root$3 = /* @__PURE__ */ template(`<fieldset><legend>Release to production</legend> <p>Native dialog styled by Spin tokens; Escape or Cancel closes it.</p> <button type="button">Open dialog</button> <dialog><header><h2>Confirm deployment</h2></header> <p>Promote build 2.4.0 to all production regions?</p> <footer><button>Cancel</button> <button>Deploy now</button></footer></dialog></fieldset>`);
 function DialogSubject($$anchor, $$props) {
 	push($$props, false);
-	let dialog = /* @__PURE__ */ mutable_source();
+	let dialogEl = /* @__PURE__ */ mutable_source();
 	init();
-	var fieldset = root$3();
-	var p = sibling(child(fieldset), 2);
+	var fieldset_1 = root$3();
+	var p = sibling(child(fieldset_1), 2);
 	var button_1 = sibling(p, 2);
-	button_1.__click = [on_click, dialog];
+	button_1.__click = [on_click, dialogEl];
 	var dialog_1 = sibling(button_1, 2);
-	var form = child(dialog_1);
-	var p_1 = sibling(child(form), 2);
+	var p_1 = sibling(child(dialog_1), 2);
 	var footer = sibling(p_1, 2);
-	var button_2 = sibling(child(footer), 2);
+	var button_2 = child(footer);
+	button_2.__click = [on_click_1, dialogEl];
+	var button_3 = sibling(button_2, 2);
+	button_3.__click = [on_click_2, dialogEl];
 	reset(footer);
-	reset(form);
 	reset(dialog_1);
-	bind_this(dialog_1, ($$value) => set(dialog, $$value), () => get(dialog));
-	reset(fieldset);
-	template_effect(($0, $1, $2, $3, $4) => {
-		set_class(p, 1, $0);
-		set_class(button_1, 1, $1);
-		set_class(form, 1, $2);
-		set_class(p_1, 1, $3);
-		set_class(button_2, 1, $4);
+	bind_this(dialog_1, ($$value) => set(dialogEl, $$value), () => get(dialogEl));
+	reset(fieldset_1);
+	template_effect(($0, $1, $2, $3, $4, $5, $6) => {
+		set_class(fieldset_1, 1, $0);
+		set_class(p, 1, $1);
+		set_class(button_1, 1, $2);
+		set_class(dialog_1, 1, $3);
+		set_class(p_1, 1, $4);
+		set_class(button_2, 1, $5);
+		set_class(button_3, 1, $6);
 	}, [
+		() => clsx(fieldset()),
 		() => clsx(ui({ color: tokens.color.text_muted })),
 		() => clsx(button({ tone: "primary" })),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4]
-		})),
-		() => clsx(ui({ color: tokens.color.text_muted })),
+		() => clsx(dialog({}).root),
+		() => clsx(dialog().description),
+		() => clsx(button({ tone: "ghost" })),
 		() => clsx(button({ tone: "primary" }))
 	], derived_safe_equal);
-	append($$anchor, fieldset);
+	append($$anchor, fieldset_1);
 	pop();
 }
 delegate(["click"]);
@@ -4630,11 +4911,13 @@ var root$2 = /* @__PURE__ */ template(`<fieldset><legend>Invite a teammate</lege
 function FieldsetSubject($$anchor, $$props) {
 	push($$props, false);
 	init();
-	var fieldset = root$2();
-	var p = sibling(child(fieldset), 2);
+	var fieldset_1 = root$2();
+	var p = sibling(child(fieldset_1), 2);
 	var div = sibling(p, 2);
+	var input = sibling(child(div), 2);
+	reset(div);
 	var label_1 = sibling(div, 2);
-	var input = child(label_1);
+	var input_1 = child(label_1);
 	next();
 	reset(label_1);
 	var div_1 = sibling(label_1, 2);
@@ -4647,26 +4930,30 @@ function FieldsetSubject($$anchor, $$props) {
 	var button_2 = sibling(button_1, 2);
 	reset(div_3);
 	var badge_1 = sibling(div_3, 2);
-	reset(fieldset);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) => {
-		set_class(p, 1, $0);
-		set_class(div, 1, $1);
-		set_class(label_1, 1, $2);
+	reset(fieldset_1);
+	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) => {
+		set_class(fieldset_1, 1, $0);
+		set_class(p, 1, $1);
+		set_class(div, 1, $2);
 		set_class(input, 1, $3);
-		set_class(div_1, 1, $4);
-		set_class(div_2, 1, $5);
-		set_class(p_1, 1, $6);
-		set_class(div_3, 1, $7);
-		set_class(button_1, 1, $8);
-		set_class(button_2, 1, $9);
-		set_class(badge_1, 1, $10);
+		set_class(label_1, 1, $4);
+		set_class(input_1, 1, $5);
+		set_class(div_1, 1, $6);
+		set_class(div_2, 1, $7);
+		set_class(p_1, 1, $8);
+		set_class(div_3, 1, $9);
+		set_class(button_1, 1, $10);
+		set_class(button_2, 1, $11);
+		set_class(badge_1, 1, $12);
 	}, [
+		() => clsx(fieldset()),
 		() => clsx(ui({ color: tokens.color.text_muted })),
 		() => clsx(ui({
 			display: "flex",
 			flexDirection: "column",
 			gap: tokens.spacing[1]
 		})),
+		() => clsx(field()),
 		() => clsx(label({})),
 		() => clsx(checkbox({})),
 		() => clsx(alert({ tone: "accent" }).root),
@@ -4681,7 +4968,7 @@ function FieldsetSubject($$anchor, $$props) {
 		() => clsx(button({ tone: "secondary" })),
 		() => clsx(badge({ tone: "primary" }))
 	], derived_safe_equal);
-	append($$anchor, fieldset);
+	append($$anchor, fieldset_1);
 	pop();
 }
 // examples/svelte/subjects/StatsSubject.svelte

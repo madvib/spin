@@ -1,18 +1,18 @@
 import { useRef } from "react";
 import { ui } from "@spinjs/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { alert, badge, button, card, checkbox, label, stat, table } from "minimal-ui/primitives";
+import { alert, badge, button, card, checkbox, dialog, field, fieldset, label, stat, table } from "minimal-ui/primitives";
 
 export function FieldsetSubject() {
   return (
-    <fieldset>
+    <fieldset className={fieldset()}>
       <legend>Invite a teammate</legend>
       <p className={ui({ color: tokens.color.text_muted })}>
         Workspace members can edit themes and deploy previews.
       </p>
       <div className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
         <label htmlFor="guest">Work email</label>
-        <input id="guest" type="email" placeholder="ada@acme.dev" />
+        <input id="guest" type="email" className={field()} placeholder="ada@acme.dev" />
       </div>
       <label className={label({})}>
         <input type="checkbox" className={checkbox({})} /> Grant admin access
@@ -81,9 +81,9 @@ export function TokensSubject() {
 }
 
 export function DialogSubject() {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   return (
-    <fieldset>
+    <fieldset className={fieldset()}>
       <legend>Release to production</legend>
       <p className={ui({ color: tokens.color.text_muted })}>
         Native dialog styled by Spin tokens; Escape or Cancel closes it.
@@ -91,28 +91,23 @@ export function DialogSubject() {
       <button
         className={button({ tone: "primary" })}
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => dialogRef.current?.showModal()}
       >
         Open dialog
       </button>
-      <dialog ref={dialog}>
-        <form
-          method="dialog"
-          className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}
-        >
-          <header>
-            <h2>Confirm deployment</h2>
-          </header>
-          <p className={ui({ color: tokens.color.text_muted })}>
-            Promote build 2.4.0 to all production regions?
-          </p>
-          <footer>
-            <button value="cancel">Cancel</button>
-            <button className={button({ tone: "primary" })} value="confirm">
-              Deploy now
-            </button>
-          </footer>
-        </form>
+      <dialog className={dialog({}).root} ref={dialogRef}>
+        <header>
+          <h2>Confirm deployment</h2>
+        </header>
+        <p className={dialog().description}>Promote build 2.4.0 to all production regions?</p>
+        <footer>
+          <button className={button({ tone: "ghost" })} onClick={() => dialogRef.current?.close()}>
+            Cancel
+          </button>
+          <button className={button({ tone: "primary" })} onClick={() => dialogRef.current?.close()}>
+            Deploy now
+          </button>
+        </footer>
       </dialog>
     </fieldset>
   );

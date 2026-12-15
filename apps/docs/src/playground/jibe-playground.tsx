@@ -172,7 +172,7 @@ export function activeFileForFramework(framework: PlaygroundFramework): string {
     case "svelte":
       return "src/App.svelte";
     case "vanilla":
-      return "index.html";
+      return "src/main.ts";
   }
 }
 
@@ -481,9 +481,9 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       activeFile: props.activeFile ?? defaultActive,
       visibleFiles: props.visibleFiles ?? [
         defaultActive,
-        "spin/playground/tokens.json",
-        "vent.config.ts",
-        "package.json",
+        ...Object.keys(files).filter(
+          (path) => path.startsWith("src/subjects") || /^src\/main\./.test(path),
+        ),
       ],
       chrome: props.chrome ?? "studio",
       pluginModules:
@@ -496,6 +496,8 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     }
     activeHandle = mounted;
     setLiveHandle(mounted);
+    // Temporary diagnostic hook for timing probes; removed after use.
+    (window as unknown as { __spinEmbed?: unknown }).__spinEmbed = mounted;
     appliedFiles = { ...files, ...seed };
     appliedSignature = signature;
   };
