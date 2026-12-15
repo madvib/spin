@@ -40,7 +40,13 @@ export interface RecipesSheetOut {
 function compilable(path: string): boolean {
   if (path.endsWith(".d.ts")) return false;
   if (/(^|\.)(test|spec)\./.test(path)) return false;
-  return path.endsWith(".ts") || path.endsWith(".tsx") || path.endsWith(".spin");
+  return (
+    path.endsWith(".ts") ||
+    path.endsWith(".tsx") ||
+    path.endsWith(".spin") ||
+    path.endsWith(".vue") ||
+    path.endsWith(".svelte")
+  );
 }
 
 /** A match blanked, newlines kept: downstream spans stay on their source lines. */
@@ -97,24 +103,8 @@ function markupUnits(markup: string): SpinUnit[] {
   return out;
 }
 
-/**
- * `.spin` source to line-faithful JS: script + DOM-reaching template
- * expressions, padded to source lines. Broken markup still yields the script.
- */
-export function spinToJs(source: string): string {
-  if (typeof source !== "string") return "";
-  const units: SpinUnit[] = [];
-  const script = scriptUnit(source);
-  if (script !== null) units.push(script);
-  const markup = source
-    .replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script\s*>/g, blank)
-    .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style\s*>/g, blank);
-  try {
-    units.push(...markupUnits(markup));
-  } catch {
-    // Unparseable markup: the script's calls still compile.
-  }
+/** Line-padded JS assembly shared by `.spin` and SFC conversion. */
+function assembleJs(source: string, units: SpinUnit[]): string {
   units.sort((a, b) => a.start - b.start);
   const lineStarts: number[] = [0];
   for (let i = 0; i < source.length; i++) {
@@ -139,6 +129,61 @@ export function spinToJs(source: string): string {
     line = lineOf(unit.start) + (js.match(/\n/g) ?? []).length;
   }
   return out;
+}
+
+/**
+ * `.spin` source to line-faithful JS: script + DOM-reaching template
+ * expressions, padded to source lines. Broken markup still yields the script.
+ */
+export function spinToJs(source: string): string {
+  if (typeof source !== "string") return "";
+  const units: SpinUnit[] = [];
+  const script = scriptUnit(source);
+  if (script !== null) units.push(script);
+  const markup = source
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script\s*>/g, blank)
+    .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style\s*>/g, blank);
+  try {
+    units.push(...markupUnits(markup));
+  } catch {
+    // Unparseable markup: the script's calls still compile.
+  }
+  return assembleJs(source, units);
+}
+
+/**
+ * `.vue`/`.svelte` source to line-faithful JS: every script block plus the
+ * template expressions that reach the DOM (Vue bindings/interpolations,
+ * Svelte `{expr}` attrs and text). Calls in plain attr values are
+ * framework-side strings and never reach the scanner.
+ */
+export function sfcToJs(source: string, kind: "vue" | "svelte"): string {
+  if (typeof source !== "string") return "";
+  const units: SpinUnit[] = [];
+  for (const match of source.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script\s*>/g)) {
+    units.push({ start: match.index + match[0].indexOf(match[2]!), js: match[2]!, script: true });
+  }
+  const markup = source
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script\s*>/g, blank)
+    .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style\s*>/g, blank);
+  if (kind === "svelte") {
+    try {
+      units.push(...markupUnits(markup));
+    } catch {
+      // Unparseable markup: the script's calls still compile.
+    }
+  } else {
+    for (const match of markup.matchAll(/[:@][\w.-]+\s*=\s*"([^"]*)"|v-[\w.-]+\s*=\s*"([^"]*)"/g)) {
+      const expr = match[1] ?? match[2]!;
+      units.push({ start: match.index + match[0].indexOf(expr), js: expr, script: false });
+    }
+    for (const match of markup.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+      units.push({ start: match.index + 2, js: match[1]!, script: false });
+    }
+  }
+  return assembleJs(source, units);
 }
 
 /** The @keyframes block one name owns, braces balanced. */
@@ -168,7 +213,7 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
   }
   for (const [path, text] of Object.entries(inputFiles)) {
     if (typeof text !== "string" || !compilable(path)) continue;
-    if (!path.endsWith(".spin")) {
+    if (!path.endsWith(".spin") && !path.endsWith(".vue") && !path.endsWith(".svelte")) {
       files[path] = text;
       continue;
     }
@@ -180,7 +225,9 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
       files[path] = hit.js;
       continue;
     }
-    const js = spinToJs(source);
+    const js = path.endsWith(".spin")
+      ? spinToJs(source)
+      : sfcToJs(source, path.endsWith(".vue") ? "vue" : "svelte");
     cache.spun.set(path, { source, js });
     files[path] = js;
   }

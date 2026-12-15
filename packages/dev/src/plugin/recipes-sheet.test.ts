@@ -23,6 +23,33 @@ test("typed calls compile to utilities and primitives", () => {
   assert.ok(out.css.includes(".badge--tone-primary{"), "primitive emits");
 });
 
+test("Vue SFC template and script calls compile into the sheet", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/App.vue": `<script setup>\nimport { ui } from "@spinjs/spinnaret";\nconst fromScript = ui({ position: "absolute" });\n</script>\n\n<template>\n  <div :class="ui({ display: 'flex' })" :style="fromScript">x</div>\n</template>\n`,
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), "template binding emits");
+  assert.ok(out.css.includes("position:absolute"), "script call emits");
+});
+
+test("Svelte template calls compile into the sheet", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/App.svelte": `<script>\nimport { ui } from "@spinjs/spinnaret";\n</script>\n\n<div class={ui({ display: "grid" })}>x</div>\n`,
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:grid"), "svelte template call emits");
+});
+
 test("layered themes resolve $extends before compiling", () => {
   const out = compileRecipesSheet({
     files: {
