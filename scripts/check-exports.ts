@@ -307,6 +307,13 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     for (const specifier of importSpecifiers(texts.get(file)!)) {
       if (!specifier.startsWith(".")) continue;
       const next = relative(dist, resolve(dirname(path), specifier));
+      // An import that resolves outside the package (or into a workspace
+      // node_modules store) passes an exists check on the build machine and
+      // dangles for every consumer; escaping is its own failure.
+      if (next.startsWith("..") || next.split("/").includes("node_modules")) {
+        findings.fail(`${name}: ${file} imports ${specifier}, which escapes the package`);
+        continue;
+      }
       if (!(await exists(join(dist, next)))) {
         findings.fail(`${name}: ${file} imports ${specifier}, which is not in the dist`);
       }

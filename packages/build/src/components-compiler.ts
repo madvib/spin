@@ -236,10 +236,10 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     },
     async resolveId(id, importer) {
       if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
-        return `\0${SPIN_COMPONENTS_ID}`;
+        return SPIN_COMPONENTS_ID;
       }
       if (options.specifierPrefix !== undefined && id === `${options.specifierPrefix}/components`) {
-        return `\0${SPIN_COMPONENTS_ID}`;
+        return SPIN_COMPONENTS_ID;
       }
       if (options.specifierPrefix === undefined && id.endsWith("/components")) {
         const integration = await integrationOf();
@@ -247,7 +247,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           integration !== undefined &&
           designSystemPrefixes(integration).some((prefix) => id === `${prefix}/components`)
         ) {
-          return `\0${SPIN_COMPONENTS_ID}`;
+          return SPIN_COMPONENTS_ID;
         }
       }
       if (id.startsWith("@spinjs/runtime/") && id.endsWith(".spin")) {
@@ -298,13 +298,14 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     loadInclude(id) {
       return (
         id.endsWith("?spin-component") ||
+        id === SPIN_COMPONENTS_ID ||
         id === `\0${SPIN_COMPONENTS_ID}` ||
         (options.specifierPrefix !== undefined &&
           id === `${options.specifierPrefix}/components`)
       );
     },
     async load(id) {
-      if (id === `\0${SPIN_COMPONENTS_ID}`) {
+      if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
         const files = (await componentFilesOf()).map(({ file }) => file);
         return renderComponentsModule(files);
       }

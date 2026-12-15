@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/runtime",
-  "version": "0.4.0-dev.135",
+  "version": "0.4.0-dev.136",
   "description": "Typed styling functions and interactive web components for React, Solid, Vue, Svelte and plain JavaScript.",
   "license": "MIT",
   "repository": {
