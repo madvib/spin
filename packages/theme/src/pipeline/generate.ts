@@ -210,8 +210,12 @@ function pushScopedBlocks(
     tree,
     selector,
     opts.prefix,
-    descendantModes ? `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}` : `${selector}[data-mode="dark"]`,
-    descendantModes ? `${selector}[data-mode="light"], [data-mode="light"] ${selector}` : `${selector}[data-mode="light"]`,
+    descendantModes
+      ? `${selector}[data-mode="dark"], [data-mode="dark"] ${selector}, ${selector} [data-mode="dark"]`
+      : `${selector}[data-mode="dark"]`,
+    descendantModes
+      ? `${selector}[data-mode="light"], [data-mode="light"] ${selector}, ${selector} [data-mode="light"]`
+      : `${selector}[data-mode="light"]`,
   );
   const base = blocks[0];
   if (base !== undefined) {

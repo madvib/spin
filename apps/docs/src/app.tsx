@@ -478,6 +478,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
               flexDirection: "column",
               gap: tokens.spacing[4],
               overflowY: "auto",
+              scrollbarWidth: "none",
               backgroundColor: tokens.color.surface,
               paddingInline: tokens.spacing[4],
               paddingBlock: tokens.spacing[4],

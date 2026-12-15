@@ -11,6 +11,7 @@ export function WorkspaceLayout(props: { children: JSX.Element }): JSX.Element {
         minHeight: 0,
         flexDirection: "column",
         overflowY: "auto",
+        scrollbarWidth: "none",
         backgroundColor: tokens.color.surface,
       })}
     >

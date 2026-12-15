@@ -49,6 +49,7 @@ const PRE_CLASS = ui({
   maxWidth: "full",
   whiteSpace: "pre",
   overflowX: "auto",
+  scrollbarWidth: "none",
   borderRadius: 0,
   borderWidth: 0,
   borderStyle: "solid",

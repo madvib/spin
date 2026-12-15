@@ -625,7 +625,7 @@ test("a palette facet emits after its theme carrying only its own ink", () => {
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"]',
+      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
     ).declarations["--color-surface"],
     "#11111b",
   );
@@ -640,6 +640,19 @@ test("a palette facet emits after its theme carrying only its own ink", () => {
     );
   }
   deepStrictEqual(themeBlock.declarations["--color-surface"] !== undefined, true);
+});
+
+test("a mode subtree under a themed ancestor carries the mode's values", () => {
+  // `<html data-theme="minimal">` with `<div data-mode="dark">` inside:
+  // the theme is the ancestor, the mode the descendant. The scoped block
+  // must match that nesting or the subtree inherits the page mode.
+  const minimal = treeOf(parseTokens(minimalLanguage));
+  const css = generateThemeCss({ minimal });
+  const dark = blockWithSelector(
+    css,
+    '[data-theme="minimal"][data-mode="dark"], [data-mode="dark"] [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
+  );
+  assert(Object.keys(dark.declarations).length > 0, "the dark subtree block carries mode values");
 });
 
 test("a spacing facet emits last carrying only its own space, never modes", () => {
@@ -698,7 +711,7 @@ test("a palette block and a spacing block compose without clobbering", () => {
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"]',
+      '[data-palette="catppuccin"][data-mode="dark"], [data-mode="dark"] [data-palette="catppuccin"], [data-palette="catppuccin"] [data-mode="dark"]',
     ).declarations["--color-text"],
     "#cdd6f4",
   );

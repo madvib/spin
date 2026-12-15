@@ -242,6 +242,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
         width: "full",
         alignItems: "start",
         overflowY: "auto",
+        scrollbarWidth: "none",
         backgroundColor: tokens.color.surface,
       })}
     >
@@ -255,6 +256,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
           flexShrink: 0,
           flexDirection: "column",
           overflowY: "auto",
+          scrollbarWidth: "none",
           borderInlineEndWidth: tokens.border.width,
           borderStyle: "solid",
           borderColor: tokens.color.border,
@@ -347,6 +349,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
             width: tokens.spacing[56],
             flexShrink: 0,
             overflowY: "auto",
+            scrollbarWidth: "none",
             paddingBlock: tokens.spacing[10],
             paddingInlineEnd: tokens.spacing[6],
           })}

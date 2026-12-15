@@ -64,6 +64,7 @@ const CODE_PRE = ui({
   whiteSpace: "pre",
   overflowY: "auto",
   overflowX: "auto",
+  scrollbarWidth: "none",
   backgroundColor: tokens.color.surface,
   padding: tokens.spacing[4],
   textStyle: "code",

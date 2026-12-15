@@ -251,6 +251,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
           padding: 0,
           maxHeight: tokens.spacing[64],
           overflowY: "auto",
+          scrollbarWidth: "none",
         })}
       >
         <Show when={hits().length === 0}>

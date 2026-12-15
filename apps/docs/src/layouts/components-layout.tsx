@@ -332,6 +332,7 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
         minHeight: 0,
         alignItems: "start",
         overflowY: "auto",
+        scrollbarWidth: "none",
         backgroundColor: tokens.color.surface,
       })}
     >
@@ -346,6 +347,7 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
           flexDirection: "column",
           gap: tokens.spacing[4],
           overflowY: "auto",
+          scrollbarWidth: "none",
           borderInlineEndWidth: tokens.border.width,
           borderStyle: "solid",
           borderColor: tokens.color.border,

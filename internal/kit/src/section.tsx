@@ -118,7 +118,6 @@ export function Section(props: {
                     gap: tokens.spacing[2],
                     textDecorationLine: "none",
                     color: tokens.color.text,
-                    states: { hover: { textDecorationLine: "underline" } },
                   }),
                 )}
               >
