@@ -356,7 +356,40 @@ export function rewriteExampleImports(source: string, brandPrefix?: string): str
       (_statement, quote: string) => `from ${quote}${brandPrefix}/`,
     );
   }
-  return out;
+  return consolidateImports(out);
+}
+
+function consolidateImports(source: string): string {
+  const lines = source.split("\n");
+  const bySpec = new Map<string, { index: number; names: string[]; semi: boolean; quote: string }>();
+  const drop = new Set<number>();
+  lines.forEach((line, index) => {
+    const m = /^(\s*)import\s*\{([^}]*)\}\s*from\s*(["'])([^"']+)\3(;?)\s*$/.exec(line);
+    if (m === null) return;
+    const spec = m[4]!;
+    const names = m[2]!.split(",").map((n) => n.trim()).filter((n) => n !== "");
+    const prior = bySpec.get(spec);
+    if (prior === undefined) {
+      bySpec.set(spec, { index, names: [...names], semi: m[5] === ";", quote: m[3]! });
+    } else {
+      for (const n of names) if (!prior.names.includes(n)) prior.names.push(n);
+      drop.add(index);
+    }
+  });
+  if (drop.size === 0) return source;
+  return lines
+    .map((line, index) => {
+      if (drop.has(index)) return null;
+      for (const [spec, group] of bySpec) {
+        if (group.index === index) {
+          const indent = /^\s*/.exec(line)![0];
+          return `${indent}import { ${group.names.join(", ")} } from ${group.quote}${spec}${group.quote}${group.semi ? ";" : ""}`;
+        }
+      }
+      return line;
+    })
+    .filter((l): l is string => l !== null)
+    .join("\n");
 }
 
 function withOffsets(tokens: readonly CodeToken[], source: string): readonly CodeToken[] {

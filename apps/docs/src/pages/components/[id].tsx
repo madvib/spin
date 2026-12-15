@@ -193,7 +193,7 @@ export default function ComponentPage(): JSX.Element {
       >
         <main class={PAGE_CLASS}>
           <span class={OVERLINE_CLASS}>
-            {`${entry()!.groupLabel} · Element`}
+            {`${entry()!.groupLabel} · Primitive`}
           </span>
           <div
             class={ui({
@@ -206,21 +206,15 @@ export default function ComponentPage(): JSX.Element {
             })}
           >
             <h1 class={ui({ textStyle: "display" })}>{entry()!.title}</h1>
-            <div
-              class={ui({
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: tokens.spacing[2],
-              })}
-            >
-              <Show when={(entry()!.tags ?? []).length > 0}>
-                <For each={entry()!.tags ?? []}>{(tag) => <code class={ui({ textStyle: "code" })}>&lt;{tag}&gt;</code>}</For>
-              </Show>
-            </div>
           </div>
           <Show when={entry()!.note.trim() !== ""}>
             <p class={ui({ maxWidth: tokens.prose.measure, textStyle: "body", color: tokens.color.text_muted, marginTop: tokens.spacing[3] })}>{entry()!.note}</p>
+          </Show>
+          <Show when={(entry()!.tags ?? []).length > 0}>
+            <p class={ui({ textStyle: "caption", color: tokens.color.text_muted, marginTop: tokens.spacing[2] })}>
+              {(entry()!.tags ?? []).slice(0, 8).map((tag) => `<${tag}>`).join(" ")}
+              {(entry()!.tags ?? []).length > 8 ? ` +${(entry()!.tags ?? []).length - 8} more` : ""}
+            </p>
           </Show>
 
           <Section title="In your app">
@@ -355,7 +349,8 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
       type: role.type,
       value: role.value,
     }));
-  const cliCommand = () => `npx spin component copy ${props.entry.id} basic`;
+  const cliCommand = () =>
+    `npx spin component copy ${props.entry.id} ${props.entry.examples[0]?.stem ?? "basic"}`;
 
   return (
     <main class={PAGE_CLASS}>

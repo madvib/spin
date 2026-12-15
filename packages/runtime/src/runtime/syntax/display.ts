@@ -364,14 +364,47 @@ function topLevelEntries(inner: string): string[] {
   return out.map((entry) => entry.trim()).filter((entry) => entry !== "");
 }
 
-/** Break the first long object literal (>=3 entries, >64 chars) in an attribute expression onto its own lines. */
-function breakObjectExpr(expr: string, depth: number): string | null {
-  if (!expr.startsWith("{")) return null;
+/** Break long object literals (>=3 entries, >64 chars) inside an expression, recursing into template interpolations. */
+function breakObjectExpr(expr: string, depth: number): string {
+  if (!expr.startsWith("{")) return expr;
+  return formatJsExpr(expr, depth);
+}
+
+function formatJsExpr(expr: string, depth: number): string {
+  let out = "";
   let i = 0;
   while (i < expr.length) {
     const ch = expr[i]!;
-    if (ch === '"' || ch === "'" || ch === "`") {
-      i = skipQuoted(expr, i, expr.length);
+    if (ch === '"' || ch === "'") {
+      const stop = skipQuoted(expr, i, expr.length);
+      out += expr.slice(i, stop);
+      i = stop;
+      continue;
+    }
+    if (ch === "`") {
+      out += "`";
+      i += 1;
+      while (i < expr.length) {
+        const c = expr[i]!;
+        if (c === "\\") {
+          out += expr.slice(i, i + 2);
+          i += 2;
+          continue;
+        }
+        if (c === "`") {
+          out += "`";
+          i += 1;
+          break;
+        }
+        if (c === "$" && expr[i + 1] === "{") {
+          const close = matchBrace(expr, i + 1, expr.length);
+          out += "${" + formatJsExpr(expr.slice(i + 2, close), depth) + "}";
+          i = close + 1;
+          continue;
+        }
+        out += c;
+        i += 1;
+      }
       continue;
     }
     if (ch === "{") {
@@ -381,14 +414,20 @@ function breakObjectExpr(expr: string, depth: number): string | null {
         const padIn = FORMAT_INDENT.repeat(depth + 2);
         const padOut = FORMAT_INDENT.repeat(depth + 1);
         const body = entries
-          .map((entry, index) => `${padIn}${entry}${index < entries.length - 1 ? "," : ""}`)
+          .map((entry, index) => `${padIn}${formatJsExpr(entry, depth + 1)}${index < entries.length - 1 ? "," : ""}`)
           .join("\n");
-        return `${expr.slice(0, i + 1)}\n${body}\n${padOut}}${expr.slice(close + 1)}`;
+        out += `{\n${body}\n${padOut}}`;
+        i = close + 1;
+        continue;
       }
+      out += ch;
+      i += 1;
+      continue;
     }
+    out += ch;
     i += 1;
   }
-  return null;
+  return out;
 }
 
 /** One open tag: attrs one per line past 80 chars (≥2 attrs); `data:` URIs elided. */
@@ -398,9 +437,9 @@ function formatOpenTag(
   depth: number,
 ): string {
   const spelled = attrs.map(([name, value]) => {
-    if (value === undefined) return name;
+    if (value === undefined) return breakObjectExpr(name, depth);
     if (/^["']data:/.test(value)) return `${value[0]}data:…${value[0]}`;
-    return `${name}=${breakObjectExpr(value, depth) ?? value}`;
+    return `${name}=${breakObjectExpr(value, depth)}`;
   });
   if (spelled.length >= 2 && spelled.join(" ").length > 80) {
     const pad = FORMAT_INDENT.repeat(depth + 1);

@@ -122,7 +122,7 @@ export function ComponentsRail(props: {
           each={
             [
               { id: "all", label: "All" },
-              { id: "primitive", label: "Elements" },
+              { id: "primitive", label: "Primitives" },
               { id: "machine", label: "Components" },
             ] as const
           }
@@ -168,7 +168,7 @@ export function ComponentsRail(props: {
           })}
         >
           {props.kind === "primitive"
-            ? "Native elements, styled by recipes"
+            ? "Recipes for native tags"
             : "Machine-backed components"}
         </span>
       </Show>
@@ -278,7 +278,7 @@ export function ComponentsRail(props: {
                         opacity: 0.6,
                       })}
                     >
-                      {itemKind === "primitive" ? "element" : "component"}
+                      {itemKind === "primitive" ? "primitive" : "component"}
                     </span>
                   </A>
                 );

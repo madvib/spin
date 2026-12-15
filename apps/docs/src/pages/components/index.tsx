@@ -188,7 +188,7 @@ export default function ComponentsIndex(): JSX.Element {
     >
       <h1 class={ui({ textStyle: "display" })}>Components</h1>
       <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Native elements and machine-backed components, rendered live in the active design
+        Recipes for native tags and machine-backed components, rendered live in the active design
         language. Select any card for live variations, copyable markup, and styling tokens.
       </p>
 
