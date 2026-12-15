@@ -382,11 +382,30 @@
    "subject": "main > section:nth-of-type(4) > div:nth-of-type(2) \"building modern web applications\"",
    "detail": "3.15:1 \u2014 rgb(200, 16, 46) on rgb(20, 19, 18)",
    "state": "rest"
+  },
+  {
+   "route": "/components/details",
+   "theme": "material",
+   "mode": "light",
+   "check": "geometry",
+   "subject": "spacing-rhythm",
+   "detail": "pre marginTop=16px off the 4px rhythm",
+   "state": "rest"
+  },
+  {
+   "route": "/components/details",
+   "theme": "material",
+   "mode": "dark",
+   "check": "geometry",
+   "subject": "spacing-rhythm",
+   "detail": "pre marginTop=16px off the 4px rhythm",
+   "state": "rest"
   }
  ],
  "counts": {
   "console-error": 3,
   "state-contrast": 28,
-  "contrast": 10
+  "contrast": 10,
+  "geometry": 2
  }
 }
