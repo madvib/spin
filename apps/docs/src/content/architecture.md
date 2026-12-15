@@ -28,7 +28,11 @@ Use `ui()` for decisions that belong to the page, like how far apart Save and Ca
 import { ui } from "@spinjs/runtime";
 import { tokens } from "acme-ui/tokens";
 
-const actions = ui({ display: "flex", gap: tokens.spacing[3], flexWrap: "wrap" });
+const actions = ui({
+  display: "flex",
+  gap: tokens.spacing[3],
+  flexWrap: "wrap",
+});
 ```
 
 Put `actions` on the container. The plugin sees these calls in your source and generates CSS at build time. Because the styles refer to theme values, switching modes in the browser doesn’t need a new build.

@@ -74,32 +74,94 @@ function PipelinePanel(props: { readonly compact?: boolean }): JSX.Element {
 
 type PreviewWidth = "compact" | "sm" | "md" | "lg";
 
-const DENSITY_SNIPPET = `<div data-spacing="compact" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
+const DENSITY_SNIPPET = `<div data-spacing="compact" class={ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+})}>
   <strong>Release pipeline</strong>
-  <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] })}>
+  <div class={ui({
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: tokens.spacing[4],
+  })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
-const RESPONSIVE_SNIPPET = `<div class={ui({ marginInline: "auto", width: "full", maxWidth: tokens.breakpoint.lg, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
-  <div class={ui({ display: "flex", flexDirection: { base: "column", md: "row" }, gap: tokens.spacing[2], alignItems: { md: "center" }, justifyContent: { md: "between" } })}>
+const RESPONSIVE_SNIPPET = `<div class={ui({
+  marginInline: "auto",
+  width: "full",
+  maxWidth: tokens.breakpoint.lg,
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+})}>
+  <div class={ui({
+    display: "flex",
+    flexDirection: { base: "column", md: "row" },
+    gap: tokens.spacing[2],
+    alignItems: { md: "center" },
+    justifyContent: { md: "between" },
+  })}>
     <strong>Edge regions</strong>
     <badge class={cx(badge({ tone: "info" }), ui({ display: { base: "inline-flex", md: "none" } }))}>Compact view</badge>
   </div>
-  <div class={ui({ marginTop: tokens.spacing[3], display: "grid", gridTemplateColumns: { base: 1, sm: 2, lg: 3 }, gap: tokens.spacing[3] })}>
+  <div class={ui({
+    marginTop: tokens.spacing[3],
+    display: "grid",
+    gridTemplateColumns: { base: 1, sm: 2, lg: 3 },
+    gap: tokens.spacing[3],
+  })}>
     <article class={card().root}><div><h3>us-east</h3></div></article>
     <article class={card().root}><div><h3>eu-central</h3></div></article>
     <article class={card().root}><div><h3>ap-northeast</h3></div></article>
   </div>
 </div>`;
 
-const ANCHORED_PANEL_SNIPPET = `<div class={ui({ isolation: "isolate", position: "relative" })}>
-  <button type="button" class={ui({ position: "relative", anchorName: "--release-menu" })}>
+const ANCHORED_PANEL_SNIPPET = `<div class={ui({
+  isolation: "isolate",
+  position: "relative",
+})}>
+  <button type="button" class={ui({
+    position: "relative",
+    anchorName: "--release-menu",
+  })}>
     <span>Release targets</span>
-    <span class={ui({ position: "absolute", top: tokens.spacing[1], right: tokens.spacing[1], height: tokens.spacing[2], width: tokens.spacing[2], borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, color: tokens.color.on_primary })}></span>
+    <span class={ui({
+      position: "absolute",
+      top: tokens.spacing[1],
+      right: tokens.spacing[1],
+      height: tokens.spacing[2],
+      width: tokens.spacing[2],
+      borderRadius: tokens.radius.full,
+      backgroundColor: tokens.color.primary,
+      color: tokens.color.on_primary,
+    })}></span>
   </button>
-  <div class={ui({ zIndex: tokens.z_index.dropdown, positionAnchor: "--release-menu", positionArea: "bottom span-right", borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.lg })}>
+  <div class={ui({
+    zIndex: tokens.z_index.dropdown,
+    positionAnchor: "--release-menu",
+    positionArea: "bottom span-right",
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    padding: tokens.spacing[3],
+    boxShadow: tokens.shadow.lg,
+  })}>
     <strong>Pinned to trigger</strong>
     <small class={ui({ textStyle: "caption" })}>Opens in the top layer under --release-menu</small>
   </div>

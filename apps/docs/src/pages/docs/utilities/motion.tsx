@@ -13,12 +13,32 @@ import { button } from "minimal-ui/primitives";
 const STATE_TRANSITION_SNIPPET = `<button
   type="button"
   aria-pressed="true"
-  class={cx(button({ tone: "bare" }), ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.primary, backgroundColor: tokens.color.primary, color: tokens.color.on_primary, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard }))}
+  class={cx(button({ tone: "bare" }), ui({
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.primary,
+    backgroundColor: tokens.color.primary,
+    color: tokens.color.on_primary,
+    paddingInline: tokens.spacing[4],
+    paddingBlock: tokens.spacing[2],
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.fast,
+    transitionTimingFunction: tokens.motion.easing.standard,
+  }))}
 >
   Notifications enabled
 </button>`;
 
-const ENTRANCE_SNIPPET = `<article class={ui({ width: "full", maxWidth: tokens.breakpoint.sm, animationName: "slide-up", animationDuration: tokens.motion.duration.base, animationTimingFunction: tokens.motion.easing.decelerate, animationFillMode: "backwards", animationIterationCount: 1 })}>
+const ENTRANCE_SNIPPET = `<article class={ui({
+  width: "full",
+  maxWidth: tokens.breakpoint.sm,
+  animationName: "slide-up",
+  animationDuration: tokens.motion.duration.base,
+  animationTimingFunction: tokens.motion.easing.decelerate,
+  animationFillMode: "backwards",
+  animationIterationCount: 1,
+})}>
   <div>
     <h3>Deployment ready</h3>
     <p>Timed and eased by your active theme.</p>

@@ -9,11 +9,20 @@ export const save = button({ tone: "primary", size: "sm" });`,
   <span class={icon("refresh", { size: "sm" })} aria-hidden="true"></span>
 </button>`,
   overrides: `<button type="button" class={cx(button({ tone: "primary" }), ui({ marginTop: tokens.spacing[4] }))}>Save change</button>`,
-  form: `<form class={ui({ display: "flex", maxWidth: tokens.breakpoint.md, flexDirection: "column", gap: tokens.spacing[4] })}>
+  form: `<form class={ui({
+  display: "flex",
+  maxWidth: tokens.breakpoint.md,
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+})}>
     <label><span>Service name</span><input type="text" class={field()} value="checkout-api" /></label>
     <label><span>Target</span><select aria-label="Target" class={field()}><option>production</option><option>staging</option></select></label>
     <label><span>Reason</span><textarea class={field()} rows={2} placeholder="Why are you rolling back?"></textarea></label>
-    <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
+    <div class={ui({
+      display: "flex",
+      flexWrap: "wrap",
+      gap: tokens.spacing[2],
+    })}>
       <button type="submit" class={button({ tone: "primary" })}>Deploy</button>
       <button type="button" class={button({ tone: "secondary" })}>Save draft</button>
     </div>

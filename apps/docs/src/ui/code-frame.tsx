@@ -2,7 +2,8 @@
 import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { CODE_INK, rewriteExampleImports, tokenizeCode } from "@spinjs/kit";
+import { CODE_INK, mode, rewriteExampleImports, theme, tokenizeCode, type CodeToken } from "@spinjs/kit";
+import { designLanguages, isDesignLanguage, parseTokens, resolveTheme } from "@spinjs/theme";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
@@ -70,6 +71,67 @@ const PRE_CLASS = ui({
 });
 const CODE_CLASS = ui({ textStyle: "code" });
 
+export interface AnnotatedToken extends CodeToken {
+  readonly title?: string;
+}
+
+/** Merge `tokens.a.b` / `tokens.a[4]` runs and title them with the resolved value. */
+export function annotateTokenPaths(
+  tokens: readonly CodeToken[],
+  values: Readonly<Record<string, unknown>>,
+): readonly AnnotatedToken[] {
+  const out: AnnotatedToken[] = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const head = tokens[i]!;
+    if (head.type === "plain" && head.value === "tokens") {
+      const parts: string[] = [];
+      let j = i + 1;
+      while (j < tokens.length) {
+        const dot = tokens[j]!;
+        const name = tokens[j + 1];
+        if (dot.type === "punct" && dot.value === "." && name?.type === "property") {
+          parts.push(name.value);
+          j += 2;
+          continue;
+        }
+        const open = tokens[j]!;
+        const key = tokens[j + 1];
+        const close = tokens[j + 2];
+        if (
+          open.type === "punct" &&
+          open.value === "[" &&
+          key !== undefined &&
+          (key.type === "number" || key.type === "code-string") &&
+          close?.type === "punct" &&
+          close.value === "]"
+        ) {
+          parts.push(key.value.replaceAll('"', "").replaceAll("'", ""));
+          j += 3;
+          continue;
+        }
+        break;
+      }
+      if (parts.length > 0) {
+        const path = parts.join(".");
+        const value = values[path];
+        if (value !== undefined) {
+          out.push({
+            type: "property",
+            value: tokens.slice(i, j).map((t) => t.value).join(""),
+            title: `${path} = ${String(value)}`,
+          });
+          i = j;
+          continue;
+        }
+      }
+    }
+    out.push(head);
+    i += 1;
+  }
+  return out;
+}
+
 export function CodeFrame(props: {
   readonly code: string;
   readonly lang?: string;
@@ -94,6 +156,12 @@ export function CodeFrame(props: {
 
   const shown = () => rewriteExampleImports(props.code.trim());
   const codeTokens = createMemo(() => tokenizeCode(shown(), effectiveLang()));
+  const resolvedValues = createMemo(() => {
+    const name = theme();
+    const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
+    return resolveTheme(doc, mode()).values;
+  });
+  const annotatedTokens = createMemo(() => annotateTokenPaths(codeTokens(), resolvedValues()));
 
   const onCopy = async () => {
     try {
@@ -116,8 +184,12 @@ export function CodeFrame(props: {
       </div>
       <pre class={PRE_CLASS}>
         <code class={CODE_CLASS}>
-          <For each={codeTokens()}>
-            {(token) => <span class={CODE_INK[token.type]}>{token.value}</span>}
+          <For each={annotatedTokens()}>
+            {(token) => (
+              <span class={CODE_INK[token.type]} title={token.title}>
+                {token.value}
+              </span>
+            )}
           </For>
         </code>
       </pre>

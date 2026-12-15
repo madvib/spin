@@ -69,7 +69,13 @@ import { tokens } from "acme-ui/tokens";
 
 export default function App() {
   return (
-    <main className={ui({ marginInline: "auto", display: "flex", maxWidth: tokens.breakpoint.md, flexDirection: "column", padding: tokens.spacing[8] })}>
+    <main className={ui({
+      marginInline: "auto",
+      display: "flex",
+      maxWidth: tokens.breakpoint.md,
+      flexDirection: "column",
+      padding: tokens.spacing[8],
+    })}>
       <h1>Cafe board</h1>
       <acme-desk />
     </main>

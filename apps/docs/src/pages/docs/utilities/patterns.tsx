@@ -11,18 +11,38 @@ import { tokens } from "minimal-ui/tokens";
 import { badge, button } from "minimal-ui/primitives";
 import { Row, Stack } from "@spinjs/runtime";
 
-const BEFORE = `<div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
-  <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4] })}>
+const BEFORE = `<div class={ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+})}>
+  <div class={ui({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "between",
+    gap: tokens.spacing[4],
+  })}>
     <strong>Release pipeline</strong>
     <badge class={badge({ tone: "success" })}>Ready</badge>
   </div>
-  <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4] })}>
+  <div class={ui({
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacing[4],
+  })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button" class={button({})}>Compare diff</button>
   </div>
 </div>`;
 
-const AFTER = `<div class={cx(Stack({ gap: tokens.spacing[4] }), ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] }))}>
+const AFTER = `<div class={cx(Stack({ gap: tokens.spacing[4] }), ui({
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+}))}>
   <div class={Row({ align: "center", justify: "between", gap: tokens.spacing[4] })}>
     <strong>Release pipeline</strong>
     <badge class={badge({ tone: "success" })}>Ready</badge>

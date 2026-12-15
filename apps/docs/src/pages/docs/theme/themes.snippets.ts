@@ -23,10 +23,25 @@ export default spin({ brand: "minimal" });`,
     <!-- Only this panel uses Catppuccin in dark mode. -->
   </aside>
 </div>`,
-  composedSubtree: `<div data-palette="catppuccin" data-spacing="compact" data-mode="dark" class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
+  composedSubtree: `<div data-palette="catppuccin" data-spacing="compact" data-mode="dark" class={ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+})}>
   <strong>Release pipeline</strong>
   <p class={ui({ color: tokens.color.text_muted })}>Compact spacing and dark Catppuccin colors on this panel only.</p>
-  <div class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[4] })}>
+  <div class={ui({
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: tokens.spacing[4],
+  })}>
     <button type="button" class={button({ tone: "primary" })}>Promote build</button>
     <button type="button" class={button()}>Compare diff</button>
   </div>
@@ -132,16 +147,26 @@ export default designSystem({
     "on-primary": { "$value": "#ffffff" }
   }
 }`,
-  subtreeMode: `<div class={ui({ display: "grid", gap: tokens.spacing[4], gridTemplateColumns: { base: 1, md: 2 } })}>
+  subtreeMode: `<div class={ui({
+  display: "grid",
+  gap: tokens.spacing[4],
+  gridTemplateColumns: { base: 1, md: 2 },
+})}>
   <article class={panel().root} data-theme="minimal" data-mode="light">
     <h3>Light Container</h3>
-    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Rendered with data-mode="light".</p>
+    <p class={ui({
+      textStyle: "caption",
+      color: tokens.color.text_muted,
+    })}>Rendered with data-mode="light".</p>
     <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 
   <article class={panel().root} data-theme="minimal" data-mode="dark">
     <h3>Dark Subtree</h3>
-    <p class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>Only this panel uses dark mode.</p>
+    <p class={ui({
+      textStyle: "caption",
+      color: tokens.color.text_muted,
+    })}>Only this panel uses dark mode.</p>
     <button class={button({ tone: "primary" })}>Primary Action</button>
   </article>
 </div>`,

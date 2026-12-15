@@ -10,7 +10,11 @@ import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button, card } from "minimal-ui/primitives";
 
-const DENSITY_MARKUP = `<div class={ui({ display: "grid", gap: tokens.spacing[4], gridTemplateColumns: { base: 1, sm: 2 } })}>
+const DENSITY_MARKUP = `<div class={ui({
+  display: "grid",
+  gap: tokens.spacing[4],
+  gridTemplateColumns: { base: 1, sm: 2 },
+})}>
   <article class={card().root}>
     <div>
       <h3>Default density</h3>

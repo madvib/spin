@@ -70,8 +70,26 @@ const ALPHA_STEPS: readonly {
   pct: `${step.pct}%`,
 }));
 
-const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({ borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>
-  <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3] })}>
+const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+})}>
+  <div class={ui({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "between",
+    gap: tokens.spacing[3],
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    padding: tokens.spacing[3],
+  })}>
     <div>
       <strong>Scoped dark preview</strong>
       <small class={ui({ display: "block" })}>Same styles, different mode</small>

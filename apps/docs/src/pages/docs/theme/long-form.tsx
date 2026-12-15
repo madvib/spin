@@ -27,7 +27,12 @@ const FONT_MAP_SNIPPET = `{
   }
 }`;
 const INLINE_SNIPPET = `<div class={ui({ textStyle: "body" })}>
-  Read the <a href="/docs/theme/long-form" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>typography guide</a> before the
+  Read the <a href="/docs/theme/long-form" class={ui({
+    color: tokens.color.link,
+    textDecorationLine: "underline",
+    textDecorationThickness: tokens.link.underline,
+    textUnderlineOffset: tokens.link.offset,
+  })}>typography guide</a> before the
   release window, and pin the <strong>canary error budget</strong> first.
 </div>`;
 

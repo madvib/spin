@@ -10,10 +10,20 @@ import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 
-const TEXT_UTILITY_EXAMPLE = `<header class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-  <span class={ui({ textStyle: "overline", color: tokens.color.primary })}>Release 2.4</span>
+const TEXT_UTILITY_EXAMPLE = `<header class={ui({
+  display: "flex",
+  flexDirection: "column",
+  gap: tokens.spacing[1],
+})}>
+  <span class={ui({
+    textStyle: "overline",
+    color: tokens.color.primary,
+  })}>Release 2.4</span>
   <h1 class={ui({ textStyle: "display" })}>Faster regional edge builds</h1>
-  <p class={ui({ textStyle: "lead", color: tokens.color.text_muted })}>
+  <p class={ui({
+    textStyle: "lead",
+    color: tokens.color.text_muted,
+  })}>
     Zero-downtime rollouts across all twelve regions.
   </p>
 </header>`;
