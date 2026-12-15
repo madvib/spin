@@ -269,7 +269,15 @@ function TopNav(props: {
           >
             <Logo size="md" />
           </A>
-          <badge class={badge({ tone: "accent", style: "muted", size: "sm" })}>alpha</badge>
+          <span
+            class={ui({
+              textStyle: "caption-emphasized",
+              color: tokens.color.accent,
+              flexShrink: 0,
+            })}
+          >
+            alpha
+          </span>
         </div>
         <nav
           class={ui({

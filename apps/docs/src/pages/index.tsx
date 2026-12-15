@@ -1163,7 +1163,16 @@ export default function Home(): JSX.Element {
                             })}
                             aria-hidden="true"
                           >
-                            <span class={SWATCH_DOT_CLASS} />
+                            <span
+                              class={
+                                active()
+                                  ? cx(
+                                      SWATCH_DOT_CLASS,
+                                      ui({ backgroundColor: tokens.color.on_primary }),
+                                    )
+                                  : SWATCH_DOT_CLASS
+                              }
+                            />
                           </span>
                           <span>{`${name.charAt(0).toUpperCase()}${name.slice(1)}`}</span>
                         </button>

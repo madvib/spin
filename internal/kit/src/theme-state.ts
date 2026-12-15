@@ -28,9 +28,11 @@ import {
 /** A theme document, by name. The shape is the theme package's business. */
 export type ThemeDocuments = Readonly<Record<string, unknown>>;
 
-export const languageList: readonly DesignLanguageName[] = Object.keys(designLanguages)
-  .filter(isDesignLanguage)
-  .sort();
+const sortedLanguages = Object.keys(designLanguages).filter(isDesignLanguage).sort();
+export const languageList: readonly DesignLanguageName[] = [
+  ...(sortedLanguages.includes("minimal") ? (["minimal"] as const) : []),
+  ...sortedLanguages.filter((name) => name !== "minimal"),
+];
 
 /** The choices a mode request may carry: the served modes, plus `system`. */
 const MODE_CHOICES: readonly string[] = [...MODES, "system"];
@@ -155,7 +157,7 @@ export function createThemeState(
     { theme: "spin:theme", mode: "spin:mode", palette: "spin:palette", spacing: "spin:spacing" };
 
   const storedTheme = read(storage.theme);
-  const fallbackTheme = names[0] ?? "";
+  const fallbackTheme = names.includes("minimal") ? "minimal" : (names[0] ?? "");
   const initialTheme = storedTheme !== null && storedTheme in documents
     ? storedTheme
     : (options.initialTheme ?? fallbackTheme);
