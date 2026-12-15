@@ -142,7 +142,7 @@ const tokensText = files["spin/playground/tokens.json"];
 if (tokensText === undefined) throw new Error("spinVent: spin/playground/tokens.json is missing from the workspace snapshot");
 
 export default defineVentConfig({
-  provider: "esm.sh",
+  provider: "jspm.io",
   plugins: [
     spinVirtualSpecifiers,
     ${pluginCall}spinVent({
