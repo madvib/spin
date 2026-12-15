@@ -12,7 +12,7 @@ const vanillaForm = `const form = document.createElement("form");
 form.className = ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] });
 
 const heading = document.createElement("h1");
-heading.textContent = "Fruit delivery";
+heading.textContent = "Delivery details";
 
 const orderLabel = document.createElement("label");
 orderLabel.htmlFor = "order";
@@ -21,7 +21,7 @@ orderLabel.textContent = "Order name";
 const order = document.createElement("input");
 order.id = "order";
 order.className = field();
-order.value = "Weekly fruit box";
+order.value = "Weekly box";
 
 form.append(heading, orderLabel, order);`;
 const resetButton = `const reset = document.createElement("button");
@@ -32,17 +32,17 @@ reset.textContent = "Reset name";
 form.append(reset);
 document.querySelector("#app")!.append(form);`;
 const reactForm = `    <form className={ui({ display: "grid", gap: tokens.spacing[4], padding: tokens.spacing[6] })}>
-      <h1>Fruit delivery</h1>
+      <h1>Delivery details</h1>
       <label htmlFor="order">Order name</label>
-      <input id="order" className={field()} defaultValue="Weekly fruit box" />`;
+      <input id="order" className={field()} defaultValue="Weekly box" />`;
 const reactReset = `      <button type="reset" className={button({ tone: "primary" })}>Reset name</button>
     </form>
   );
 }`;
 
 export const GETTING_STARTED_SNIPPETS = {
-  setup: `mkdir fruit-box
-cd fruit-box
+  setup: `mkdir my-app
+cd my-app
 mkdir src
 npm init -y
 npm pkg set type=module scripts.dev=vite "scripts.build=vite build"
@@ -124,6 +124,18 @@ ${reactForm}
       <p>{current ? \`Current pick: \${current.label}.\` : "Nothing picked yet."}</p>
 ${reactReset}`,
   selectCopy: `npx spin component copy select basic`,
+  skillInstall: `npx spin skill install`,
+  mcpJson: `{
+  "mcpServers": {
+    "spin": { "command": "npx", "args": ["spin", "mcp"] }
+  }
+}`,
+  agentPrompt: `Set up Spin in this project:
+1. Install @spinjs/dev as a dev dependency and @spinjs/runtime as a dependency.
+2. Run \`spin init\` (directory layout, my existing bundler) and keep its generated files.
+3. Import my brand stylesheet once in the entry file (e.g. "acme-ui/styles.css" — use the prefix init chose).
+4. Style with ui() and primitives from my brand package (e.g. acme-ui/primitives and acme-ui/tokens). No raw CSS, no hardcoded hex values, no class-name assembly.
+5. Verify with the production build and fix any Spin errors it reports.`,
   dev: `npm run dev`,
   build: `npm run build`,
   studioServe: `npx spin studio`,
