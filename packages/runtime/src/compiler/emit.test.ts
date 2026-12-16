@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parse } from "@spinjs/runtime/runtime";
+import { parse } from "@spinjs/spin/syntax";
 import { emit } from "./emit.ts";
 
 test("emit spread produces bindSpread with scopeExpr rewrite", () => {

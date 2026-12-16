@@ -10,8 +10,8 @@ import {
   type ViewFor,
   sliderThumb,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import type { DragDelta, DragPress } from "@spinjs/spin";
 import { angleSliderMachine } from "./angle-slider.fsm.ts";
 
 export { angleSliderMachine } from "./angle-slider.fsm.ts";

@@ -7,7 +7,7 @@ import {
   defineComponent,
   isComposing,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { ROVING_KEYS } from "../shared/keyboard.ts";
 import { tocMachine } from "./toc.fsm.ts";
 

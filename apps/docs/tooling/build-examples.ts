@@ -23,7 +23,7 @@ const repo = resolve(docs, "../..");
 const out = resolve(docs, "public/examples");
 
 const runtimeAlias = {
-  find: /^@spinjs\/runtime\/runtime$/,
+  find: /^@spinjs\/spin\/syntax$/,
   replacement: resolve(repo, "packages/runtime/src/runtime/index.ts"),
 };
 

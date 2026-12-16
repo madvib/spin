@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/runtime/fsm";
+import type { EventUnion } from "@spinjs/spin/fsm";
 
 export interface PaginationEvents {
   "SET_PAGE": { page: number };

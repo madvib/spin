@@ -3,8 +3,8 @@
  */
 
 import { createSignal } from "solid-js";
-import { MACHINES } from "@spinjs/runtime";
-import { formatExampleHtml, matchBrace } from "@spinjs/runtime/runtime";
+import { MACHINES } from "@spinjs/spin";
+import { formatExampleHtml, matchBrace } from "@spinjs/spin/syntax";
 export { formatExampleHtml };
 
 export type CodeTokenType =
@@ -335,16 +335,16 @@ export function rewriteExampleImports(source: string, brandPrefix?: string): str
     /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def|machine)\.[tj]s\1/g,
     (statement, quote: string, stem: string) => {
       const id = machineSubpaths.get(stem);
-      return id === undefined ? statement : `from ${quote}@spinjs/runtime/${id}${quote}`;
+      return id === undefined ? statement : `from ${quote}@spinjs/spin/${id}${quote}`;
     },
   );
   let out = rewritten.replace(
     /from\s+(["'])@spinjs\/spinnaret\/runtime\1/g,
-    (_statement, quote: string) => `from ${quote}@spinjs/runtime${quote}`,
+    (_statement, quote: string) => `from ${quote}@spinjs/spin${quote}`,
   );
   if (brandPrefix !== undefined) {
     out = out.replace(
-      /from\s+(["'])@spinjs\/runtime\/primitives\1/g,
+      /from\s+(["'])@spinjs\/spin\/primitives\1/g,
       (_statement, quote: string) => `from ${quote}${brandPrefix}/primitives${quote}`,
     );
     out = out.replace(

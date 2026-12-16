@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { pagination } from "@spinjs/runtime/pagination";
+import { pagination } from "@spinjs/spin/pagination";
 
 const s = pagination({
   count: 100,

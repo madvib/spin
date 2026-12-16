@@ -3,8 +3,8 @@ import {
   closestIndex,
   getNextStepValue,
   getPreviousStepValue,
-} from "@spinjs/runtime/runtime";
-import type { AssignFor, GuardFor } from "@spinjs/runtime/fsm";
+} from "@spinjs/spin/syntax";
+import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
 import type { SliderEvents } from "./slider.events.ts";
 import type { SliderContext } from "./slider.state.ts";
 import {

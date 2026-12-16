@@ -2,16 +2,16 @@ import { icon } from "minimal-ui/icons";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
+import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
 // Only the specimens the hover cards mount.
-import "@spinjs/runtime/mode-picker/examples/basic.spin";
-import "@spinjs/runtime/theme-picker/examples/basic.spin";
-import "@spinjs/runtime/tabs/examples/basic.spin";
-import "@spinjs/runtime/menu/examples/basic.spin";
-import "@spinjs/runtime/pagination/examples/basic.spin";
-import "@spinjs/runtime/steps/examples/basic.spin";
-import "@spinjs/runtime/angle-slider/examples/basic.spin";
-import "@spinjs/runtime/date-input/examples/basic.spin";
+import "@spinjs/spin/mode-picker/examples/basic.spin";
+import "@spinjs/spin/theme-picker/examples/basic.spin";
+import "@spinjs/spin/tabs/examples/basic.spin";
+import "@spinjs/spin/menu/examples/basic.spin";
+import "@spinjs/spin/pagination/examples/basic.spin";
+import "@spinjs/spin/steps/examples/basic.spin";
+import "@spinjs/spin/angle-slider/examples/basic.spin";
+import "@spinjs/spin/date-input/examples/basic.spin";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
@@ -303,11 +303,11 @@ const ELEMENT_COUNT = primitiveElements().filter(
 ).length;
 
 const PACKAGE_MANAGERS = [
-  { id: "bun", command: "bun add -d @spinjs/dev && bun add @spinjs/runtime" },
-  { id: "npm", command: "npm i -D @spinjs/dev && npm i @spinjs/runtime" },
-  { id: "pnpm", command: "pnpm add -D @spinjs/dev && pnpm add @spinjs/runtime" },
-  { id: "yarn", command: "yarn add -D @spinjs/dev && yarn add @spinjs/runtime" },
-  { id: "deno", command: "deno add -D npm:@spinjs/dev && deno add npm:@spinjs/runtime" },
+  { id: "bun", command: "bun add -d @spinjs/dev && bun add @spinjs/spin" },
+  { id: "npm", command: "npm i -D @spinjs/dev && npm i @spinjs/spin" },
+  { id: "pnpm", command: "pnpm add -D @spinjs/dev && pnpm add @spinjs/spin" },
+  { id: "yarn", command: "yarn add -D @spinjs/dev && yarn add @spinjs/spin" },
+  { id: "deno", command: "deno add -D npm:@spinjs/dev && deno add npm:@spinjs/spin" },
 ] as const;
 
 type PackageManager = (typeof PACKAGE_MANAGERS)[number]["id"];

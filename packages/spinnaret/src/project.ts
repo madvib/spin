@@ -715,7 +715,7 @@ export function compileProject(
         code: "unknown-helper",
         severity: "error",
         message: `${file}: ${fn}(): "${hit.name}" is not imported — spinnaret matches helpers by import, not by name.`,
-        fix: `import { ${hit.name} } from "@spinjs/runtime";`,
+        fix: `import { ${hit.name} } from "@spinjs/spin";`,
       });
     }
   };

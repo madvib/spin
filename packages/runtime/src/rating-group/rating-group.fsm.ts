@@ -1,4 +1,4 @@
-import { createMachine, type Machine } from "@spinjs/runtime/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/fsm";
 import type {
   RatingGroupArgs,
   RatingGroupContext,

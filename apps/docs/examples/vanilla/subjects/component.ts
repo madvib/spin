@@ -1,4 +1,4 @@
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 
 function el<K extends keyof HTMLElementTagNameMap>(

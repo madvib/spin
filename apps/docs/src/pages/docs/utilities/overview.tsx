@@ -32,7 +32,7 @@ export default function StylingUtilities(): JSX.Element {
           Suppose you have delivery and billing addresses on the same page. You want both panels
           to have matching padding, corners and backgrounds. With the quickstart brand, start here:
         </p>
-        <Code code={`import { ui } from "@spinjs/runtime";
+        <Code code={`import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";
 
 const panel = ui({
@@ -78,7 +78,7 @@ const available = ui({
 const option = isSelected ? selected : available;`} lang="ts" title="Choose between complete styles" />
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           A string like <code>bg-primary</code> doesn’t generate a style. If you need to combine
-          results, import <code>cx</code> from <code>@spinjs/runtime</code> and pass it the class
+          results, import <code>cx</code> from <code>@spinjs/spin</code> and pass it the class
           names, for example <code>{'cx(button(), ui({ marginTop: tokens.spacing[3] }))'}</code>.
         </p>
       </Section>
@@ -86,7 +86,7 @@ const option = isSelected ? selected : available;`} lang="ts" title="Choose betw
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Use the theme’s scale for repeated choices. <code>tokens.spacing[4]</code> means step
           four, not four pixels. For an exact measurement, such as the width of a preview, use a
-          number where the property accepts it or import <code>rem</code> from <code>@spinjs/runtime</code>.
+          number where the property accepts it or import <code>rem</code> from <code>@spinjs/spin</code>.
         </p>
         <Specimen
           title="A preview that fits its container"

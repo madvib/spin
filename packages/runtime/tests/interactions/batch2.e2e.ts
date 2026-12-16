@@ -8,7 +8,7 @@ import { test } from "bun:test";
  */
 import { strict as assert } from "node:assert";
 import { type Page } from "playwright-core";
-import { button } from "@spinjs/runtime/primitives";
+import { button } from "@spinjs/spin/primitives";
 import {
   delay,
   openComponent,

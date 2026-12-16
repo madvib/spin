@@ -1,6 +1,6 @@
 export const GETTING_STARTED_SNIPPETS = {
   install: `npm install -D @spinjs/dev
-npm install @spinjs/runtime`,
+npm install @spinjs/spin`,
   entry: `import "acme-ui/styles.css";`,
   initAcme: `npx spin init --yes --name acme --prefix acme --bundler vite --linter none`,
   skillInstall: `npx spin skill install`,
@@ -11,7 +11,7 @@ npm install @spinjs/runtime`,
 }`,
   agentPrompt: `Set up Spin in this project:
 1. Install @spinjs/dev as a dev dependency and
-   @spinjs/runtime as a dependency.
+   @spinjs/spin as a dependency.
 2. Run \`spin init\` (directory layout, my existing bundler)
    and keep its generated files.
 3. Import my brand stylesheet once in the entry file

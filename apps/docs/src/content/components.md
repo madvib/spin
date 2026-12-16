@@ -91,9 +91,9 @@ picker.addEventListener("value-change", (event) => console.log(event.detail.valu
 
 ## Change the trigger without losing keyboard support
 
-The script in the copied file connects the data to `select` from `@spinjs/runtime/select`. In the markup, look for the button with `{...s.Trigger()}` or `{...s.Trigger({...})}`. This expression adds the attributes and handlers that make the button open the list and tell assistive technology when it’s open.
+The script in the copied file connects the data to `select` from `@spinjs/spin/select`. In the markup, look for the button with `{...s.Trigger()}` or `{...s.Trigger({...})}`. This expression adds the attributes and handlers that make the button open the list and tell assistive technology when it’s open.
 
-Keep the expression on the button. Edit the options inside it. With `button` from `acme-ui/primitives`, `ui` from `@spinjs/runtime` and `tokens` from `acme-ui/tokens`, a trigger can look like this:
+Keep the expression on the button. Edit the options inside it. With `button` from `acme-ui/primitives`, `ui` from `@spinjs/spin` and `tokens` from `acme-ui/tokens`, a trigger can look like this:
 
 ```html
 <button {...s.Trigger({

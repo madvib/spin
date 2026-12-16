@@ -266,7 +266,7 @@ test("unresolved strings flag: glyphs, bare cores, and undeclared names", async 
 });
 
 test("computed class names stay silent and unexpanded groups expand", async () => {
-  const runtime = await import("@spinjs/runtime/runtime");
+  const runtime = await import("@spinjs/spin/syntax");
   assert.deepEqual(
     candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>", runtime),
     ["p-4"],
@@ -289,7 +289,7 @@ test("computed class names stay silent and unexpanded groups expand", async () =
 });
 
 test("class-object keys are classes and condition literals stay silent", async () => {
-  const runtime = await import("@spinjs/runtime/runtime");
+  const runtime = await import("@spinjs/spin/syntax");
   const markup =
     '<div class={["flex", { "text-primary": row.name.endsWith(".tsx"), "text-muted": !row.name.endsWith(".tsx") }]}></div>';
   assert.deepEqual(candidatesInFile("tree.html", markup, runtime), [
@@ -305,7 +305,7 @@ test("class-object keys are classes and condition literals stay silent", async (
 });
 
 test("class-array logical arms are checked as worn classes", async () => {
-  const runtime = await import("@spinjs/runtime/runtime");
+  const runtime = await import("@spinjs/spin/syntax");
   const markup =
     '<button class={["flex", active && "bg-primary", disabled ? "opacity-50" : "opacity-25"]}>Go</button>';
   assert.deepEqual(candidatesInFile("button.spin", markup, runtime), [

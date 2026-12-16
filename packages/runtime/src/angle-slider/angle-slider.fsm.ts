@@ -1,4 +1,4 @@
-import { createMachine, type Machine } from "@spinjs/runtime/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/fsm";
 import type {
   AngleSliderArgs,
   AngleSliderContext,
@@ -80,4 +80,4 @@ export function angleSliderMachine(
 // Re-export helpers for tests/import compatibility
 export * from "./angle-slider.state.ts";
 export type { AngleSliderValueChange } from "./angle-slider.events.ts";
-export { defaultTwin } from "@spinjs/runtime/runtime";
+export { defaultTwin } from "@spinjs/spin/syntax";

@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { cx, outset, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { cx, outset, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { fileUpload } from "@spinjs/runtime/file-upload";
+  import { fileUpload } from "@spinjs/spin/file-upload";
 
   const s = fileUpload({ multiple: true, maxFiles: 10 });
 </script>

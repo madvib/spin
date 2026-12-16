@@ -1,12 +1,12 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
-import { signal } from "@spinjs/runtime/runtime";
+import { parseHTML } from "@spinjs/spin/testing";
+import { signal } from "@spinjs/spin/syntax";
 import { editable } from "./editable.machine.ts";
 const createEditableBridge = editable.createBridge;
 import type { EditableEditChange, EditableValueChange } from "./editable.machine.ts";
 import type { EditableApi } from "./editable.machine.ts";
-import type { InteractOutsideEvent } from "@spinjs/runtime";
+import type { InteractOutsideEvent } from "@spinjs/spin";
 
 /** A live writable read, as the element's prop store exposes one. */
 type WriteSignal = { (): unknown; (value: unknown): void };

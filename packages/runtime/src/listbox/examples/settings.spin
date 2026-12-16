@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { insetShadow, ui } from "@spinjs/runtime";
-import { label, panel } from "@spinjs/runtime/primitives";
+import { insetShadow, ui } from "@spinjs/spin";
+import { label, panel } from "@spinjs/spin/primitives";
 import { tokens } from "@spinjs/theme/tokens";
-import { listbox } from "@spinjs/runtime/listbox";
+import { listbox } from "@spinjs/spin/listbox";
 
 const s = listbox({
   items: [

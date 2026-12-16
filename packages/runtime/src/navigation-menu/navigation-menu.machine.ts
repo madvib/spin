@@ -7,7 +7,7 @@ import {
   disclosureTrigger,
   resolveTwins,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { navigationMenuMachine } from "./navigation-menu.fsm.ts";
 
 export { navigationMenuMachine } from "./navigation-menu.fsm.ts";

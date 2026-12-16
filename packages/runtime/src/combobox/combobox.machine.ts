@@ -15,8 +15,8 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
-import { field } from "@spinjs/runtime/primitives";
+} from "@spinjs/spin/syntax";
+import { field } from "@spinjs/spin/primitives";
 import {
   comboboxMachine,
   isOpenPhase,

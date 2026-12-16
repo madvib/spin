@@ -16,7 +16,7 @@ export function buildGettingStartedMarkdown(routePath: string): string | undefin
         "## Package or directory",
         "Directory (the default) keeps the design system inside this app, in a `spin/` folder, imported as `acme-ui/…`. Package publishes the design system as its own npm package shared across apps, imported by that package's name. The generated modules are the same either way; switching later means moving the `spin/` folder into a package — no screen rewrites.",
         "## Install the two packages",
-        "`@spinjs/dev` is build-time only: the bundler plugin, the `spin` CLI, and Studio. `@spinjs/runtime` is the regular dependency your app imports — `ui()`, primitives, and the component runtime.",
+        "`@spinjs/dev` is build-time only: the bundler plugin, the `spin` CLI, and Studio. `@spinjs/spin` is the regular dependency your app imports — `ui()`, primitives, and the component runtime.",
         code("bash", samples.install),
         "## Wire your bundler and entry",
         "Add the Spin plugin to your bundler config. With Vite:",

@@ -33,7 +33,7 @@ el.addEventListener("x", f);`;
 
 test("stripScript keeps style-factory consts as plain calls, not machine calls", () => {
   const body = `import { accordion } from "../accordion.machine.ts";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 const ctl = accordion();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);
@@ -44,8 +44,8 @@ const item = ui({ display: "flex" });`;
 });
 
 test("stripScript treats package-subpath machine imports as machine calls", () => {
-  const body = `import { combobox } from "@spinjs/runtime/combobox";
-import { ui } from "@spinjs/runtime";
+  const body = `import { combobox } from "@spinjs/spin/combobox";
+import { ui } from "@spinjs/spin";
 const ctl = combobox();
 const item = ui({ display: "flex" });`;
   const out = stripScript(body);
@@ -54,7 +54,7 @@ const item = ui({ display: "flex" });`;
 });
 
 test("stripScript reads a props declaration with interface types", () => {
-  const body = `import { props } from "@spinjs/runtime/runtime";
+  const body = `import { props } from "@spinjs/spin/syntax";
 interface Props { items: Item[]; loading?: boolean; label: string }
 const props = props<Props>({ items: [], loading: false, label: "Pick" });`;
   const out = stripScript(body);

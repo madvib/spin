@@ -1,8 +1,8 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
-import { signal } from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime";
+import { parseHTML } from "@spinjs/spin/testing";
+import { signal } from "@spinjs/spin/syntax";
+import type { DragDelta, DragPress } from "@spinjs/spin";
 import { signaturePad } from "./signature-pad.machine.ts";
 const createSignaturePadBridge = signaturePad.createBridge;
 import type { SignaturePadApi } from "./signature-pad.machine.ts";

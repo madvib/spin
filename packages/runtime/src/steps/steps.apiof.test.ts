@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { PartStyleConfig } from "@spinjs/runtime/runtime";
+import type { PartStyleConfig } from "@spinjs/spin/syntax";
 import type { StepsApi } from "./steps.machine.ts";
 import type { StepsItemState } from "./steps.state.ts";
 

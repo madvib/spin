@@ -4,7 +4,7 @@ import {
   defineComponent,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { motionStageMachine } from "./motion-stage.fsm.ts";
 
 export { motionStageMachine } from "./motion-stage.fsm.ts";

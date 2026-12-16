@@ -3,7 +3,7 @@ import { icon } from "minimal-ui/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button, panel } from "minimal-ui/primitives";
-import { select } from "@spinjs/runtime";
+import { select } from "@spinjs/spin";
 
 // A copy of the select example, owned by this app: the package-manager
 // choices are the docs' data, not the library's.

@@ -16,7 +16,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { selectMachine } from "./select.fsm.ts";
 
 export { selectMachine } from "./select.fsm.ts";

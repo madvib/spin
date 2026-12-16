@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
-import { bindSpread, effect, scope } from "@spinjs/runtime/runtime";
+import { parseHTML } from "@spinjs/spin/testing";
+import { bindSpread, effect, scope } from "@spinjs/spin/syntax";
 import { attachPopover, popover } from "./popover.machine.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<

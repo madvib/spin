@@ -12,9 +12,9 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createTwoslasher } from "twoslash";
 import { parseSync } from "oxc-parser";
-import { MACHINES } from "@spinjs/runtime";
+import { MACHINES } from "@spinjs/spin";
 
-const RUNTIME_NAMES = Object.keys(await import("@spinjs/runtime"));
+const RUNTIME_NAMES = Object.keys(await import("@spinjs/spin"));
 const PRIMITIVE_NAMES = Object.keys(await import("@spinjs/primitives"));
 
 function syntheticHeader(text: string): string {
@@ -22,13 +22,13 @@ function syntheticHeader(text: string): string {
     names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
   const parts: string[] = [];
   const rt = used(RUNTIME_NAMES);
-  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/runtime";`);
+  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/spin";`);
   const pr = used(PRIMITIVE_NAMES);
   if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/primitives";`);
   if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);
   return parts.length > 0 ? `${parts.join("\n")}\n` : "";
 }
-import { matchBrace } from "@spinjs/runtime/runtime";
+import { matchBrace } from "@spinjs/spin/syntax";
 import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/code.ts";
 
 const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -313,8 +313,8 @@ function compilerOptions(): ts.CompilerOptions {
   const paths: Record<string, string[]> = {
     "@spinjs/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
     "@spinjs/primitives/*": [`${ROOT}/packages/primitives/src/*`],
-    "@spinjs/runtime": [`${ROOT}/packages/runtime/src/index.ts`],
-    "@spinjs/runtime/*": [`${ROOT}/packages/runtime/src/*`],
+    "@spinjs/spin": [`${ROOT}/packages/runtime/src/index.ts`],
+    "@spinjs/spin/*": [`${ROOT}/packages/runtime/src/*`],
     "@spinjs/theme/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
     "@spinjs/theme": [`${ROOT}/packages/theme/src/index.ts`],
     "@spinjs/theme/*": [`${ROOT}/packages/theme/src/*`],
@@ -334,7 +334,7 @@ function compilerOptions(): ts.CompilerOptions {
   };
   for (const { id } of MACHINES) {
     const candidate = `${ROOT}/packages/runtime/src/${id}/${id}.machine.ts`;
-    if (existsSync(candidate)) paths[`@spinjs/runtime/${id}`] = [candidate];
+    if (existsSync(candidate)) paths[`@spinjs/spin/${id}`] = [candidate];
   }
   return {
     strict: true,

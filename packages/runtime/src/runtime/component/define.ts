@@ -1,6 +1,6 @@
 /** Component definitions: declared props and parsers, parts, reflexes, and reported transitions. Nothing here decides over state. */
 
-import type { EventMap, EventUnion, Machine } from "@spinjs/runtime/fsm";
+import type { EventMap, EventUnion, Machine } from "@spinjs/spin/fsm";
 import type { AttributeParser } from "../scope/element.ts";
 
 export interface ParseHost {

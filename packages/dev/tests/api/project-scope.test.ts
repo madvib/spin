@@ -35,7 +35,7 @@ describe("project-scoped components", () => {
     write("spin/components/widget.spin", "<div>widget</div>\n");
     write(
       "spin/primitives/index.ts",
-      'export { button } from "@spinjs/runtime/primitives";\n',
+      'export { button } from "@spinjs/spin/primitives";\n',
     );
     write(
       "spin/primitives/alert.primitive.ts",

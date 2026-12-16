@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
 
 /** Canonical listbox item fields: the shape a host item must satisfy.
  * Application fields ride along without being declared here, so a plain

@@ -13,7 +13,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { ROVING_KEYS } from "../shared/keyboard.ts";
 import { menuMachine } from "./menu.fsm.ts";
 
@@ -29,7 +29,7 @@ import {
   type MenuState,
 } from "./menu.state.ts";
 import type { MenuEvents } from "./menu.events.ts";
-import type { AnchorPlacement } from "@spinjs/runtime";
+import type { AnchorPlacement } from "@spinjs/spin";
 
 /** The machine owns open/closed, highlight, anchor point, and the open
  * submenu on this level; navigation targets computed from rows are sent in. */

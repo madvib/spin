@@ -1,5 +1,5 @@
 {
-  "name": "@spinjs/runtime",
+  "name": "@spinjs/spin",
   "version": "0.4.0-dev.137",
   "description": "Typed styling functions and interactive web components for React, Solid, Vue, Svelte and plain JavaScript.",
   "license": "MIT",
@@ -200,7 +200,7 @@
       "types": "./src/theme-picker/theme-picker.machine.ts",
       "default": "./src/theme-picker/theme-picker.machine.ts"
     },
-    "./runtime": {
+    "./syntax": {
       "types": "./src/runtime/index.ts",
       "default": "./src/runtime/index.ts"
     },
@@ -403,7 +403,7 @@
         "types": "./dist/theme-picker/theme-picker.machine.d.ts",
         "default": "./dist/theme-picker/theme-picker.machine.js"
       },
-      "./runtime": {
+      "./syntax": {
         "types": "./dist/runtime/index.d.ts",
         "default": "./dist/runtime/index.js"
       },

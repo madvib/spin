@@ -8,7 +8,7 @@ import {
   defineComponent,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import {
   nextPage as nextPageFn,
   pageItems,

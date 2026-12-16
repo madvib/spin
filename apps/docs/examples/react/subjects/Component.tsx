@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 
 export default function App() {

@@ -10,8 +10,8 @@ import {
   Show,
   Switch,
 } from "solid-js";
-import { combobox } from "@spinjs/runtime/combobox";
-import { colorPicker } from "@spinjs/runtime/color-picker";
+import { combobox } from "@spinjs/spin/combobox";
+import { colorPicker } from "@spinjs/spin/color-picker";
 
 import { formatHex, indexTree, parseColor } from "@spinjs/theme";
 import { measure, sliderRange } from "../../lib/scale.ts";

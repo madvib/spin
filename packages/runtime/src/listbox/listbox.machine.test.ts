@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
-import { signal } from "@spinjs/runtime/runtime";
+import { parseHTML } from "@spinjs/spin/testing";
+import { signal } from "@spinjs/spin/syntax";
 import { listbox } from "./listbox.machine.ts";
 const createListboxBridge = listbox.createBridge;
 import type {

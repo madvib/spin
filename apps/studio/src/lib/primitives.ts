@@ -2,7 +2,7 @@
 
 import { icon } from "studio-ui/icons";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
-import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/runtime";
+import { UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
 import { hostPath, spinClient } from "./client.ts";
 
 const COMPONENT_PREFIX = "component-";

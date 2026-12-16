@@ -11,7 +11,7 @@ import {
   isRecord,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { fileUploadMachine } from "./file-upload.fsm.ts";
 
 export { fileUploadMachine } from "./file-upload.fsm.ts";

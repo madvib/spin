@@ -45,7 +45,7 @@ export default function Quickstart(): JSX.Element {
         <p class={prose}>
           <strong><code>@spinjs/dev</code></strong> is build-time only: the bundler plugin, the{" "}
           <code>spin</code> CLI, and Studio. It belongs in devDependencies.{" "}
-          <strong><code>@spinjs/runtime</code></strong> is the regular dependency your app imports —{" "}
+          <strong><code>@spinjs/spin</code></strong> is the regular dependency your app imports —{" "}
           <code>ui()</code>, primitives, and the component runtime.
         </p>
         <Code code={samples.install} lang="bash" title="Install packages" />

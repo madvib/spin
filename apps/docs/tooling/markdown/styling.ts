@@ -3,7 +3,7 @@ import { LONGFORM_SNIPPETS } from "../../src/pages/docs/theme/long-form.snippets
 import { propertyGroups } from "../../src/pages/docs/utilities/property-groups.ts";
 
 const example = (lang: string, code: string) => `\`\`\`${lang}\n${code}\n\`\`\``;
-const imports = `import { ui } from "@spinjs/runtime";
+const imports = `import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";`;
 
 export function buildStylingMarkdown(routePath: string): string | undefined {
@@ -11,7 +11,7 @@ export function buildStylingMarkdown(routePath: string): string | undefined {
     case "/docs/utilities/overview":
       return [
         "## Give two panels the same style",
-        "Use `ui()` from `@spinjs/runtime` and the tokens from your brand. For the quickstart project:",
+        "Use `ui()` from `@spinjs/spin` and the tokens from your brand. For the quickstart project:",
         example("ts", `${imports}
 
 const panel = ui({
@@ -20,7 +20,7 @@ const panel = ui({
   backgroundColor: tokens.color.surface_raised,
 });`),
         "Apply `panel` with `class` or `className`. Spin generates CSS from the calls you write. For a style that depends on data, choose between complete calls rather than building a class name from strings.",
-        "Combine styles with `cx()` from `@spinjs/runtime`. Use numbers or `rem()` for exact measurements when the property allows them. Use named text styles and theme colors for typography and color.",
+        "Combine styles with `cx()` from `@spinjs/spin`. Use numbers or `rem()` for exact measurements when the property allows them. Use named text styles and theme colors for typography and color.",
         "See [Layout](/docs/utilities/layout), [Surfaces](/docs/utilities/surfaces), [Motion](/docs/utilities/motion), [Patterns](/docs/utilities/patterns) and the [Utility Catalog](/docs/utilities/catalog).",
       ].join("\n\n");
     case "/docs/utilities/layout":
@@ -64,7 +64,7 @@ const interactive = ui({
       ].join("\n\n");
     case "/docs/utilities/catalog":
       return [
-        "Use these property names in `ui()` from `@spinjs/runtime`, for example `ui({ padding: tokens.spacing[4] })`.",
+        "Use these property names in `ui()` from `@spinjs/spin`, for example `ui({ padding: tokens.spacing[4] })`.",
         ...propertyGroups.map(({ title, blurb, properties }) =>
           `## ${title}\n\n${blurb}\n\n${properties.map((name) => `\`${name}\``).join(", ")}`,
         ),
@@ -82,7 +82,7 @@ const interactive = ui({
         "Import your generated stylesheet once in the app entry. Import the primitives where you use them. These examples assume the `acme` brand:",
         example("ts", primitives.appImport),
         example("ts", primitives.typed),
-        "Use `button()` for native buttons and `field()` for inputs, selects and textareas. The browser keeps its normal form behavior. Use `ui()` from `@spinjs/runtime` for the layout.",
+        "Use `button()` for native buttons and `field()` for inputs, selects and textareas. The browser keeps its normal form behavior. Use `ui()` from `@spinjs/spin` for the layout.",
         example("tsx", primitives.form),
       ].join("\n\n");
     case "/docs/primitives/using":
@@ -94,7 +94,7 @@ const interactive = ui({
         example("tsx", primitives.validity),
         "Browse [the component catalog](/components?kind=primitives) or list the available primitives:",
         example("bash", primitives.listCmd),
-        "To move one button, combine its style with `ui()` using `cx()` from `@spinjs/runtime`.",
+        "To move one button, combine its style with `ui()` using `cx()` from `@spinjs/spin`.",
         example("tsx", primitives.overrides),
       ].join("\n\n");
     case "/docs/primitives/custom-css":

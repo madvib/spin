@@ -2,7 +2,7 @@ import { icon } from "studio-ui/icons";
 import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation, useSearchParams } from "@solidjs/router";
-import { COMPONENT_ICONS } from "@spinjs/runtime";
+import { COMPONENT_ICONS } from "@spinjs/spin";
 import { primitiveElements } from "@spinjs/primitives/catalog";
 import {
   componentHref,

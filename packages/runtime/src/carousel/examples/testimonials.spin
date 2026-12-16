@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { cx, outset, rem, scale, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { cx, outset, rem, scale, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { carousel } from "@spinjs/runtime/carousel";
+import { carousel } from "@spinjs/spin/carousel";
 
 const s = carousel({
   allowMouseDrag: true,

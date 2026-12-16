@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/primitives";
 import { tokens } from "studio-ui/tokens";
-import { modePicker } from "@spinjs/runtime/mode-picker";
+import { modePicker } from "@spinjs/spin/mode-picker";
 const s = modePicker({ syncDocument: false, hideWhenSingle: false });
 </script>
 

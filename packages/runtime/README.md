@@ -1,4 +1,4 @@
-# @spinjs/runtime
+# @spinjs/spin
 
 Use Spin to style native HTML and add interactive controls that work in React, Solid, Vue, Svelte and plain JavaScript. You own the markup. Spin handles details like keeping keyboard focus and selection in sync as a menu opens and closes.
 
@@ -6,7 +6,7 @@ Install the runtime alongside the [development tools](https://www.npmjs.com/pack
 
 ```sh
 npm install -D @spinjs/dev
-npm install @spinjs/runtime
+npm install @spinjs/spin
 npx spin init --name acme --prefix acme
 ```
 
@@ -18,7 +18,7 @@ For a submit button, let the browser handle the form. Use `button()` for its app
 import "acme-ui/styles.css";
 import { button } from "acme-ui/primitives";
 import { tokens } from "acme-ui/tokens";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 
 const form = document.querySelector("form")!;
 form.className = ui({ display: "grid", gap: tokens.spacing[3] });

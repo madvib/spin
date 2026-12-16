@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/runtime/fsm";
+import type { EventUnion } from "@spinjs/spin/fsm";
 
 export interface ComboboxEvents {
   "SELECTED_ITEMS.SYNC": {};

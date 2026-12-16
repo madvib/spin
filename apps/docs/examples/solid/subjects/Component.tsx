@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 
 declare module "solid-js" {

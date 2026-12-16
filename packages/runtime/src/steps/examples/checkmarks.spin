@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { flex, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { flex, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { steps } from "@spinjs/runtime/steps";
+import { steps } from "@spinjs/spin/steps";
 
 const s = steps({
  count: 4,

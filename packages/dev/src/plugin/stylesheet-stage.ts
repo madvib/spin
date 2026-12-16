@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
-import { extractStyle } from "@spinjs/runtime/runtime";
+import { extractStyle } from "@spinjs/spin/syntax";
 import {
   COMPONENTS_DIR,
   brandThemesDir,
@@ -240,7 +240,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     return "host";
   };
 
-  /** The authorship helpers the runtime root re-exports for DS authors. */
+  /** The authorship helpers the spin root re-exports for DS authors. */
   const AUTHORSHIP_NAMES: ReadonlySet<string> = new Set([
     "definePrimitive",
     "defineSlotPrimitive",
@@ -249,7 +249,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
   ]);
 
   /**
-   * The authorship name a host file imports from the runtime root, if any.
+   * The authorship name a host file imports from the spin root, if any.
    * Named imports only — the root is both-zone for style helpers, so the
    * boundary keys on the imported names.
    */
@@ -267,7 +267,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
     for (const match of text.matchAll(
-      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']@spinjs\/runtime["']/g,
+      /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']@spinjs\/spin["']/g,
     )) {
       for (const part of match[1]!.split(",")) {
         const spec = part.trim().replace(/^type\s+/, "");
@@ -342,7 +342,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         .map(({ binding, exported, file }) => {
           const specifier =
             file === undefined
-              ? "@spinjs/runtime/primitives"
+              ? "@spinjs/spin/primitives"
               : resolve(root, file).replace(/\\/g, "/");
           const named = binding === exported ? binding : `${exported} as ${binding}`;
           return `export { ${named} } from ${JSON.stringify(specifier)};`;
@@ -465,7 +465,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       for (const { binding, exported, file } of primEntries) {
         const named = binding === exported ? binding : `${exported} as ${binding}`;
         if (file === undefined) {
-          primLines.push(`export { ${named} } from "@spinjs/runtime/primitives";`);
+          primLines.push(`export { ${named} } from "@spinjs/spin/primitives";`);
         } else {
           const abs = resolve(root, file);
           if (!abs.startsWith(`${dsRootAbs}/`)) {
@@ -537,7 +537,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           return undefined;
         }
       };
-      machines = tryResolveDir("@spinjs/runtime");
+      machines = tryResolveDir("@spinjs/spin");
       // The "." entry resolves to src/primitives/index.ts, so its dirname
       // is the definitions dir; fixtures sit beside it under src/fixtures
       // and resolve through their own subpath entry.
@@ -671,7 +671,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       const zone = zoneOf(path, true);
       if (zone !== "ds" && zone !== "host") continue;
       for (const match of text.matchAll(
-        /(?:from\s*|import\s*)["'](@spinjs\/theme\/tokens|@spinjs\/runtime\/primitives)["']/g,
+        /(?:from\s*|import\s*)["'](@spinjs\/theme\/tokens|@spinjs\/spin\/primitives)["']/g,
       )) {
         const specifier = match[1]!;
         if (specifier === "@spinjs/theme/tokens") {
@@ -856,8 +856,8 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       if (importer !== undefined && !importer.startsWith("\0")) {
         const importerPath = importer.split("?")[0]!.replace(/\\/g, "/");
         const isPrimitivesId =
-          id === "@spinjs/runtime/primitives" ||
-          id.startsWith("@spinjs/runtime/primitives?") ||
+          id === "@spinjs/spin/primitives" ||
+          id.startsWith("@spinjs/spin/primitives?") ||
           id === "@spinjs/primitives" ||
           id.startsWith("@spinjs/primitives/");
         if (isPrimitivesId && zoneOf(importerPath, false) === "host") {
@@ -865,17 +865,17 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
             `[spin] ${importerPath} imports Spin's primitives directly. Primitives are owned by your design system: import them from "${primaryPrefix()}/primitives" (your design system), or declare them in spin/primitives/ (co-located) or lib/primitives/ (app) instead.`,
           );
         }
-        const isFsmId = id === "@spinjs/runtime/fsm" || id.startsWith("@spinjs/runtime/fsm?");
+        const isFsmId = id === "@spinjs/spin/fsm" || id.startsWith("@spinjs/spin/fsm?");
         if (isFsmId && zoneOf(importerPath, true) === "host") {
           throw new Error(
             `[spin] ${importerPath} imports the machine factory directly. Machine authoring is design-system work: author machines in your design system (spin/components/, lib/components/, or your DS package); host code consumes the finished components.`,
           );
         }
-        if (id === "@spinjs/runtime" && zoneOf(importerPath, true) === "host") {
+        if (id === "@spinjs/spin" && zoneOf(importerPath, true) === "host") {
           const hit = authorshipImportIn(importerPath);
           if (hit !== undefined) {
             throw new Error(
-              `[spin] ${importerPath} imports ${hit} from "@spinjs/runtime". Primitive authorship is design-system work: define primitives in your design system (spin/primitives/ co-located, lib/primitives/ in-app, or your DS package) and import the finished primitives from "${primaryPrefix()}/primitives".`,
+              `[spin] ${importerPath} imports ${hit} from "@spinjs/spin". Primitive authorship is design-system work: define primitives in your design system (spin/primitives/ co-located, lib/primitives/ in-app, or your DS package) and import the finished primitives from "${primaryPrefix()}/primitives".`,
             );
           }
         }
@@ -960,7 +960,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         const aliases = await spinAliases();
         // Invariant: identity alias ahead of the table, so recipes resolve through the components stage.
         const stage = {
-          find: /^(@spinjs\/runtime\/.+\.spin|spin\/components\/.+\.spin|lib\/components\/.+\.spin)$/,
+          find: /^(@spinjs\/spin\/.+\.spin|spin\/components\/.+\.spin|lib\/components\/.+\.spin)$/,
           replacement: "$1",
         };
         return {
@@ -969,7 +969,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
             exclude: [
               COMPONENTS_DIR,
               ...dsPrefixes().map((prefix) => `${prefix}/components`),
-              "@spinjs/runtime/examples",
+              "@spinjs/spin/examples",
             ],
             entries: ["index.html", "src/**/*.{ts,tsx}"],
           },

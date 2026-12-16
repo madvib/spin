@@ -26,7 +26,7 @@ export class ParseBudgetError extends Error {
 /* ------------------------------------------------------- the candidates -- */
 
 type RuntimeSyntax = Pick<
-  typeof import("@spinjs/runtime/runtime"),
+  typeof import("@spinjs/spin/syntax"),
   "classTokens" | "expandVariantGroups" | "parse"
 >;
 
@@ -35,7 +35,7 @@ let syntaxCache: RuntimeSyntax | undefined;
 async function syntax(): Promise<RuntimeSyntax | undefined> {
   if (syntaxCache === undefined) {
     // A failed import is not cached: a later call may succeed.
-    syntaxCache = await import("@spinjs/runtime/runtime").catch(() => undefined);
+    syntaxCache = await import("@spinjs/spin/syntax").catch(() => undefined);
   }
   return syntaxCache;
 }

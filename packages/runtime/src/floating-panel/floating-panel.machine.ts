@@ -8,8 +8,8 @@ import {
   disclosureTrigger,
   isRecord,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
-import type { DragDelta } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import type { DragDelta } from "@spinjs/spin";
 import { floatingPanelMachine } from "./floating-panel.fsm.ts";
 
 export { floatingPanelMachine } from "./floating-panel.fsm.ts";

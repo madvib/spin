@@ -126,8 +126,8 @@ describe("daemon components over HTTP", () => {
     assert(existsSync(written), "the file lands in the project");
     const writtenText = readFileSync(written, "utf8");
     assert(
-      writtenText.includes('from "@spinjs/runtime"'),
-      "with the variant's markup rewritten to @spinjs/runtime",
+      writtenText.includes('from "@spinjs/spin"'),
+      "with the variant's markup rewritten to @spinjs/spin",
     );
     assert(
       writtenText.includes("BranchControl("),
@@ -142,8 +142,8 @@ describe("daemon components over HTTP", () => {
       deepStrictEqual(extra.error, null);
       const extraText = readFileSync(join(dir, extra.file!), "utf8");
       assert(
-        extraText.includes(`import { ${factory} } from "@spinjs/runtime/${name}"`),
-        `${name} rewrites import to its @spinjs/runtime subpath export`,
+        extraText.includes(`import { ${factory} } from "@spinjs/spin/${name}"`),
+        `${name} rewrites import to its @spinjs/spin subpath export`,
       );
     }
   });

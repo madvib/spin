@@ -64,10 +64,10 @@ test("popover and tooltip panels sit off their triggers at content width", async
       root,
       "spin/components/tooltip-long.spin",
       `<script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "brand-ui/tokens";
-import { tooltip } from "@spinjs/runtime";
+import { tooltip } from "@spinjs/spin";
 
 const ctl = tooltip();
 const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });
@@ -84,7 +84,7 @@ const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_ra
       join(root, "src/main.ts"),
       `import "brand-ui/styles.css";
 import "brand-ui/components";
-import { rem, ui } from "@spinjs/runtime";
+import { rem, ui } from "@spinjs/spin";
 
 document.getElementById("pu-wrap")!.className = ui({ marginBlockStart: rem(7.5), marginInlineStart: rem(8.75) });
 document.getElementById("tp-wrap")!.className = ui({ marginBlockStart: rem(11.25), marginInlineStart: rem(20) });

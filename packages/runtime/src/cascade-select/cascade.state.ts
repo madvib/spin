@@ -1,5 +1,5 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
-import { coerceJsonArray, isRecord } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
+import { coerceJsonArray, isRecord } from "@spinjs/spin/syntax";
 import type { CascadeNode } from "./cascade.machine.ts";
 
 // Re-export types that live in the definition for convenience.

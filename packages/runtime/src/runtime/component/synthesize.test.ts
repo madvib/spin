@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { createMachine } from "@spinjs/runtime/fsm";
-import { parseHTML } from "@spinjs/runtime/testing";
+import { createMachine } from "@spinjs/spin/fsm";
+import { parseHTML } from "@spinjs/spin/testing";
 import { signal } from "../core/signal.ts";
 import { bindSpread } from "../directives/spread.ts";
 import type { ApiOf, ComponentDef, SlotViewFor, ViewFor } from "./define.ts";

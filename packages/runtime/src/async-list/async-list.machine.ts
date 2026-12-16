@@ -10,7 +10,7 @@ import {
   isRecord,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { asyncListMachine } from "./async-list.fsm.ts";
 
 export { asyncListMachine } from "./async-list.fsm.ts";

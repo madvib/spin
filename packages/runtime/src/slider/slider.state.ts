@@ -5,7 +5,7 @@ import {
   getValueRanges,
   round10,
   snapValueToStep,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 
 export type SliderState = "idle" | "focus" | "dragging";
 export type ThumbCollisionBehavior = "none" | "push" | "swap";

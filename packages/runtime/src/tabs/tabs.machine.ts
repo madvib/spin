@@ -10,7 +10,7 @@ import {
   isComposing,
   optionRow,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { ROVING_KEYS } from "../shared/keyboard.ts";
 import { tabsMachine } from "./tabs.fsm.ts";
 

@@ -35,7 +35,7 @@ import {
   type ProjectPrimitiveFile,
   type ProjectPrimitiveStatus,
 } from "@spinjs/server/project";
-import { resolveIncludes, tagForProjectFile } from "@spinjs/runtime/compiler";
+import { resolveIncludes, tagForProjectFile } from "@spinjs/spin/compiler";
 import { compileRecipesSheet } from "../plugin/index.ts";
 import { rootFor } from "@spinjs/server/procedures";
 export { componentsContract };
@@ -96,7 +96,7 @@ let componentsRootUrl: URL | undefined;
 const componentsRoot = (): URL =>
   (componentsRootUrl ??= new URL(
     ".",
-    pathToFileURL(createRequire(import.meta.url).resolve("@spinjs/runtime")),
+    pathToFileURL(createRequire(import.meta.url).resolve("@spinjs/spin")),
   ));
 
 /** `spin-tree-view` → `tree-view`: the directory prefix is packaging. */
@@ -133,7 +133,7 @@ interface DiscoveredSpin {
   readonly stems: string[];
 }
 
-/** Every `.spin` component directory with examples under `@spinjs/runtime`. */
+/** Every `.spin` component directory with examples under `@spinjs/spin`. */
 const discover = async (): Promise<Map<string, DiscoveredSpin>> => {
   const { readdir } = await import("node:fs/promises");
   const found = new Map<string, DiscoveredSpin>();
@@ -211,7 +211,7 @@ const spinRow = async (
 const rewriteExampleImports = (html: string): string =>
   html.replace(
     /from\s+(["'])\.\.\/[^"']+\.(?:presentation|machine)\.(?:ts|js)\1/g,
-    'from "@spinjs/runtime"',
+    'from "@spinjs/spin"',
   );
 type ComponentManifest = {
   readonly parts: string[];
@@ -245,7 +245,7 @@ const copyManifest = (m: Partial<ComponentManifest>): ComponentManifest => ({
 
 let catalogCache: Record<string, unknown> | undefined;
 const manifestOf = async (name: string): Promise<ComponentManifest> => {
-  catalogCache ??= await import("@spinjs/runtime").catch(() => ({}));
+  catalogCache ??= await import("@spinjs/spin").catch(() => ({}));
   const rec = catalogCache;
   // The registry exportName is the name truth (tags-input → tags); camelCase is the fallback.
   const machines = rec["MACHINES"] as
@@ -273,9 +273,9 @@ const kebabOf = (name: string): string =>
   name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 const machineOfScript = (html: string): string | undefined => {
-  const subpath = /from\s+["']@spinjs\/runtime\/([^"']+)["']/.exec(html)?.[1];
+  const subpath = /from\s+["']@spinjs\/spin\/([^"']+)["']/.exec(html)?.[1];
   if (subpath !== undefined) return subpath;
-  const factory = /import\s*\{([^}]*)\}\s*from\s*["']@spinjs\/runtime["']/.exec(html)?.[1];
+  const factory = /import\s*\{([^}]*)\}\s*from\s*["']@spinjs\/spin["']/.exec(html)?.[1];
   const first = factory?.split(",").map((s) => s.trim().split(/\s+/)[0]).find((s) => s !== undefined && s.length > 0);
   if (first === undefined || first.length === 0) return undefined;
   return kebabOf(first);
@@ -490,7 +490,7 @@ const buildSpinEntry = async (
     component: componentTokensFor(name),
     manifest: await manifestOf(name),
     examples: {
-      note: "Interactive .spin component. Requires the runtime (@spinjs/runtime/runtime).",
+      note: "Interactive .spin component. Requires the runtime (@spinjs/spin/syntax).",
       rows,
     },
   };
@@ -844,7 +844,7 @@ function synthSpecimen(
       ? `import { ${[...new Set(primitives)].sort().join(", ")} } from "${specifierPrefix}/primitives";`
       : "",
     helpers.length > 0
-      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/runtime";`
+      ? `import { ${helpers.sort().join(", ")} } from "@spinjs/spin";`
       : "",
     /\btokens\./.test(exprs.join("\n"))
       ? `import { tokens } from "${specifierPrefix}/tokens";`

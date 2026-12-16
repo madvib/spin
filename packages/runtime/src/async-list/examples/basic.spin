@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, field } from "@spinjs/runtime/primitives";
-import { flex, scale, ui } from "@spinjs/runtime";
+import { button, field } from "@spinjs/spin/primitives";
+import { flex, scale, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { asyncList } from "@spinjs/runtime/async-list";
+import { asyncList } from "@spinjs/spin/async-list";
 
 const s = asyncList({
   initialItems: [

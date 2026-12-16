@@ -7,7 +7,7 @@
     "@solidjs/meta": "^0.28.0",
     "@solidjs/router": "^1.0.0",
     "@spin/check": "workspace:*",
-    "@spinjs/runtime": "workspace:*",
+    "@spinjs/spin": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "@spinjs/kit": "workspace:*",
     "@spinjs/primitives": "workspace:*",

@@ -1,4 +1,4 @@
-import { coerceJsonArray, defaultTwin, isRecord } from "@spinjs/runtime/runtime";
+import { coerceJsonArray, defaultTwin, isRecord } from "@spinjs/spin/syntax";
 
 export interface TreeExpandedChange {
   readonly expandedValue: readonly string[];

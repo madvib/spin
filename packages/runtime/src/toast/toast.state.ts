@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
 import type { ToastEvents } from "./toast.events.ts";
 import { type ToastEvent, type ToastType } from "./toast.events.ts";
 

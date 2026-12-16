@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, panel } from "@spinjs/runtime/primitives";
-import { min, pct, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button, panel } from "@spinjs/spin/primitives";
+import { min, pct, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { menu } from "@spinjs/runtime/menu";
+import { menu } from "@spinjs/spin/menu";
 
 const s = menu({
   items: [{ "value": "new", "label": "New release", "shortcut": "Ctrl+N" }, {

@@ -1,10 +1,10 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { uniqueId as toastId } from "@spinjs/runtime/runtime";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { uniqueId as toastId } from "@spinjs/spin/syntax";
+import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { toast } from "@spinjs/runtime/toast";
+import { toast } from "@spinjs/spin/toast";
 
 const machine = toast({
  placement: "top",

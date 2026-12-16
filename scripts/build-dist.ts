@@ -290,7 +290,7 @@ function rewriteSpecifier(
   text: string,
 ): string {
   // Compiled examples run after bundling, which folds the internal barrel into the public runtime.
-  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/runtime/runtime";
+  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/spin/syntax";
   if (copySrc !== null && specifier.startsWith("@spinjs/")) {
     for (const [internalDir, internal] of internalManifests) {
       if (specifier === internal.name || specifier.startsWith(internal.name + "/")) {
@@ -409,8 +409,8 @@ function rewriteFile(
 /** External-specifier matchers (name + subpaths) so tsdown does not bundle them. */
 function bareExternals(manifest: Manifest): RegExp[] {
   const workspace = manifest.name === "@spinjs/dev"
-    ? /^@spinjs\/(?:dev(?=\/|$)|runtime(?=\/|$)(?!\/(?:compiler|runtime)$))/
-    : /^@spinjs\/(?:runtime|dev)(?=\/|$)/;
+    ? /^@spinjs\/(?:dev(?=\/|$)|spin(?=\/|$)(?!\/(?:compiler|syntax)$))/
+    : /^@spinjs\/(?:spin|dev)(?=\/|$)/;
   const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
     out.push(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`));
@@ -684,10 +684,10 @@ async function buildPackage(
         neverBundle: bareExternals(manifest),
         ...(manifest.name === "@spinjs/dev"
           ? {
-              alwaysBundle: [/^@spinjs\/runtime\/(?:compiler|runtime)$/],
+              alwaysBundle: [/^@spinjs\/spin\/(?:compiler|syntax)$/],
               dts: {
                 alwaysBundle: [],
-                neverBundle: [...bareExternals(manifest), /^@spinjs\/runtime(?=\/|$)/],
+                neverBundle: [...bareExternals(manifest), /^@spinjs\/spin(?=\/|$)/],
               },
             }
           : {}),
@@ -769,7 +769,7 @@ async function buildPackage(
       );
     }
 
-    if (manifest.name === "@spinjs/runtime") {
+    if (manifest.name === "@spinjs/spin") {
       const srcBase = join(dir, "src");
       const imports = await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
       const gallery = join(dist, "examples.js");
@@ -803,7 +803,7 @@ async function buildPackage(
         await copyFile(join(built, file), target);
       }
     }
-    if (manifest.name === "@spinjs/runtime") {
+    if (manifest.name === "@spinjs/spin") {
       const srcBase = join(REPO, "packages", "runtime", "src");
       for (const file of await walk(srcBase)) {
         if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;

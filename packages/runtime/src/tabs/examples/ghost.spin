@@ -1,8 +1,8 @@
 <script lang="ts">
 
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tabs } from "@spinjs/runtime/tabs";
+import { tabs } from "@spinjs/spin/tabs";
 
 const s = tabs({
  items: [

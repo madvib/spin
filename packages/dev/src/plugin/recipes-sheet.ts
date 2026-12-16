@@ -8,8 +8,8 @@ import {
   type ProjectOut,
 } from "@spinjs/spinnaret";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
-import { resolveIncludesSync } from "@spinjs/runtime/compiler";
-import { extractScript, parse, type Node } from "@spinjs/runtime/runtime";
+import { resolveIncludesSync } from "@spinjs/spin/compiler";
+import { extractScript, parse, type Node } from "@spinjs/spin/syntax";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>

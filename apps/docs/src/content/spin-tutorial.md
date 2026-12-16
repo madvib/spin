@@ -10,8 +10,8 @@ Copy this into `spin/components/desk.spin`:
 
 ```html
 <script lang="ts">
-import { ui } from "@spinjs/runtime";
-import { tabs } from "@spinjs/runtime/tabs";
+import { ui } from "@spinjs/spin";
+import { tabs } from "@spinjs/spin/tabs";
 import { tokens } from "acme-ui/tokens";
 
 const s = tabs({
@@ -122,7 +122,7 @@ document
 In the React project, keep the imports in `src/main.tsx` and replace `src/App.tsx` with:
 
 ```tsx
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";
 
 export default function App() {

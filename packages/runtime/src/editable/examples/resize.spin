@@ -1,9 +1,9 @@
 <script lang="ts">
-import { label } from "@spinjs/runtime/primitives";
+import { label } from "@spinjs/spin/primitives";
 import { icon } from "@spinjs/spinnaret/runtime";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { editable } from "@spinjs/runtime/editable";
+  import { editable } from "@spinjs/spin/editable";
 
   const s = editable({ value: "Short text", placeholder: "Type a longer message…", autoResize: true });
 </script>

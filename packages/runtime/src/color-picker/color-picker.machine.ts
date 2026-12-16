@@ -16,9 +16,9 @@ import {
   isRecord,
   type ViewFor,
   sliderThumb,
-} from "@spinjs/runtime/runtime";
-import { field } from "@spinjs/runtime/primitives";
-import type { DragDelta, DragPress } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import { field } from "@spinjs/spin/primitives";
+import type { DragDelta, DragPress } from "@spinjs/spin";
 import { colorPickerMachine } from "./color-picker.fsm.ts";
 
 export { colorPickerMachine } from "./color-picker.fsm.ts";

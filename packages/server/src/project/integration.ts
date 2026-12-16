@@ -89,7 +89,7 @@ export function rewriteShippedSpecifiers(
   if (prefix === undefined) return content;
   return content
     .replaceAll('"@spinjs/theme/tokens"', `"${prefix}/tokens"`)
-    .replaceAll('"@spinjs/runtime/primitives"', `"${prefix}/primitives"`)
+    .replaceAll('"@spinjs/spin/primitives"', `"${prefix}/primitives"`)
     .replace(
       /(import\s*\{\s*icon\s*\}\s*from\s*)"@spinjs\/spinnaret(?:\/runtime)?"/g,
       `$1"${prefix}/icons"`,

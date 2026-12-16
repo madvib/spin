@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, hide, label, switchInput } from "@spinjs/runtime/primitives";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button, hide, label, switchInput } from "@spinjs/spin/primitives";
+import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { popover } from "@spinjs/runtime/popover";
+import { popover } from "@spinjs/spin/popover";
 
 const ctl = popover();
 </script>

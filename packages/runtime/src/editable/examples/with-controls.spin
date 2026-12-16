@@ -1,8 +1,8 @@
 <script lang="ts">
-import {button, label} from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import {button, label} from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { editable } from "@spinjs/runtime/editable";
+  import { editable } from "@spinjs/spin/editable";
 
   const s = editable({ value: "Release v0.1.0 candidate" });
 </script>

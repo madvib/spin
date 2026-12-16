@@ -1,7 +1,7 @@
 <script lang="ts">
-import { rem, ui } from "@spinjs/runtime";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { colorPicker } from "@spinjs/runtime/color-picker";
+import { colorPicker } from "@spinjs/spin/color-picker";
 
 const s = colorPicker({
   value: "#10b981ff",

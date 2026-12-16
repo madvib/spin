@@ -1,10 +1,10 @@
 <!-- reconstructed from the canonical element -->
 <script lang="ts">
 import { icon, linearGradient } from "@spinjs/spinnaret/runtime";
-import {button, field, label} from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime";
+import {button, field, label} from "@spinjs/spin/primitives";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { colorPicker } from "@spinjs/runtime/color-picker";
+import { colorPicker } from "@spinjs/spin/color-picker";
 
 const s = colorPicker({
   value: "#3b82f6",

@@ -47,7 +47,7 @@ test("a bare brace value displays exactly as authored", () => {
 
 test("a .spin SFC formats into separated, readable sections", () => {
   const source = `<script lang="ts">
-  import { ctl } from "@spinjs/runtime";
+  import { ctl } from "@spinjs/spin";
 
   const c = ctl.button();
 </script>
@@ -65,7 +65,7 @@ test("a .spin SFC formats into separated, readable sections", () => {
   assert.equal(
     shown,
     `<script lang="ts">
-import { ctl } from "@spinjs/runtime";
+import { ctl } from "@spinjs/spin";
 
 const c = ctl.button();
 </script>

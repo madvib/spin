@@ -123,7 +123,7 @@ test("spin.ts utility tiers leave component skin and host layout compiling", asy
   const root = await fixture({
     "spin.ts": spinTs(`, utilities: ["layout", "spacing"]`),
     "spin/components/panel.spin":
-      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "minimal-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "minimal-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
     "src/App.tsx":
       'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "minimal-ui/tokens";\nexport const App = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel /></div>;\n',
   });

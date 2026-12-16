@@ -3,7 +3,7 @@
  */
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
-import { computed, effect, signal } from "@spinjs/runtime/runtime";
+import { computed, effect, signal } from "@spinjs/spin/syntax";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import machinesMd from "../../../content/machines.md?raw";

@@ -35,7 +35,7 @@ A `.spin` template connects a control's behavior to HTML. For a select
 named `s`, `s.Trigger()` supplies the button's attributes and handlers.
 Keep that spread and pass styles to it. This excerpt uses `button` from
 `<brand>-ui/primitives`, `tokens` from `<brand>-ui/tokens` and `ui` from
-`@spinjs/runtime`:
+`@spinjs/spin`:
 
 ```html
 <button {...s.Trigger({
@@ -115,7 +115,7 @@ disposes it with itself.
 ## Authoring your own element
 
 Import a component's behavior from its package subpath, for example
-`import { select } from "@spinjs/runtime/select"`. Keep the setup script
+`import { select } from "@spinjs/spin/select"`. Keep the setup script
 to imports, types and declarations such as `const s = select({ items: [...] })`.
 Put application logic outside the template.
 
@@ -141,7 +141,7 @@ The select's `Content` part already supplies dismissal behavior; do not attach i
 Create custom actions in a nearby `actions/*.action.ts` file:
 
 ```ts
-import { createAction } from "@spinjs/runtime";
+import { createAction } from "@spinjs/spin";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) => node.setAttribute("aria-busy", String(busy));

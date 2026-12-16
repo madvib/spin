@@ -123,7 +123,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   };
   const missing = "/__spin_workspace_absent__";
   // Published consumption: sibling packages are bundled inside @spinjs/dev
-  // and @spinjs/runtime, so specifiers resolve to the published subpaths.
+  // and @spinjs/spin, so specifiers resolve to the published subpaths.
   const published = (spec: string): string =>
     req.resolve(spec, { paths: [dirname(pkg("../"))] });
   /** Workspace dir for `spec`, else its published file resolved as `pick`, else `missing`. */
@@ -134,9 +134,9 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       return missing;
     }
   };
-  const componentsSrc = srcDir("@spinjs/runtime", "@spinjs/runtime/package.json", dirname);
+  const componentsSrc = srcDir("@spinjs/spin", "@spinjs/spin/package.json", dirname);
   const themeSrc = srcDir("@spinjs/theme", "@spinjs/dev/theme", (file) => file);
-  // Published spinnaret rides inside @spinjs/runtime; remember the entry
+  // Published spinnaret rides inside @spinjs/spin; remember the entry
   // FILE, not its dir — subpath mapping appends to a directory.
   let spinnaretFile: string | undefined;
   let spinnaretPublished = false;
@@ -146,14 +146,14 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
     if (dir !== undefined) {
       spinnaretSrc = dir;
     } else {
-      spinnaretFile = published("@spinjs/runtime");
+      spinnaretFile = published("@spinjs/spin");
       spinnaretSrc = dirname(spinnaretFile);
       spinnaretPublished = true;
     }
   } catch {
     spinnaretSrc = missing;
   }
-  const primitivesSrc = srcDir("@spinjs/primitives", "@spinjs/runtime/primitives", (file) => file);
+  const primitivesSrc = srcDir("@spinjs/primitives", "@spinjs/spin/primitives", (file) => file);
   const serverSrc = tryDir("@spinjs/server") ?? missing;
   const diagnosticsSrc = tryDir("@spinjs/diagnostics") ?? missing;
   const buildSrc = tryDir("@spinjs/build") ?? missing;
@@ -185,7 +185,7 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
   const findRank = (find: Specifier["find"]): [number, number] =>
     find instanceof RegExp ? [0, find.source.length] : [1, find.length];
   const generatedEntries = [
-    ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/runtime")),
+    ...(await exportsSubpathEntries(source.componentsIndex, "@spinjs/spin")),
     ...(await exportsSubpathEntries(source.themeIndex, "@spinjs/theme")),
     ...(await exportsSubpathEntries(source.primitivesIndex, "@spinjs/primitives")),
   ].sort((a, b) => {
@@ -312,17 +312,17 @@ export async function spinAliases(): Promise<SpecTableEntry[]> {
       targets: [source.apiIndex],
     },
     {
-      find: "@spinjs/runtime/procedures",
+      find: "@spinjs/spin/procedures",
       replacement: pkg("../api/components-procedures.ts"),
       targets: [source.apiIndex],
     },
     {
-      find: /^@spinjs\/runtime\/(.+)$/,
+      find: /^@spinjs\/spin\/(.+)$/,
       replacement: `${source.componentsSrc}/$1`,
       targets: [source.componentsIndex],
     },
     {
-      find: "@spinjs/runtime",
+      find: "@spinjs/spin",
       replacement: source.componentsIndex,
       targets: [source.componentsIndex],
     },

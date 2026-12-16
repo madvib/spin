@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { ratingGroup } from "@spinjs/runtime/rating-group";
+import { ratingGroup } from "@spinjs/spin/rating-group";
 
 const s = ratingGroup({ value: "3.5", allowHalf: true });
 </script>

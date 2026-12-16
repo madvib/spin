@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
 import type { TagsEvent } from "./tags.events.ts";
 
 export interface TagsValidateArgs {

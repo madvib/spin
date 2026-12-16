@@ -179,7 +179,7 @@ export default function StylingSurfaces(): JSX.Element {
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           These swatches all use the primary color. The <code>opacity</code> property fades the
           entire element, including any text inside. To fade just the background, import
-          <code> mix</code> from <code>@spinjs/runtime</code> and set <code>backgroundColor</code>
+          <code> mix</code> from <code>@spinjs/spin</code> and set <code>backgroundColor</code>
           to <code>{'mix(tokens.color.primary, "transparent", 20)'}</code>.
         </p>
         <div

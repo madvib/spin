@@ -6,7 +6,7 @@ import { icon } from "studio-ui/icons";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useLocation } from "@solidjs/router";
-import "@spinjs/runtime/menu";
+import "@spinjs/spin/menu";
 import { Web } from "@spinjs/kit";
 import { CHILD_PATHS, CONCERNS, MARK, REDIRECTS, ROUTES } from "../lib/routes.ts";
 import type { StudioRoute } from "../lib/routes.ts";

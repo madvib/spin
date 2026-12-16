@@ -4,7 +4,7 @@ import {
   type ComponentDef,
   defineComponent,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { avatarMachine } from "./avatar.fsm.ts";
 
 export { avatarMachine } from "./avatar.fsm.ts";

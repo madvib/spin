@@ -5,8 +5,8 @@ import {
   type ComponentDef,
   defineComponent,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
-import { field } from "@spinjs/runtime/primitives";
+} from "@spinjs/spin/syntax";
+import { field } from "@spinjs/spin/primitives";
 import { numberInputMachine } from "./number-input.fsm.ts";
 
 export { numberInputMachine } from "./number-input.fsm.ts";

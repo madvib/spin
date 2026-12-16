@@ -2,7 +2,7 @@
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
-import { tabs } from "@spinjs/runtime/tabs";
+import { tabs } from "@spinjs/spin/tabs";
 
 const s = tabs({
   items: [

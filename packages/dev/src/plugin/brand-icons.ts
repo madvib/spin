@@ -76,7 +76,7 @@ export function parseSvgFile(markup: string): { svg: string; viewBox: string } {
 /** The `spin/icons` runtime module text for a brand default style. */
 export function iconModuleJs(defaultStyle: string): string {
   return [
-    `import { icon as baseIcon } from "@spinjs/runtime";`,
+    `import { icon as baseIcon } from "@spinjs/spin";`,
     ``,
     `/** Brand icons by semantic name. */`,
     `export function icon(name, opts = {}) {`,

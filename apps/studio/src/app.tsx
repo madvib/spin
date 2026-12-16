@@ -23,7 +23,7 @@ import PreferencesPage from "./routes/preferences.tsx";
 import FindingsPage from "./routes/findings.tsx";
 import InboxPage from "./routes/inbox.tsx";
 import { createEffect, createSignal, For, onCleanup, onMount, Suspense, type Component } from "solid-js";
-import { toast } from "@spinjs/runtime/toast";
+import { toast } from "@spinjs/spin/toast";
 import "../spin/styles.css";
 import PreviewStyles from "./components/PreviewStyles.tsx";
 import StudioError from "./components/StudioError.tsx";

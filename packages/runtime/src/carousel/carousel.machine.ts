@@ -16,7 +16,7 @@ import {
   resolveTwins,
   type SlotViewFor,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { carouselMachine } from "./carousel.fsm.ts";
 
 export { carouselMachine } from "./carousel.fsm.ts";

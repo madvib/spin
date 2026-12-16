@@ -101,7 +101,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
     "src/migrated/Ok.tsx":
       'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "local-ui/tokens";\nexport const Ok = () => <div className={ui({ backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}><probe-menu /></div>;\n',
     "spin/components/menu.spin":
-      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "local-ui/tokens";</script>\n<button type="button" class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>Menu</button>\n',
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "local-ui/tokens";</script>\n<button type="button" class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>Menu</button>\n',
   });
   const loadUnoCss = async (): Promise<string> => {
     const stages = spin.vite({
@@ -141,7 +141,7 @@ test("spin.ts utilities policy leaves component skin compiling; dead classes sti
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "spin.ts": 'export default { themes: {}, utilities: ["layout", "spacing"] };\n',
     "spin/components/panel.spin":
-      '<script lang="ts">import { ui } from "@spinjs/runtime";\nimport { tokens } from "local-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "local-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
     "src/Host.tsx":
       'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "local-ui/tokens";\nexport const Host = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel><button>Go</button></probe-panel></div>;\n',
   });

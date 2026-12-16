@@ -11,14 +11,14 @@ declare module "spin/components/*.spin" {
   export default tag;
 }
 
-declare module "@spinjs/runtime/examples" {
+declare module "@spinjs/spin/examples" {
   import type { ExampleSource } from "../../packages/components/src/examples.ts";
   export function exampleSources(): Map<string, readonly ExampleSource[]>;
   export function exampleMachines(): readonly string[];
   export function mountTag(machine: string, stem: string): string;
 }
 
-declare module "@spinjs/runtime/*.spin" {
+declare module "@spinjs/spin/*.spin" {
   const tag: string;
   export default tag;
 }

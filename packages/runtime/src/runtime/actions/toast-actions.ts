@@ -1,6 +1,6 @@
 /** Toast timers as actions, never machine state: dismissal and remove clocks per row. */
 
-// Leaf import, not "@spinjs/runtime/runtime": the actions table imports this module,
+// Leaf import, not "@spinjs/spin/syntax": the actions table imports this module,
 // so the package root would cycle back through the table.
 import { createAction } from "./action.ts";
 import type { ElementAction } from "./action.ts";

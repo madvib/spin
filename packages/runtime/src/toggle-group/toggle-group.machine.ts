@@ -10,7 +10,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { toggleGroupMachine } from "./toggle-group.fsm.ts";
 
 export { toggleGroupMachine } from "./toggle-group.fsm.ts";

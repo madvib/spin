@@ -1,8 +1,8 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { accordion } from "@spinjs/runtime/accordion";
+import { accordion } from "@spinjs/spin/accordion";
 
 const ctl = accordion();
 const item = ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.surface, backgroundColor: tokens.color.surface_raised, overflow: "hidden" });

@@ -1,7 +1,7 @@
 <script lang="ts">
-import { ch, rem, ui } from "@spinjs/runtime";
+import { ch, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { timer } from "@spinjs/runtime/timer";
+import { timer } from "@spinjs/spin/timer";
 
 const machine = timer({
  startMs: "300000",

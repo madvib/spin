@@ -1,4 +1,4 @@
-import { coerceJsonArray, isRecord } from "@spinjs/runtime/runtime";
+import { coerceJsonArray, isRecord } from "@spinjs/spin/syntax";
 
 export interface MenuItemData {
   readonly value: string;

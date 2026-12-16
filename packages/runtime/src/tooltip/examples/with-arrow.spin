@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { min, neg, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { min, neg, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tooltip } from "@spinjs/runtime/tooltip";
+import { tooltip } from "@spinjs/spin/tooltip";
 
 const ctl = tooltip();
 const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });

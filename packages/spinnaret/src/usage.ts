@@ -176,7 +176,7 @@ function isAcceptedHelperSource(source: string, prefixes: readonly string[] = []
 function isPrimitivesSource(source: string, prefixes: readonly string[] = []): boolean {
   return (
     prefixes.some((prefix) => source === `${prefix}/primitives`) ||
-    source === "@spinjs/runtime/primitives" ||
+    source === "@spinjs/spin/primitives" ||
     source === "@spinjs/primitives"
   );
 }

@@ -1,4 +1,4 @@
-import { definePrimitive } from "@spinjs/runtime";
+import { definePrimitive } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 
 export const capacity = definePrimitive("capacity", {

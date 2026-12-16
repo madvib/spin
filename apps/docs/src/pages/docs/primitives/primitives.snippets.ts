@@ -30,7 +30,7 @@ export const save = button({ tone: "primary", size: "sm" });`,
   validity: `<label><span>Version</span><input type="text" class={field()} aria-invalid="true" value="v4.12.0-rc1" /></label>`,
   customTyped: `// spin/primitives/callout.primitive.ts
 import { tokens } from "acme-ui/tokens";
-import { definePrimitive } from "@spinjs/runtime";
+import { definePrimitive } from "@spinjs/spin";
 
 export const callout = definePrimitive("callout", {
   base: {

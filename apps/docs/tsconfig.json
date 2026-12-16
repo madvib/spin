@@ -19,13 +19,13 @@
       "bun-types"
     ],
     "paths": {
-      "@spinjs/runtime": [
+      "@spinjs/spin": [
         "../../packages/runtime/src/index.ts"
       ],
-      "@spinjs/runtime/*": [
+      "@spinjs/spin/*": [
         "../../packages/runtime/src/*"
       ],
-      "@spinjs/runtime/examples": [
+      "@spinjs/spin/examples": [
         "../../packages/runtime/src/examples.ts"
       ],
       "@spinjs/kit": [

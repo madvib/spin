@@ -1,8 +1,8 @@
 <script lang="ts">
-import { badge } from "@spinjs/runtime/primitives";
-import { neg, rem, ui } from "@spinjs/runtime";
+import { badge } from "@spinjs/spin/primitives";
+import { neg, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/runtime/avatar";
+  import { avatar } from "@spinjs/spin/avatar";
 
   const machine = avatar({ label: "Avatar", fallback: "AB", src: "https://i.pravatar.cc/80?img=1" });
 </script>

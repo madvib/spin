@@ -13,7 +13,7 @@ import { button } from "acme-ui/primitives";
 A different error often comes up when migrating: a class like `p-4` doesn’t generate padding. Use a property with a value from the theme instead:
 
 ```tsx
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";
 
 <section className={ui({ padding: tokens.spacing[4] })}>Order summary</section>

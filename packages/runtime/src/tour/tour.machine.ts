@@ -6,7 +6,7 @@ import {
   type ComponentDef,
   defineComponent,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { tourMachine } from "./tour.fsm.ts";
 
 export { tourMachine } from "./tour.fsm.ts";

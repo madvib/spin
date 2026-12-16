@@ -15,7 +15,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { cascadeMachine } from "./cascade.fsm.ts";
 
 export { cascadeMachine } from "./cascade.fsm.ts";

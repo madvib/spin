@@ -93,7 +93,7 @@ for (const prefix of ["probe-ui", "@acme/ds"]) {
       }
       await writeFile(join(root, "spin/probe/icons.json"), JSON.stringify({ icons: { publish: "upload" } }));
       await mkdir(join(root, "spin/primitives"));
-      await writeFile(join(root, "spin/primitives/extra.primitive.ts"),         'import { definePrimitive } from "@spinjs/runtime";\n' +
+      await writeFile(join(root, "spin/primitives/extra.primitive.ts"),         'import { definePrimitive } from "@spinjs/spin";\n' +
         'export const extra = definePrimitive("extra", { variants: { tone: { quiet: { display: "block" } } } });\n');
       await writeProjectComponentsDts(root);
       await writeFile(join(root, "tsconfig.json"), JSON.stringify({

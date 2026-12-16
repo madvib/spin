@@ -34,8 +34,8 @@ const ALL_SNIPPETS = {
 const ROOT = resolve(import.meta.dir, "../../../..");
 const PACKAGES: Readonly<Record<string, string>> = {
   "@spinjs/dev": "packages/dev",
-  "@spinjs/runtime/runtime": "packages/runtime",
-  "@spinjs/runtime": "packages/runtime",
+  "@spinjs/spin/syntax": "packages/runtime",
+  "@spinjs/spin": "packages/runtime",
   "@spinjs/spinnaret": "packages/spinnaret",
   "@spinjs/primitives": "packages/primitives",
   "@spinjs/theme": "packages/theme",

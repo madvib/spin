@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { insetShadow, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { insetShadow, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { treeView } from "@spinjs/runtime/tree-view";
+import { treeView } from "@spinjs/spin/tree-view";
 
 const s = treeView({
   nodes: [

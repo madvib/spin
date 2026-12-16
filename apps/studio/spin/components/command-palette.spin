@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
-import { combobox } from "@spinjs/runtime/combobox";
+import { combobox } from "@spinjs/spin/combobox";
 
 export const s = combobox({
   placeholder: "Search Brand, Tokens, Components, Diagnostics…",

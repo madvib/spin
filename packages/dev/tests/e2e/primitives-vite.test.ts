@@ -68,7 +68,7 @@ test("translate utilities compose their axes and negate exactly once through Vit
       join(root, "src", "main.ts"),
       [
         'import "brand-ui/styles.css";',
-        'import { mul, pct, translate, translateX, ui } from "@spinjs/runtime";',
+        'import { mul, pct, translate, translateX, ui } from "@spinjs/spin";',
         'import { tokens } from "brand-ui/tokens";',
         "const paint = (id: string, cls: string): void => {",
         "  document.getElementById(id)?.classList.add(...cls.split(\" \"));",
@@ -207,7 +207,7 @@ test("results cards reflow in a narrow pane and keep wide data reachable", async
     await writeFile(join(root, "src", "main.ts"), `
       import "brand-ui/styles.css";
       import { button, card, field, scrollArea, stat, table } from "brand-ui/primitives";
-      import { Row, cx, flex, pct, rem, ui } from "@spinjs/runtime";
+      import { Row, cx, flex, pct, rem, ui } from "@spinjs/spin";
       import { tokens } from "brand-ui/tokens";
       const paint = (selector: string, styles: string) => {
         for (const node of document.querySelectorAll(selector)) node.className = styles;
@@ -351,7 +351,7 @@ test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", 
     await writeFile(join(root, "src/main.ts"), `
       import "brand-ui/styles.css";
       import "brand-ui/components";
-      import { pct, ui } from "@spinjs/runtime";
+      import { pct, ui } from "@spinjs/spin";
       import { tokens } from "brand-ui/tokens";
       document.documentElement.className = ui({ fontSize: pct(200) });
       document.querySelector("main")!.className = ui({

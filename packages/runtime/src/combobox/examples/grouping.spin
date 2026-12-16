@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import {button, label} from "@spinjs/runtime/primitives";
-import { cx, rem, ui } from "@spinjs/runtime";
+import {button, label} from "@spinjs/spin/primitives";
+import { cx, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { combobox } from "@spinjs/runtime/combobox";
+  import { combobox } from "@spinjs/spin/combobox";
 
   const s = combobox({items: [{"value":"react","label":"React","group":"JS"},{"value":"solid","label":"Solid","group":"JS"},{"value":"vue","label":"Vue","group":"JS"},{"value":"svelte","label":"Svelte","group":"JS"},{"value":"panda","label":"Panda","group":"CSS"},{"value":"tailwind","label":"Tailwind","group":"CSS"}]});
 </script>

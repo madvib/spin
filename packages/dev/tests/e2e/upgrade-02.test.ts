@@ -99,7 +99,7 @@ test("a customized 0.2 select remains interactive after migrating to 0.3", async
     await writeFile(
       oldComponent,
       oldText
-        // 0.2 predates the @spinjs/runtime rename: its components package
+        // 0.2 predates the @spinjs/spin rename: its components package
         // (and the machine exports) live under @spinjs/components.
         .replace("../select.presentation.js", "@spinjs/components")
         .replace(">Fruit</label>", ">Produce</label>"),

@@ -33,7 +33,7 @@ test("vent serves minimal-ui/tokens and minimal-ui/primitives virtuals", async (
   const primId = await vent.resolveId("minimal-ui/primitives");
   assert.ok(primId !== null && primId !== undefined, "minimal-ui/primitives resolves");
   const primJs = String(await vent.load(primId as string));
-  assert.match(primJs, /from "@spinjs\/runtime\/primitives"/, "primitives re-export the shipped set");
+  assert.match(primJs, /from "@spinjs\/spin\/primitives"/, "primitives re-export the shipped set");
   assert.match(primJs, /\bbutton\b/, "button is shipped");
 });
 

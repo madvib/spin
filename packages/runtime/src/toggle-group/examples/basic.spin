@@ -1,7 +1,7 @@
 <script lang="ts">
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { toggleGroup } from "@spinjs/runtime/toggle-group";
+import { toggleGroup } from "@spinjs/spin/toggle-group";
 
 const s = toggleGroup({
   items: [{ "value": "left", "label": "Left" }, {

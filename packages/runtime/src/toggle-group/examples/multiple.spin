@@ -1,5 +1,5 @@
 <script lang="ts">
-import { toggleGroup } from "@spinjs/runtime/toggle-group";
+import { toggleGroup } from "@spinjs/spin/toggle-group";
 
 const s = toggleGroup({
   items: [{ "value": "bold", "label": "Bold" }, {

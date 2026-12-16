@@ -73,7 +73,7 @@ function importNames(
 }
 
 /**
- * Style factories re-exported at the `@spinjs/runtime` root: the spinnaret
+ * Style factories re-exported at the `@spinjs/spin` root: the spinnaret
  * value list mirrored in `runtime/index.ts`. The root also carries the
  * machine catalog, so root imports classify by imported name, not specifier.
  */
@@ -405,7 +405,7 @@ export function stripScript(body: string): StrippedScript {
             bindings.push(name);
             // A factory is a machine factory unless its import is a style
             // package (`ui`, primitives, icons): machine presentations are
-            // imported from relative paths and from `@spinjs/runtime`
+            // imported from relative paths and from `@spinjs/spin`
             // package subpaths alike, so bridging must not key on those.
             // The runtime root carries both the machine catalog and the
             // style helpers, so root imports classify by imported name.
@@ -416,7 +416,7 @@ export function stripScript(body: string): StrippedScript {
             const isStyleImport =
               specifier !== undefined &&
               (/(?:^|\/)(styles|primitives|icons)$/.test(specifier) ||
-                (specifier === "@spinjs/runtime" &&
+                (specifier === "@spinjs/spin" &&
                   STYLE_FACTORY_NAMES.has(originalName)));
             const isMachine = specifier === undefined || !isStyleImport;
             const record = {

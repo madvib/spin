@@ -9,7 +9,7 @@ import { Specimen } from "@docs/ui/specimen.tsx";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { badge, button } from "minimal-ui/primitives";
-import { Row, Stack } from "@spinjs/runtime";
+import { Row, Stack } from "@spinjs/spin";
 
 const BEFORE = `<div class={ui({
   display: "flex",
@@ -160,7 +160,7 @@ export default function StylingPatterns(): JSX.Element {
       <Section id="authoring" title="Choose a layout">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
           Import <code>Stack</code>, <code>Row</code>, <code>Box</code> and <code>Grid</code> from
-          <code> @spinjs/runtime</code>. To add another style, combine the pattern with a
+          <code> @spinjs/spin</code>. To add another style, combine the pattern with a
           <code> ui()</code> call using <code>cx()</code>.
         </p>
         <div class={ui({ marginBlock: tokens.spacing[3] })}>

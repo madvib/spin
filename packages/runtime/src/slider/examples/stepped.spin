@@ -1,5 +1,5 @@
 <script lang="ts">
-import { slider } from "@spinjs/runtime/slider";
+import { slider } from "@spinjs/spin/slider";
 
 const s = slider({ value: [50], step: 5 });
 </script>

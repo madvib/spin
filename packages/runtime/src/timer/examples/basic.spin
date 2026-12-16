@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { timer } from "@spinjs/runtime/timer";
+import { timer } from "@spinjs/spin/timer";
 
 const machine = timer({
  targetMs: "3600000",

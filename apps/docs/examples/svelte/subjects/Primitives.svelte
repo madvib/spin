@@ -1,5 +1,5 @@
 <script>
-  import { ui } from "@spinjs/runtime";
+  import { ui } from "@spinjs/spin";
   import { tokens } from "playground-ui/tokens";
   import {
     badge,

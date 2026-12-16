@@ -105,13 +105,13 @@ describe("spin sources", () => {
 
   test("rewriteExampleImports maps repo-relative machine imports to subpaths", () => {
     const source = 'import { slider } from "../slider.machine.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "@spinjs/theme/tokens";';
-    expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/runtime/slider";\nimport { popover } from "@spinjs/runtime/popover";\nimport { tokens } from "@spinjs/theme/tokens";');
+    expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/spin/slider";\nimport { popover } from "@spinjs/spin/popover";\nimport { tokens } from "@spinjs/theme/tokens";');
   });
 
   test("copied Cascade Select and Tags Input resolve by component ID", () => {
     const source = `import { cascade } from "../cascade.machine.ts";
 import { tags } from '../tags.machine.ts';`;
-    expect(rewriteExampleImports(source)).toBe(`import { cascade } from "@spinjs/runtime/cascade-select";
-import { tags } from '@spinjs/runtime/tags-input';`);
+    expect(rewriteExampleImports(source)).toBe(`import { cascade } from "@spinjs/spin/cascade-select";
+import { tags } from '@spinjs/spin/tags-input';`);
   });
 });

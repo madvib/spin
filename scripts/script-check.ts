@@ -12,7 +12,7 @@
  */
 
 import { readdir, readFile, writeFile, rm } from "node:fs/promises";
-import { resolveIncludes } from "@spinjs/runtime/compiler";
+import { resolveIncludes } from "@spinjs/spin/compiler";
 import { writeProjectBrandTypes } from "@spinjs/server/project";
 import {
   extractScript,
@@ -67,7 +67,7 @@ function emitTemplateChecks(nodes: readonly Node[], out: string[]): void {
     }
     for (const use of node.actions) {
       if (use.param !== undefined) {
-        const action = `typeof import("@spinjs/runtime/runtime").ACTIONS[${JSON.stringify(use.name)}]`;
+        const action = `typeof import("@spinjs/spin/syntax").ACTIONS[${JSON.stringify(use.name)}]`;
         out.push(`{ const __param: Parameters<${action}>[1] = (${use.param}); void __param; }`);
       }
     }
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
       emitTemplateChecks(ir.nodes, templateChecks);
       const virtualModule = [
         ...(stripped.propsDecl === undefined ? [stripped.module] : [
-          'import { props as __spinProps } from "@spinjs/runtime/runtime";',
+          'import { props as __spinProps } from "@spinjs/spin/syntax";',
           stripped.module.replace(/^(\s*const\s+[\w$]+\s*=\s*)props\b/m, "$1__spinProps"),
         ]),
         ...stripped.bindings.map((b) => `void ${b};`),

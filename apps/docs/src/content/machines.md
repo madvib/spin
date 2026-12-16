@@ -5,7 +5,7 @@ Use the runtime directly when you are building a custom interactive component, n
 The runtime includes a fine-grained reactive core:
 
 ```ts
-import { batch, computed, effect, scope, signal, untrack } from "@spinjs/runtime/runtime";
+import { batch, computed, effect, scope, signal, untrack } from "@spinjs/spin/syntax";
 
 const count = signal(0);
 const doubled = computed(() => count() * 2);
@@ -28,7 +28,7 @@ Effects re-run only when a signal they read changes. Compiled `.spin` templates 
 Use `createMachine` and `interpret` when behavior has distinct states with transitions between them:
 
 ```ts
-import { createMachine, interpret } from "@spinjs/runtime/fsm";
+import { createMachine, interpret } from "@spinjs/spin/fsm";
 
 interface ToggleContext { presses: number }
 type ToggleEvent = { type: "PRESS" } | { type: "RESET" };
@@ -65,7 +65,7 @@ actor.state.context;
 Use `defineComponent` to decide what a template can read and what an app can call. For example, expose a press count, a reset command and an event for each change:
 
 ```ts
-import { defineComponent } from "@spinjs/runtime/runtime";
+import { defineComponent } from "@spinjs/spin/syntax";
 
 export const toggle = defineComponent({
   name: "toggle",

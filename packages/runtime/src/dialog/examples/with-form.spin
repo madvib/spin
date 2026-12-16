@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, dialog as dialogPrimitive, field, label } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { button, dialog as dialogPrimitive, field, label } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { dialog } from "@spinjs/runtime/dialog";
+import { dialog } from "@spinjs/spin/dialog";
 
 const ctl = dialog();
 </script>

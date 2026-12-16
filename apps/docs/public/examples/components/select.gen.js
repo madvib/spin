@@ -1,13 +1,13 @@
-import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/runtime/runtime";
+import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/spin/syntax";
 
 import { icon } from "playground-ui/icons";
 import { button, field, hide, label, panel } from "playground-ui/primitives";
-import { cx, min, pct, ui, vh } from "@spinjs/runtime";
+import { cx, min, pct, ui, vh } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
-import { select } from "@spinjs/runtime/select";
+import { select } from "@spinjs/spin/select";
 const actions = { ...ACTIONS };
 const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
-import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/runtime/runtime";
+import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin/syntax";
 export function create(actions, values, _host) {
   const parts = [];
   const frag = document.createDocumentFragment();

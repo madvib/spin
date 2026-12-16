@@ -1,7 +1,7 @@
 <script lang="ts">
-import { neg, outset, rem, ui } from "@spinjs/runtime";
+import { neg, outset, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { slider } from "@spinjs/runtime/slider";
+import { slider } from "@spinjs/spin/slider";
 
 const s = slider({ value: [50], orientation: "vertical" });
 </script>

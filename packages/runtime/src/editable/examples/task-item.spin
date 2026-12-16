@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, hide } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { button, hide } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { editable } from "@spinjs/runtime/editable";
+  import { editable } from "@spinjs/spin/editable";
 
   const s = editable({ value: "Finalize statechart transition audit" });
 </script>

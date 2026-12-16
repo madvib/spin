@@ -5,8 +5,8 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/runtime/runtime";
-import type { AnchorGeometry, AnchorPlacement } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import type { AnchorGeometry, AnchorPlacement } from "@spinjs/spin";
 
 /** Native popover owns open state, top layer, light-dismiss, and Escape; one `hover-delay` on the root times the trigger/panel handoff, focus opens at once. Delays and disabled are attach-time attribute reads. */
 

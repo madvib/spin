@@ -1,8 +1,8 @@
 <script lang="ts">
-import { stat } from "@spinjs/runtime/primitives";
-import { pct, translate, ui } from "@spinjs/runtime";
+import { stat } from "@spinjs/spin/primitives";
+import { pct, translate, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { angleSlider } from "@spinjs/runtime/angle-slider";
+import { angleSlider } from "@spinjs/spin/angle-slider";
 
 const s = angleSlider({ value: "121", ariaLabel: "Angle" });
 </script>

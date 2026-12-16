@@ -46,7 +46,7 @@ async function layeredProject(): Promise<string> {
   await writeFile(join(root, "spin/components/widget.spin"), "<div>widget</div>\n");
   await writeFile(
     join(root, "spin/primitives/index.ts"),
-    'export { button } from "@spinjs/runtime/primitives";\n',
+    'export { button } from "@spinjs/spin/primitives";\n',
   );
   await writeFile(
     join(root, "spin/primitives/alert.primitive.ts"),

@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { hoverCard } from "@spinjs/runtime/hover-card";
+import { hoverCard } from "@spinjs/spin/hover-card";
 
 const ctl = hoverCard();
 </script>

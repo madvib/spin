@@ -1,4 +1,4 @@
-import { defaultTwin, isRecord } from "@spinjs/runtime/runtime";
+import { defaultTwin, isRecord } from "@spinjs/spin/syntax";
 
 export type FloatingPanelState = "closed" | "open" | "dragging" | "resizing";
 

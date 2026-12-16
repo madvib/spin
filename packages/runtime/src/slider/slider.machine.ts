@@ -11,8 +11,8 @@ import {
   type ViewFor,
   sliderThumb,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import type { DragDelta, DragPress } from "@spinjs/spin";
 import { sliderMachine } from "./slider.fsm.ts";
 
 export { sliderMachine } from "./slider.fsm.ts";

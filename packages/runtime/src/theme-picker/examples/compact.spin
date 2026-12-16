@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, panel } from "@spinjs/runtime/primitives";
-import { min, rem, sub, ui, vw } from "@spinjs/runtime";
+import { button, panel } from "@spinjs/spin/primitives";
+import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { themePicker } from "@spinjs/runtime/theme-picker";
+import { themePicker } from "@spinjs/spin/theme-picker";
 
 const s = themePicker({
   syncDocument: false,

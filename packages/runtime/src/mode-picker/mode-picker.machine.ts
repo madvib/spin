@@ -6,7 +6,7 @@ import {
   type ComponentDef,
   defineComponent,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { modePickerMachine } from "./mode-picker.fsm.ts";
 
 export { modePickerMachine } from "./mode-picker.fsm.ts";

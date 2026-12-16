@@ -31,7 +31,7 @@ test("the installed CLI adds and refreshes a skill without reinitializing a proj
       "install",
       "--no-audit",
       "--no-fund",
-      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     const spin = join(root, "node_modules/.bin/spin");

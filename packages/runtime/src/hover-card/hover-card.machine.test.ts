@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
-import { bindSpread, scope } from "@spinjs/runtime/runtime";
+import { parseHTML } from "@spinjs/spin/testing";
+import { bindSpread, scope } from "@spinjs/spin/syntax";
 import { attachHoverCard, hoverCard } from "./hover-card.machine.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<

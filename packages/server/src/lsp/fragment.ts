@@ -1,6 +1,6 @@
-import * as runtimeModule from "@spinjs/runtime";
+import * as runtimeModule from "@spinjs/spin";
 import * as primitivesModule from "@spinjs/primitives";
-import { matchBrace } from "@spinjs/runtime/runtime";
+import { matchBrace } from "@spinjs/spin/syntax";
 
 export interface FragmentSegment {
   readonly displayStart: number;
@@ -16,9 +16,9 @@ function syntheticHeader(text: string): string {
     names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
   const parts: string[] = [];
   const rt = used(RUNTIME_NAMES);
-  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/runtime";`);
+  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/spin";`);
   const pr = used(PRIMITIVE_NAMES);
-  if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/runtime/primitives";`);
+  if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/spin/primitives";`);
   if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);
   return parts.length > 0 ? `${parts.join("\n")}\n` : "";
 }

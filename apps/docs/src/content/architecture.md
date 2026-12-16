@@ -25,7 +25,7 @@ The call returns a class name. It doesn’t replace the button or handle the ord
 Use `ui()` for decisions that belong to the page, like how far apart Save and Cancel should sit. Use the same theme here, too:
 
 ```ts
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";
 
 const actions = ui({

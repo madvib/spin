@@ -1,8 +1,8 @@
 <script lang="ts">
 import { tokens } from "@spinjs/theme/tokens";
-import {field, label} from "@spinjs/runtime/primitives";
-import { cx, ui } from "@spinjs/runtime";
-import { pinInput } from "@spinjs/runtime/pin-input";
+import {field, label} from "@spinjs/spin/primitives";
+import { cx, ui } from "@spinjs/spin";
+import { pinInput } from "@spinjs/spin/pin-input";
 
 const s = pinInput({
   count: 4,

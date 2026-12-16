@@ -569,8 +569,8 @@ function mergeImports(text: string, needed: Set<string>): string {
     }
     lines.splice(at, 0, line);
   };
-  if (!mergeInto("@spinjs/runtime", runtime)) {
-    if (runtime.length > 0) insertAfterImports(`import { ${runtime.join(", ")} } from "@spinjs/runtime";`);
+  if (!mergeInto("@spinjs/spin", runtime)) {
+    if (runtime.length > 0) insertAfterImports(`import { ${runtime.join(", ")} } from "@spinjs/spin";`);
   }
   if (wantsTokens && !mergeInto("spin/tokens", ["tokens"])) {
     insertAfterImports(`import { tokens } from "spin/tokens";`);

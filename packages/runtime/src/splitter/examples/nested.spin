@@ -1,7 +1,7 @@
 <script lang="ts">
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { splitter } from "@spinjs/runtime/splitter";
+import { splitter } from "@spinjs/spin/splitter";
 
 const outer = splitter({
  panels: '[{"id":"nav"},{"id":"middle"},{"id":"inspector"}]',

@@ -5,7 +5,7 @@ import type {
   AttrValue,
   ComponentIr,
   Node as SyntaxNode,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import {
   classSiteRemovalOf,
   classSitesOf,
@@ -232,7 +232,7 @@ export async function lintMarkup(
   if (run.rules.includes("no-handwritten-tokens")) {
     out.push(...styleTagFindings(filename, code));
   }
-  const runtime = await import("@spinjs/runtime/runtime").catch(() => undefined);
+  const runtime = await import("@spinjs/spin/syntax").catch(() => undefined);
   let prepared = code;
   if (filename.endsWith(".astro")) {
     prepared = prepared.replace(/^---[\s\S]*?---/, blank);
@@ -353,7 +353,7 @@ function classTokenFor(
   sites: readonly ClassSite[],
   span: { readonly start: number; readonly end: number } | undefined,
   cls: string,
-  runtime: typeof import("@spinjs/runtime/runtime"),
+  runtime: typeof import("@spinjs/spin/syntax"),
 ): ClassSiteToken | undefined {
   let fallback: ClassSiteToken | undefined;
   for (const site of sites) {
@@ -375,7 +375,7 @@ function lintComponentIr(
   stripped: string,
   code: string,
   run: RuleRun,
-  runtime: typeof import("@spinjs/runtime/runtime"),
+  runtime: typeof import("@spinjs/spin/syntax"),
 ): Diagnostic[] {
   const parseStart = Date.now();
   const ir: ComponentIr = runtime.parse(stripped);

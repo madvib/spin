@@ -13,7 +13,7 @@ import { Dynamic } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { CODE_INK, tokenizeCode, type CodeToken } from "./specimen.tsx";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
+import { button } from "@spinjs/spin/primitives";
 import { tokens } from "@spinjs/theme/tokens";
 const hintChip = ui({
   visibility: "hidden",

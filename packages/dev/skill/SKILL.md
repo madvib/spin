@@ -46,7 +46,7 @@ styles. Use literal options so Spin can generate the CSS at build time.
 ```ts
 import { button, card } from "<brand>-ui/primitives";
 import { tokens } from "<brand>-ui/tokens";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 
 const panel = document.createElement("article");
 panel.className = card().root;
@@ -80,7 +80,7 @@ Find the available options in [references/primitives.md](references/primitives.m
 ## Utilities compose the layout
 
 Use `ui({...})` for individual styles, `Row`/`Stack`/`Box`/`Grid` for
-layouts and `cx(...)` to combine results. Import these from `@spinjs/runtime`.
+layouts and `cx(...)` to combine results. Import these from `@spinjs/spin`.
 They return class names, not JSX components.
 
 ```ts
@@ -156,7 +156,7 @@ import {
   translate,
   ui,
   v,
-} from "@spinjs/runtime";
+} from "@spinjs/spin";
 
 const stage = ui({
   transform: [translate(v("--pan-x", 0), v("--pan-y", 0)), scale(v("--zoom", 1))],
@@ -279,7 +279,7 @@ Copy a shipped primitive with `spin primitive copy`, or define your own with
 your brand's namespace (`<brand>-ui/primitives`):
 
 ```ts
-import { definePrimitive } from "@spinjs/runtime";
+import { definePrimitive } from "@spinjs/spin";
 import { tokens } from "<brand>-ui/tokens";
 
 export const callout = definePrimitive("callout", {

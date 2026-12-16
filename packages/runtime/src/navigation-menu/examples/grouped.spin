@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { badge, button } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { badge, button } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { navigationMenu } from "@spinjs/runtime/navigation-menu";
+import { navigationMenu } from "@spinjs/spin/navigation-menu";
 
 const s = navigationMenu({
   items: [

@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
 
 export interface TabsItem {
   readonly [key: string]: unknown;

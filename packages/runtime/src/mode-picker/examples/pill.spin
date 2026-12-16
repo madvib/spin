@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, label } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { button, label } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { modePicker } from "@spinjs/runtime/mode-picker";
+import { modePicker } from "@spinjs/spin/mode-picker";
 
 const s = modePicker({ defaultValue: "system" });
 </script>

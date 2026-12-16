@@ -1,5 +1,5 @@
 <script lang="ts">
-import { select } from "@spinjs/runtime/select";
+import { select } from "@spinjs/spin/select";
 
 const view = props({ label: "Category" });
 

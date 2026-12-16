@@ -27,7 +27,7 @@ function starter(paddingExpr: string): string {
 import { createRoot } from "react-dom/client";
 import "default-ui/styles.css";
 import "default-ui/components";
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { button, panel } from "default-ui/primitives";
 import { tokens } from "default-ui/tokens";
 import { icon } from "default-ui/icons";
@@ -91,7 +91,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
       "typescript@7.0.2",
       "@types/react@19",
       "@types/react-dom@19",
-      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     const spin = join(root, "node_modules", ".bin", "spin");
@@ -184,7 +184,7 @@ test("the installed toolchain builds a preset-only project", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "default-ui/styles.css";\nimport "@spinjs/runtime/examples";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport "@spinjs/spin/examples";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await run(root, [
       "npm",
@@ -194,7 +194,7 @@ test("the installed toolchain builds a preset-only project", async () => {
       "--no-fund",
       "vite@8",
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
-      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
     ]);
     await run(root, [
       join(root, "node_modules", ".bin", "spin"),
@@ -258,7 +258,7 @@ test("installed tarballs compile a component through webpack", async () => {
       "esbuild-loader@4.5.0",
       "style-loader@4.0.0",
       "css-loader@7.1.5",
-      join(tarballs, `spinjs-runtime-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     await run(root, [
@@ -279,7 +279,7 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "default-ui/styles.css";\nimport "default-ui/components";\nimport { ui } from "@spinjs/runtime";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport "default-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await writeFile(
       join(root, "src/index.html"),

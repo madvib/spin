@@ -5,7 +5,7 @@
   "type": "module",
   "dependencies": {
     "@spin/check": "workspace:*",
-    "@spinjs/runtime": "workspace:*",
+    "@spinjs/spin": "workspace:*",
     "@spinjs/dev": "workspace:*",
     "@spinjs/kit": "workspace:*",
     "@spinjs/primitives": "workspace:*",

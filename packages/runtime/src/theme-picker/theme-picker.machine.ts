@@ -12,7 +12,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { themePickerMachine } from "./theme-picker.fsm.ts";
 
 export { themePickerMachine } from "./theme-picker.fsm.ts";

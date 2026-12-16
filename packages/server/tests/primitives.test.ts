@@ -46,7 +46,7 @@ test("copy rewrites shipped specifiers to the project brand namespace", async ()
   const dir = await tempProject();
   await initProject({ root: dir, name: "acme", language: "minimal" });
   const source =
-    'import { tokens } from "@spinjs/theme/tokens";\nimport { badge } from "@spinjs/runtime/primitives";\nimport { icon } from "@spinjs/spinnaret/runtime";\nexport const x = badge({});\n';
+    'import { tokens } from "@spinjs/theme/tokens";\nimport { badge } from "@spinjs/spin/primitives";\nimport { icon } from "@spinjs/spinnaret/runtime";\nexport const x = badge({});\n';
   const copied = await copyProjectPrimitive(dir, "button", source);
   const written = await readFile(join(dir, copied.file), "utf8");
   deepStrictEqual(

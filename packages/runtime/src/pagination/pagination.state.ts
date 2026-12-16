@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/runtime/runtime";
+import { defaultTwin } from "@spinjs/spin/syntax";
 import type { PaginationPageItem } from "./pagination.events.ts";
 
 export type PaginationState = "idle";

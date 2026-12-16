@@ -1,8 +1,8 @@
 <script lang="ts">
-import { button } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tabs } from "@spinjs/runtime/tabs";
+import { tabs } from "@spinjs/spin/tabs";
 
 const s = tabs({
  items: [

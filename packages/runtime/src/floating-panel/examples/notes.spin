@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { rem, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { floatingPanel } from "@spinjs/runtime/floating-panel";
+  import { floatingPanel } from "@spinjs/spin/floating-panel";
 
   const s = floatingPanel({ defaultOpen: true, size: { w: 540, h: 320 }, minSize: { w: 380, h: 240 }, maxSize: { w: 760, h: 480 } });
 </script>

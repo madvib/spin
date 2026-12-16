@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 import { capacity, meter } from "playground-ui/primitives";
 

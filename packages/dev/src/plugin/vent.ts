@@ -26,7 +26,7 @@ import {
   resolveIncludesSync,
   tagForComponentSource,
   transformMarkup,
-} from "@spinjs/runtime/compiler";
+} from "@spinjs/spin/compiler";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 import {
@@ -189,7 +189,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       }
     }
     const kept = shipped.filter((name) => !overridden.has(name));
-    return [`export { ${kept.join(", ")} } from "@spinjs/runtime/primitives";`, ...extraLines].join("\n") + "\n";
+    return [`export { ${kept.join(", ")} } from "@spinjs/spin/primitives";`, ...extraLines].join("\n") + "\n";
   }
 
   /** Brand map for one theme name, composed from snapshot `icons.json` layers. */

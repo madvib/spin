@@ -1,8 +1,8 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button, field, hide } from "@spinjs/runtime/primitives";
-import { tags } from "@spinjs/runtime/tags-input";
-import { cx, outset, ui } from "@spinjs/runtime";
+import { button, field, hide } from "@spinjs/spin/primitives";
+import { tags } from "@spinjs/spin/tags-input";
+import { cx, outset, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({

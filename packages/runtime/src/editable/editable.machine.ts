@@ -1,11 +1,11 @@
-import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, attrParsers, coerceAttrValue, defineComponent, isComposing, type ApiOf, type ViewFor } from "@spinjs/runtime/runtime";
+import { ariaControls, ariaDisabled, ariaInvalid, ariaReadOnly, attrParsers, coerceAttrValue, defineComponent, isComposing, type ApiOf, type ViewFor } from "@spinjs/spin/syntax";
 import { editableMachine } from "./editable.fsm.ts";
 
 export { editableMachine } from "./editable.fsm.ts";
 import type { EditableArgs, EditableContext } from "./editable.state.ts";
 import type { EditableEvents } from "./editable.events.ts";
 import type { EditableState } from "./editable.state.ts";
-import type { InteractOutsideEvent } from "@spinjs/runtime";
+import type { InteractOutsideEvent } from "@spinjs/spin";
 
 export interface EditableEditChange {
   readonly edit: boolean;

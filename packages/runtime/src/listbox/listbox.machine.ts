@@ -11,7 +11,7 @@ import {
   type ComponentDef,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 import { listboxMachine } from "./listbox.fsm.ts";
 
 export { listboxMachine } from "./listbox.fsm.ts";

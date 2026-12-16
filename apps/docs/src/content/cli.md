@@ -59,4 +59,4 @@ Import `{ spin }` from `@spinjs/dev/plugin`. Choose your [bundler](/docs/getting
 
 Choose `@spinjs/dev/plugin` for bundlers, `@spinjs/dev/design-system` for shared configuration, `@spinjs/dev/theme` for token processing, `@spinjs/dev/diagnostics` for oxlint and `@spinjs/dev/eslint` for ESLint.
 
-In the app, use `@spinjs/runtime` for `ui`, `cx`, layout patterns and actions. Inside `.spin` files use a component subpath such as `@spinjs/runtime/select`. Get primitives, tokens, icons, styles and component registration from the generated brand imports, such as `acme-ui/primitives`.
+In the app, use `@spinjs/spin` for `ui`, `cx`, layout patterns and actions. Inside `.spin` files use a component subpath such as `@spinjs/spin/select`. Get primitives, tokens, icons, styles and component registration from the generated brand imports, such as `acme-ui/primitives`.

@@ -10,7 +10,7 @@
         "@orpc/contract": "^1.0.0",
         "@orpc/server": "^1.0.0",
         "@spinjs/dev": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "playwright-core": "^1.63.0",
         "typescript": "7.0.2",
         "unplugin": "^3.4.0",
@@ -43,7 +43,7 @@
         "@spinjs/dev": "workspace:*",
         "@spinjs/kit": "workspace:*",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "animejs": "4.5.0",
@@ -70,7 +70,7 @@
         "@spinjs/dev": "workspace:*",
         "@spinjs/kit": "workspace:*",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "solid-js": "^1.9.3",
@@ -86,7 +86,7 @@
         "@spinjs/dev": "workspace:*",
         "@spinjs/kit": "workspace:*",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "playwright-core": "^1.63.0",
@@ -107,7 +107,7 @@
       "dependencies": {
         "@spinjs/dev": "workspace:*",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "animejs": "4.5.0",
@@ -125,8 +125,8 @@
       "dependencies": {
         "@spinjs/diagnostics": "workspace:*",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
         "@spinjs/server": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "unplugin": "^3.4.0",
       },
@@ -169,10 +169,10 @@
         "solid-js": "^1.9.3",
       },
       "peerDependencies": {
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
       },
       "optionalPeers": [
-        "@spinjs/runtime",
+        "@spinjs/spin",
       ],
     },
     "packages/diagnostics": {
@@ -180,8 +180,8 @@
       "version": "0.3.0",
       "dependencies": {
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
         "@spinjs/server": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "oxc-parser": "^0.126.0",
@@ -209,8 +209,27 @@
       },
     },
     "packages/runtime": {
-      "name": "@spinjs/runtime",
+      "name": "@spinjs/spin",
       "version": "0.4.0-dev.137",
+      "dependencies": {
+        "alien-signals": "^3.2.1",
+        "perfect-freehand": "^1.2.3",
+      },
+      "devDependencies": {
+        "@spinjs/dev": "workspace:*",
+        "@spinjs/primitives": "workspace:*",
+        "@spinjs/spinnaret": "workspace:*",
+        "linkedom": "^0.18.0",
+      },
+      "peerDependencies": {
+        "linkedom": "^0.18.0",
+      },
+      "optionalPeers": [
+        "linkedom",
+      ],
+    },
+    "packages/runtime": {
+      "name": "@spinjs/runtime",
       "dependencies": {
         "alien-signals": "^3.2.1",
         "perfect-freehand": "^1.2.3",
@@ -240,7 +259,7 @@
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",
         "@spinjs/primitives": "workspace:*",
-        "@spinjs/runtime": "workspace:*",
+        "@spinjs/spin": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "oxc-parser": "^0.126.0",
         "typescript": "^7.0.2",
@@ -657,6 +676,8 @@
     "@spinjs/runtime": ["@spinjs/runtime@workspace:packages/runtime"],
 
     "@spinjs/server": ["@spinjs/server@workspace:packages/server"],
+
+    "@spinjs/spin": ["@spinjs/spin@workspace:packages/runtime"],
 
     "@spinjs/spinnaret": ["@spinjs/spinnaret@workspace:packages/spinnaret"],
 

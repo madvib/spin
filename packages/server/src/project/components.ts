@@ -7,8 +7,8 @@ import {
   type ComponentDtsEntry,
   type ComponentDtsSfcProps,
   type ComponentFramework,
-} from "@spinjs/runtime/compiler";
-import { extractScript, stripScript } from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/compiler";
+import { extractScript, stripScript } from "@spinjs/spin/syntax";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "node:path";
@@ -252,7 +252,7 @@ export async function writeComponentDeclarations(
     prefixes.map((prefix) => `${prefix}/${leaf}`);
   const primitiveBody = primitiveExports.map(({ binding, exported, file }) => {
     if (file === undefined) {
-      return `  export const ${binding}: typeof import("@spinjs/runtime/primitives").${exported};`;
+      return `  export const ${binding}: typeof import("@spinjs/spin/primitives").${exported};`;
     }
     // The file is `.primitive.ts`; the `.js` spelling maps back to it under
     // every moduleResolution without requiring allowImportingTsExtensions.

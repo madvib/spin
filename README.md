@@ -14,7 +14,7 @@ From the directory with your `package.json`:
 
 ```sh
 npm install -D @spinjs/dev
-npm install @spinjs/runtime
+npm install @spinjs/spin
 npx spin init --name acme --prefix acme --bundler vite --linter none --yes
 ```
 
@@ -29,7 +29,7 @@ import "acme-ui/styles.css";
 Here’s a React example. The button is still a native submit button. `button()` supplies its appearance, and `ui()` arranges the form.
 
 ```tsx
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { button, field } from "acme-ui/primitives";
 import { tokens } from "acme-ui/tokens";
 
@@ -60,7 +60,7 @@ Spin works best when you want to reuse design decisions. If you want to write ar
 ## Packages
 
 - [`@spinjs/dev`](packages/dev) runs during development and builds. It includes the bundler plugin, Studio, CLI, lints, language server and agent tools.
-- [`@spinjs/runtime`](packages/runtime) provides the styling functions and the behavior behind interactive components.
+- [`@spinjs/spin`](packages/runtime) provides the styling functions and the behavior behind interactive components.
 
 ## Working on Spin itself
 

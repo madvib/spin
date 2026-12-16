@@ -353,7 +353,7 @@ describe("bundler picker", () => {
       await page.goto(`${URL}/docs/getting-started/quickstart`, { waitUntil: "networkidle" });
       const frame = page.getByRole("button", { name: "Copy Install packages" }).locator("../..");
       expect(await frame.locator("pre").innerText()).toBe(
-        "npm install -D @spinjs/dev\nnpm install @spinjs/runtime",
+        "npm install -D @spinjs/dev\nnpm install @spinjs/spin",
       );
     } finally {
       await page.close();
@@ -363,7 +363,7 @@ describe("bundler picker", () => {
   // Screen fixtures for the story drill below. The quickstart page itself is
   // a wiring reference now; these guard that a first screen built from the
   // documented imports still works end to end.
-  const FIXTURE_IMPORTS = `import { ui } from "@spinjs/runtime";
+  const FIXTURE_IMPORTS = `import { ui } from "@spinjs/spin";
 import { button, field } from "acme-ui/primitives";
 import { tokens } from "acme-ui/tokens";`;
   const FIXTURE_FRUITS = `const fruits = [

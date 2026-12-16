@@ -137,12 +137,12 @@ jobs:
           DIST_TAG="$(bun run scripts/npm-dist-tag.ts "$RELEASE_TAG")"
           echo "tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Publish @spinjs/runtime and @spinjs/dev
+      - name: Publish @spinjs/spin and @spinjs/dev
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.release.outputs.version }}
           DIST_TAG: ${{ steps.dist_tag.outputs.tag }}
         run: |
           npm --version
-          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/runtime" "./dist-tarballs/spinjs-runtime-${VERSION}.tgz"
+          bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/spin" "./dist-tarballs/spinjs-spin-${VERSION}.tgz"
           bun run scripts/npm-publish.ts "$VERSION" "$DIST_TAG" "@spinjs/dev" "./dist-tarballs/spinjs-dev-${VERSION}.tgz"

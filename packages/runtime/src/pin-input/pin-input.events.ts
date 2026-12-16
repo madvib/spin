@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/runtime/fsm";
+import type { EventUnion } from "@spinjs/spin/fsm";
 
 export interface PinInputEvents {
   "VALUE.SET": { value: readonly string[]; index?: undefined } | {

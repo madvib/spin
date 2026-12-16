@@ -9,8 +9,8 @@ import {
   isComposing,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/runtime/runtime";
-import { field } from "@spinjs/runtime/primitives";
+} from "@spinjs/spin/syntax";
+import { field } from "@spinjs/spin/primitives";
 import { pinInputMachine } from "./pin-input.fsm.ts";
 
 export { pinInputMachine } from "./pin-input.fsm.ts";

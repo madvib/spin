@@ -1020,7 +1020,7 @@ export function convertFile(source: string): { text: string; skipped: string[] }
     }
     if (need("ui")) values.push("ui");
     const lines: string[] = [];
-    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/runtime";`);
+    if (values.length > 0) lines.push(`import { ${values.join(", ")} } from "@spinjs/spin";`);
     if (need("tokens")) lines.push(`import { tokens } from "spin/tokens";`);
     text = text.replace(/<script(\s[^>]*)?>\n?/, (m) => `${m.replace(/\n$/, "")}\n${lines.join("\n")}\n`);
   }

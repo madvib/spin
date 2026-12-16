@@ -5,7 +5,7 @@ import {
   getPercentValue,
   getValuePercent,
   snapValueToStep,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 
 /** A channel the picker reads, writes, or steps. */
 export type ColorChannel =

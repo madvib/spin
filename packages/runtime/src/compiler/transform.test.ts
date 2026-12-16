@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/runtime/testing";
+import { parseHTML } from "@spinjs/spin/testing";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,7 +31,7 @@ import {
   signal,
   text,
   uniqueId,
-} from "@spinjs/runtime/runtime";
+} from "@spinjs/spin/syntax";
 
 const { window } = parseHTML("<!doctype html><html><body></body></html>");
 const { document, customElements, HTMLElement, Element, Node } = window;
@@ -162,7 +162,7 @@ test("Solid 2 reads the tags through its web JSX runtime", async () => {
     [
       {
         tag: "ui-select",
-        bindings: [{ importSource: "@spinjs/runtime/select", importedName: "select" }],
+        bindings: [{ importSource: "@spinjs/spin/select", importedName: "select" }],
       },
     ],
     ["solid2"],
@@ -275,7 +275,7 @@ test("style-factory script consts wire as values, never as controller bridges", 
     [
       `<script lang="ts">`,
       `import { accordion } from "../accordion.machine.ts";`,
-      `import { ui } from "@spinjs/runtime";`,
+      `import { ui } from "@spinjs/spin";`,
       `const ctl = accordion();`,
       `const item = ui({ display: "flex" });`,
       `</script>`,
@@ -294,8 +294,8 @@ test("a props declaration registers declared fields and wires values", () => {
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { props } from "@spinjs/runtime/runtime";`,
-      `import { combobox } from "@spinjs/runtime/combobox";`,
+      `import { props } from "@spinjs/spin/syntax";`,
+      `import { combobox } from "@spinjs/spin/combobox";`,
       `interface Props { items: Item[]; loading: boolean }`,
       `const props = props<Props>({ items: [], loading: false });`,
       `const s = combobox({ items: props.items });`,
@@ -438,7 +438,7 @@ test("a compiled select observes HTML attributes and dispatches CustomEvents wit
   globalThis.Event = win.Event;
   globalThis.CustomEvent = win.CustomEvent;
   const SOURCE = `<script lang="ts">
-import { select } from "@spinjs/runtime/select";
+import { select } from "@spinjs/spin/select";
 const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
 </script>
 <div {...binding.Root()}>

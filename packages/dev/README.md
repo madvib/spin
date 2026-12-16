@@ -2,11 +2,11 @@
 
 Spin gives you a design system your build can check. Choose your colors, typography and spacing in Studio, then use them through typed functions in your app. A teammate or coding agent gets the same options in the editor and the same feedback from the build.
 
-Install this package as a development dependency. Pair it with [`@spinjs/runtime`](https://www.npmjs.com/package/@spinjs/runtime) for the functions and controls your app uses.
+Install this package as a development dependency. Pair it with [`@spinjs/spin`](https://www.npmjs.com/package/@spinjs/spin) for the functions and controls your app uses.
 
 ```sh
 npm install -D @spinjs/dev
-npm install @spinjs/runtime
+npm install @spinjs/spin
 npx spin init --name acme --prefix acme
 ```
 

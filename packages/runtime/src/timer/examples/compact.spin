@@ -1,9 +1,9 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
-import { button } from "@spinjs/runtime/primitives";
-import { cx, ch, rem, ui } from "@spinjs/runtime";
+import { button } from "@spinjs/spin/primitives";
+import { cx, ch, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { timer } from "@spinjs/runtime/timer";
+import { timer } from "@spinjs/spin/timer";
 
 const machine = timer({
  startMs: "900000",

@@ -27,7 +27,7 @@ export interface ProjectPrimitiveStatus {
   readonly shadowedBy?: string;
 }
 
-const RUNTIME_PRIMITIVES_SPECIFIER = "@spinjs/runtime/primitives";
+const RUNTIME_PRIMITIVES_SPECIFIER = "@spinjs/spin/primitives";
 const LIB_PRIMITIVES_DIR = join("lib", PRIMITIVES_DIR);
 const PRIMITIVE_INDEX_FILES = ["index.ts", "index.js"] as const;
 
@@ -51,7 +51,7 @@ export function shippedExportName(name: string, source: string): string {
 const SHIPPED_BARRELS: Record<string, true> = {
   [RUNTIME_PRIMITIVES_SPECIFIER]: true,
   "@spinjs/primitives": true,
-  "@spinjs/runtime": true,
+  "@spinjs/spin": true,
 };
 
 /**

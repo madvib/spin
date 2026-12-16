@@ -1,8 +1,8 @@
 <script lang="ts">
-import { label } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { label } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { editable } from "@spinjs/runtime/editable";
+  import { editable } from "@spinjs/spin/editable";
 
   const s = editable({ value: "Click to edit inline note" });
 </script>

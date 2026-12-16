@@ -1,4 +1,4 @@
-import type { ComponentIr, Node } from "@spinjs/runtime/runtime";
+import type { ComponentIr, Node } from "@spinjs/spin/syntax";
 
 export interface EmitOutput {
   readonly js: string;
@@ -596,7 +596,7 @@ export function emit(ir: ComponentIr, scriptBindings: readonly string[] = []): E
 
   const inner = emitNodes(ir?.nodes ?? [], 2, "frag", "parts", new Set());
   const js = [
-    `import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/runtime/runtime";`,
+    `import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin/syntax";`,
     `export function create(actions, values, _host) {`,
     `  const parts = [];`,
     `  const frag = document.createDocumentFragment();`,

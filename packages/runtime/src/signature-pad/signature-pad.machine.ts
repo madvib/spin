@@ -10,8 +10,8 @@ import {
   focuser,
   isRecord,
   type ViewFor,
-} from "@spinjs/runtime/runtime";
-import type { DragDelta, DragPress } from "@spinjs/runtime";
+} from "@spinjs/spin/syntax";
+import type { DragDelta, DragPress } from "@spinjs/spin";
 import { signaturePadMachine } from "./signature-pad.fsm.ts";
 
 export { signaturePadMachine } from "./signature-pad.fsm.ts";

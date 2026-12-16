@@ -1,8 +1,8 @@
 <script lang="ts">
-import { checkbox } from "@spinjs/runtime/primitives";
-import { ui } from "@spinjs/runtime";
+import { checkbox } from "@spinjs/spin/primitives";
+import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tabs } from "@spinjs/runtime/tabs";
+import { tabs } from "@spinjs/spin/tabs";
 
 const s = tabs({
  items: [

@@ -28,7 +28,7 @@ Import \`"acme-ui/styles.css"\` once in your entry file. The patterns limit whic
     text: `Try a single container. Leave its children in their existing components while you change the layout.
 
 \`\`\`tsx
-import { ui } from "@spinjs/runtime";
+import { ui } from "@spinjs/spin";
 import { tokens } from "acme-ui/tokens";
 
 const actions = ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] });
@@ -39,7 +39,7 @@ Pass \`actions\` to the container’s \`class\` or \`className\`. Use the spacin
   {
     id: "patterns",
     title: "Reuse a layout",
-    text: `When several screens need the same arrangement, use a [layout pattern](/docs/utilities/patterns) such as \`Row({ gap: tokens.spacing[2] })\` from \`@spinjs/runtime\`. Share a named result rather than copying the same style settings across pages.`,
+    text: `When several screens need the same arrangement, use a [layout pattern](/docs/utilities/patterns) such as \`Row({ gap: tokens.spacing[2] })\` from \`@spinjs/spin\`. Share a named result rather than copying the same style settings across pages.`,
   },
   {
     id: "primitives",
@@ -66,7 +66,7 @@ Check focus, disabled and error states. Once the form works, run your production
 
 \`\`\`bash
 npm install -D @spinjs/dev@0.4
-npm install @spinjs/runtime@0.4
+npm install @spinjs/spin@0.4
 npm uninstall @spinjs/components
 \`\`\`
 
@@ -75,16 +75,16 @@ Read the active brand in \`spin.ts\`. For \`acme\`, update your imports as follo
 | Before | In 0.4 |
 | --- | --- |
 | Plugin from \`@spinjs/dev\` or \`@spinjs/dev/vite\` | \`import { spin } from "@spinjs/dev/plugin"\` |
-| \`@spinjs/components/select\` | \`@spinjs/runtime/select\` |
-| Style helpers, actions and prop helpers | \`@spinjs/runtime\` |
+| \`@spinjs/components/select\` | \`@spinjs/spin/select\` |
+| Style helpers, actions and prop helpers | \`@spinjs/spin\` |
 | \`spin/styles.css\` or \`spin.css\` | \`acme-ui/styles.css\` |
 | \`spin/tokens\` and \`spin/icons\` | \`acme-ui/tokens\` and \`acme-ui/icons\` |
-| \`spin/primitives\` or \`@spinjs/runtime/primitives\` | \`acme-ui/primitives\` |
+| \`spin/primitives\` or \`@spinjs/spin/primitives\` | \`acme-ui/primitives\` |
 | \`spin/components\` | \`acme-ui/components\` |
 
 Replace string utilities such as \`p-4\` with \`ui({ padding: tokens.spacing[4] })\`. Put \`field()\` on inputs and \`button()\` on buttons that relied on automatic styling. The generated stylesheet is an import, not a file you maintain.
 
-For each edited component, compare your copy with the new example. In a select template, use \`import { select } from "@spinjs/runtime/select"\` instead of importing a local presentation file. If you wrote custom behavior using the old factory directly, its name now ends in \`Machine\`, for example \`sliderMachine\`. Replace controller calls with [methods on the element and change events](/docs/components/element-api).
+For each edited component, compare your copy with the new example. In a select template, use \`import { select } from "@spinjs/spin/select"\` instead of importing a local presentation file. If you wrote custom behavior using the old factory directly, its name now ends in \`Machine\`, for example \`sliderMachine\`. Replace controller calls with [methods on the element and change events](/docs/components/element-api).
 
 Restart your dev server to refresh types. Run your build, then open a migrated control, make a selection with the keyboard and verify the submitted value. A successful build alone can’t tell you whether the tag was registered.`,
   },

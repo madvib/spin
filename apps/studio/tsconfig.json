@@ -25,7 +25,7 @@
       "spin/components/*.spin": [
         "./spin/components/*.spin"
       ],
-      "@spinjs/runtime/examples": [
+      "@spinjs/spin/examples": [
         "../../packages/components/src/examples.ts"
       ],
       "@spinjs/theme": [

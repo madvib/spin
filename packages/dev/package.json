@@ -203,10 +203,10 @@
     "solid-js": "^1.9.3"
   },
   "peerDependencies": {
-    "@spinjs/runtime": "workspace:*"
+    "@spinjs/spin": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@spinjs/runtime": {
+    "@spinjs/spin": {
       "optional": true
     }
   }

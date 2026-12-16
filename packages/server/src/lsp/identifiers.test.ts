@@ -7,7 +7,7 @@ const namesOf = (text: string, filename = "file.ts"): string[] =>
 describe("findIdentifiers", () => {
   test("references and member segments are found; imports, bindings, and object keys are not", () => {
     const text = [
-      'import { button } from "@spinjs/runtime/primitives";',
+      'import { button } from "@spinjs/spin/primitives";',
       "function render(count: number) {",
       "  const label = button({ tone: \"primary\" });",
       "  return tokens.color[count];",

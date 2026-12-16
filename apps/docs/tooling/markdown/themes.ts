@@ -87,7 +87,7 @@ export function buildThemeMarkdown(routePath: string): string | undefined {
         "",
         "## Tokens become variables and utilities",
         "",
-        "Import `tokens` from your brand (for example `acme-ui/tokens`). Use them in `ui()` from `@spinjs/runtime`:",
+        "Import `tokens` from your brand (for example `acme-ui/tokens`). Use them in `ui()` from `@spinjs/spin`:",
         "",
         "- `color.primary` → `backgroundColor: tokens.color.primary`.",
         "- `spacing.4` → `gap: tokens.spacing[4]`.",
