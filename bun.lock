@@ -133,7 +133,7 @@
     },
     "packages/dev": {
       "name": "@spinjs/dev",
-      "version": "0.4.0-dev.137",
+      "version": "0.4.0-dev.138",
       "bin": {
         "spin": "./dist/cli/main.js",
       },
@@ -210,7 +210,7 @@
     },
     "packages/runtime": {
       "name": "@spinjs/spin",
-      "version": "0.4.0-dev.137",
+      "version": "0.4.0-dev.138",
       "dependencies": {
         "alien-signals": "^3.2.1",
         "perfect-freehand": "^1.2.3",
