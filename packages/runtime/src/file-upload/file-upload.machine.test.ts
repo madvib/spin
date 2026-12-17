@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { fileUpload } from "./file-upload.machine.ts";
 const createFileUploadBridge = fileUpload.createBridge;
 import type { FileUploadApi } from "./file-upload.machine.ts";

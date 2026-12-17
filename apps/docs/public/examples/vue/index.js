@@ -3191,6 +3191,16 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
+var linearGradient = (angle, ...stops) => ({ gradient: {
+	angle,
+	stops
+} });
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -4693,6 +4703,207 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
+// ../../packages/primitives/src/primitives/progress.primitive.ts
+var sweepVars = {
+	"--progress-sweep-from": "transparent",
+	"--progress-sweep-to": tokens.color.primary
+};
+var sweepAnimation = animate("progress-indeterminate", tokens.motion.duration.loop, tokens.motion.easing.linear);
+var classSweepFill = {
+	backgroundImage: linearGradient(90, [
+		v("--progress-sweep-from"),
+		0,
+		pct(33)
+	], [
+		v("--progress-sweep-to"),
+		pct(42),
+		pct(58)
+	], [
+		v("--progress-sweep-from"),
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var nativeSweepFill = {
+	backgroundImage: linearGradient(90, [
+		"transparent",
+		0,
+		pct(33)
+	], [
+		tokens.color.primary,
+		pct(42),
+		pct(58)
+	], [
+		"transparent",
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var indeterminateBody = {
+	vars: sweepVars,
+	...classSweepFill
+};
+var clearBar = { backgroundColor: "transparent" };
+var stripedFill = { backgroundImage: linearGradient(90, [
+	tokens.color.surface_raised,
+	pct(0),
+	pct(6.25)
+], [
+	tokens.color.primary,
+	pct(6.25),
+	pct(12.5)
+], [
+	tokens.color.surface_raised,
+	pct(12.5),
+	pct(18.75)
+], [
+	tokens.color.primary,
+	pct(18.75),
+	pct(25)
+], [
+	tokens.color.surface_raised,
+	pct(25),
+	pct(31.25)
+], [
+	tokens.color.primary,
+	pct(31.25),
+	pct(37.5)
+], [
+	tokens.color.surface_raised,
+	pct(37.5),
+	pct(43.75)
+], [
+	tokens.color.primary,
+	pct(43.75),
+	pct(50)
+], [
+	tokens.color.surface_raised,
+	pct(50),
+	pct(56.25)
+], [
+	tokens.color.primary,
+	pct(56.25),
+	pct(62.5)
+], [
+	tokens.color.surface_raised,
+	pct(62.5),
+	pct(68.75)
+], [
+	tokens.color.primary,
+	pct(68.75),
+	pct(75)
+], [
+	tokens.color.surface_raised,
+	pct(75),
+	pct(81.25)
+], [
+	tokens.color.primary,
+	pct(81.25),
+	pct(87.5)
+], [
+	tokens.color.surface_raised,
+	pct(87.5),
+	pct(93.75)
+], [
+	tokens.color.primary,
+	pct(93.75),
+	pct(100)
+]) };
+var progress = definePrimitive("progress", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		borderRadius: tokens.radius.full,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		backgroundColor: tokens.color.field,
+		overflow: "hidden",
+		appearance: "none",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		nest: {
+			"progress&::-webkit-progress-bar": {
+				display: "block",
+				width: "full",
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full",
+				WebkitAppearance: "none"
+			},
+			"progress&::-webkit-progress-value": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				WebkitAppearance: "none"
+			},
+			"progress&::-moz-progress-bar": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				MozAppearance: "none"
+			},
+			"progress&:indeterminate": { ...nativeSweepFill },
+			"progress&:indeterminate::-webkit-progress-bar": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-moz-progress-bar": {
+				MozAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-webkit-progress-value": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"&[aria-busy=\"true\"]": { position: "relative" },
+			"&[aria-busy=\"true\"]::before": {
+				content: text(""),
+				position: "absolute",
+				height: tokens.spacing[1],
+				backgroundColor: tokens.color.primary,
+				insetInline: 0,
+				insetBlockStart: 0,
+				transformOrigin: "left",
+				animation: animate("progress-busy", tokens.motion.duration.loop, tokens.motion.easing.linear)
+			}
+		}
+	},
+	variants: {
+		indeterminate: { true: {
+			...indeterminateBody,
+			nest: {
+				"progress&::-webkit-progress-bar": {
+					WebkitAppearance: "none",
+					...clearBar
+				},
+				"progress&::-moz-progress-bar": {
+					MozAppearance: "none",
+					...clearBar
+				},
+				"progress&::-webkit-progress-value": {
+					WebkitAppearance: "none",
+					...clearBar
+				}
+			}
+		} },
+		striped: { true: { nest: {
+			"progress&::-webkit-progress-value": { ...stripedFill },
+			"progress&::-moz-progress-bar": { ...stripedFill }
+		} } },
+		size: {
+			sm: { height: tokens.spacing[1] },
+			md: { height: tokens.spacing[2] },
+			lg: { height: tokens.spacing[3] }
+		}
+	}
+});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -8043,36 +8254,6 @@ function onErrorCaptured(hook, target = currentInstance) {
 	injectHook("ec", hook, target);
 }
 var NULL_DYNAMIC_COMPONENT = Symbol.for("v-ndc");
-function renderList(source, renderItem, cache, index) {
-	let ret;
-	const cached = cache && cache[index];
-	const sourceIsArray = isArray(source);
-	if (sourceIsArray || isString(source)) {
-		const sourceIsReactiveArray = sourceIsArray && isReactive(source);
-		let needsWrap = false;
-		if (sourceIsReactiveArray) {
-			needsWrap = !isShallow(source);
-			source = shallowReadArray(source);
-		}
-		ret = new Array(source.length);
-		for (let i = 0, l = source.length; i < l; i++) ret[i] = renderItem(needsWrap ? toReactive(source[i]) : source[i], i, void 0, cached && cached[i]);
-	} else if (typeof source === "number") {
-		ret = new Array(source);
-		for (let i = 0; i < source; i++) ret[i] = renderItem(i + 1, i, void 0, cached && cached[i]);
-	} else if (isObject(source)) {
-		if (source[Symbol.iterator]) ret = Array.from(source, (item, i) => renderItem(item, i, void 0, cached && cached[i]));
-		else {
-			const keys = Object.keys(source);
-			ret = new Array(keys.length);
-			for (let i = 0, l = keys.length; i < l; i++) {
-				const key = keys[i];
-				ret[i] = renderItem(source[key], key, i, cached && cached[i]);
-			}
-		}
-	} else ret = [];
-	if (cache) cache[index] = ret;
-	return ret;
-}
 var getPublicInstance = (i) => {
 	if (!i) return null;
 	if (isStatefulComponent(i)) return getComponentPublicInstance(i);
@@ -10356,107 +10537,40 @@ function normalizeContainer(container) {
 	if (isString(container)) return document.querySelector(container);
 	return container;
 }
+// examples/vue/subjects/Styles.vue?vue&type=script&setup=true&lang.ts
+var ready = 34;
+var total = 50;
 // examples/vue/subjects/Styles.vue
 var Styles_default = /* @__PURE__ */ defineComponent({
 	__name: "Styles",
 	setup(__props) {
-		const metrics = [
-			["Deploys this week", "18"],
-			["Median roll-out", "4m 12s"],
-			["Failed releases", "0"]
-		];
-		const swatches = [
-			["primary", tokens.color.primary],
-			["accent", tokens.color.accent],
-			["success", tokens.color.success],
-			["warning", tokens.color.warning],
-			["danger", tokens.color.danger]
-		];
 		return (_ctx, _cache) => {
 			return openBlock(), createElementBlock("section", { class: normalizeClass(unref(ui)({
-				display: "flex",
-				flexDirection: "column",
-				gap: unref(tokens).spacing[4],
-				padding: unref(tokens).spacing[6],
-				backgroundColor: unref(tokens).color.surface_raised,
-				borderWidth: unref(tokens).border.width,
-				borderStyle: "solid",
-				borderColor: unref(tokens).color.border,
+				display: "grid",
+				gap: unref(tokens).spacing[3],
+				padding: unref(tokens).spacing[5],
 				borderRadius: unref(tokens).radius.lg,
-				boxShadow: unref(tokens).shadow.sm,
-				states: { hover: { borderColor: unref(tokens).color.border_strong } }
+				backgroundColor: unref(tokens).color.surface_raised,
+				boxShadow: unref(tokens).shadow.sm
 			})) }, [
 				createBaseVNode("span", { class: normalizeClass(unref(ui)({
 					textStyle: "overline",
-					color: unref(tokens).color.text_muted
-				})) }, " Tokens, not classes ", 2),
+					color: unref(tokens).color.primary
+				})) }, "Production", 2),
 				createBaseVNode("h2", { class: normalizeClass(unref(ui)({
-					textStyle: "heading",
+					textStyle: "title",
 					margin: 0
-				})) }, "One card, styled entirely from the theme", 2),
-				createBaseVNode("p", { class: normalizeClass(unref(ui)({
-					textStyle: "body",
-					color: unref(tokens).color.text_muted,
-					margin: 0
-				})) }, " Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens through ui(). Switch the theme above and the same code re-skins. ", 2),
-				createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					display: "flex",
-					flexWrap: "wrap",
-					gap: unref(tokens).spacing[8]
-				})) }, [(openBlock(), createElementBlock(Fragment, null, renderList(metrics, ([label, value]) => {
-					return createBaseVNode("div", {
-						key: label,
-						class: normalizeClass(unref(ui)({
-							display: "flex",
-							flexDirection: "column",
-							gap: unref(tokens).spacing[1]
-						}))
-					}, [createBaseVNode("span", { class: normalizeClass(unref(ui)({ textStyle: "display" })) }, toDisplayString(value), 3), createBaseVNode("span", { class: normalizeClass(unref(ui)({
-						textStyle: "caption",
-						color: unref(tokens).color.text_muted
-					})) }, toDisplayString(label), 3)], 2);
-				}), 64))], 2),
-				createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					display: "flex",
-					flexDirection: "column",
-					gap: unref(tokens).spacing[2]
-				})) }, [createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					height: unref(tokens).spacing[2],
-					backgroundColor: unref(tokens).color.surface,
-					borderRadius: unref(tokens).radius.full,
-					overflow: "hidden"
-				})) }, [createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					height: "100%",
-					width: "68%",
-					backgroundColor: unref(tokens).color.primary,
-					borderRadius: unref(tokens).radius.full
-				})) }, null, 2)], 2), createBaseVNode("span", { class: normalizeClass(unref(ui)({
+				})) }, "Checkout API · v2.4.0", 2),
+				createBaseVNode("progress", {
+					class: normalizeClass(unref(progress)()),
+					"aria-label": "Rollout progress",
+					value: ready,
+					max: total
+				}, null, 2),
+				createBaseVNode("span", { class: normalizeClass(unref(ui)({
 					textStyle: "caption",
 					color: unref(tokens).color.text_muted
-				})) }, " Roll-out progress ", 2)], 2),
-				createBaseVNode("div", { class: normalizeClass(unref(ui)({
-					display: "flex",
-					flexWrap: "wrap",
-					gap: unref(tokens).spacing[4]
-				})) }, [(openBlock(), createElementBlock(Fragment, null, renderList(swatches, ([name, token]) => {
-					return createBaseVNode("div", {
-						key: name,
-						class: normalizeClass(unref(ui)({
-							display: "flex",
-							flexDirection: "column",
-							alignItems: "center",
-							gap: unref(tokens).spacing[1]
-						}))
-					}, [createBaseVNode("span", { class: normalizeClass(unref(ui)({
-						width: unref(tokens).spacing[8],
-						height: unref(tokens).spacing[8],
-						borderRadius: unref(tokens).radius.md,
-						backgroundColor: token
-					})) }, null, 2), createBaseVNode("span", { class: normalizeClass(unref(ui)({
-						textStyle: "caption",
-						color: unref(tokens).color.text_muted
-					})) }, toDisplayString(name), 3)], 2);
-				}), 64))], 2)
+				})) }, toDisplayString(ready) + " of " + toDisplayString(total) + " instances updated ", 2)
 			], 2);
 		};
 	}

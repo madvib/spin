@@ -1,154 +1,79 @@
-/**
- * Light & Dark Modes: one design resolved for different appearances.
- */
-import { A } from "@solidjs/router";
-import type { JSX } from "solid-js";
-import { mode, theme } from "@spinjs/kit";
-import { Code } from "@docs/ui/code-frame.tsx";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { mode } from "@spinjs/kit";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { SplitExample } from "@docs/ui/split-example.tsx";
-import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { badge, button } from "minimal-ui/primitives";
+import { button } from "minimal-ui/primitives";
+import { modeGuide } from "./mode-guide.ts";
 
-function ModeCard(props: {
-  readonly value: () => string;
-  readonly label: string;
-  readonly blurb: string;
-}): JSX.Element {
+const previewModes = ["Page", "Light", "Dark"] as const;
+
+function ModePreview(): JSX.Element {
+  const [choice, setChoice] = createSignal<typeof previewModes[number]>("Page");
+  const override = () => choice() === "Page" ? undefined : choice().toLowerCase();
   return (
-    <div
-      data-theme={theme()}
-      data-mode={props.value()}
-      class={ui({
-        display: "flex",
-        flexDirection: "column",
-        gap: tokens.spacing[2],
-        borderRadius: tokens.radius.md,
-        borderWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        padding: tokens.spacing[4],
-      })}
-    >
-      <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-        data-mode="{props.value()}" ({props.label})
-      </span>
-      <p class={ui({ color: tokens.color.text_muted })}>{props.blurb}</p>
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], marginBlock: tokens.spacing[4] })}>
       <div
+        role="group"
+        aria-label="Booking preview mode"
+        class={ui({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[2] })}
+      >
+        <For each={previewModes}>
+          {(name) => (
+            <button
+              type="button"
+              aria-pressed={choice() === name}
+              class={choice() === name ? button({ tone: "primary", size: "sm" }) : button({ tone: "secondary", size: "sm" })}
+              onClick={() => setChoice(name)}
+            >
+              {name}
+            </button>
+          )}
+        </For>
+      </div>
+      <figure
+        aria-label="Booking preview"
+        data-mode={override()}
         class={ui({
-          display: "flex",
-          alignItems: "center",
+          display: "grid",
           gap: tokens.spacing[2],
-          paddingTop: tokens.spacing[1],
+          padding: tokens.spacing[4],
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          borderRadius: tokens.radius.lg,
+          backgroundColor: tokens.color.surface,
+          color: tokens.color.text,
         })}
       >
-        <button type="button" class={button({ tone: "primary" })}>
-          Primary
-        </button>
-        <span class={badge({})}>Badge</span>
-      </div>
+        <figcaption class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+          {override() ? `data-mode="${override()}"` : `Inherits ${mode()} from the page`}
+        </figcaption>
+        <span class={ui({ textStyle: "heading" })}>Friday at 8:00 pm</span>
+        <span class={ui({ textStyle: "body" })}>2 tickets · Row C · Seats 12 and 13</span>
+      </figure>
     </div>
   );
 }
 
 export default function ThemesModes(): JSX.Element {
-  const oppositeMode = () => (mode() === "dark" ? "light" : "dark");
-
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Light & Dark Modes"
-        lede="Use one set of styles and switch colors without moving the layout."
+        lede="Set the appearance of a page or a single preview, and restore the reader’s choice before the page appears."
       />
-
-      <Section id="model" title="Try dark mode on just one card">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Set <code>data-mode="dark"</code> on the card. Everything inside it uses the theme’s
-          dark colors, shadows and focus styles. Move that attribute to the document element to
-          change the whole page. Your calls still use <code>tokens.color.surface</code> and
-          <code> tokens.color.text_muted</code> in either mode.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[4] })}>
-          <SplitExample
-            title={`The page is ${mode()}, inner card is ${oppositeMode()}`}
-            code={THEMES_SNIPPETS.subtreeMode}
-            lang="html"
-            playgroundExample="themes-dual-mode"
-          >
-            <div
-              class={ui({
-                display: "grid",
-                width: "full",
-                gap: tokens.spacing[3],
-                gridTemplateColumns: { sm: 2 },
-              })}
-            >
-              <ModeCard value={mode} label="page" blurb="Inherits the page's current mode." />
-              <ModeCard
-                value={oppositeMode}
-                label="subtree"
-                blurb="Scoped to the opposite mode on this container."
-              />
-            </div>
-          </SplitExample>
-        </div>
-      </Section>
-
-      <Section id="overrides" title="Override only the tokens that change">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A token's <code class={ui({ textStyle: "code" })}>$value</code> is its base. Add <code class={ui({ textStyle: "code" })}>$modes.dark</code> when that token
-          needs a different value in dark mode. Tokens that do not change inherit the base value,
-          and aliases resolve inside the active mode.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={THEMES_SNIPPETS.modeToken} lang="json" title="spin/acme/tokens.json" />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Studio writes these overrides when you edit a role in the dark preview. The JSON is the
-          same document you can edit and review by hand.
-        </p>
-      </Section>
-
-      <Section id="invariance" title="Mode changes must not move the layout">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Switching appearance should never reflow a paragraph or resize a control. Spin therefore
-          allows mode overrides only for roles that can change appearance without changing
-          structure: color, shadow, and focus geometry.
-        </p>
-        <ul class={ui({ maxWidth: tokens.prose.measure })}>
-          <li>
-            <strong>May vary:</strong> <code class={ui({ textStyle: "code" })}>color.*</code>, <code class={ui({ textStyle: "code" })}>shadow.*</code>, per-element
-            color and shadow tokens, and focus ring geometry.
-          </li>
-          <li>
-            <strong>Stay constant:</strong> spacing, typography, radius, border width, motion,
-            breakpoints, icon sizes, and stacking.
-          </li>
-        </ul>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          The invariance check rejects a <code class={ui({ textStyle: "code" })}>$modes</code> override on a token that would move the
-          layout.
-        </p>
-      </Section>
-
-      <Section id="switching" title="Switch modes from your UI">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Copy the mode picker when you want a ready-made control, or set the dataset directly. Spin
-          reads <code class={ui({ textStyle: "code" })}>data-mode</code> from the document, so one assignment changes the whole page.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={THEMES_SNIPPETS.pickers} lang="ts" title="Switching modes" />
-        </div>
-      </Section>
-
-      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Palette and density facets compose with mode. See{" "}
-        <A href="/docs/theme/facets">Alternate Palettes</A> and{" "}
-        <A href="/docs/theme/density">Density</A>.
-      </p>
+      <For each={modeGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "model"}>
+              <ModePreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

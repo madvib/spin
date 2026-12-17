@@ -7,7 +7,7 @@ Install this package as a development dependency. Pair it with [`@spinjs/spin`](
 ```sh
 npm install -D @spinjs/dev
 npm install @spinjs/spin
-npx spin init --name acme --prefix acme
+npx spin init --name your-brand --prefix your-brand
 ```
 
 Run these commands from your app’s root. The initializer asks about your bundler, starting theme and optional tools. If it has already added the plugin, don’t add it again.
@@ -17,22 +17,22 @@ Run these commands from your app’s root. The initializer asks about your bundl
 In your app entry, import the stylesheet once:
 
 ```ts
-import "acme-ui/styles.css";
+import "your-brand-ui/styles.css";
 ```
 
-`acme-ui` is an import name Spin creates for the `acme` brand. There’s no third package to install. If you kept the default brand name, use `default-ui` instead.
+`your-brand-ui` is the import name Spin creates for the `your-brand` brand. There’s no third package to install. If you kept the default brand name, use `default-ui` instead.
 
 In React, for example:
 
 ```tsx
-import { button } from "acme-ui/primitives";
+import { button } from "your-brand-ui/primitives";
 
 export function Save() {
   return <button type="submit" className={button({ tone: "primary" })}>Save</button>;
 }
 ```
 
-Open Studio from your Vite dev server, or run `npx spin studio`. Change the primary color and preview the button before saving. Studio saves your theme in `spin/acme/tokens.json`, so you can review the changes with the rest of your code.
+Open Studio from your Vite dev server, or run `npx spin studio`. Change the primary color and preview the button before saving. Studio saves your theme in `spin/your-brand/tokens.json`, so you can review the changes with the rest of your code.
 
 Run your usual production build. Spin reports mistakes such as an unknown button tone or a style it can’t generate. In an existing app, [limit checks to the folders you’re migrating](https://spinjs.pages.dev/docs/getting-started/paths) with `include` in `spin.ts`.
 
@@ -63,4 +63,4 @@ export default {
 
 The [agent guide](https://spinjs.pages.dev/docs/tooling/mcp) explains how to connect `spin mcp`. For editor diagnostics, lint configuration and build errors, see [Build checks](https://spinjs.pages.dev/docs/tooling/lints).
 
-[Quickstart](https://spinjs.pages.dev/docs/getting-started/quickstart) · [CLI and package reference](https://spinjs.pages.dev/docs/tooling/cli) · [Upgrading from 0.3](https://spinjs.pages.dev/docs/getting-started/paths#upgrade-0-3)
+[Quickstart](https://spinjs.pages.dev/docs/getting-started/quickstart) · [CLI and package reference](https://spinjs.pages.dev/docs/tooling/cli)

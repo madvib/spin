@@ -9,6 +9,7 @@
 
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { classTokens, expandVariantGroups, parse } from "@spinjs/spinnaret/markup";
 
 /** A component parse past this long is pathological, not large. */
 export const PARSE_BUDGET_MS = 2000;
@@ -25,26 +26,8 @@ export class ParseBudgetError extends Error {
 
 /* ------------------------------------------------------- the candidates -- */
 
-type RuntimeSyntax = Pick<
-  typeof import("@spinjs/spin/syntax"),
-  "classTokens" | "expandVariantGroups" | "parse"
->;
-
-let syntaxCache: RuntimeSyntax | undefined;
-
-async function syntax(): Promise<RuntimeSyntax | undefined> {
-  if (syntaxCache === undefined) {
-    // A failed import is not cached: a later call may succeed.
-    syntaxCache = await import("@spinjs/spin/syntax").catch(() => undefined);
-  }
-  return syntaxCache;
-}
-
-function expandGroups(text: string, runtime: RuntimeSyntax | undefined): string[] {
-  if (runtime === undefined) {
-    return text.split(/\s+/).filter((token) => token.length > 0);
-  }
-  return runtime.expandVariantGroups(text).split(/\s+/).filter((token) => token.length > 0);
+function expandGroups(text: string): string[] {
+  return expandVariantGroups(text).split(/\s+/).filter((token) => token.length > 0);
 }
 
 /** The files a scope walk reads. */
@@ -74,16 +57,15 @@ export async function candidatesIn(
   files: readonly string[],
   staged?: (file: string) => string | undefined,
 ): Promise<Set<string>> {
-  const runtime = await syntax();
   const out = new Set<string>();
   for (const file of files) {
-    for (const cls of classesIn(file, runtime, staged?.(file))) out.add(cls);
+    for (const cls of classesIn(file, staged?.(file))) out.add(cls);
   }
   return out;
 }
 
 /** The classes one file declares. */
-function classesIn(path: string, runtime: RuntimeSyntax | undefined, staged?: string): string[] {
+function classesIn(path: string, staged?: string): string[] {
   let text = staged;
   if (text === undefined) {
     try {
@@ -100,19 +82,17 @@ function classesIn(path: string, runtime: RuntimeSyntax | undefined, staged?: st
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "")
         .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>\s*/g, "")
         .replace(/<\/?template(\s[^>]*)?>/g, "");
-      if (runtime !== undefined) {
-        const start = Date.now();
-        const ir = runtime.parse(stripped);
-        if (Date.now() - start > PARSE_BUDGET_MS) throw new ParseBudgetError(path);
-        return runtime.classTokens(ir);
-      }
+      const start = Date.now();
+      const ir = parse(stripped);
+      if (Date.now() - start > PARSE_BUDGET_MS) throw new ParseBudgetError(path);
+      return classTokens(ir);
     } catch {
       // Not a component: fall through to the regex scan below.
     }
   }
   const out: string[] = [];
   for (const match of text.matchAll(CLASS_ATTRIBUTE)) {
-    pushLiteralClasses(out, match[1] ?? match[2], match[3], runtime);
+    pushLiteralClasses(out, match[1] ?? match[2], match[3]);
   }
   for (
     const match of text.matchAll(
@@ -120,7 +100,7 @@ function classesIn(path: string, runtime: RuntimeSyntax | undefined, staged?: st
     )
   ) {
     for (const literal of (match[1] ?? "").matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
-      pushLiteralClasses(out, literal[1] ?? literal[2], literal[3], runtime);
+      pushLiteralClasses(out, literal[1] ?? literal[2], literal[3]);
     }
   }
   return out;
@@ -131,20 +111,19 @@ function pushLiteralClasses(
   out: string[],
   quoted: string | undefined,
   template: string | undefined,
-  runtime: RuntimeSyntax | undefined,
 ): void {
   if (quoted !== undefined) {
-    for (const cls of expandGroups(quoted, runtime)) out.push(cls);
+    for (const cls of expandGroups(quoted)) out.push(cls);
     return;
   }
-  for (const cls of templateClasses(template ?? "", runtime)) out.push(cls);
+  for (const cls of templateClasses(template ?? "")) out.push(cls);
 }
 
 /** Template-literal classes: static text plus quoted literals inside holes. */
-function templateClasses(text: string, runtime: RuntimeSyntax | undefined): string[] {
+function templateClasses(text: string): string[] {
   const out: string[] = [];
   for (const inner of text.matchAll(/"([^"]*)"|'([^']*)'/g)) {
-    for (const cls of expandGroups(inner[1] ?? inner[2] ?? "", runtime)) out.push(cls);
+    for (const cls of expandGroups(inner[1] ?? inner[2] ?? "")) out.push(cls);
   }
   for (const cls of staticClasses(text)) out.push(cls);
   return out;

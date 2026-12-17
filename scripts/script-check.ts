@@ -19,7 +19,7 @@ import {
   type Node,
   parse,
   stripScript,
-} from "../packages/runtime/src/runtime/syntax/index.ts";
+} from "@spinjs/spinnaret/markup";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
@@ -67,7 +67,7 @@ function emitTemplateChecks(nodes: readonly Node[], out: string[]): void {
     }
     for (const use of node.actions) {
       if (use.param !== undefined) {
-        const action = `typeof import("@spinjs/spin/syntax").ACTIONS[${JSON.stringify(use.name)}]`;
+        const action = `typeof import("@spinjs/spin").ACTIONS[${JSON.stringify(use.name)}]`;
         out.push(`{ const __param: Parameters<${action}>[1] = (${use.param}); void __param; }`);
       }
     }
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
       emitTemplateChecks(ir.nodes, templateChecks);
       const virtualModule = [
         ...(stripped.propsDecl === undefined ? [stripped.module] : [
-          'import { props as __spinProps } from "@spinjs/spin/syntax";',
+          'import { props as __spinProps } from "@spinjs/spin";',
           stripped.module.replace(/^(\s*const\s+[\w$]+\s*=\s*)props\b/m, "$1__spinProps"),
         ]),
         ...stripped.bindings.map((b) => `void ${b};`),

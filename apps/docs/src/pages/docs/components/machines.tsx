@@ -1,78 +1,63 @@
-/**
- * State machines and runtime: build custom behavior when the browser does not own it.
- */
-import { createSignal } from "solid-js";
-import type { JSX } from "solid-js";
-import { computed, effect, signal } from "@spinjs/spin/syntax";
+import { createSignal, onCleanup, type JSX } from "solid-js";
+import { computed, effect } from "@spinjs/spin";
+import { interpret } from "@spinjs/spin/fsm";
+import { selectMachine } from "@spinjs/spin/select";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import machinesMd from "../../../content/machines.md?raw";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { button } from "minimal-ui/primitives";
+import { button, card } from "minimal-ui/primitives";
 
-function SignalDemo(): JSX.Element {
-  const count = signal(0);
-  const doubled = computed(() => count() * 2);
-  const [log, setLog] = createSignal<readonly string[]>([]);
-  const [shown, setShown] = createSignal(0);
-  effect(() => {
-    setLog((previous) => [`count: ${count()}, doubled: ${doubled()}`, ...previous].slice(0, 4));
-    setShown(count());
+function SelectDemo(): JSX.Element {
+  const picker = interpret(selectMachine({
+    items: [
+      { value: "18:00", label: "6:00 pm" },
+      { value: "20:00", label: "8:00 pm" },
+    ],
+    value: ["18:00"],
+    loopFocus: true,
+  }));
+  const snapshot = computed(() => {
+    const { value, context } = picker.state;
+    return {
+      phase: value,
+      highlighted: context.highlightedValue === null ? "None" : context.labels[context.highlightedValue],
+      selected: context.labels[context.value[0]!],
+    };
   });
+  const [view, setView] = createSignal(snapshot());
+  const stopWatching = effect(() => { setView(snapshot()); });
+  onCleanup(() => {
+    stopWatching();
+    picker.stop();
+  });
+  const open = () => view().phase === "open";
+  const choose = () => {
+    const value = picker.state.context.highlightedValue;
+    if (value !== null) picker.send({ type: "ITEM.CLICK", value });
+  };
+  const frame = card({ width: "wide" });
+  const row = ui({ display: "flex", justifyContent: "between", gap: tokens.spacing[3] });
+  const control = button({ tone: "secondary", size: "sm" });
   return (
-    <div
-      class={ui({
-        display: "grid",
-        gap: tokens.spacing[4],
-        borderRadius: tokens.radius.lg,
-        borderWidth: tokens.border.width,
-        borderStyle: "solid",
-        borderColor: tokens.color.border,
-        backgroundColor: tokens.color.surface_raised,
-        padding: tokens.spacing[4],
-        gridTemplateColumns: { md: 2 },
-      })}
-    >
-      <div>
-        <p class={ui({ textStyle: "body" })}>
-          Count: <code class={ui({ textStyle: "code" })}>{shown()}</code> · Doubled: <code class={ui({ textStyle: "code" })}>{shown() * 2}</code>
-        </p>
-        <div
-          class={ui({
-            marginTop: tokens.spacing[3],
-            display: "flex",
-            flexWrap: "wrap",
-            gap: tokens.spacing[2],
-          })}
-        >
-          <button
-            type="button"
-            class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => count(count() + 1)}
-          >
-            count(count() + 1)
-          </button>
-          <button
-            type="button"
-            class={button({ tone: "secondary", size: "sm" })}
-            onClick={() => count(0)}
-          >
-            count(0)
-          </button>
-        </div>
-      </div>
-      <div>
-        <p class={ui({ textTransform: "uppercase", color: tokens.color.text_muted })}>
-          Effect log (newest first)
-        </p>
-        <ul class={ui({ listStyleType: "none", margin: 0, padding: 0 })}>
-          {log().map((entry) => (
-            <li>
-              <code class={ui({ textStyle: "code" })}>{entry}</code>
-            </li>
-          ))}
-        </ul>
+    <div class={frame.root} role="group" aria-label="Select machine">
+      <div class={row}>State <output aria-label="State">{view().phase}</output></div>
+      <div class={row}>Highlighted <output aria-label="Highlighted">{view().highlighted}</output></div>
+      <div class={row}>Selected <output aria-label="Selected">{view().selected}</output></div>
+      <div class={frame.footer}>
+        <button type="button" class={control} disabled={open()} onClick={() => picker.send({ type: "OPEN" })}>
+          Open
+        </button>
+        <button type="button" class={control} disabled={!open()} onClick={() => picker.send({ type: "CONTENT.ARROW_DOWN" })}>
+          Next option
+        </button>
+        <button type="button" class={control} disabled={!open()} onClick={() => picker.send({ type: "LAYER.ESCAPE" })}>
+          Escape
+        </button>
+        <button type="button" class={control} disabled={!open()} onClick={choose}>
+          Enter
+        </button>
       </div>
     </div>
   );
@@ -83,17 +68,16 @@ export default function AuthoringMachines(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="State machines & runtime"
-        lede="Build custom behavior when the browser does not own the state."
+        lede="How a component turns input into state changes, DOM updates and events your app can use."
       />
       <Markdown text={machinesMd} />
-      <Section id="demo" title="Signals, live">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The counter runs on the runtime's own <code class={ui({ textStyle: "code" })}>signal</code>, <code class={ui({ textStyle: "code" })}>computed</code>, and{" "}
-          <code class={ui({ textStyle: "code" })}>effect</code> primitives.
+      <Section id="demo" title="Inspect the running machine">
+        <p class={ui({ maxWidth: tokens.prose.measure, marginBottom: tokens.spacing[4] })}>
+          These buttons send events directly to Select’s machine. Choose Open, Next option and Escape.
+          Repeat with Enter instead of Escape and compare the selected time. Next option wraps around
+          because this instance enables <code>loopFocus</code>.
         </p>
-        <div class={ui({ marginTop: tokens.spacing[3] })}>
-          <SignalDemo />
-        </div>
+        <SelectDemo />
       </Section>
     </main>
   );

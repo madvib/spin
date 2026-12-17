@@ -5,24 +5,63 @@
       "fonts": [
         {
           "family": "DM Sans",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/dm-sans:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
-          "weight": "100 1000",
+          "weight": "100 900",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "dm-sans",
+            "release": "5.3.1",
+            "subset": "latin",
+            "axes": [
+              "wght"
+            ],
+            "file": "latin-wght-normal.woff2",
+            "integrity": "sha256-n+pgipR+ZwIMM8rZpv49YMVBGd+4z/h3aKgRehXtdUM=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/dm-sans"
+            }
+          }
         },
         {
           "family": "Archivo Black",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/archivo-black@latest/latin-400-normal.woff2) format(\"woff2\")",
           "weight": "400",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "archivo-black",
+            "release": "5.3.1",
+            "subset": "latin",
+            "file": "latin-400-normal.woff2",
+            "integrity": "sha256-JfM+Yc+ZWr1r5ikxzwO/QnKGJZF3tDYYzEEO4BV8/TA=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/archivo-black"
+            }
+          }
         },
         {
           "family": "Space Mono",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/space-mono@latest/latin-400-normal.woff2) format(\"woff2\")",
           "weight": "400",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "space-mono",
+            "release": "5.3.1",
+            "subset": "latin",
+            "file": "latin-400-normal.woff2",
+            "integrity": "sha256-+0qBotCok+XDjDlKfnFqHO8LJGEKCvSclvbVKb1mvys=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/space-mono"
+            }
+          }
         }
       ]
     }
@@ -261,7 +300,7 @@
     "on-danger": {
       "$type": "color",
       "$value": "{color.on-semantic-error}",
-      "$description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` \u2014 the role the contract requires, the floor is measured on, and the danger button and the danger badge wear \u2014 so the two names can never disagree."
+      "$description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` — the role the contract requires, the floor is measured on, and the danger button and the danger badge wear — so the two names can never disagree."
     },
     "on-semantic-info": {
       "$type": "color",
@@ -350,13 +389,13 @@
       "brand": {
         "$type": "fontFamily",
         "$value": "Bricolage Grotesque, Space Grotesk, ui-sans-serif, system-ui, sans-serif",
-        "$description": "The logotype face \u2014 one brand, every language."
+        "$description": "The logotype face — one brand, every language."
       }
     },
     "style": {
       "display": {
         "$type": "typography",
-        "$description": "Display \u2014 the largest statement on the page. Hero headings (h1 reads it). Not section titles (that's title).",
+        "$description": "Display — the largest statement on the page. Hero headings (h1 reads it). Not section titles (that's title).",
         "$value": {
           "family": "{font.family.heading}",
           "size": "{font.size.3xl}",
@@ -367,7 +406,7 @@
       },
       "title": {
         "$type": "typography",
-        "$description": "Title \u2014 the section title. h2 and stat figures read it. Not subsections (that's heading).",
+        "$description": "Title — the section title. h2 and stat figures read it. Not subsections (that's heading).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.2xl}",
@@ -378,7 +417,7 @@
       },
       "heading": {
         "$type": "typography",
-        "$description": "Heading \u2014 the subsection title. h3 reads it. Not UI labels (that's label).",
+        "$description": "Heading — the subsection title. h3 reads it. Not UI labels (that's label).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xl}",
@@ -389,7 +428,7 @@
       },
       "subtitle": {
         "$type": "typography",
-        "$description": "Subtitle \u2014 the large UI step. Large buttons (button s-lg falls back to it). Not intro paragraphs (that's lead).",
+        "$description": "Subtitle — the large UI step. Large buttons (button s-lg falls back to it). Not intro paragraphs (that's lead).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.lg}",
@@ -400,7 +439,7 @@
       },
       "subtitle-emphasized": {
         "$type": "typography",
-        "$description": "Subtitle, emphasized \\u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$description": "Subtitle, emphasized — card and dialog titles. Same tuple as subtitle except the bold step.",
         "$value": {
           "family": "{font.style.subtitle.family}",
           "size": "{font.style.subtitle.size}",
@@ -411,7 +450,7 @@
       },
       "lead": {
         "$type": "typography",
-        "$description": "Lead \u2014 the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
+        "$description": "Lead — the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.lg}",
@@ -422,7 +461,7 @@
       },
       "body": {
         "$type": "typography",
-        "$description": "Body \u2014 the default reading text. Every paragraph. Not UI labels (that's label), not emphasis (that's body-emphasized).",
+        "$description": "Body — the default reading text. Every paragraph. Not UI labels (that's label), not emphasis (that's body-emphasized).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.md}",
@@ -433,7 +472,7 @@
       },
       "body-sm": {
         "$type": "typography",
-        "$description": "Body, small \\u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$description": "Body, small — dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
         "$value": {
           "family": "{font.style.body.family}",
           "size": "{font.size.sm}",
@@ -444,7 +483,7 @@
       },
       "quote": {
         "$type": "typography",
-        "$description": "Quote \u2014 somebody else's words (blockquote reads it). Not default reading text (that's body).",
+        "$description": "Quote — somebody else's words (blockquote reads it). Not default reading text (that's body).",
         "$value": {
           "family": "{font.family.serif}",
           "size": "{font.size.md}",
@@ -455,7 +494,7 @@
       },
       "code": {
         "$type": "typography",
-        "$description": "Code \u2014 identifiers and paths (code reads it). Monospace. Not prose of any kind.",
+        "$description": "Code — identifiers and paths (code reads it). Monospace. Not prose of any kind.",
         "$value": {
           "family": "{font.family.mono}",
           "size": "{font.size.sm}",
@@ -466,7 +505,7 @@
       },
       "label": {
         "$type": "typography",
-        "$description": "Label \u2014 the short named thing. Field labels, card headers, badges (badge falls back to it). Not annotations (that's caption).",
+        "$description": "Label — the short named thing. Field labels, card headers, badges (badge falls back to it). Not annotations (that's caption).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.sm}",
@@ -477,7 +516,7 @@
       },
       "label-regular": {
         "$type": "typography",
-        "$description": "Label, regular \\u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$description": "Label, regular — named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
         "$value": {
           "family": "{font.style.label.family}",
           "size": "{font.style.label.size}",
@@ -488,7 +527,7 @@
       },
       "caption": {
         "$type": "typography",
-        "$description": "Caption \u2014 the annotation. Timestamps, helper text, stat context. Not named emphasis (that's caption-emphasized).",
+        "$description": "Caption — the annotation. Timestamps, helper text, stat context. Not named emphasis (that's caption-emphasized).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xs}",
@@ -499,7 +538,7 @@
       },
       "overline": {
         "$type": "typography",
-        "$description": "Overline \u2014 the kicker above a title (h5/h6 read it). Tracked out. Not a label (that's label).",
+        "$description": "Overline — the kicker above a title (h5/h6 read it). Tracked out. Not a label (that's label).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xs}",
@@ -510,7 +549,7 @@
       },
       "body-emphasized": {
         "$type": "typography",
-        "$description": "Body, emphasized \u2014 definition terms (dt reads it). Same tuple as body except the semibold step. Not a second family (see the variant convention).",
+        "$description": "Body, emphasized — definition terms (dt reads it). Same tuple as body except the semibold step. Not a second family (see the variant convention).",
         "$value": {
           "family": "{font.style.body.family}",
           "size": "{font.style.body.size}",
@@ -521,7 +560,7 @@
       },
       "caption-emphasized": {
         "$type": "typography",
-        "$description": "Caption, emphasized \u2014 figcaptions and table headers (figcaption, th read it). Same tuple as caption except the semibold step.",
+        "$description": "Caption, emphasized — figcaptions and table headers (figcaption, th read it). Same tuple as caption except the semibold step.",
         "$value": {
           "family": "{font.style.caption.family}",
           "size": "{font.style.caption.size}",

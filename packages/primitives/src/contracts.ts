@@ -36,7 +36,7 @@ const CONTRACTS: PrimitiveContract[] = primitivesCatalog().map((entry) => {
     tags: entry.tags,
     variants: recipe?.variants ?? [],
     reads: recipe?.reads ?? [],
-    component: entry.component,
+    component: recipe?.component ?? [],
     ...(entry.category === undefined ? {} : { category: entry.category }),
     ...(entry.icon === undefined ? {} : { icon: entry.icon }),
   };

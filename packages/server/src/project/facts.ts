@@ -17,11 +17,13 @@ export const INTEGRATION_FILES: readonly string[] = MODULE_EXTENSIONS.map(
 );
 
 export const MANIFEST_GEN_FILENAME = "manifest.gen.ts";
+export const MANIFEST_GEN_JS_FILENAME = "manifest.gen.js";
 
 /** Design-system entrypoint filenames allowed directly inside `spin/`. */
 export const DESIGN_SYSTEM_ENTRY_FILES: readonly string[] = [
   ...MODULE_EXTENSIONS.map((extension) => `index.${extension}`),
   MANIFEST_GEN_FILENAME,
+  MANIFEST_GEN_JS_FILENAME,
 ];
 
 export function defaultPrefix(packageName?: string): string {
@@ -74,15 +76,18 @@ export function initFiles(
     readonly vendor?: boolean;
   },
 ): Record<string, string> {
-  const config = configScaffoldText(options.bundler ?? "vite", {
-    themesDir: options.themesDir,
-  });
-  return {
+  const files: Record<string, string> = {
     [`${options.name}/${TOKENS_FILENAME}`]: options.vendor === true
       ? themeText(options.language)
       : JSON.stringify({ $extends: options.language, modes: ["light", "dark"] }, null, 2) + "\n",
-    [config.filename]: config.text,
   };
+  if (options.bundler !== undefined) {
+    const config = configScaffoldText(options.bundler, {
+      themesDir: options.themesDir,
+    });
+    files[config.filename] = config.text;
+  }
+  return files;
 }
 
 /** A known design language as JSON text; unknown names throw. */

@@ -33,7 +33,7 @@ export {
   tpl,
   view,
 } from "./directives/tpl.ts";
-export { parse } from "./syntax/index.ts";
+export { parse } from "@spinjs/spinnaret/markup";
 export {
   type AttributeParser,
   type BuildContext,

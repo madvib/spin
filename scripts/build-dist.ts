@@ -290,7 +290,7 @@ function rewriteSpecifier(
   text: string,
 ): string {
   // Compiled examples run after bundling, which folds the internal barrel into the public runtime.
-  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/spin/syntax";
+  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/spin";
   if (copySrc !== null && specifier.startsWith("@spinjs/")) {
     for (const [internalDir, internal] of internalManifests) {
       if (specifier === internal.name || specifier.startsWith(internal.name + "/")) {
@@ -409,7 +409,7 @@ function rewriteFile(
 /** External-specifier matchers (name + subpaths) so tsdown does not bundle them. */
 function bareExternals(manifest: Manifest): RegExp[] {
   const workspace = manifest.name === "@spinjs/dev"
-    ? /^@spinjs\/(?:dev(?=\/|$)|spin(?=\/|$)(?!\/(?:compiler|syntax)$))/
+    ? /^@spinjs\/(?:dev(?=\/|$)|spin(?=\/|$)(?!\/compiler$))/
     : /^@spinjs\/(?:spin|dev)(?=\/|$)/;
   const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
@@ -680,11 +680,15 @@ async function buildPackage(
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
       unbundle: true,
+      // The peer compiler must resolve the same parser as the staged tooling.
+      alias: {
+        "@spinjs/spinnaret/markup": join(copySrc, "_internal", "spinnaret", "markup", "index.ts"),
+      },
       deps: {
         neverBundle: bareExternals(manifest),
         ...(manifest.name === "@spinjs/dev"
           ? {
-              alwaysBundle: [/^@spinjs\/spin\/(?:compiler|syntax)$/],
+              alwaysBundle: [/^@spinjs\/spin\/compiler$/],
               dts: {
                 alwaysBundle: [],
                 neverBundle: [...bareExternals(manifest), /^@spinjs\/spin(?=\/|$)/],
@@ -801,6 +805,13 @@ async function buildPackage(
         const target = join(shipped, file);
         await mkdir(dirname(target), { recursive: true });
         await copyFile(join(built, file), target);
+      }
+      const runtimeBase = join(REPO, "packages", "runtime", "src");
+      for (const file of await walk(runtimeBase)) {
+        if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
+        const target = join(dist, "spin-examples", file);
+        await mkdir(dirname(target), { recursive: true });
+        await copyFile(join(runtimeBase, file), target);
       }
     }
     if (manifest.name === "@spinjs/spin") {

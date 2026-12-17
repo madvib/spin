@@ -16,6 +16,20 @@ import {
   ProjectFacetSchema,
   ProjectReportSchema,
   ProjectThemeSchema,
+  WriteResultSchema,
+  SetupApplyInputSchema,
+  SetupApplyOutputSchema,
+  SetupCancelInputSchema,
+  SetupCancelOutputSchema,
+  SetupInspectInputSchema,
+  SetupInspectSchema,
+  SetupOpenInputSchema,
+  SetupOpenOutputSchema,
+  SetupPlanInputSchema,
+  SetupPlanSchema,
+  SetupPreviewInputSchema,
+  SetupDesignSchema,
+  SkillStatusEntrySchema,
   ThemeNameSchema,
 } from "../project/index.ts";
 
@@ -151,7 +165,7 @@ export const seedPrimitives = oc
 
 export const initProject = oc
   .input(InitProjectOptionsSchema)
-  .output(ErrorResult)
+  .output(WriteResultSchema)
   .route({
     method: "POST",
     path: "/project/init",
@@ -234,13 +248,7 @@ export const skillStatus = oc
   )
   .output(
     v.object({
-      dirs: v.array(
-        v.object({
-          dir: v.string(),
-          general: v.boolean(),
-          brandSkill: v.nullable(v.string()),
-        }),
-      ),
+      dirs: v.array(SkillStatusEntrySchema),
     }),
   )
   .route({
@@ -271,12 +279,74 @@ export const installSkills = oc
     summary: "Install general spin skill and optional <brand>-brand skill",
   });
 
+export const setupInspect = oc
+  .input(SetupInspectInputSchema)
+  .output(SetupInspectSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/inspect",
+    summary: "Read the selected project without running it",
+  });
+
+export const setupPreview = oc
+  .input(SetupPreviewInputSchema)
+  .output(SetupDesignSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/preview",
+    summary: "Preview the proposed design before applying it",
+  });
+
+export const setupPlan = oc
+  .input(SetupPlanInputSchema)
+  .output(SetupPlanSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/plan",
+    summary: "Plan the setup files, install command, and manual steps",
+  });
+
+export const setupApply = oc
+  .input(SetupApplyInputSchema)
+  .output(SetupApplyOutputSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/apply",
+    summary: "Apply one reviewed setup plan",
+  });
+
+export const setupOpen = oc
+  .input(SetupOpenInputSchema)
+  .output(SetupOpenOutputSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/open",
+    summary: "Point the editor at the confirmed project root",
+  });
+
+export const setupCancel = oc
+  .input(SetupCancelInputSchema)
+  .output(SetupCancelOutputSchema)
+  .route({
+    method: "POST",
+    path: "/project/setup/cancel",
+    summary: "Cancel the local setup session without changing files",
+  });
+
 export const projectContract = {
   project: {
     detect: detectProject,
     current: currentProject,
     init: initProject,
     seedPrimitives,
+    setup: {
+      inspect: setupInspect,
+      preview: setupPreview,
+      plan: setupPlan,
+      apply: setupApply,
+      open: setupOpen,
+      cancel: setupCancel,
+    },
     brand: {
       create: createBrand,
       setDesignLanguage: setBrandDesignLanguage,

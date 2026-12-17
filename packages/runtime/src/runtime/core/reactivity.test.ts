@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { computed, effect, signal } from "@spinjs/spin/syntax";
+import { computed, effect, signal } from "@spinjs/spin";
 
 test("a read of a signal inside a computed subscribes to it", () => {
   const s = signal(1);

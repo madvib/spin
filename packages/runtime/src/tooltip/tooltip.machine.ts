@@ -5,8 +5,9 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
-import type { AnchorGeometry, AnchorPlacement } from "@spinjs/spin";
+  type AnchorGeometry,
+  type AnchorPlacement,
+} from "../runtime/index.ts";
 
 /** No machine: native popover owns open state; hover dwell is `hover-delay`, focus opens immediately, touch never opens. */
 

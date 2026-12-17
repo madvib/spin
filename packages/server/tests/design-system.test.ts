@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "bun:test";
-import assert, { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
+import assert, { deepStrictEqual, equal, ok, rejects, throws } from "node:assert/strict";
 import { demoPalettes, designLanguages, parseTokens } from "@spinjs/theme";
 import spin from "@spinjs/dev/design-system";
 import {
@@ -296,10 +296,7 @@ test("createBrand with a specifierPrefix declares package mode in the manifest",
     equal(made.error, null);
     const manifest = await readFile(join(root, "spin", MANIFEST_GEN_FILENAME), "utf8");
     ok(manifest.includes('specifierPrefix: "@acme/ds"'), "manifest declares the prefix");
-    const pkg = JSON.parse(await readFile(join(root, "spin", "package.json"), "utf8")) as {
-      name: string;
-    };
-    equal(pkg.name, "@acme/ds");
+    await rejects(readFile(join(root, "spin", "package.json"), "utf8"));
     const refused = await createBrand({
       root,
       name: "other",

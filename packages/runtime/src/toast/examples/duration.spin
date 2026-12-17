@@ -1,8 +1,7 @@
 <script lang="ts">
 import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
-import { uniqueId as toastId } from "@spinjs/spin/syntax";
-import { min, rem, sub, ui, vw } from "@spinjs/spin";
+import { min, rem, sub, ui, uniqueId as toastId, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "@spinjs/spin/toast";
 

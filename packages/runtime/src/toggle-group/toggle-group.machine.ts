@@ -10,7 +10,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import { toggleGroupMachine } from "./toggle-group.fsm.ts";
 
 export { toggleGroupMachine } from "./toggle-group.fsm.ts";
@@ -40,11 +40,8 @@ type SlotLike<R> = SlotViewFor<
   "idle" | "focused"
 >;
 
-const focusItem = (
-  scopeId: (part: string, slot?: unknown) => string,
-  value: string,
-): void => {
-  focuser(scopeId)("item", value);
+const focusItem = (scope: ScopeLike, value: string): void => {
+  focuser(scope.id, scope.root)("item", value);
 };
 
 const orderOf = (
@@ -115,7 +112,7 @@ export const def = {
             if (ctx.tabbingBackward) return;
             scope.send({ type: "ROOT.FOCUS" });
             const first = orderOf(scope)[0]?.value;
-            if (first !== undefined) focusItem(scope.id, first);
+            if (first !== undefined) focusItem(scope, first);
           },
           onBlur: (event: FocusEvent) => {
             const related = event.relatedTarget instanceof Element
@@ -203,7 +200,7 @@ export const def = {
             ): void => {
               event.preventDefault();
               scope.send({ type, id: scope.id("item", value) });
-              focusItem(scope.id, value);
+              focusItem(scope, value);
             };
             const step = (
               direction: 1 | -1,

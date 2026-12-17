@@ -4,8 +4,17 @@
  * rather than the parsed tree so `$extensions.spin.fonts` reaches it.
  */
 
-import { hostApp, spinClient } from "./client.ts";
+import { assetBaseUrl, hostApp, spinClient } from "./client.ts";
 import { studioMount } from "./mount.ts";
+
+/** Rewrite host-relative font asset URLs to absolute URLs on the API origin. */
+export function rewriteFontUrls(css: string): string {
+  if (!css.includes("/spin-fonts/")) return css;
+  const base = assetBaseUrl();
+  return css
+    .replaceAll('url("/spin-fonts/', `url("${base}spin-fonts/`)
+    .replaceAll("url('/spin-fonts/", `url('${base}spin-fonts/`);
+}
 
 /**
  * The isolated preview stage on the host's own origin, when one exists:
@@ -100,7 +109,12 @@ export function previewKey(text: string, name: string, tree: unknown): PreviewKe
 export async function previewCssSafely(
   text: string,
   name: string,
+  options?: { readonly root?: boolean },
 ): Promise<string | PreviewFailure> {
-  const out = await (await spinClient()).preview.css({ text, name });
-  return out.error !== null ? { error: out.error } : out.css;
+  const out = await (await spinClient()).preview.css({
+    text,
+    name,
+    ...(options?.root === false ? { root: false } : {}),
+  });
+  return out.error !== null ? { error: out.error } : rewriteFontUrls(out.css);
 }

@@ -14,7 +14,7 @@ import {
   type ViewFor,
   sliderThumb,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import {
   hasNextStep,
   hasPrevStep,

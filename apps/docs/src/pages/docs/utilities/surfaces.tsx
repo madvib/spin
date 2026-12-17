@@ -1,331 +1,298 @@
-/**
- * Surfaces: semantic color roles, opacity, and scoped modes.
- */
 import { A } from "@solidjs/router";
-import { createSignal, For } from "solid-js";
-import type { JSX } from "solid-js";
-import { mode, theme } from "@spinjs/kit";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { mode } from "@spinjs/kit";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { Specimen } from "@docs/ui/specimen.tsx";
-import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { mix, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { badge, button } from "minimal-ui/primitives";
+import { surfaceGuide } from "./surface-guide.ts";
 
-const SURFACE_CARDS: readonly {
-  readonly name: string;
-  readonly usage: string;
-  readonly boxClass: string;
-  readonly roles: readonly string[];
-}[] = [
-  {
-    name: "Page canvas",
-    usage: "The background behind the main content of the page.",
-    boxClass: ui({
-      borderWidth: tokens.border.width,
-      borderStyle: "solid",
-      borderColor: tokens.color.border,
-      backgroundColor: tokens.color.surface,
-    }),
-    roles: ["tokens.color.surface", "tokens.color.border"],
-  },
-  {
-    name: "Raised surface",
-    usage: "Cards, headers, menus, and floating panels above the page.",
-    boxClass: ui({
-      borderWidth: tokens.border.width,
-      borderStyle: "solid",
-      borderColor: tokens.color.border,
-      backgroundColor: tokens.color.surface_raised,
-      boxShadow: tokens.shadow.sm,
-    }),
-    roles: ["tokens.color.surface_raised", "tokens.shadow.sm"],
-  },
-  {
-    name: "Sunken well",
-    usage: "Segmented tracks, code wells, and recessed toolbars.",
-    boxClass: ui({
-      borderWidth: tokens.border.width,
-      borderStyle: "solid",
-      borderColor: tokens.color.border,
-      backgroundColor: tokens.color.surface_sunken,
-    }),
-    roles: ["tokens.color.surface_sunken"],
-  },
-];
+const TILE_TITLE = ui({ textStyle: "label" });
+const MUTED_CODE = ui({ textStyle: "code", color: tokens.color.text_muted });
 
-const ALPHA_STEPS: readonly {
-  readonly utility: string;
-  readonly swatchClass: string;
-  readonly pct: string;
-}[] = [
-  { pct: 10, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.1 }) },
-  { pct: 20, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.2 }) },
-  { pct: 40, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.4 }) },
-  { pct: 60, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.6 }) },
-  { pct: 80, swatchClass: ui({ backgroundColor: tokens.color.primary, opacity: 0.8 }) },
-  { pct: 100, swatchClass: ui({ backgroundColor: tokens.color.primary }) },
-].map((step) => ({
-  utility: `opacity: ${step.pct / 100}`,
-  swatchClass: step.swatchClass,
-  pct: `${step.pct}%`,
-}));
-
-const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class={ui({
+const LAYER_FRAME = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const LAYER_PAGE = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  padding: tokens.spacing[4],
   borderRadius: tokens.radius.lg,
   borderWidth: tokens.border.width,
   borderStyle: "solid",
   borderColor: tokens.color.border,
   backgroundColor: tokens.color.surface,
+  color: tokens.color.text,
+});
+const LAYER_RAISED = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
   padding: tokens.spacing[4],
-})}>
-  <div class={ui({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "between",
-    gap: tokens.spacing[3],
-    borderRadius: tokens.radius.md,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.surface_raised,
-    padding: tokens.spacing[3],
-  })}>
-    <div>
-      <strong>Scoped dark preview</strong>
-      <small class={ui({ display: "block" })}>Same styles, different mode</small>
-    </div>
-    <badge class={badge({ tone: "success" })}>Live</badge>
-  </div>
-</div>`;
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  boxShadow: tokens.shadow.sm,
+});
+const LAYER_WELL = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  padding: tokens.spacing[3],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+});
+const LAYER_LABEL_ROW = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "baseline",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+});
+const LAYER_OVERLINE = ui({ textStyle: "overline", color: tokens.color.text_muted });
+const LAYER_NOTE = ui({
+  textStyle: "body-sm",
+  color: tokens.color.text_muted,
+});
 
-export default function StylingSurfaces(): JSX.Element {
-  const [scopedMode, setScopedMode] = createSignal<"light" | "dark" | null>(null);
-  const activeScopedMode = (): "light" | "dark" =>
-    scopedMode() ?? (mode() === "dark" ? "light" : "dark");
+function SurfaceLayerPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Surface layers in the current theme"
+      class={LAYER_FRAME}
+    >
+      <div class={LAYER_PAGE}>
+        <div class={LAYER_LABEL_ROW}>
+          <span class={LAYER_OVERLINE}>Page canvas</span>
+          <code class={MUTED_CODE}>color.surface</code>
+        </div>
+        <div class={LAYER_RAISED}>
+          <div class={LAYER_LABEL_ROW}>
+            <span class={TILE_TITLE}>Raised panel</span>
+            <code class={MUTED_CODE}>color.surface-raised</code>
+          </div>
+          <div class={LAYER_LABEL_ROW}>
+            <span class={ui({ textStyle: "body-sm", color: tokens.color.text })}>
+              Primary copy
+            </span>
+            <span class={LAYER_NOTE}>Secondary label</span>
+          </div>
+          <div class={LAYER_WELL}>
+            <span class={TILE_TITLE}>Sunken well</span>
+            <code class={MUTED_CODE}>color.surface-sunken</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const ALPHA_FRAME = ui({
+  display: "grid",
+  gap: tokens.spacing[4],
+  gridTemplateColumns: { sm: 2 },
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const ALPHA_COLUMN = ui({
+  display: "grid",
+  gap: tokens.spacing[2],
+  alignContent: "start",
+});
+const ALPHA_LABEL = ui({
+  textStyle: "code",
+  color: tokens.color.text_muted,
+  overflowWrap: "anywhere",
+});
+const OPACITY_TILE = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+  padding: tokens.spacing[3],
+  opacity: 0.4,
+});
+const MIX_TILE = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: mix(tokens.color.primary, "transparent", 40),
+  backgroundColor: mix(tokens.color.primary, "transparent", 12),
+  color: tokens.color.text,
+  padding: tokens.spacing[3],
+});
+
+function OpacityPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Opacity compared with a tinted background"
+      class={ALPHA_FRAME}
+    >
+      <div class={ALPHA_COLUMN}>
+        <div class={OPACITY_TILE}>
+          <strong class={TILE_TITLE}>Panel title</strong>
+          <span class={ui({ textStyle: "body-sm" })}>
+            Text and border fade with the element.
+          </span>
+        </div>
+        <code class={ALPHA_LABEL}>opacity: 0.4</code>
+      </div>
+      <div class={ALPHA_COLUMN}>
+        <div class={MIX_TILE}>
+          <strong class={TILE_TITLE}>Panel title</strong>
+          <span class={ui({ textStyle: "body-sm" })}>
+            Text stays opaque while the fill tints.
+          </span>
+        </div>
+        <code class={ALPHA_LABEL}>
+          mix(tokens.color.primary, "transparent", 12)
+        </code>
+      </div>
+    </div>
+  );
+}
+
+const SCOPED_WRAP = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+});
+const SCOPED_CONTROLS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const SCOPED_PANEL = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  color: tokens.color.text,
+  padding: tokens.spacing[4],
+});
+const SCOPED_ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[3],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[3],
+});
+
+function ScopedModePreview(): JSX.Element {
+  const [chosen, setChosen] = createSignal<"light" | "dark" | null>(null);
+  const active = (): "light" | "dark" =>
+    chosen() ?? (mode() === "dark" ? "light" : "dark");
 
   return (
+    <div class={SCOPED_WRAP}>
+      <div role="group" aria-label="Scoped mode controls" class={SCOPED_CONTROLS}>
+        <For each={["light", "dark"] as const}>
+          {(candidate) => (
+            <button
+              type="button"
+              aria-pressed={active() === candidate}
+              class={
+                active() === candidate
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" })
+              }
+              onClick={() => setChosen(candidate)}
+            >
+              {candidate === "light" ? "Light" : "Dark"}
+            </button>
+          )}
+        </For>
+        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+          Page mode: {mode()}
+        </span>
+      </div>
+      <div
+        role="group"
+        aria-label="Scoped mode preview"
+        data-mode={active()}
+        class={SCOPED_PANEL}
+      >
+        <div class={SCOPED_ROW}>
+          <div>
+            <strong class={TILE_TITLE}>Scoped preview</strong>
+            <small
+              class={ui({
+                display: "block",
+                textStyle: "caption",
+                color: tokens.color.text_muted,
+              })}
+            >
+              Same classes, {active()} token values
+            </small>
+          </div>
+          <badge class={badge({ tone: "success" })}>Live</badge>
+        </div>
+        <code class={MUTED_CODE}>data-mode="{active()}"</code>
+      </div>
+    </div>
+  );
+}
+
+export default function StylingSurfaces(): JSX.Element {
+  return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Surfaces" lede="Compose color roles without guessing raw values." />
-
-      <Section id="layers" title="Surfaces create hierarchy">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use <code>tokens.color.surface</code> for a page. Choose a raised surface for a menu
-          that sits above the page or a sunken surface for a recessed panel.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use <code>tokens.color.text_muted</code> for secondary labels. Pair a primary background
-          with <code>tokens.color.on_primary</code> so the text remains readable when the palette changes.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            gap: tokens.spacing[3],
-            gridTemplateColumns: { sm: 3 },
-          })}
-        >
-          <For each={SURFACE_CARDS}>
-            {(item) => (
-              <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "between",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                  padding: tokens.spacing[2],
-                })}
-              >
-                <div
-                  class={cx(
-                    ui({
-                      display: "flex",
-                      minHeight: tokens.spacing[24],
-                      flexDirection: "column",
-                      justifyContent: "between",
-                      borderRadius: tokens.radius.md,
-                      padding: tokens.spacing[3],
-                    }),
-                    item.boxClass,
-                  )}
-                >
-                  <span class={ui({ textStyle: "body-emphasized" })}>{item.name}</span>
-                  <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
-                    {item.usage}
-                  </span>
-                </div>
-                <div
-                  class={ui({
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: tokens.spacing[1],
-                    paddingInline: tokens.spacing[1],
-                    paddingBottom: tokens.spacing[1],
-                  })}
-                >
-                  <For each={item.roles}>{(role) => <code class={ui({ textStyle: "code", overflowWrap: "anywhere" })}>{role}</code>}</For>
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
-      </Section>
-
-      <Section id="alpha" title="Choose what becomes transparent">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          These swatches all use the primary color. The <code>opacity</code> property fades the
-          entire element, including any text inside. To fade just the background, import
-          <code> mix</code> from <code>@spinjs/spin</code> and set <code>backgroundColor</code>
-          to <code>{'mix(tokens.color.primary, "transparent", 20)'}</code>.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            gridTemplateColumns: { base: 2, sm: 3, lg: 6 },
-            gap: tokens.spacing[2],
-            borderRadius: tokens.radius.lg,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_raised,
-            padding: tokens.spacing[4],
-          })}
-        >
-          <For each={ALPHA_STEPS}>
-            {(step) => (
-              <div
-                class={ui({
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: tokens.spacing[2],
-                  borderRadius: tokens.radius.md,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                  padding: tokens.spacing[2],
-                })}
-              >
-                <div
-                  class={cx(
-                    ui({
-                      height: tokens.spacing[12],
-                      width: "full",
-                      borderRadius: tokens.radius.sm,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                    }),
-                    step.swatchClass,
-                  )}
-                />
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[1],
-                  })}
-                >
-                  <code class={ui({ textStyle: "code" })}>{step.utility}</code>
-                  <small class={ui({ textStyle: "caption" })}>{step.pct}</small>
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
-      </Section>
-
-      <Section id="modes" title="Modes change the values, not the markup">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Write each color role once. Light and dark mode resolve it differently through{" "}
-          <code>data-mode</code>, so the same calls work in both modes.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Set <code class={ui({ textStyle: "code" })}>data-mode</code> on a container when one part of the page needs the opposite
-          appearance. Elements inside it use the mode you chose.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Specimen
-            title="Dark mode on one panel"
-            code={SCOPED_MODE_SNIPPET}
-            controls={
-              <>
-                <button
-                  type="button"
-                  class={
-                    activeScopedMode() === "light"
-                      ? button({ tone: "primary", size: "sm" })
-                      : button({ tone: "secondary", size: "sm" })
-                  }
-                  onClick={() => setScopedMode("light")}
-                >
-                  Light
-                </button>
-                <button
-                  type="button"
-                  class={
-                    activeScopedMode() === "dark"
-                      ? button({ tone: "primary", size: "sm" })
-                      : button({ tone: "secondary", size: "sm" })
-                  }
-                  onClick={() => setScopedMode("dark")}
-                >
-                  Dark
-                </button>
-              </>
-            }
-            preview={
-              <div
-                data-theme={theme()}
-                data-mode={activeScopedMode()}
-                class={ui({
-                  width: "full",
-                  maxWidth: tokens.breakpoint.md,
-                  borderRadius: tokens.radius.lg,
-                  borderWidth: tokens.border.width,
-                  borderStyle: "solid",
-                  borderColor: tokens.color.border,
-                  backgroundColor: tokens.color.surface,
-                  padding: tokens.spacing[4],
-                })}
-              >
-                <div
-                  class={ui({
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "between",
-                    gap: tokens.spacing[3],
-                    borderRadius: tokens.radius.md,
-                    borderWidth: tokens.border.width,
-                    borderStyle: "solid",
-                    borderColor: tokens.color.border,
-                    backgroundColor: tokens.color.surface_raised,
-                    padding: tokens.spacing[3],
-                  })}
-                >
-                  <div>
-                    <strong>Scoped {activeScopedMode()} preview</strong>
-                    <small class={ui({ display: "block" })}>
-                      Same styles, different mode
-                    </small>
-                  </div>
-                  <badge class={badge({ tone: "success" })}>Live</badge>
-                </div>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
+      <PageHeader
+        title="Surfaces"
+        lede="Layer backgrounds, borders, text, and transparency from theme color roles."
+      />
+      <For each={surfaceGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "layers"}>
+              <SurfaceLayerPreview />
+            </Show>
+            <Show when={section.id === "alpha"}>
+              <OpacityPreview />
+            </Show>
+            <Show when={section.id === "modes"}>
+              <ScopedModePreview />
+            </Show>
+          </Section>
+        )}
+      </For>
       <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>. Browse every
-        surface utility in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
+        Change the color values in <A href="/docs/theme/palettes">Colors</A>. Browse every
+        property in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
       </p>
     </main>
   );

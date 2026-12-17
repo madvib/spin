@@ -1,301 +1,218 @@
-/**
- * Motion: theme-backed transitions, entrances, and reduced-motion protection.
- */
-import { A } from "@solidjs/router";
-import { createSignal, For } from "solid-js";
-import type { JSX } from "solid-js";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { animate, cx, ui } from "@spinjs/spinnaret/runtime";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { Specimen } from "@docs/ui/specimen.tsx";
-import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
+import { tokens } from "minimal-ui/tokens";
+import { motionGuide } from "./motion-guide.ts";
 
-const STATE_TRANSITION_SNIPPET = `<button
-  type="button"
-  aria-pressed="true"
-  class={cx(button({ tone: "bare" }), ui({
-    borderRadius: tokens.radius.md,
-    borderWidth: tokens.border.width,
-    borderStyle: "solid",
-    borderColor: tokens.color.primary,
-    backgroundColor: tokens.color.primary,
-    color: tokens.color.on_primary,
-    paddingInline: tokens.spacing[4],
-    paddingBlock: tokens.spacing[2],
-    transitionProperty: "colors",
-    transitionDuration: tokens.motion.duration.fast,
-    transitionTimingFunction: tokens.motion.easing.standard,
-  }))}
->
-  Notifications enabled
-</button>`;
+const TRANSITION_FRAME = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
 
-const ENTRANCE_SNIPPET = `<article class={ui({
-  width: "full",
-  maxWidth: tokens.breakpoint.sm,
-  animationName: "slide-up",
-  animationDuration: tokens.motion.duration.base,
-  animationTimingFunction: tokens.motion.easing.decelerate,
-  animationFillMode: "backwards",
-  animationIterationCount: 1,
-})}>
-  <div>
-    <h3>Deployment ready</h3>
-    <p>Timed and eased by your active theme.</p>
-  </div>
-</article>`;
+function toggleButton(active: boolean): string {
+  return cx(
+    button({ tone: "bare" }),
+    ui({
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: active ? tokens.color.primary : tokens.color.border_control,
+      backgroundColor: active ? tokens.color.primary : tokens.color.surface_raised,
+      color: active ? tokens.color.on_primary : tokens.color.text,
+      paddingInline: tokens.spacing[4],
+      paddingBlock: tokens.spacing[2],
+      transitionProperty: "colors",
+      transitionDuration: tokens.motion.duration.fast,
+      transitionTimingFunction: tokens.motion.easing.standard,
+    }),
+  );
+}
 
-/** Every demoed keyframe as a static call: the replay lookup stays dynamic-safe. */
-const ANIMATIONS: Readonly<Record<string, string>> = {
+function StateTransitionPreview(): JSX.Element {
+  const [active, setActive] = createSignal(true);
+  return (
+    <div role="group" aria-label="Interactive transition preview" class={TRANSITION_FRAME}>
+      <button
+        type="button"
+        class={toggleButton(active())}
+        onClick={() => setActive((value) => !value)}
+      >
+        {active() ? "Notifications enabled" : "Enable notifications"}
+      </button>
+    </div>
+  );
+}
+
+const ANIMATION_NAMES = ["fade-in", "slide-up", "ping", "pulse", "spin"] as const;
+type AnimationName = (typeof ANIMATION_NAMES)[number];
+
+// Every demoed keyframe stays a static call so the build emits each block.
+const ANIMATION_CLASS: Readonly<Record<AnimationName, string>> = {
   "fade-in": ui({
-    animationName: "fade-in",
-    animationDuration: tokens.motion.duration.base,
-    animationTimingFunction: tokens.motion.easing.decelerate,
-    animationFillMode: "backwards",
-    animationIterationCount: 1,
-  }),
-  none: ui({ animationName: "none" }),
-  ping: ui({
-    animationName: "ping",
-    animationDuration: tokens.motion.duration.loop,
-    animationTimingFunction: tokens.motion.easing.linear,
-    animationIterationCount: "infinite",
-  }),
-  pulse: ui({
-    animationName: "pulse",
-    animationDuration: tokens.motion.duration.loop,
-    animationTimingFunction: tokens.motion.easing.standard,
-    animationIterationCount: "infinite",
+    animation: animate(
+      "fade-in",
+      tokens.motion.duration.base,
+      tokens.motion.easing.decelerate,
+      1,
+    ),
   }),
   "slide-up": ui({
-    animationName: "slide-up",
-    animationDuration: tokens.motion.duration.base,
-    animationTimingFunction: tokens.motion.easing.decelerate,
-    animationFillMode: "backwards",
-    animationIterationCount: 1,
+    animation: animate(
+      "slide-up",
+      tokens.motion.duration.base,
+      tokens.motion.easing.decelerate,
+      1,
+    ),
+  }),
+  ping: ui({
+    animation: animate(
+      "ping",
+      tokens.motion.duration.loop,
+      tokens.motion.easing.linear,
+    ),
+  }),
+  pulse: ui({
+    animation: animate(
+      "pulse",
+      tokens.motion.duration.loop,
+      tokens.motion.easing.standard,
+    ),
   }),
   spin: ui({
-    animationName: "spin",
-    animationDuration: tokens.motion.duration.loop,
-    animationTimingFunction: tokens.motion.easing.linear,
-    animationIterationCount: "infinite",
+    animation: animate(
+      "spin",
+      tokens.motion.duration.loop,
+      tokens.motion.easing.linear,
+    ),
   }),
 };
 
-const ANIMATION_NAMES: readonly string[] = Object.keys(ANIMATIONS);
+const ANIMATION_FRAME = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const ANIMATION_CONTROLS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const ANIMATION_STAGE = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: tokens.spacing[36],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
+const ANIMATION_TILE = ui({
+  width: tokens.spacing[16],
+  height: tokens.spacing[16],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.primary,
+  boxShadow: tokens.shadow.sm,
+});
+const ANIMATION_CAPTION = ui({
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
 
-export default function StylingMotion(): JSX.Element {
-  const [enabled, setEnabled] = createSignal(true);
-  const [entranceKey, setEntranceKey] = createSignal(0);
-  const [activeAnimation, setActiveAnimation] = createSignal<string>("fade-in");
+function AnimationPreview(): JSX.Element {
+  const [active, setActive] = createSignal<AnimationName>("fade-in");
   const [replayKey, setReplayKey] = createSignal(0);
-
-  const replay = (variant: string): void => {
-    setActiveAnimation(variant);
+  const play = (name: AnimationName): void => {
+    setActive(name);
     setReplayKey((key) => key + 1);
   };
 
   return (
+    <div role="group" aria-label="Animation preview" class={ANIMATION_FRAME}>
+      <div role="group" aria-label="Animation controls" class={ANIMATION_CONTROLS}>
+        <For each={ANIMATION_NAMES}>
+          {(name) => (
+            <button
+              type="button"
+              aria-pressed={active() === name}
+              class={cx(
+                active() === name
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" }),
+                ui({ textStyle: "code" }),
+              )}
+              onClick={() => play(name)}
+            >
+              {name}
+            </button>
+          )}
+        </For>
+        <button
+          type="button"
+          class={button({ tone: "secondary", size: "sm" })}
+          onClick={() => setReplayKey((key) => key + 1)}
+        >
+          Replay
+        </button>
+      </div>
+      <div class={ANIMATION_STAGE}>
+        <For each={[replayKey()]}>
+          {() => (
+            <div
+              aria-hidden="true"
+              class={cx(ANIMATION_TILE, ANIMATION_CLASS[active()])}
+            />
+          )}
+        </For>
+      </div>
+      <code class={ANIMATION_CAPTION}>{active()}</code>
+    </div>
+  );
+}
+
+export default function StylingMotion(): JSX.Element {
+  return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Motion"
-        lede="Timing and easing from the theme, with reduced-motion protection built in."
+        lede="Durations, easing, and named animations from the theme, with reduced-motion protection."
       />
-
-      <Section id="model" title="Use the same timing across controls">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A transition is not just a millisecond value. Duration and easing decide how an interface
-          feels. Spin names both in the theme, so a state change uses the same motion language as
-          every other component.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Pair <code class={ui({ textStyle: "code" })}>transitionProperty</code>, <code class={ui({ textStyle: "code" })}>transitionDuration</code>, and{" "}
-          <code class={ui({ textStyle: "code" })}>transitionTimingFunction</code> for interactive state changes. Add an{" "}
-          <code class={ui({ textStyle: "code" })}>animationName</code> when something enters the page.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[4],
-          })}
-        >
-          <Specimen
-            title="Interactive state transition"
-            code={STATE_TRANSITION_SNIPPET}
-            preview={
-              <button
-                type="button"
-                aria-pressed={enabled()}
-                onClick={() => setEnabled((value) => !value)}
-                class={
-                  enabled()
-                    ? cx(
-                        button({ tone: "bare" }),
-                        ui({
-                          borderRadius: tokens.radius.md,
-                          borderWidth: tokens.border.width,
-                          borderStyle: "solid",
-                          borderColor: tokens.color.primary,
-                          backgroundColor: tokens.color.primary,
-                          color: tokens.color.on_primary,
-                          paddingInline: tokens.spacing[4],
-                          paddingBlock: tokens.spacing[2],
-                          textStyle: "label",
-                          transitionProperty: "colors",
-                          transitionDuration: tokens.motion.duration.fast,
-                          transitionTimingFunction: tokens.motion.easing.standard,
-                        }),
-                      )
-                    : cx(
-                        button({ tone: "bare" }),
-                        ui({
-                          borderRadius: tokens.radius.md,
-                          borderWidth: tokens.border.width,
-                          borderStyle: "solid",
-                          borderColor: tokens.color.border,
-                          backgroundColor: tokens.color.surface_raised,
-                          paddingInline: tokens.spacing[4],
-                          paddingBlock: tokens.spacing[2],
-                          textStyle: "label",
-                          transitionProperty: "colors",
-                          transitionDuration: tokens.motion.duration.fast,
-                          transitionTimingFunction: tokens.motion.easing.standard,
-                        }),
-                      )
-                }
-              >
-                {enabled() ? "Notifications enabled" : "Enable notifications"}
-              </button>
-            }
-          />
-          <Specimen
-            title="Entrance animation"
-            code={ENTRANCE_SNIPPET}
-            controls={
-              <button
-                type="button"
-                class={button({ tone: "secondary", size: "sm" })}
-                onClick={() => setEntranceKey((key) => key + 1)}
-              >
-                Replay entrance
-              </button>
-            }
-            preview={
-              <For each={[entranceKey()]}>
-                {() => (
-                  <article
-                    class={ui({
-                      width: "full",
-                      maxWidth: tokens.breakpoint.sm,
-                      animationName: "slide-up",
-                      animationDuration: tokens.motion.duration.base,
-                      animationTimingFunction: tokens.motion.easing.decelerate,
-                      animationFillMode: "backwards",
-                      animationIterationCount: 1,
-                    })}
-                  >
-                    <div>
-                      <h3>Deployment ready</h3>
-                      <p>Timed and eased by your active theme.</p>
-                    </div>
-                  </article>
-                )}
-              </For>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="animations" title="Preview the shipped animations">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The animation set is small and purposeful: entrances, loops, and status motion that cover
-          common interface behavior without becoming a general animation library.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[3],
-            borderRadius: tokens.radius.lg,
-            borderWidth: tokens.border.width,
-            borderStyle: "solid",
-            borderColor: tokens.color.border,
-            backgroundColor: tokens.color.surface_raised,
-            padding: tokens.spacing[4],
-          })}
-        >
-          <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
-            <For each={ANIMATION_NAMES}>
-              {(variant) => (
-                <button
-                  type="button"
-                  class={
-                    activeAnimation() === variant
-                      ? cx(button({ tone: "primary", size: "sm" }), ui({ textStyle: "code" }))
-                      : cx(button({ tone: "secondary", size: "sm" }), ui({ textStyle: "code" }))
-                  }
-                  onClick={() => replay(variant)}
-                >
-                  {variant}
-                </button>
-              )}
-            </For>
-          </div>
-          {/* NOTE(scale): no spacing-32 step; 8rem = 32 x 0.25rem. */}
-          <div
-            class={ui({
-              display: "flex",
-              minHeight: rem(8),
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: tokens.radius.md,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface,
-              padding: tokens.spacing[6],
-            })}
-          >
-            <For each={[replayKey()]}>
-              {() => (
-                <div
-                  class={cx(
-                    ui({
-                      borderRadius: tokens.radius.md,
-                      borderWidth: tokens.border.width,
-                      borderStyle: "solid",
-                      borderColor: tokens.color.border,
-                      backgroundColor: tokens.color.surface_raised,
-                      paddingInline: tokens.spacing[4],
-                      paddingBlock: tokens.spacing[3],
-                      boxShadow: tokens.shadow.sm,
-                    }),
-                    ANIMATIONS[activeAnimation()] ?? "",
-                  )}
-                >
-                  <code class={ui({ textStyle: "code" })}>{activeAnimation()}</code>
-                </div>
-              )}
-            </For>
-          </div>
-        </div>
-      </Section>
-
-      <Section id="reduced-motion" title="Respect reduced motion preferences">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Spin's preflight collapses animations and transitions when the visitor asks for reduced
-          motion. Components do not need a separate media-query class, and looping motion is
-          constrained by the theme's strobe-safety rules.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          Tune durations and easing in <A href="/studio">Studio</A> or in{" "}
-          <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/tokens.json</code>. The complete utility list lives in the{" "}
-          <A href="/docs/utilities/catalog">Utility Catalog</A>.
-        </p>
-      </Section>
+      <For each={motionGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "model"}>
+              <StateTransitionPreview />
+            </Show>
+            <Show when={section.id === "animations"}>
+              <AnimationPreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

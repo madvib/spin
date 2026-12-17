@@ -1,50 +1,63 @@
-Suppose a designer changes the primary color in Studio. Your checkout button changes too, even though nobody edited the checkout page. Here’s what connects the two.
+When you call `button({ tone: "primary" })`, how does the browser know which color to paint?
 
-## The theme gives a choice a name
+The call returns class names. Spin’s build plugin reads the call in your source and generates the CSS for those classes. The browser gets the color from a CSS custom property in that stylesheet.
 
-In this example, the active brand in `spin.ts` is `acme`. Its theme starts with a set of defaults. The changes you save in Studio live in `spin/acme/tokens.json`. A name like `color.primary` is a **token**. It can have different values in light and dark mode.
+Those three steps let you change the color across an app, change how all primary buttons look, or change just one screen. Each change belongs in a different place.
 
-The bundler plugin reads the theme and supplies the imports that start with `acme-ui`. You don’t install that name. The browser gets the theme values as CSS custom properties when your app imports `acme-ui/styles.css`.
+## Where a design decision belongs
 
-## A primitive styles a native element
+Your [design system](/docs/getting-started/design-systems) defines the choices available to the app. The app’s `spin.ts` selects the design system and the brand to use.
 
-A **primitive** is a function that gives an HTML element its styles. This React button uses your primary color along with matching text, focus and disabled styles:
+- **Theme:** A [token](/docs/theme/overview) names a value that several controls can share. Change `color.primary` in the theme when everything that uses the primary color should change.
+- **Primitive:** A [primitive](/docs/primitives/overview) defines how to style an HTML element. Spin’s button uses `color.primary` for the background and border of its primary variant, and `color.on_primary` for the text. To change the border on all primary buttons without affecting other controls, [customize the button](/docs/primitives/custom-css).
+- **Page:** Use [ui()](/docs/utilities/overview) for decisions about this particular layout, such as the gap between two buttons. Choose a different spacing step here to leave other layouts alone.
 
-```tsx
-import { button } from "acme-ui/primitives";
+## What your code does
 
-<button type="submit" className={button({ tone: "primary" })}>
-  Place order
-</button>
-```
+For a form with Save and Cancel buttons, the page chooses a layout and gives Save the primary tone. Replace `@<your-design-system>` with your design system’s import name.
 
-The call returns a class name. It doesn’t replace the button or handle the order. The browser still submits the form. Change the theme’s primary color and every control using it follows. If only buttons should change, [customize the button](/docs/primitives/custom-css) instead.
-
-## Style the space around it
-
-Use `ui()` for decisions that belong to the page, like how far apart Save and Cancel should sit. Use the same theme here, too:
-
-```ts
+```ts title="src/toolbar.ts"
 import { ui } from "@spinjs/spin";
-import { tokens } from "acme-ui/tokens";
+import { button } from "@<your-design-system>/primitives";
+import { tokens } from "@<your-design-system>/tokens";
 
-const actions = ui({
+export const buttonRow = ui({
   display: "flex",
   gap: tokens.spacing[3],
   flexWrap: "wrap",
 });
+
+export const saveButton = button({ tone: "primary" });
 ```
 
-Put `actions` on the container. The plugin sees these calls in your source and generates CSS at build time. Because the styles refer to theme values, switching modes in the browser doesn’t need a new build.
+Use `buttonRow` as the class on the container and `saveButton` as the class on the native `<button>`. Both are strings, so they work with `class` in HTML and `className` in React. The button’s `type` and the form’s submit handler still determine what happens when someone clicks Save.
 
-## What happens if you make a mistake?
+## What the build can see
 
-Try `button({ tone: "primray" })`. Your editor can suggest valid options. If the typo makes it into source, the production build reports the invalid tone. A coding agent can use the same feedback to fix the call. For choices that depend on data, [choose between complete calls](/docs/utilities/overview) rather than putting class names together at runtime.
+The [bundler plugin](/docs/getting-started/install) reads the style calls in the files it checks. It can see that the row needs a flex layout with wrapping and a gap, and that the button needs the primary variant. It generates those rules in the stylesheet you import once from `@<your-design-system>/styles.css`.
 
-The checks apply to the files you include. They don’t decide whether the button should be primary, where it belongs, or whether the form submits the right order. Keep your interaction tests and review the page in a browser.
+The plugin doesn’t run your app to discover which styles it needs. If a choice depends on data, write out the alternatives so the build can see both:
 
-## What if the browser doesn’t have the control I need?
+```ts
+const submitButton = deleting
+  ? button({ tone: "danger" })
+  : button({ tone: "primary" });
+```
 
-A searchable picker needs more than styling. [Copy an interactive component](/docs/components/overview) and you get a `.spin` file containing markup you can edit. The plugin compiles it to a web component. Import `acme-ui/components` once to register it before you render.
+The build generates CSS for both tones. Your app chooses which classes to apply when it renders.
 
-The runtime handles interactions like moving focus with the arrow keys. Your app passes options in and listens for changes. The component uses the same theme as the rest of the form, whether you render it with React, Vue, Solid, Svelte or plain JavaScript.
+That’s also where [build checks](/docs/tooling/lints) help. If you write `tone: "primray"`, the default production build reports the unknown tone. A coding agent can [look up the available tones](/docs/tooling/mcp) in your project before it edits the form. Whether deleting should look different from saving is still a design decision.
+
+## What the browser resolves
+
+Inspect the primary button in your browser’s developer tools. Its background uses `var(--color-primary)`. The theme supplies the value of `--color-primary` for the active mode.
+
+If the theme defines a different primary color for dark mode, switching modes changes the value the browser uses. The button keeps the same classes. Both sets of values are already in the stylesheet, so switching modes doesn’t require a build.
+
+## Where interaction comes from
+
+A native button already handles keyboard activation. Styling it doesn’t require a Spin state machine.
+
+A searchable picker has more to keep track of: what the user typed, which option is highlighted, and which option they chose. When you [copy a component](/docs/components/overview), you own its markup in a `.spin` file. The plugin compiles it to a custom element. Import `@<your-design-system>/components` once to register your elements before rendering them.
+
+The component’s [state machine](/docs/components/machines) handles interactions in the browser. Your app supplies the options and listens for selection changes. You can use the same element and keyboard behavior in React, Vue, Solid, Svelte or plain JavaScript.

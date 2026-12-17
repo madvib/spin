@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, notStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { cascade, def as cascadeDef } from "./cascade.machine.ts";
 const createCascadeBridge = cascade.createBridge;
 import type {

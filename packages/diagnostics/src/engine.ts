@@ -1,11 +1,15 @@
 /** The engine: rules over a tree, findings out as data (the caller writes them). */
 
 import { parseSync } from "oxc-parser";
-import type {
-  AttrValue,
-  ComponentIr,
-  Node as SyntaxNode,
-} from "@spinjs/spin/syntax";
+import {
+  classTokensOf,
+  expandVariantGroups,
+  parse as parseMarkup,
+  spreadStyleEntries,
+  type AttrValue,
+  type ComponentIr,
+  type Node as SyntaxNode,
+} from "@spinjs/spinnaret/markup";
 import {
   classSiteRemovalOf,
   classSitesOf,
@@ -13,14 +17,7 @@ import {
   type ClassSiteToken,
 } from "./class-sites.ts";
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import type {
-  AncestorFacts,
-  ClassFacts,
-  Position,
-  SemanticOptions,
-  TextEdit,
-} from "./core.ts";
-import type { EngineAnswers } from "./engine-types.ts";
+import type { ClassFacts, Position, SemanticOptions, TextEdit } from "./core.ts";
 import { PARSE_BUDGET_MS, ParseBudgetError } from "./generated.ts";
 import { factsForFile } from "./provider.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
@@ -56,18 +53,12 @@ export interface Diagnostic {
   readonly fix?: TextEdit;
 }
 
-/**
- * The rules that run, and the dials they read.
- *
- * Resolved: the service answers with these, the engine runs them.
- */
+/** The rules that run, and the dials they read. */
 export interface RuleRun {
   /** The rules to run. */
   readonly rules: readonly RuleName[];
   /** The dials the semantic rules read. */
   readonly semantic: SemanticOptions;
-  /** What the style engine answers. The caller fills it; the engine owns the filling. */
-  readonly answers: EngineAnswers;
 }
 
 /**
@@ -155,7 +146,6 @@ export function lintTree(
     const context: GateContext = {
       filename,
       options: [run.semantic],
-      answers: run.answers,
       ...(code === undefined ? {} : { sourceCode: { text: code } }),
       report(descriptor) {
         let fix: TextEdit | undefined;
@@ -232,7 +222,6 @@ export async function lintMarkup(
   if (run.rules.includes("no-handwritten-tokens")) {
     out.push(...styleTagFindings(filename, code));
   }
-  const runtime = await import("@spinjs/spin/syntax").catch(() => undefined);
   let prepared = code;
   if (filename.endsWith(".astro")) {
     prepared = prepared.replace(/^---[\s\S]*?---/, blank);
@@ -254,12 +243,9 @@ export async function lintMarkup(
       .replace(/\bclass:([a-zA-Z0-9_:/-]+)=\{([^}]+)\}/g, 'class={$2 ? "$1" : ""}')
       .replace(/(?<=\s)class:([a-zA-Z_$][a-zA-Z0-9_$]*)(?=\s|\/?>)/g, 'class={$1 ? "$1" : ""}');
   }
-  if (runtime === undefined) {
-    return [...out, ...lintMarkupText(filename, prepared, run)];
-  }
-  const stripped = runtime.expandVariantGroups(prepared);
+  const stripped = expandVariantGroups(prepared);
   try {
-    return [...out, ...lintComponentIr(filename, stripped, code, run, runtime)];
+    return [...out, ...lintComponentIr(filename, stripped, code, run)];
   } catch {
     return [...out, ...lintMarkupText(filename, prepared, run)];
   }
@@ -297,8 +283,6 @@ function inlineThemeProps(value: string): string[] {
   }
   return out;
 }
-
-type AncestorFrame = { readonly tag?: string; readonly classes: string[] };
 
 /** A 1-based position lookup over one source, built once per lint. */
 function makePositioner(code: string): (offset: number) => Position {
@@ -353,12 +337,11 @@ function classTokenFor(
   sites: readonly ClassSite[],
   span: { readonly start: number; readonly end: number } | undefined,
   cls: string,
-  runtime: typeof import("@spinjs/spin/syntax"),
 ): ClassSiteToken | undefined {
   let fallback: ClassSiteToken | undefined;
   for (const site of sites) {
     const token = site.tokens.find((candidate) =>
-      runtime.expandVariantGroups(candidate.value).split(/\s+/).includes(cls),
+      expandVariantGroups(candidate.value).split(/\s+/).includes(cls),
     );
     if (token === undefined) continue;
     if (span !== undefined && site.range[0] >= span.start && site.range[1] <= span.end) {
@@ -375,16 +358,14 @@ function lintComponentIr(
   stripped: string,
   code: string,
   run: RuleRun,
-  runtime: typeof import("@spinjs/spin/syntax"),
 ): Diagnostic[] {
   const parseStart = Date.now();
-  const ir: ComponentIr = runtime.parse(stripped);
+  const ir: ComponentIr = parseMarkup(stripped);
   if (Date.now() - parseStart > PARSE_BUDGET_MS) throw new ParseBudgetError(filename);
   const positionOf = makePositioner(code);
-  const facts = factsForFile(filename, run.answers);
+  const facts = factsForFile(filename);
   const out: Diagnostic[] = [];
   const sites = classSitesOf(filename, code);
-  const ancestors: AncestorFrame[] = [];
   const visit = (node: SyntaxNode): void => {
     if (node.kind === "text") return;
     if (node.kind === "for") {
@@ -421,13 +402,13 @@ function lintComponentIr(
     for (const attr of classAttrs) {
       const val = (attr as { readonly value: AttrValue }).value;
       if (val?.kind === "static") {
-        classResting.push(...runtime.classTokensOf(val));
+        classResting.push(...classTokensOf(val));
         continue;
       }
-      if (val?.kind === "expr") collectExpr(val.expr, runtime.classTokensOf(val));
+      if (val?.kind === "expr") collectExpr(val.expr, classTokensOf(val));
     }
     for (const spread of node.spreads ?? []) {
-      for (const entry of runtime.spreadStyleEntries(spread.expr)) {
+      for (const entry of spreadStyleEntries(spread.expr)) {
         if (entry.key === "base") {
           collectExpr(entry.expr, entry.tokens);
         } else if (entry.tokens.length > 0) {
@@ -451,7 +432,7 @@ function lintComponentIr(
         const cls = finding.data["cls"];
         const token = cls === undefined
           ? undefined
-          : classTokenFor(sites, node.span, cls, runtime);
+          : classTokenFor(sites, node.span, cls);
         return token === undefined ? finding : { ...finding, fix: classSiteRemovalOf(token) };
       }));
     };
@@ -470,27 +451,16 @@ function lintComponentIr(
       }
     }
     if (parsedBranches.all.length > 0) {
-      const ancestorFacts = ancestors.map((frame): AncestorFacts => ({
-        tag: frame.tag,
-        classes: frame.classes,
-      }));
       const allNode: ClassFacts = {
         tag: node.tag,
         classes: parsedBranches.all,
         position,
-        ancestors: ancestorFacts,
       };
       if (run.rules.includes("closed-vocabulary") && parsedBranches.all.length > 0) {
         push("closed-vocabulary", checkClosedVocabulary(facts, allNode));
       }
     }
-    const frame: AncestorFrame = {
-      tag: node.tag,
-      classes: parsedBranches.resting,
-    };
-    ancestors.push(frame);
     for (const child of node.children ?? []) visit(child);
-    ancestors.pop();
   };
   for (const node of ir.nodes) visit(node);
   return out;
@@ -504,7 +474,7 @@ function lintMarkupText(
 ): Diagnostic[] {
   if (!run.rules.includes("closed-vocabulary")) return [];
   const out: Diagnostic[] = [];
-  const facts = factsForFile(filename, run.answers);
+  const facts = factsForFile(filename);
   const positionOf = makePositioner(code);
   const pattern = /class\s*=\s*("([^"]*)"|'([^']*)')/g;
   let match: RegExpExecArray | null;

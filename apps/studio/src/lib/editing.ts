@@ -5,8 +5,7 @@ import {
 } from "./theme";
 import type { EditSlot } from "./theme";
 import { activeMode, activeThemeWritable, noteRefusal, projectTopology, setThemeText, themeText } from "./store";
-import { facesOf } from "./fonts";
-import type { SpinFontDeclaration } from "./fonts";
+import { facesOf, fontFaceKey, type SpinFontDeclaration } from "./fonts";
 /** A consumer app inspects upstream tokens; writes belong in the design system. */
 function refuseUpstream(): boolean {
   if (activeThemeWritable()) return false;
@@ -123,8 +122,9 @@ export function editFontFamily(
       const doc = JSON.parse(text) as Record<string, unknown>;
       const ext = ((doc["$extensions"] ?? {}) as Record<string, unknown>);
       const spin = ((ext["spin"] ?? {}) as Record<string, unknown>);
+      const key = fontFaceKey(font);
       spin["fonts"] = [
-        ...facesOf(text).filter((entry) => entry.family !== font.family),
+        ...facesOf(text).filter((entry) => fontFaceKey(entry) !== key),
         { ...font },
       ];
       ext["spin"] = spin;

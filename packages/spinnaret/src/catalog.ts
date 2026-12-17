@@ -355,7 +355,8 @@ export const FAMILIES: RecipeFamily[] = [
       "WebkitTapHighlightColor",
     ],
   },
-  { id: "other", tier: "skin", props: ["content", "tableLayout"] },
+  { id: "content", tier: "skin", props: ["content"] },
+  { id: "tables", tier: "skin", props: ["tableLayout"] },
 ];
 
 /** The tier of every catalogued property, derived from the families. */
@@ -414,7 +415,7 @@ export const THEME_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
 ]);
 
 /** Every `{token}` path a definition spends, walking decls uniformly. */
-function tokenRefsOf(value: unknown, out: Set<string>): void {
+export function tokenRefsOf(value: unknown, out: Set<string>): void {
   if (Array.isArray(value)) {
     for (const item of value) tokenRefsOf(item, out);
     return;

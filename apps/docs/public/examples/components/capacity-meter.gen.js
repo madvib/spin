@@ -1,10 +1,10 @@
-import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/spin/syntax";
+import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/spin";
 
 import { ui } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
 import { capacity, meter } from "playground-ui/primitives";
 const actions = { ...ACTIONS };
-import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin/syntax";
+import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin";
 export function create(actions, values, _host) {
   const parts = [];
   const frag = document.createDocumentFragment();

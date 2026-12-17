@@ -96,11 +96,16 @@ export async function resolveProjectPrimitiveDirs(
   themesDir: string = PROJECT_DIR,
 ): Promise<string[]> {
   const declared: string[] = [];
+  let dsRoot: string | undefined;
   try {
     const { integration } = await loadSpinIntegration(root);
     const dirs = Array.isArray(integration.primitivesDirs)
       ? integration.primitivesDirs.filter((entry): entry is string => typeof entry === "string")
       : [];
+    dsRoot =
+      typeof integration.dsRoot === "string" && integration.dsRoot !== ""
+        ? integration.dsRoot
+        : undefined;
     declared.push(
       ...dirs,
       ...(dirs.length === 0 && typeof integration.primitivesDir === "string" && integration.primitivesDir !== ""
@@ -109,6 +114,9 @@ export async function resolveProjectPrimitiveDirs(
     );
   } catch {
     // No readable integration: the local conventions below still resolve.
+  }
+  if (declared.length === 0 && dsRoot !== undefined) {
+    declared.push(join(dsRoot, PRIMITIVES_DIR));
   }
   declared.push(join(themesDir, PRIMITIVES_DIR));
   if (existsSync(join(root, LIB_PRIMITIVES_DIR))) declared.push(LIB_PRIMITIVES_DIR);
@@ -276,11 +284,21 @@ export async function copyProjectPrimitive(
     loaded === undefined
       ? shippedSource
       : rewriteShippedSpecifiers(shippedSource, designSystemPrefixes(loaded.integration));
-  await writeFile(
-    join(root, relToRoot),
-    rewritten.endsWith("\n") ? rewritten : `${rewritten}\n`,
-    "utf8",
-  );
+  try {
+    await writeFile(
+      join(root, relToRoot),
+      rewritten.endsWith("\n") ? rewritten : `${rewritten}\n`,
+      { encoding: "utf8", flag: "wx" },
+    );
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+      throw new Error(
+        `Primitive already exists at ${relToRoot}; edit it in place or remove it before copying again.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
   return { file: relToRoot };
 }
 
@@ -315,24 +333,43 @@ export function shippedPrimitiveNames(): string[] {
   return Object.keys(PRIMITIVE_SOURCES).sort();
 }
 
-/** Seed `<themesDir>/primitives/index.ts` re-exporting chosen shipped names. */
-export async function seedPrimitiveReexports(
-  root: string,
+/** The index text adopting exactly `names`; empty means adopt none, omitted means leave the default. */
+export function primitiveIndexContent(
   names: readonly string[],
-  themesDir: string = PROJECT_DIR,
-): Promise<{ error: string | null }> {
+): { error: string | null; text: string | null } {
   const unknown = names.filter((name) => PRIMITIVE_SOURCES[name] === undefined);
   if (unknown.length > 0) {
-    return { error: `unknown primitives: ${unknown.join(", ")} (shipped: ${shippedPrimitiveNames().join(", ")})` };
+    return {
+      error: `unknown primitives: ${unknown.join(", ")} (shipped: ${shippedPrimitiveNames().join(", ")})`,
+      text: null,
+    };
   }
-  const dir = join(root, themesDir, PRIMITIVES_DIR);
-  await mkdir(dir, { recursive: true });
   const chosen = [...new Set(names)].sort();
   const bindings = chosen.map((name) => shippedExportName(name, PRIMITIVE_SOURCES[name]!));
   const exports = bindings.length === 0
     ? "export {};"
     : `export { ${bindings.join(", ")} } from "${RUNTIME_PRIMITIVES_SPECIFIER}";`;
   const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\n${exports}\n`;
-  await writeFile(join(dir, "index.ts"), body, "utf8");
+  return { error: null, text: body };
+}
+
+/**
+ * Seed `<themesDir>/primitives/index.ts` re-exporting chosen shipped names.
+ * `undefined` states no selection decision — the default (all) stays in force
+ * and no file is written; an explicit empty array adopts none.
+ */
+export async function seedPrimitiveReexports(
+  root: string,
+  names: readonly string[] | undefined,
+  themesDir: string = PROJECT_DIR,
+): Promise<{ error: string | null }> {
+  if (names === undefined) return { error: null };
+  const planned = primitiveIndexContent(names);
+  if (planned.error !== null || planned.text === null) {
+    return { error: planned.error ?? "primitive index could not be generated" };
+  }
+  const dir = join(root, themesDir, PRIMITIVES_DIR);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "index.ts"), planned.text, "utf8");
   return { error: null };
 }

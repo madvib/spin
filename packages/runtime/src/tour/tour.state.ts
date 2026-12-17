@@ -1,4 +1,4 @@
-import { defaultTwin, isRecord } from "@spinjs/spin/syntax";
+import { defaultTwin, isRecord } from "../runtime/index.ts";
 
 export type TourState = "inactive" | "resolving" | "scrolling" | "active";
 

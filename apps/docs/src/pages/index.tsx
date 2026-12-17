@@ -985,9 +985,8 @@ export default function Home(): JSX.Element {
                 <h1 class={ui({ textStyle: "display" })}>Turn your design system into agent tools</h1>
 
                 <p class={MUTED_CLASS}>
-                  Spin starts with design tokens and turns them into styling and component
-                  libraries unique to your brand. No handoff between design and code — for you,
-                  or your coding agents.
+                  Choose your colors, type and spacing. Your app uses them, your coding agent
+                  can look them up, and your build checks that the code follows your design system.
                 </p>
               </div>
 
@@ -1026,7 +1025,7 @@ export default function Home(): JSX.Element {
                     }),
                   )}
                 >
-                  Live Studio
+                  Try Studio
                 </A>
               </div>
 
@@ -1589,13 +1588,13 @@ export default function Home(): JSX.Element {
 
                 <div class={PANEL_FOOTER_CLASS}>
                   <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
-                    {ELEMENT_COUNT} styled elements
+                    {ELEMENT_COUNT} typed primitives
                   </span>
                   <A
                     href="/components?kind=primitives"
                     class={PRIMARY_LINK_CLASS}
                   >
-                    Explore elements →
+                    Explore primitives →
                   </A>
                 </div>
               </div>
@@ -1852,7 +1851,7 @@ export default function Home(): JSX.Element {
                     role="button"
                     class={cx(button({ size: "sm" }), ui({ textDecorationLine: "none" }))}
                   >
-                    Open Live Studio →
+                    Try Studio with a sample →
                   </A>
                   <A
                     href="/docs/getting-started/quickstart"

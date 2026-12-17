@@ -7,7 +7,7 @@ import { ui } from "@spinjs/spinnaret/runtime";
 export default function Architecture(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="How Spin Works" lede="Follow a button from the theme you edit to the page your customer sees." />
+      <PageHeader title="How Spin Works" lede="Follow a design decision from the theme through the build to the browser." />
       <Markdown text={architecture} />
     </main>
   );

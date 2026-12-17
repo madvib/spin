@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parse } from "../syntax/index.ts";
+import { parse } from "@spinjs/spinnaret/markup";
 import { emit } from "@spinjs/spin/compiler";
 
 /**

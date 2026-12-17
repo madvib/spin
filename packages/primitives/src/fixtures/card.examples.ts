@@ -91,7 +91,7 @@ ${inner}
         </div>`;
 
 export const cardFixtureNote =
-  "A surface with eight parts, each its own slot class. Sizes are variant selections; `ghost: true` drops the chrome.";
+  "Use `card().root` on the container. Add the slots you need, such as `title`, `description` and `footer`, to the elements inside it.";
 
 export const CARD_EXAMPLES: readonly CardExample[] = [
   {

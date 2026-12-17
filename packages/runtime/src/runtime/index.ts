@@ -172,7 +172,7 @@ export {
 export { bindFor, type BindForOptions, type RenderedItem } from "./directives/for.ts";
 export { bindIf, type BindIfOptions, type BranchRender } from "./directives/if.ts";
 export { text, tpl, view, type ReactiveText, type Rendered } from "./directives/tpl.ts";
-export * from "./syntax/index.ts";
+export * from "@spinjs/spinnaret/markup";
 
 /**
  * The ARIA vocabulary: the attribute sets a part states.
@@ -252,6 +252,8 @@ export { defaultTwin, resolveTwins } from "./props.ts";
 export {
   add,
   animate,
+  autoFill,
+  autoFit,
   blur,
   Box,
   ch,
@@ -295,6 +297,8 @@ export {
 } from "@spinjs/spinnaret/runtime";
 export type {
   Align,
+  AutoFill,
+  AutoFit,
   AxisFn,
   Blur,
   BorderStyle,

@@ -6,6 +6,7 @@
 
 import { For, Show } from "solid-js";
 import { Marker } from "./Concern.tsx";
+import { SpinFile } from "./SpinFile.tsx";
 import type { Finding, RuleGroup } from "../lib/findings.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
@@ -107,7 +108,7 @@ export function FindingRow(props: { finding: Finding; busy: boolean; onFix: () =
             whiteSpace: "nowrap",
           })}
         >
-          {props.finding.file}:{props.finding.line}:{props.finding.column}
+          <SpinFile path={props.finding.file} />:{props.finding.line}:{props.finding.column}
         </code>
         <span
           class={ui({

@@ -14,7 +14,6 @@ import { parseArgs } from "../../../../packages/dev/src/cli/main.ts";
 import { mountSpinApp } from "../../../../packages/dev/src/api/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { THEMES_SNIPPETS } from "../pages/docs/theme/themes.snippets.ts";
-import { AUTHORING_SNIPPETS } from "../pages/docs/components/authoring.snippets.ts";
 import { TOOLING_SNIPPETS } from "../pages/docs/tooling/tooling.snippets.ts";
 import { PAIRS } from "../pages/docs/tooling/lints.specimens.ts";
 import {
@@ -22,19 +21,16 @@ import {
   lintMarkup,
   RULE_NAMES,
 } from "../../../../packages/diagnostics/src/index.ts";
-import { recipeAnswers } from "../../../../packages/diagnostics/src/recipe-answers.ts";
 
 const ALL_SNIPPETS = {
   ...GETTING_STARTED_SNIPPETS,
   ...THEMES_SNIPPETS,
-  ...AUTHORING_SNIPPETS,
   ...TOOLING_SNIPPETS,
 } as const;
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 const PACKAGES: Readonly<Record<string, string>> = {
   "@spinjs/dev": "packages/dev",
-  "@spinjs/spin/syntax": "packages/runtime",
   "@spinjs/spin": "packages/runtime",
   "@spinjs/spinnaret": "packages/spinnaret",
   "@spinjs/primitives": "packages/primitives",
@@ -257,15 +253,9 @@ describe("docs-to-catalog currency", () => {
 
 describe("lints page specimens", () => {
   test("every bad specimen trips its rule and every good specimen is clean", async () => {
-    const parsed = parseTokens(
-      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
-    );
-    if (!parsed.ok) throw new Error(parsed.error);
-    const answers = recipeAnswers([designLanguages.editorial]);
     const run = {
       rules: RULE_NAMES,
       semantic: DEFAULT_SEMANTIC_OPTIONS,
-      answers,
     };
     expect(PAIRS.length).toBeGreaterThan(0);
     for (const pair of PAIRS) {

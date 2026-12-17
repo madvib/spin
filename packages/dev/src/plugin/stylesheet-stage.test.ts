@@ -1,10 +1,10 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "bun:test";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
-import { createServer } from "vite";
+import { build, createServer } from "vite";
 import {
   clearOverlay,
   overlayDirty,
@@ -631,6 +631,174 @@ test("ds and host zones cannot import base tokens; ds may import shipped primiti
   }
 });
 
+async function packageStageWorkspace(): Promise<{ workspace: string; pkg: string; app: string }> {
+  const workspace = await mkdtemp(join(import.meta.dir, ".tmp-stage-discovery-"));
+  const pkg = join(workspace, "packages/orbit");
+  const app = join(workspace, "apps/site");
+  await mkdir(join(pkg, "spin/amber"), { recursive: true });
+  await mkdir(join(pkg, "spin/zebra"), { recursive: true });
+  await mkdir(join(pkg, "spin/components/notice"), { recursive: true });
+  await mkdir(join(app, "src"), { recursive: true });
+  await writeFile(
+    join(workspace, "package.json"),
+    JSON.stringify({ name: "workspace", private: true, workspaces: ["packages/*", "apps/*"] }),
+  );
+  await mkdir(join(workspace, "node_modules/@acme"), { recursive: true });
+  await symlink(pkg, join(workspace, "node_modules/@acme/orbit"), "dir");
+  await symlink(
+    resolve(import.meta.dir, "../../../../node_modules/@spinjs"),
+    join(workspace, "node_modules/@spinjs"),
+    "dir",
+  );
+  await writeFile(
+    join(pkg, "package.json"),
+    JSON.stringify({
+      name: "@acme/orbit",
+      version: "0.1.0",
+      type: "module",
+      exports: {
+        ".": { types: "./index.d.ts", default: "./index.js" },
+        "./styles.css": "./spin/styles.css",
+      },
+    }),
+  );
+  await writeFile(
+    join(pkg, "spin/amber/tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#0f766e" } } }),
+  );
+  await writeFile(
+    join(pkg, "spin/zebra/tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#7c3aed" } } }),
+  );
+  await writeFile(join(pkg, "spin/styles.css"), "/* orbit styles */\n");
+  await writeFile(
+    join(pkg, "spin/components/notice/note.spin"),
+    '<button type="button" class="p-4">Orbit note</button>\n',
+  );
+  await writeFile(
+    join(pkg, "spin/manifest.gen.ts"),
+    `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: { "amber": amber_tokens, "zebra": zebra_tokens } as const,
+  specifierPrefix: "@acme/orbit",
+  stylesFile: "./styles.css",
+  componentsDirs: ["./components"] as const,
+} as const;
+`,
+  );
+  await writeFile(
+    join(pkg, "spin/manifest.gen.js"),
+    `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: { "amber": amber_tokens, "zebra": zebra_tokens },
+  specifierPrefix: "@acme/orbit",
+  stylesFile: "./styles.css",
+  componentsDirs: ["./components"],
+};
+`,
+  );
+  await writeFile(
+    join(pkg, "spin/index.ts"),
+    `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+  );
+  await writeFile(
+    join(pkg, "index.js"),
+    `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./spin/manifest.gen.js";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+  );
+  await writeFile(
+    join(app, "package.json"),
+    JSON.stringify({ name: "@acme/site", private: true, type: "module" }),
+  );
+  await writeFile(
+    join(app, "spin.ts"),
+    `import designSystem from "@acme/orbit";
+
+export default designSystem({
+  brand: "zebra",
+  utilities: ["layout", "spacing"],
+  include: ["src/**"],
+});
+`,
+  );
+  await writeFile(
+    join(app, "src/main.ts"),
+    'import "@acme/orbit/styles.css";\nimport "@acme/orbit/tokens";\nimport "@acme/orbit/components";\n',
+  );
+  return { workspace, pkg, app };
+}
+
+function stageFor(root: string) {
+  const stage = spinStylesheetStage({ strictClasses: false }) as unknown as {
+    vite: { configResolved: (config: { root: string; command: string }) => void };
+    buildStart: () => Promise<void> | void;
+    resolveId: (id: string, importer?: string) => Promise<string | null> | string | null;
+    load: (id: string) => Promise<string | null> | string | null;
+  };
+  stage.vite.configResolved({ root, command: "serve" });
+  return stage;
+}
+
+test("a package design system build honors the consumer's selected brand and the package authoring root", async () => {
+  const { workspace, pkg, app } = await packageStageWorkspace();
+  try {
+    const consumer = stageFor(app);
+    await consumer.buildStart();
+    const appImporter = join(app, "src/main.ts");
+    deepStrictEqual(await consumer.resolveId("@acme/orbit/styles.css", appImporter), "/__spin.css");
+    const selectedCss = (await consumer.load("/__spin.css")) as string;
+    assert(selectedCss.includes("#7c3aed"), "selected zebra primary reaches the sheet");
+
+    const tokensId = await consumer.resolveId("@acme/orbit/tokens", appImporter);
+    deepStrictEqual(tokensId, "\0/__spin_tokens.ts");
+    const tokensModule = (await consumer.load(tokensId!)) as string;
+    assert(tokensModule.includes("primary"), "the selected brand token surface resolves");
+    assert(
+      tokensModule.includes("accent"),
+      "the brand surface includes the inherited role",
+    );
+
+    await writeFile(
+      join(app, "spin.ts"),
+      `import designSystem from "@acme/orbit";
+
+export default designSystem({
+  brand: "*",
+  utilities: ["layout", "spacing"],
+  include: ["src/**"],
+});
+`,
+    );
+    const allBrands = stageFor(app);
+    await allBrands.buildStart();
+    const allCss = (await allBrands.load("/__spin.css")) as string;
+    assert(allCss.includes("#0f766e"), "amber renders when the app chooses all brands");
+    assert(allCss.includes("#7c3aed"), "zebra renders when the app chooses all brands");
+
+    const author = stageFor(pkg);
+    await author.buildStart();
+    deepStrictEqual(await author.resolveId("@acme/orbit/styles.css", join(pkg, "spin/index.ts")), "/__spin.css");
+    const authorCss = (await author.load("/__spin.css")) as string;
+    assert(authorCss.includes("#0f766e"), "the package authoring root serves amber");
+    assert(authorCss.includes("#7c3aed"), "the package authoring root serves zebra");
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
 test("mergePackageExports adds missing subpaths and preserves existing ones", async () => {
   const { mergePackageExports } = await import("./stylesheet-stage.ts");
   const manifest = `${JSON.stringify({ name: "@scope/ds", exports: { ".": "./src/spin.ts", "./tokens": "./elsewhere.ts" } }, null, 2)}\n`;
@@ -662,3 +830,205 @@ test("mergePackageExports adds missing subpaths and preserves existing ones", as
     "same-stem entry follows the writer to .js",
   );
 });
+
+test("a reachable managed face is acquired from the provider cache and served by the dev server", async () => {
+  const fixturePath = resolve(
+    import.meta.dir,
+    "../../../server/tests/fixtures/fontsource/space-grotesk-latin-wght-normal.woff2",
+  );
+  const fixtureBytes = new Uint8Array(await readFile(fixturePath));
+  const providerRequests: string[] = [];
+  const provider = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const pathname = new URL(request.url).pathname;
+      providerRequests.push(pathname);
+      if (pathname === "/fontsource/space-grotesk:vf@5.3.1/latin-wght-normal.woff2") {
+        return new Response(fixtureBytes, { headers: { "content-type": "font/woff2" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  const root = await mkdtemp(join(tmpdir(), "spin-managed-font-dev-"));
+  const cacheDir = await mkdtemp(join(tmpdir(), "spin-managed-font-cache-"));
+  const priorBase = process.env["SPIN_FONT_PROVIDER_URL"];
+  const priorCache = process.env["SPIN_FONT_CACHE"];
+  try {
+    process.env["SPIN_FONT_PROVIDER_URL"] = `http://127.0.0.1:${provider.port}/fontsource`;
+    process.env["SPIN_FONT_CACHE"] = cacheDir;
+    await mkdir(join(root, "src"));
+    await writeFile(
+      join(root, "index.html"),
+      '<!doctype html><script type="module" src="/src/main.ts"></script>',
+    );
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import "glassmorphic-ui/styles.css";\nimport { ui } from "@spinjs/spinnaret/runtime";\nexport const a = ui({ textStyle: "display" });\n',
+    );
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [
+        spin.vite({
+          studio: false,
+          themes: { glassmorphic: designLanguages.glassmorphic },
+        }),
+      ],
+      server: { host: "127.0.0.1", port: 0 },
+    });
+    try {
+      await server.listen();
+      const address = server.httpServer?.address();
+      assert(address && typeof address !== "string");
+      const origin = `http://127.0.0.1:${address.port}`;
+      await fetch(`${origin}/src/main.ts`);
+      const moduleText = await (await fetch(`${origin}/__spin.css?direct`)).text();
+      const cssLine = moduleText
+        .split("\n")
+        .find((line) => line.startsWith("const __vite__css = "));
+      assert.ok(cssLine !== undefined, moduleText.slice(0, 400));
+      const css = JSON.parse(cssLine.slice("const __vite__css = ".length)) as string;
+      assert.match(css, /font-family:\s*"Space Grotesk";/);
+      const urlMatch = /src: url\("([^"]*\/spin-fonts\/([0-9a-f]{64})\.woff2)"\) format\("woff2"\);/.exec(css);
+      assert.ok(urlMatch !== null, css.slice(0, 800));
+      assert.equal(
+        urlMatch[1],
+        "/spin-fonts/0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d.woff2",
+      );
+      const response = await fetch(`${origin}${urlMatch[1]}`);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-type"), "font/woff2");
+      assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
+      assert.deepEqual(new Uint8Array(await response.arrayBuffer()), fixtureBytes);
+      assert.deepEqual(providerRequests, ["/fontsource/space-grotesk:vf@5.3.1/latin-wght-normal.woff2"]);
+    } finally {
+      await server.close();
+    }
+  } finally {
+    if (priorBase === undefined) delete process.env["SPIN_FONT_PROVIDER_URL"];
+    else process.env["SPIN_FONT_PROVIDER_URL"] = priorBase;
+    if (priorCache === undefined) delete process.env["SPIN_FONT_CACHE"];
+    else process.env["SPIN_FONT_CACHE"] = priorCache;
+    provider.stop(true);
+    await rm(root, { recursive: true, force: true });
+    await rm(cacheDir, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("managed font URLs match emitted assets for relative, CDN, and custom assetsDir bases", async () => {
+  const fixturePath = resolve(
+    import.meta.dir,
+    "../../../server/tests/fixtures/fontsource/space-grotesk-latin-wght-normal.woff2",
+  );
+  const fixtureBytes = new Uint8Array(await readFile(fixturePath));
+  const digest = "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d";
+  const provider = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/fontsource/space-grotesk:vf@5.3.1/latin-wght-normal.woff2") {
+        return new Response(fixtureBytes, { headers: { "content-type": "font/woff2" } });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  const root = await mkdtemp(join(tmpdir(), "spin-font-bases-"));
+  const cacheDir = await mkdtemp(join(tmpdir(), "spin-font-bases-cache-"));
+  const priorBase = process.env["SPIN_FONT_PROVIDER_URL"];
+  const priorCache = process.env["SPIN_FONT_CACHE"];
+  let appServer: ReturnType<typeof Bun.serve> | undefined;
+  try {
+    process.env["SPIN_FONT_PROVIDER_URL"] = `http://127.0.0.1:${provider.port}/fontsource`;
+    process.env["SPIN_FONT_CACHE"] = cacheDir;
+    const repo = resolve(import.meta.dir, "../../../..");
+    await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "index.html"),
+      '<!doctype html><html><body><h1 id="title">Hi</h1><script type="module" src="/src/main.ts"></script></body></html>',
+    );
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import "glassmorphic-ui/styles.css";\nimport { ui } from "@spinjs/spin";\ndocument.getElementById("title")!.className = ui({ textStyle: "display" });\n',
+    );
+    appServer = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        const pathname = new URL(request.url).pathname;
+        if (!pathname.startsWith("/app/")) return new Response("not found", { status: 404 });
+        const rel = pathname.slice("/app/".length) || "index.html";
+        const file = Bun.file(join(root, "dist", rel));
+        if (!(await file.exists())) return new Response("not found", { status: 404 });
+        return new Response(file);
+      },
+    });
+    const cases = [
+      { name: "relative", base: "./", assetsDir: undefined, cssDoc: "http://127.0.0.1/app/" },
+      { name: "cdn", base: "https://cdn.example/app/", assetsDir: undefined, cssDoc: "https://cdn.example/app/" },
+      { name: "custom-assets", base: "./", assetsDir: "static", cssDoc: "http://127.0.0.1/app/" },
+    ] as const;
+    for (const entry of cases) {
+      await build({
+        root,
+        configFile: false,
+        logLevel: "silent",
+        base: entry.base,
+        plugins: [
+          spin.vite({
+            studio: false,
+            themes: { glassmorphic: designLanguages.glassmorphic },
+          }),
+        ],
+        build: {
+          outDir: "dist",
+          emptyOutDir: true,
+          ...(entry.assetsDir === undefined ? {} : { assetsDir: entry.assetsDir }),
+        },
+      });
+      const files: string[] = [];
+      const walk = async (dir: string, rel = ""): Promise<void> => {
+        for (const child of await readdir(dir, { withFileTypes: true })) {
+          const next = `${rel}/${child.name}`;
+          if (child.isDirectory()) await walk(join(dir, child.name), next);
+          else files.push(next);
+        }
+      };
+      await walk(join(root, "dist"));
+      const cssFile = files.find((file) => file.endsWith(".css"));
+      assert(cssFile !== undefined, `${entry.name} emits CSS`);
+      const css = await readFile(join(root, "dist", cssFile.slice(1)), "utf8");
+      const ref = /url\(\s*["']?([^"')]*spin-fonts\/[0-9a-f]{64}\.woff2)/.exec(css)?.[1];
+      assert(ref !== undefined, `${entry.name} CSS names the font: ${css.slice(0, 200)}`);
+      const cssUrl = new URL(`${entry.base === "./" ? "./" : ""}${cssFile.slice(1)}`, entry.cssDoc);
+      if (entry.base.startsWith("/")) cssUrl.pathname = `${entry.base}${cssFile.slice(1)}`;
+      const resolved = new URL(ref, cssUrl);
+      const requestPath = resolved.pathname;
+      assert(requestPath.startsWith("/app/"), `${entry.name} URL stays under base: ${resolved.href}`);
+      const expectedRel = requestPath.slice("/app/".length);
+      assert(files.includes(`/${expectedRel}`), `${entry.name} emits ${expectedRel}: ${files.join(",")}`);
+      assert(
+        expectedRel.includes("spin-fonts/") && (entry.assetsDir === undefined || expectedRel.startsWith(`${entry.assetsDir}/`)),
+        `${entry.name} emits the font under the assets directory`,
+      );
+      const response: Response = await fetch(`http://127.0.0.1:${appServer.port}${requestPath}`);
+      assert.equal(response.status, 200, `${entry.name} requests ${requestPath}`);
+      assert.deepEqual(new Uint8Array(await response.arrayBuffer()), fixtureBytes);
+      const emitted = new Uint8Array(await readFile(join(root, "dist", expectedRel)));
+      assert.deepEqual(emitted, fixtureBytes);
+      assert.equal(digest.length, 64);
+    }
+  } finally {
+    appServer?.stop(true);
+    provider.stop(true);
+    if (priorBase === undefined) delete process.env["SPIN_FONT_PROVIDER_URL"];
+    else process.env["SPIN_FONT_PROVIDER_URL"] = priorBase;
+    if (priorCache === undefined) delete process.env["SPIN_FONT_CACHE"];
+    else process.env["SPIN_FONT_CACHE"] = priorCache;
+    await rm(root, { recursive: true, force: true });
+    await rm(cacheDir, { recursive: true, force: true });
+  }
+}, 60_000);

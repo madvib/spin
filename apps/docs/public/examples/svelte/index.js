@@ -171,7 +171,7 @@ var notifyIndex = 0;
 var queuedLength = 0;
 var activeSub;
 var queued = [];
-var { link: link$1, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
+var { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
 	update(node) {
 		if ("getter" in node) return updateComputed(node);
 		if ("currentValue" in node) return updateSignal(node);
@@ -247,7 +247,7 @@ function effect$1(fn) {
 	};
 	const prevSub = setActiveSub(e);
 	if (prevSub !== void 0) {
-		link$1(e, prevSub, 0);
+		link(e, prevSub, 0);
 		prevSub.flags |= HasChildEffect;
 	}
 	try {
@@ -270,7 +270,7 @@ function effectScope(fn) {
 	};
 	const prevSub = setActiveSub(e);
 	if (prevSub !== void 0) {
-		link$1(e, prevSub, 0);
+		link(e, prevSub, 0);
 		prevSub.flags |= HasChildEffect;
 	}
 	try {
@@ -373,7 +373,7 @@ function computedOper() {
 		}
 	}
 	const sub = activeSub;
-	if (sub !== void 0) link$1(this, sub, cycle);
+	if (sub !== void 0) link(this, sub, cycle);
 	return this.value;
 }
 function signalOper(...value) {
@@ -394,7 +394,7 @@ function signalOper(...value) {
 			}
 		}
 		const sub = activeSub;
-		if (sub !== void 0) link$1(this, sub, cycle);
+		if (sub !== void 0) link(this, sub, cycle);
 		return this.currentValue;
 	}
 }
@@ -3191,6 +3191,16 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
+var linearGradient = (angle, ...stops) => ({ gradient: {
+	angle,
+	stops
+} });
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -4693,6 +4703,207 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
+// ../../packages/primitives/src/primitives/progress.primitive.ts
+var sweepVars = {
+	"--progress-sweep-from": "transparent",
+	"--progress-sweep-to": tokens.color.primary
+};
+var sweepAnimation = animate("progress-indeterminate", tokens.motion.duration.loop, tokens.motion.easing.linear);
+var classSweepFill = {
+	backgroundImage: linearGradient(90, [
+		v("--progress-sweep-from"),
+		0,
+		pct(33)
+	], [
+		v("--progress-sweep-to"),
+		pct(42),
+		pct(58)
+	], [
+		v("--progress-sweep-from"),
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var nativeSweepFill = {
+	backgroundImage: linearGradient(90, [
+		"transparent",
+		0,
+		pct(33)
+	], [
+		tokens.color.primary,
+		pct(42),
+		pct(58)
+	], [
+		"transparent",
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var indeterminateBody = {
+	vars: sweepVars,
+	...classSweepFill
+};
+var clearBar = { backgroundColor: "transparent" };
+var stripedFill = { backgroundImage: linearGradient(90, [
+	tokens.color.surface_raised,
+	pct(0),
+	pct(6.25)
+], [
+	tokens.color.primary,
+	pct(6.25),
+	pct(12.5)
+], [
+	tokens.color.surface_raised,
+	pct(12.5),
+	pct(18.75)
+], [
+	tokens.color.primary,
+	pct(18.75),
+	pct(25)
+], [
+	tokens.color.surface_raised,
+	pct(25),
+	pct(31.25)
+], [
+	tokens.color.primary,
+	pct(31.25),
+	pct(37.5)
+], [
+	tokens.color.surface_raised,
+	pct(37.5),
+	pct(43.75)
+], [
+	tokens.color.primary,
+	pct(43.75),
+	pct(50)
+], [
+	tokens.color.surface_raised,
+	pct(50),
+	pct(56.25)
+], [
+	tokens.color.primary,
+	pct(56.25),
+	pct(62.5)
+], [
+	tokens.color.surface_raised,
+	pct(62.5),
+	pct(68.75)
+], [
+	tokens.color.primary,
+	pct(68.75),
+	pct(75)
+], [
+	tokens.color.surface_raised,
+	pct(75),
+	pct(81.25)
+], [
+	tokens.color.primary,
+	pct(81.25),
+	pct(87.5)
+], [
+	tokens.color.surface_raised,
+	pct(87.5),
+	pct(93.75)
+], [
+	tokens.color.primary,
+	pct(93.75),
+	pct(100)
+]) };
+var progress = definePrimitive("progress", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		borderRadius: tokens.radius.full,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		backgroundColor: tokens.color.field,
+		overflow: "hidden",
+		appearance: "none",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		nest: {
+			"progress&::-webkit-progress-bar": {
+				display: "block",
+				width: "full",
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full",
+				WebkitAppearance: "none"
+			},
+			"progress&::-webkit-progress-value": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				WebkitAppearance: "none"
+			},
+			"progress&::-moz-progress-bar": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				MozAppearance: "none"
+			},
+			"progress&:indeterminate": { ...nativeSweepFill },
+			"progress&:indeterminate::-webkit-progress-bar": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-moz-progress-bar": {
+				MozAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-webkit-progress-value": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"&[aria-busy=\"true\"]": { position: "relative" },
+			"&[aria-busy=\"true\"]::before": {
+				content: text(""),
+				position: "absolute",
+				height: tokens.spacing[1],
+				backgroundColor: tokens.color.primary,
+				insetInline: 0,
+				insetBlockStart: 0,
+				transformOrigin: "left",
+				animation: animate("progress-busy", tokens.motion.duration.loop, tokens.motion.easing.linear)
+			}
+		}
+	},
+	variants: {
+		indeterminate: { true: {
+			...indeterminateBody,
+			nest: {
+				"progress&::-webkit-progress-bar": {
+					WebkitAppearance: "none",
+					...clearBar
+				},
+				"progress&::-moz-progress-bar": {
+					MozAppearance: "none",
+					...clearBar
+				},
+				"progress&::-webkit-progress-value": {
+					WebkitAppearance: "none",
+					...clearBar
+				}
+			}
+		} },
+		striped: { true: { nest: {
+			"progress&::-webkit-progress-value": { ...stripedFill },
+			"progress&::-moz-progress-bar": { ...stripedFill }
+		} } },
+		size: {
+			sm: { height: tokens.spacing[1] },
+			md: { height: tokens.spacing[2] },
+			lg: { height: tokens.spacing[3] }
+		}
+	}
+});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -6370,6 +6581,7 @@ function run_all(arr) {
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/constants.js
 var STATE_SYMBOL = Symbol("$state");
+var LOADING_ATTR_SYMBOL = Symbol("");
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/equality.js
 /** @import { Equals } from '#client' */
 /** @type {Equals} */
@@ -6606,67 +6818,6 @@ function source(v, stack) {
 	};
 }
 /**
-* @template V
-* @param {V} initial_value
-* @param {boolean} [immutable]
-* @returns {Source<V>}
-*/
-/*#__NO_SIDE_EFFECTS__*/
-function mutable_source(initial_value, immutable = false) {
-	const s = source(initial_value);
-	if (!immutable) s.equals = safe_equals;
-	if (legacy_mode_flag && component_context !== null && component_context.l !== null) (component_context.l.s ??= []).push(s);
-	return s;
-}
-/**
-* @template V
-* @param {Source<V>} source
-* @param {V} value
-* @returns {V}
-*/
-function internal_set(source, value) {
-	if (!source.equals(value)) {
-		var old_value = source.v;
-		if (is_destroying_effect) old_values.set(source, value);
-		else old_values.set(source, old_value);
-		source.v = value;
-		if ((source.f & 2) !== 0) {
-			if ((source.f & 2048) !== 0) execute_derived(source);
-			set_signal_status(source, (source.f & 256) === 0 ? 1024 : 4096);
-		}
-		source.wv = increment_write_version();
-		mark_reactions(source, 2048);
-		if (is_runes() && active_effect !== null && (active_effect.f & 1024) !== 0 && (active_effect.f & 96) === 0) {
-			if (untracked_writes === null) set_untracked_writes([source]);
-			else untracked_writes.push(source);
-		}
-	}
-	return value;
-}
-/**
-* @param {Value} signal
-* @param {number} status should be DIRTY or MAYBE_DIRTY
-* @returns {void}
-*/
-function mark_reactions(signal, status) {
-	var reactions = signal.reactions;
-	if (reactions === null) return;
-	var runes = is_runes();
-	var length = reactions.length;
-	for (var i = 0; i < length; i++) {
-		var reaction = reactions[i];
-		var flags = reaction.f;
-		if ((flags & 2048) !== 0) continue;
-		if (!runes && reaction === active_effect) continue;
-		set_signal_status(reaction, status);
-		if ((flags & 1280) !== 0) {
-			if ((flags & 2) !== 0) mark_reactions(reaction, 4096);
-			else schedule_effect(reaction);
-		}
-	}
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/warnings.js
-/**
 * Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near %location%
 * @param {string | undefined | null} [location]
 */
@@ -6680,10 +6831,6 @@ function hydration_mismatch(location) {
 * if the user doesn't use the `hydrate` method and these code paths are therefore not needed.
 */
 var hydrating = false;
-/** @param {boolean} value */
-function set_hydrating(value) {
-	hydrating = value;
-}
 /**
 * The node that is currently being hydrated. This starts out as the first node inside the opening
 * <!--[--> comment, and updates each time a component calls `$.child(...)` or `$.sibling(...)`.
@@ -6711,25 +6858,6 @@ function reset(node) {
 		throw HYDRATION_ERROR;
 	}
 	hydrate_node = node;
-}
-/**
-* Removes all nodes starting at `hydrate_node` up until the next hydration end comment
-*/
-function remove_nodes() {
-	var depth = 0;
-	var node = hydrate_node;
-	while (true) {
-		if (node.nodeType === 8) {
-			var data = node.data;
-			if (data === "]") {
-				if (depth === 0) return node;
-				depth -= 1;
-			} else if (data === "[" || data === "[!") depth += 1;
-		}
-		var next = /* @__PURE__ */ get_next_sibling(node);
-		node.remove();
-		node = next;
-	}
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/operations.js
 /** @import { TemplateNode } from '#client' */
@@ -6833,14 +6961,6 @@ function sibling(node, count = 1, is_text = false) {
 	}
 	set_hydrate_node(next_sibling);
 	return next_sibling;
-}
-/**
-* @template {Node} N
-* @param {N} node
-* @returns {void}
-*/
-function clear_text_content(node) {
-	node.textContent = "";
 }
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/effects.js
 /** @import { ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
@@ -7142,52 +7262,6 @@ function pause_children(effect, transitions, local) {
 		child = sibling;
 	}
 }
-/**
-* The opposite of `pause_effect`. We call this if (for example)
-* `x` becomes falsy then truthy: `{#if x}...{/if}`
-* @param {Effect} effect
-*/
-function resume_effect(effect) {
-	resume_children(effect, true);
-}
-/**
-* @param {Effect} effect
-* @param {boolean} local
-*/
-function resume_children(effect, local) {
-	if ((effect.f & 8192) === 0) return;
-	effect.f ^= 8192;
-	if ((effect.f & 1024) === 0) effect.f ^= 1024;
-	if (check_dirtiness(effect)) {
-		set_signal_status(effect, 2048);
-		schedule_effect(effect);
-	}
-	var child = effect.first;
-	while (child !== null) {
-		var sibling = child.next;
-		var transparent = (child.f & 65536) !== 0 || (child.f & 32) !== 0;
-		resume_children(child, transparent ? local : false);
-		child = sibling;
-	}
-	if (effect.transitions !== null) {
-		for (const transition of effect.transitions) if (transition.is_global || local) transition.in();
-	}
-}
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/task.js
-/** @type {Array<() => void>} */
-var micro_tasks = [];
-function run_micro_tasks() {
-	var tasks = micro_tasks;
-	micro_tasks = [];
-	run_all(tasks);
-}
-/**
-* @param {() => void} fn
-*/
-function queue_micro_task(fn) {
-	if (micro_tasks.length === 0) queueMicrotask(run_micro_tasks);
-	micro_tasks.push(fn);
-}
 var is_throwing_error = false;
 var is_flushing = false;
 /** @type {Effect | null} */
@@ -7233,10 +7307,6 @@ var skipped_deps = 0;
 * @type {null | Source[]}
 */
 var untracked_writes = null;
-/** @param {null | Source[]} value */
-function set_untracked_writes(value) {
-	untracked_writes = value;
-}
 /**
 * @type {number} Used by sources and deriveds for handling updates.
 * Version starts from 1 so that unowned deriveds differentiate between a created effect and a run one for tracing
@@ -7857,18 +7927,6 @@ function append(anchor, dom) {
 	anchor.before(dom);
 }
 /**
-* @param {Element} text
-* @param {string} value
-* @returns {void}
-*/
-function set_text(text, value) {
-	var str = value == null ? "" : typeof value === "object" ? value + "" : value;
-	if (str !== (text.__t ??= text.nodeValue)) {
-		text.__t = str;
-		text.nodeValue = str + "";
-	}
-}
-/**
 * Mounts a component to the given target and returns the exports and potentially the props (if compiled with `accessors: true`) of the component.
 * Transitions will play during the initial render unless the `intro` option is set to `false`.
 *
@@ -7976,354 +8034,6 @@ function unmount(component, options) {
 	}
 	return Promise.resolve();
 }
-// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
-/** @import { EachItem, EachState, Effect, MaybeSource, Source, TemplateNode, TransitionManager, Value } from '#client' */
-/**
-* The row of a keyed each block that is currently updating. We track this
-* so that `animate:` directives have something to attach themselves to
-* @type {EachItem | null}
-*/
-var current_each_item = null;
-/**
-* @param {any} _
-* @param {number} i
-*/
-function index(_, i) {
-	return i;
-}
-/**
-* Pause multiple effects simultaneously, and coordinate their
-* subsequent destruction. Used in each blocks
-* @param {EachState} state
-* @param {EachItem[]} items
-* @param {null | Node} controlled_anchor
-* @param {Map<any, EachItem>} items_map
-*/
-function pause_effects(state, items, controlled_anchor, items_map) {
-	/** @type {TransitionManager[]} */
-	var transitions = [];
-	var length = items.length;
-	for (var i = 0; i < length; i++) pause_children(items[i].e, transitions, true);
-	var is_controlled = length > 0 && transitions.length === 0 && controlled_anchor !== null;
-	if (is_controlled) {
-		var parent_node = controlled_anchor.parentNode;
-		clear_text_content(parent_node);
-		parent_node.append(controlled_anchor);
-		items_map.clear();
-		link(state, items[0].prev, items[length - 1].next);
-	}
-	run_out_transitions(transitions, () => {
-		for (var i = 0; i < length; i++) {
-			var item = items[i];
-			if (!is_controlled) {
-				items_map.delete(item.k);
-				link(state, item.prev, item.next);
-			}
-			destroy_effect(item.e, !is_controlled);
-		}
-	});
-}
-/**
-* @template V
-* @param {Element | Comment} node The next sibling node, or the parent node if this is a 'controlled' block
-* @param {number} flags
-* @param {() => V[]} get_collection
-* @param {(value: V, index: number) => any} get_key
-* @param {(anchor: Node, item: MaybeSource<V>, index: MaybeSource<number>) => void} render_fn
-* @param {null | ((anchor: Node) => void)} fallback_fn
-* @returns {void}
-*/
-function each(node, flags, get_collection, get_key, render_fn, fallback_fn = null) {
-	var anchor = node;
-	/** @type {EachState} */
-	var state = {
-		flags,
-		items: /* @__PURE__ */ new Map(),
-		first: null
-	};
-	if ((flags & 4) !== 0) {
-		var parent_node = node;
-		anchor = hydrating ? set_hydrate_node(/* @__PURE__ */ get_first_child(parent_node)) : parent_node.appendChild(create_text());
-	}
-	if (hydrating) hydrate_next();
-	/** @type {Effect | null} */
-	var fallback = null;
-	var was_empty = false;
-	var each_array = /* @__PURE__ */ derived_safe_equal(() => {
-		var collection = get_collection();
-		return is_array(collection) ? collection : collection == null ? [] : array_from(collection);
-	});
-	block(() => {
-		var array = get(each_array);
-		var length = array.length;
-		if (was_empty && length === 0) return;
-		was_empty = length === 0;
-		/** `true` if there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
-		let mismatch = false;
-		if (hydrating) {
-			if (anchor.data === "[!" !== (length === 0)) {
-				anchor = remove_nodes();
-				set_hydrate_node(anchor);
-				set_hydrating(false);
-				mismatch = true;
-			}
-		}
-		if (hydrating) {
-			/** @type {EachItem | null} */
-			var prev = null;
-			/** @type {EachItem} */
-			var item;
-			for (var i = 0; i < length; i++) {
-				if (hydrate_node.nodeType === 8 && hydrate_node.data === "]") {
-					anchor = hydrate_node;
-					mismatch = true;
-					set_hydrating(false);
-					break;
-				}
-				var value = array[i];
-				var key = get_key(value, i);
-				item = create_item(hydrate_node, state, prev, null, value, key, i, render_fn, flags, get_collection);
-				state.items.set(key, item);
-				prev = item;
-			}
-			if (length > 0) set_hydrate_node(remove_nodes());
-		}
-		if (!hydrating) reconcile(array, state, anchor, render_fn, flags, get_key, get_collection);
-		if (fallback_fn !== null) {
-			if (length === 0) {
-				if (fallback) resume_effect(fallback);
-				else fallback = branch(() => fallback_fn(anchor));
-			} else if (fallback !== null) pause_effect(fallback, () => {
-				fallback = null;
-			});
-		}
-		if (mismatch) set_hydrating(true);
-		get(each_array);
-	});
-	if (hydrating) anchor = hydrate_node;
-}
-/**
-* Add, remove, or reorder items output by an each block as its input changes
-* @template V
-* @param {Array<V>} array
-* @param {EachState} state
-* @param {Element | Comment | Text} anchor
-* @param {(anchor: Node, item: MaybeSource<V>, index: number | Source<number>, collection: () => V[]) => void} render_fn
-* @param {number} flags
-* @param {(value: V, index: number) => any} get_key
-* @param {() => V[]} get_collection
-* @returns {void}
-*/
-function reconcile(array, state, anchor, render_fn, flags, get_key, get_collection) {
-	var is_animated = (flags & 8) !== 0;
-	var should_update = (flags & 3) !== 0;
-	var length = array.length;
-	var items = state.items;
-	var current = state.first;
-	/** @type {undefined | Set<EachItem>} */
-	var seen;
-	/** @type {EachItem | null} */
-	var prev = null;
-	/** @type {undefined | Set<EachItem>} */
-	var to_animate;
-	/** @type {EachItem[]} */
-	var matched = [];
-	/** @type {EachItem[]} */
-	var stashed = [];
-	/** @type {V} */
-	var value;
-	/** @type {any} */
-	var key;
-	/** @type {EachItem | undefined} */
-	var item;
-	/** @type {number} */
-	var i;
-	if (is_animated) for (i = 0; i < length; i += 1) {
-		value = array[i];
-		key = get_key(value, i);
-		item = items.get(key);
-		if (item !== void 0) {
-			item.a?.measure();
-			(to_animate ??= /* @__PURE__ */ new Set()).add(item);
-		}
-	}
-	for (i = 0; i < length; i += 1) {
-		value = array[i];
-		key = get_key(value, i);
-		item = items.get(key);
-		if (item === void 0) {
-			prev = create_item(current ? current.e.nodes_start : anchor, state, prev, prev === null ? state.first : prev.next, value, key, i, render_fn, flags, get_collection);
-			items.set(key, prev);
-			matched = [];
-			stashed = [];
-			current = prev.next;
-			continue;
-		}
-		if (should_update) update_item(item, value, i, flags);
-		if ((item.e.f & 8192) !== 0) {
-			resume_effect(item.e);
-			if (is_animated) {
-				item.a?.unfix();
-				(to_animate ??= /* @__PURE__ */ new Set()).delete(item);
-			}
-		}
-		if (item !== current) {
-			if (seen !== void 0 && seen.has(item)) {
-				if (matched.length < stashed.length) {
-					var start = stashed[0];
-					var j;
-					prev = start.prev;
-					var a = matched[0];
-					var b = matched[matched.length - 1];
-					for (j = 0; j < matched.length; j += 1) move(matched[j], start, anchor);
-					for (j = 0; j < stashed.length; j += 1) seen.delete(stashed[j]);
-					link(state, a.prev, b.next);
-					link(state, prev, a);
-					link(state, b, start);
-					current = start;
-					prev = b;
-					i -= 1;
-					matched = [];
-					stashed = [];
-				} else {
-					seen.delete(item);
-					move(item, current, anchor);
-					link(state, item.prev, item.next);
-					link(state, item, prev === null ? state.first : prev.next);
-					link(state, prev, item);
-					prev = item;
-				}
-				continue;
-			}
-			matched = [];
-			stashed = [];
-			while (current !== null && current.k !== key) {
-				if ((current.e.f & 8192) === 0) (seen ??= /* @__PURE__ */ new Set()).add(current);
-				stashed.push(current);
-				current = current.next;
-			}
-			if (current === null) continue;
-			item = current;
-		}
-		matched.push(item);
-		prev = item;
-		current = item.next;
-	}
-	if (current !== null || seen !== void 0) {
-		var to_destroy = seen === void 0 ? [] : array_from(seen);
-		while (current !== null) {
-			if ((current.e.f & 8192) === 0) to_destroy.push(current);
-			current = current.next;
-		}
-		var destroy_length = to_destroy.length;
-		if (destroy_length > 0) {
-			var controlled_anchor = (flags & 4) !== 0 && length === 0 ? anchor : null;
-			if (is_animated) {
-				for (i = 0; i < destroy_length; i += 1) to_destroy[i].a?.measure();
-				for (i = 0; i < destroy_length; i += 1) to_destroy[i].a?.fix();
-			}
-			pause_effects(state, to_destroy, controlled_anchor, items);
-		}
-	}
-	if (is_animated) queue_micro_task(() => {
-		if (to_animate === void 0) return;
-		for (item of to_animate) item.a?.apply();
-	});
-	/** @type {Effect} */ active_effect.first = state.first && state.first.e;
-	/** @type {Effect} */ active_effect.last = prev && prev.e;
-}
-/**
-* @param {EachItem} item
-* @param {any} value
-* @param {number} index
-* @param {number} type
-* @returns {void}
-*/
-function update_item(item, value, index, type) {
-	if ((type & 1) !== 0) internal_set(item.v, value);
-	if ((type & 2) !== 0) internal_set(item.i, index);
-	else item.i = index;
-}
-/**
-* @template V
-* @param {Node} anchor
-* @param {EachState} state
-* @param {EachItem | null} prev
-* @param {EachItem | null} next
-* @param {V} value
-* @param {unknown} key
-* @param {number} index
-* @param {(anchor: Node, item: V | Source<V>, index: number | Value<number>, collection: () => V[]) => void} render_fn
-* @param {number} flags
-* @param {() => V[]} get_collection
-* @returns {EachItem}
-*/
-function create_item(anchor, state, prev, next, value, key, index, render_fn, flags, get_collection) {
-	var previous_each_item = current_each_item;
-	var reactive = (flags & 1) !== 0;
-	var mutable = (flags & 16) === 0;
-	var v = reactive ? mutable ? /* @__PURE__ */ mutable_source(value) : source(value) : value;
-	var i = (flags & 2) === 0 ? index : source(index);
-	/** @type {EachItem} */
-	var item = {
-		i,
-		v,
-		k: key,
-		a: null,
-		e: null,
-		prev,
-		next
-	};
-	current_each_item = item;
-	try {
-		item.e = branch(() => render_fn(anchor, v, i, get_collection), hydrating);
-		item.e.prev = prev && prev.e;
-		item.e.next = next && next.e;
-		if (prev === null) state.first = item;
-		else {
-			prev.next = item;
-			prev.e.next = item.e;
-		}
-		if (next !== null) {
-			next.prev = item;
-			next.e.prev = item.e;
-		}
-		return item;
-	} finally {
-		current_each_item = previous_each_item;
-	}
-}
-/**
-* @param {EachItem} item
-* @param {EachItem | null} next
-* @param {Text | Element | Comment} anchor
-*/
-function move(item, next, anchor) {
-	var end = item.next ? item.next.e.nodes_start : anchor;
-	var dest = next ? next.e.nodes_start : anchor;
-	var node = item.e.nodes_start;
-	while (node !== end) {
-		var next_node = /* @__PURE__ */ get_next_sibling(node);
-		dest.before(node);
-		node = next_node;
-	}
-}
-/**
-* @param {EachState} state
-* @param {EachItem | null} prev
-* @param {EachItem | null} next
-*/
-function link(state, prev, next) {
-	if (prev === null) state.first = next;
-	else {
-		prev.next = next;
-		prev.e.next = next && next.e;
-	}
-	if (next !== null) {
-		next.prev = prev;
-		next.e.prev = prev && prev.e;
-	}
-}
 // ../../node_modules/.bun/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
 function r(e) {
 	var t, f, n = "";
@@ -8398,6 +8108,66 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
 	}
 	return next_classes;
 }
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
+var IS_CUSTOM_ELEMENT = Symbol("is custom element");
+var IS_HTML = Symbol("is html");
+/**
+* @param {Element} element
+* @param {any} value
+*/
+function set_value(element, value) {
+	var attributes = get_attributes(element);
+	if (attributes.value === (attributes.value = value ?? void 0) || element.value === value && (value !== 0 || element.nodeName !== "PROGRESS")) return;
+	element.value = value ?? "";
+}
+/**
+* @param {Element} element
+* @param {string} attribute
+* @param {string | null} value
+* @param {boolean} [skip_warning]
+*/
+function set_attribute(element, attribute, value, skip_warning) {
+	var attributes = get_attributes(element);
+	if (hydrating) {
+		attributes[attribute] = element.getAttribute(attribute);
+		if (attribute === "src" || attribute === "srcset" || attribute === "href" && element.nodeName === "LINK") {
+			if (!skip_warning);
+			return;
+		}
+	}
+	if (attributes[attribute] === (attributes[attribute] = value)) return;
+	if (attribute === "loading") element[LOADING_ATTR_SYMBOL] = value;
+	if (value == null) element.removeAttribute(attribute);
+	else if (typeof value !== "string" && get_setters(element).includes(attribute)) element[attribute] = value;
+	else element.setAttribute(attribute, value);
+}
+/**
+*
+* @param {Element} element
+*/
+function get_attributes(element) {
+	return element.__attributes ??= {
+		[IS_CUSTOM_ELEMENT]: element.nodeName.includes("-"),
+		[IS_HTML]: element.namespaceURI === "http://www.w3.org/1999/xhtml"
+	};
+}
+/** @type {Map<string, string[]>} */
+var setters_cache = /* @__PURE__ */ new Map();
+/** @param {Element} element */
+function get_setters(element) {
+	var setters = setters_cache.get(element.nodeName);
+	if (setters) return setters;
+	setters_cache.set(element.nodeName, setters = []);
+	var descriptors;
+	var proto = element;
+	var element_proto = Element.prototype;
+	while (element_proto !== proto) {
+		descriptors = get_descriptors(proto);
+		for (var key in descriptors) if (descriptors[key].set) setters.push(key);
+		proto = get_prototype_of(proto);
+	}
+	return setters;
+}
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
 /** @import { ComponentContextLegacy } from '#client' */
 /**
@@ -8455,173 +8225,48 @@ if (typeof window !== "undefined") ((window.__svelte ??= {}).v ??= /* @__PURE__ 
 // ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/legacy.js
 enable_legacy_mode_flag();
 // examples/svelte/subjects/Styles.svelte
-var root_1 = /* @__PURE__ */ template(`<div><span> </span> <span> </span></div>`);
-var root_2 = /* @__PURE__ */ template(`<div><span></span> <span> </span></div>`);
-var root = /* @__PURE__ */ template(`<section><span>Tokens, not classes</span> <h2>One card, styled entirely from the theme</h2> <p>Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens
-    through ui(). Switch the theme above and the same code re-skins.</p> <div></div> <div><div><div></div></div> <span>Roll-out progress</span></div> <div></div></section>`);
+var root = /* @__PURE__ */ template(`<section><span>Production</span> <h2>Checkout API · v2.4.0</h2> <progress aria-label="Rollout progress"></progress> <span></span></section>`);
 function Styles($$anchor, $$props) {
 	push($$props, false);
-	const metrics = [
-		["Deploys this week", "18"],
-		["Median roll-out", "4m 12s"],
-		["Failed releases", "0"]
-	];
-	const swatches = [
-		["primary", tokens.color.primary],
-		["accent", tokens.color.accent],
-		["success", tokens.color.success],
-		["warning", tokens.color.warning],
-		["danger", tokens.color.danger]
-	];
+	const ready = 34;
+	const total = 50;
 	init();
 	var section = root();
 	var span = child(section);
 	var h2 = sibling(span, 2);
-	var p = sibling(h2, 2);
-	var div = sibling(p, 2);
-	each(div, 5, () => metrics, index, ($$anchor, $$item) => {
-		let label = () => get($$item)[0];
-		let value = () => get($$item)[1];
-		var div_1 = root_1();
-		var span_1 = child(div_1);
-		var text = child(span_1, true);
-		reset(span_1);
-		var span_2 = sibling(span_1, 2);
-		var text_1 = child(span_2, true);
-		reset(span_2);
-		reset(div_1);
-		template_effect(($0, $1, $2) => {
-			set_class(div_1, 1, $0);
-			set_class(span_1, 1, $1);
-			set_text(text, value());
-			set_class(span_2, 1, $2);
-			set_text(text_1, label());
-		}, [
-			() => clsx(ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[1]
-			})),
-			() => clsx(ui({ textStyle: "display" })),
-			() => clsx(ui({
-				textStyle: "caption",
-				color: tokens.color.text_muted
-			}))
-		], derived_safe_equal);
-		append($$anchor, div_1);
-	});
-	reset(div);
-	var div_2 = sibling(div, 2);
-	var div_3 = child(div_2);
-	var div_4 = child(div_3);
-	reset(div_3);
-	var span_3 = sibling(div_3, 2);
-	reset(div_2);
-	var div_5 = sibling(div_2, 2);
-	each(div_5, 5, () => swatches, index, ($$anchor, $$item) => {
-		let name = () => get($$item)[0];
-		let token = () => get($$item)[1];
-		var div_6 = root_2();
-		var span_4 = child(div_6);
-		var span_5 = sibling(span_4, 2);
-		var text_2 = child(span_5, true);
-		reset(span_5);
-		reset(div_6);
-		template_effect(($0, $1, $2) => {
-			set_class(div_6, 1, $0);
-			set_class(span_4, 1, $1);
-			set_class(span_5, 1, $2);
-			set_text(text_2, name());
-		}, [
-			() => clsx(ui({
-				display: "flex",
-				flexDirection: "column",
-				alignItems: "center",
-				gap: tokens.spacing[1]
-			})),
-			() => clsx(ui({
-				width: tokens.spacing[8],
-				height: tokens.spacing[8],
-				borderRadius: tokens.radius.md,
-				backgroundColor: token()
-			})),
-			() => clsx(ui({
-				textStyle: "caption",
-				color: tokens.color.text_muted
-			}))
-		], derived_safe_equal);
-		append($$anchor, div_6);
-	});
-	reset(div_5);
+	var progress_1 = sibling(h2, 2);
+	set_value(progress_1, ready);
+	set_attribute(progress_1, "max", total);
+	var span_1 = sibling(progress_1, 2);
+	span_1.textContent = "34 of 50 instances updated";
 	reset(section);
-	template_effect(($0, $1, $2, $3, $4, $5, $6, $7, $8, $9) => {
+	template_effect(($0, $1, $2, $3, $4) => {
 		set_class(section, 1, $0);
 		set_class(span, 1, $1);
 		set_class(h2, 1, $2);
-		set_class(p, 1, $3);
-		set_class(div, 1, $4);
-		set_class(div_2, 1, $5);
-		set_class(div_3, 1, $6);
-		set_class(div_4, 1, $7);
-		set_class(span_3, 1, $8);
-		set_class(div_5, 1, $9);
+		set_class(progress_1, 1, $3);
+		set_class(span_1, 1, $4);
 	}, [
 		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4],
-			padding: tokens.spacing[6],
-			backgroundColor: tokens.color.surface_raised,
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
+			display: "grid",
+			gap: tokens.spacing[3],
+			padding: tokens.spacing[5],
 			borderRadius: tokens.radius.lg,
-			boxShadow: tokens.shadow.sm,
-			states: { hover: { borderColor: tokens.color.border_strong } }
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.sm
 		})),
 		() => clsx(ui({
 			textStyle: "overline",
-			color: tokens.color.text_muted
+			color: tokens.color.primary
 		})),
 		() => clsx(ui({
-			textStyle: "heading",
+			textStyle: "title",
 			margin: 0
 		})),
-		() => clsx(ui({
-			textStyle: "body",
-			color: tokens.color.text_muted,
-			margin: 0
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			gap: tokens.spacing[8]
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[2]
-		})),
-		() => clsx(ui({
-			height: tokens.spacing[2],
-			backgroundColor: tokens.color.surface,
-			borderRadius: tokens.radius.full,
-			overflow: "hidden"
-		})),
-		() => clsx(ui({
-			height: "100%",
-			width: "68%",
-			backgroundColor: tokens.color.primary,
-			borderRadius: tokens.radius.full
-		})),
+		() => clsx(progress()),
 		() => clsx(ui({
 			textStyle: "caption",
 			color: tokens.color.text_muted
-		})),
-		() => clsx(ui({
-			display: "flex",
-			flexWrap: "wrap",
-			gap: tokens.spacing[4]
 		}))
 	], derived_safe_equal);
 	append($$anchor, section);

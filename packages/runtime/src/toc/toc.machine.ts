@@ -7,8 +7,8 @@ import {
   defineComponent,
   isComposing,
   type ViewFor,
-} from "@spinjs/spin/syntax";
-import { ROVING_KEYS } from "../shared/keyboard.ts";
+} from "../runtime/index.ts";
+import { listFocus, ROVING_KEYS } from "../shared/keyboard.ts";
 import { tocMachine } from "./toc.fsm.ts";
 
 export { tocMachine } from "./toc.fsm.ts";
@@ -81,6 +81,7 @@ export const def = {
     list: {
       attrs: (scope: ViewFor<TocContext, TocEvents, TocState>) => ({
         role: "list",
+        ...listFocus(scope.send),
         ...ariaLabelledBy(scope, { part: "title" }),
       }),
     },

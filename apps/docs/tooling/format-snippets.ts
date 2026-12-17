@@ -169,7 +169,7 @@ function processTsFile(path: string): number {
 
 function processMdFile(path: string): number {
   const source = readFileSync(path, "utf8");
-  const fence = /^```(ts|tsx|typescript|js|jsx)\n([\s\S]*?)^```/gm;
+  const fence = /^```(ts|tsx|typescript|js|jsx)(?:[ \t]+[^\n]*)?\n([\s\S]*?)^```/gm;
   let text = source;
   let changed = 0;
   let offset = 0;

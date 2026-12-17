@@ -156,8 +156,10 @@ export function CodeTip(props: {
   createEffect(() => {
     const target = props.target();
     if (target === undefined) return;
-    const onOver = (event: MouseEvent): void => {
-      const el = (event.target as HTMLElement).closest<HTMLElement>("[data-hover]");
+    const reveal = (eventTarget: EventTarget | null): void => {
+      const el = eventTarget instanceof Element
+        ? eventTarget.closest<HTMLElement>("[data-hover]")
+        : null;
       const hover = el?.dataset.hover;
       if (el === null || hover === undefined || hover === "") {
         hide();
@@ -166,31 +168,42 @@ export function CodeTip(props: {
       if (anchor !== el) {
         anchor = el;
         setPos(null);
-        setText(hover);
         requestAnimationFrame(place);
       }
+      setText(hover);
+    };
+    const onOver = (event: MouseEvent): void => reveal(event.target);
+    const onFocus = (event: FocusEvent): void => reveal(event.target);
+    const onFocusOut = (event: FocusEvent): void => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && target.contains(next)) return;
+      hide();
     };
     target.addEventListener("mouseover", onOver);
     target.addEventListener("mouseleave", hide);
     target.addEventListener("mousedown", hide);
+    target.addEventListener("focusin", onFocus);
+    target.addEventListener("focusout", onFocusOut);
     window.addEventListener("scroll", hide, true);
     onCleanup(() => {
       target.removeEventListener("mouseover", onOver);
       target.removeEventListener("mouseleave", hide);
       target.removeEventListener("mousedown", hide);
+      target.removeEventListener("focusin", onFocus);
+      target.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("scroll", hide, true);
     });
   });
 
   return (
-    <Show when={text()}>
+    <Show when={text()} keyed>
       {(value) => {
-        const cut = value().indexOf("\n\n");
-        const sig = cut === -1 ? value() : value().slice(0, cut);
-        const docs = cut === -1 ? "" : value().slice(cut + 2).trim();
+        const cut = value.indexOf("\n\n");
+        const sig = cut === -1 ? value : value.slice(0, cut);
+        const docs = cut === -1 ? "" : value.slice(cut + 2).trim();
         const blocks = docs === "" ? [] : docs.split(/\n\n+/).filter((b) => b.trim() !== "");
         const tokenValue =
-          cut === -1 && !sig.includes("(") ? /^([\w.\[\]]+) = (.+)$/.exec(sig.trim()) : null;
+          cut === -1 && !sig.includes("(") ? /^([\w.\[\]-]+) = (.+)$/.exec(sig.trim()) : null;
         const registrySummary = cut === -1 && tokenValue === null && /^[\w$]+ — /.test(sig.trim());
         if (registrySummary) {
           return (

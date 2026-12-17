@@ -1,55 +1,122 @@
-/**
- * Long-form content: document typography, the <prose> element, and list behavior.
- */
-import { A } from "@solidjs/router";
+import { For, Show, type JSX } from "solid-js";
 import { prose } from "minimal-ui/primitives";
-import type { JSX } from "solid-js";
-import { Code } from "@docs/ui/code-frame.tsx";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { Specimen } from "@docs/ui/specimen.tsx";
-import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
+import { longFormGuide } from "./long-form-guide.ts";
 
-const DISPLAY_SAMPLE = "Rolling back a release";
-const HEADING_SAMPLE = "What to check before you start";
-const BODY_SAMPLE =
-  "A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy.";
-const DISPLAY_SNIPPET = `<div class={ui({ textStyle: "display" })}>Rolling back a release</div>`;
-const HEADING_SNIPPET = `<div class={ui({ textStyle: "heading" })}>What to check before you start</div>`;
-const BODY_SNIPPET = `<div class={ui({ textStyle: "body" })}>A rollback sends every instance back to the previous release and keeps the failed one in the history, so a bad deploy never becomes a missing deploy.</div>`;
-const CODE_SNIPPET = `<div class={ui({ textStyle: "body" })}>Traffic shifted away from <span class={ui({ textStyle: "code" })}>us-east-1</span> within 40 seconds.</div>`;
-const FONT_MAP_SNIPPET = `{
-  "element": {
-    "h1": {
-      "type": { "$type": "typography", "$value": "{font.style.title}" }
-    }
-  }
-}`;
-const INLINE_SNIPPET = `<div class={ui({ textStyle: "body" })}>
-  Read the <a href="/docs/theme/long-form" class={ui({
-    color: tokens.color.link,
-    textDecorationLine: "underline",
-    textDecorationThickness: tokens.link.underline,
-    textUnderlineOffset: tokens.link.offset,
-  })}>typography guide</a> before the
-  release window, and pin the <strong>canary error budget</strong> first.
-</div>`;
+const PREVIEW_FRAME = ui({
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const PREVIEW_SHEET = ui({
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
+const LIST_GRID = ui({
+  display: "grid",
+  gridTemplateColumns: { sm: 2 },
+  gap: tokens.spacing[4],
+  alignItems: "start",
+});
+const LIST_COLUMN = ui({
+  display: "grid",
+  gap: tokens.spacing[2],
+  alignContent: "start",
+});
+const LIST_CAPTION = ui({
+  textStyle: "overline",
+  color: tokens.color.text_muted,
+});
+const NAV_LIST = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: tokens.spacing[4],
+  listStyleType: "none",
+  margin: 0,
+  padding: 0,
+});
+const NAV_LINK = ui({
+  color: tokens.color.link,
+  textDecorationLine: "underline",
+  textDecorationThickness: tokens.link.underline,
+  textUnderlineOffset: tokens.link.offset,
+  textStyle: "body",
+});
 
-function TypeRow(props: {
-  readonly title: string;
-  readonly description: string;
-  readonly code: string;
-  readonly previewClass: string;
-  readonly children: JSX.Element;
-}): JSX.Element {
+function DocumentPreview(): JSX.Element {
   return (
-    <Specimen
-      title={props.title}
-      description={props.description}
-      code={props.code}
-      preview={<div class={props.previewClass}>{props.children}</div>}
-    />
+    <div role="group" aria-label="Long-form document preview" class={PREVIEW_FRAME}>
+      <div class={PREVIEW_SHEET}>
+        <prose class={prose()}>
+          <h2>Give the text room to breathe</h2>
+          <p>
+            Long-form reading needs a stable measure. A line that runs too wide tires the eye; a
+            column that breaks too often makes sentences feel choppy. Inline elements such as{" "}
+            <a href="/docs/theme/long-form">a link</a>, <strong>strong emphasis</strong>, and{" "}
+            <code>theme tokens</code> keep the paragraph’s size and rhythm.
+          </p>
+          <blockquote>
+            A page is a conversation between what is written and the reader’s pace.
+            <footer>Editorial note</footer>
+          </blockquote>
+          <h3>Lists and code</h3>
+          <ul>
+            <li>Markers return inside a document column.</li>
+            <li>Spacing follows the theme’s scale.</li>
+          </ul>
+          <pre>
+            <code>const measure = "65ch";</code>
+          </pre>
+        </prose>
+      </div>
+    </div>
+  );
+}
+
+function ListPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Lists inside and outside prose"
+      class={PREVIEW_FRAME}
+    >
+      <div class={LIST_GRID}>
+        <div class={LIST_COLUMN}>
+          <span class={LIST_CAPTION}>Inside prose</span>
+          <prose class={prose()}>
+            <ul>
+              <li>Field notes</li>
+              <li>Interview transcript</li>
+            </ul>
+          </prose>
+        </div>
+        <div class={LIST_COLUMN}>
+          <span class={LIST_CAPTION}>Navigation outside prose</span>
+          <ul class={NAV_LIST}>
+            <li>
+              <span class={NAV_LINK}>Overview</span>
+            </li>
+            <li>
+              <span class={NAV_LINK}>Guides</span>
+            </li>
+            <li>
+              <span class={NAV_LINK}>Reference</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -58,127 +125,21 @@ export default function ThemeLongForm(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Long-form content"
-        lede="Style articles and documentation with readable spacing and themed typography."
+        lede="Style articles and documentation with semantic HTML, the prose column, and theme type styles."
       />
-
-      <Section id="document" title="Write an article">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Import <code>prose</code> from your brand’s primitives, for example <code>acme-ui/primitives</code>.
-          Put the result of <code>prose()</code> on the article wrapper for a readable line length,
-          consistent spacing, and styles for headings, quotations and code blocks.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3], maxWidth: tokens.prose.measure })}>
-          <Specimen
-            title="An article with a quotation"
-            code={LONGFORM_SNIPPETS.document}
-            preview={
-              <prose class={prose({})}>
-                <h2 class={ui({ textStyle: "title" })}>Rolling back</h2>
-                <p class={ui({ textStyle: "body" })}>
-                  A rollback sends every instance back to the previous release and keeps the failed
-                  one in the history.
-                </p>
-                <blockquote class={ui({ textStyle: "quote" })}>
-                  The canary looked clean for ten minutes.<footer>Release manager</footer>
-                </blockquote>
-              </prose>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="elements" title="Use semantic HTML">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Headings, paragraphs, blockquotes, lists, and code receive their type styles from the
-          theme. Choose the element that describes the content instead of rebuilding its typography
-          with size and weight utilities.
-        </p>
-      </Section>
-
-      <Section id="styles" title="Apply a named type style">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use the <code>textStyle</code> property in <code>ui()</code> to choose the font family,
-          size, weight, letter spacing and line height together.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "flex",
-            flexDirection: "column",
-            gap: tokens.spacing[4],
-          })}
-        >
-          <TypeRow
-            title="display — a page title"
-            description="from font.style.display"
-            code={DISPLAY_SNIPPET}
-            previewClass={ui({ textStyle: "display", maxWidth: tokens.prose.measure, textAlign: "start" })}
-          >
-            {DISPLAY_SAMPLE}
-          </TypeRow>
-          <TypeRow
-            title="heading — a subsection title"
-            description="from font.style.heading"
-            code={HEADING_SNIPPET}
-            previewClass={ui({ textStyle: "heading", maxWidth: tokens.prose.measure, textAlign: "start" })}
-          >
-            {HEADING_SAMPLE}
-          </TypeRow>
-          <TypeRow
-            title="body — regular paragraphs"
-            description="from font.style.body"
-            code={BODY_SNIPPET}
-            previewClass={ui({ textStyle: "body", maxWidth: tokens.prose.measure, textAlign: "start" })}
-          >
-            {BODY_SAMPLE}
-          </TypeRow>
-          <Specimen
-            title="code — a value inside a sentence"
-            description="from font.style.code"
-            code={CODE_SNIPPET}
-            preview={
-              <div class={ui({ textStyle: "body" })}>
-                Traffic shifted away from <span class={ui({ textStyle: "code" })}>us-east-1</span>{" "}
-                within 40 seconds.
-              </div>
-            }
-          />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          The complete style list lives in{" "}
-          <A href="/docs/theme/reference#styles">Token Reference</A>.
-        </p>
-      </Section>
-
-      <Section id="inline" title="Links and bold keep the surrounding style">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          An element's <code class={ui({ textStyle: "code" })}>.type</code> alias chooses its default style. Re-point the alias when a
-          semantic element should use another role.
-        </p>
-        <Code code={FONT_MAP_SNIPPET} lang="json" title="Re-pointing an element's type" />
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          <code class={ui({ textStyle: "code" })}>&lt;a&gt;</code> and <code class={ui({ textStyle: "code" })}>&lt;strong&gt;</code> modify the text they wrap without
-          resetting the surrounding hierarchy. A link changes color and underline; strong changes
-          weight. Size, family, tracking, and leading stay inherited.
-        </p>
-        <Code
-          code={INLINE_SNIPPET}
-          lang="html"
-          title="Inline modifiers keep the surrounding style"
-        />
-      </Section>
-
-      <Section id="lists" title="Plain lists for documents, utilities for UI lists">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          In an article, keep the list markers. For a navigation bar, set the layout explicitly,
-          for example <code>{'ui({ display: "flex", gap: tokens.spacing[2], listStyleType: "none", padding: 0 })'}</code>.
-        </p>
-      </Section>
-
-      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Change the hierarchy in <A href="/docs/theme/fonts">Typography</A>. Compose page layout with{" "}
-        <A href="/docs/utilities/layout">Layout</A>.
-      </p>
+      <For each={longFormGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "document"}>
+              <DocumentPreview />
+            </Show>
+            <Show when={section.id === "lists"}>
+              <ListPreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

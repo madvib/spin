@@ -103,7 +103,7 @@ export function Specimen(props: {
         <CodeFrame
           code={props.code}
           lang={props.lang ?? "html"}
-          title={`${props.title} markup`}
+          title={props.lang === "ts" ? "TypeScript" : `${props.title} markup`}
           class={FLUSH_CODE_CLASS}
         />
       </Show>

@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/spin/syntax";
+import { defaultTwin } from "../runtime/index.ts";
 import type { DateInputEvent } from "./date-input.events.ts";
 
 export type DateInputField =

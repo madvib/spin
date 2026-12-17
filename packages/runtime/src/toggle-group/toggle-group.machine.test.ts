@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { toggleGroup } from "./toggle-group.machine.ts";
 const createToggleGroupBridge = toggleGroup.createBridge;
 import type { ToggleGroupApi } from "./toggle-group.machine.ts";

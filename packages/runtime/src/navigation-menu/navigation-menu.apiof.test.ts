@@ -1,4 +1,4 @@
-import type { PartStyleConfig } from "@spinjs/spin/syntax";
+import type { PartStyleConfig } from "@spinjs/spin";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import type {

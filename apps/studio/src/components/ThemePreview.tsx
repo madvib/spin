@@ -2,13 +2,15 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { analyzeTheme } from "../lib/theme.ts";
 import { summarySwatches, surfaceSteps, tokenValue } from "../lib/overview.ts";
 import type { Chip, SwatchGroup } from "../lib/overview.ts";
-import { facesOf, injectFontFaces } from "../lib/fonts.ts";
+import { facesOf, injectFontFaces, scopedFontStack } from "../lib/fonts.ts";
 import { PANGRAM } from "../lib/specimen-copy.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
 
-export const ensureDraftFontStyles = injectFontFaces;
+export function ensureDraftFontStyles(text: string, name: string): void {
+  injectFontFaces(facesOf(text), name);
+}
 export { facesOf };
 
 const EMPTY_BOX = ui({
@@ -159,9 +161,10 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
 
   const state = createMemo(() => analyzeTheme(props.text));
   const groups = createMemo<readonly SwatchGroup[]>(() => summarySwatches(props.text));
+  const faces = createMemo(() => facesOf(props.text));
 
   createEffect(() => {
-    ensureDraftFontStyles(facesOf(props.text));
+    ensureDraftFontStyles(props.text, props.name);
   });
 
   const activeGroup = createMemo<SwatchGroup | undefined>(() => {
@@ -177,6 +180,10 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
     const t = tree();
     if (!t) return undefined;
     return tokenValue(t, shownMode(), path);
+  };
+  const scopedToken = (path: string): string | undefined => {
+    const value = token(path);
+    return value === undefined ? undefined : scopedFontStack(value, faces(), props.name);
   };
 
   const surfaces = createMemo<readonly Chip[]>(() => {
@@ -198,8 +205,8 @@ export function ThemePreview(props: { text: string; name: string; static?: boole
           "--tp-muted": token("color.text-muted"),
           "--tp-primary": token("color.primary"),
           "--tp-on-primary": token("color.on-primary"),
-          "--tp-heading-font": token("font.family.heading"),
-          "--tp-body-font": token("font.family.body"),
+          "--tp-heading-font": scopedToken("font.family.heading"),
+          "--tp-body-font": scopedToken("font.family.body"),
         }}
       >
         <div class={HEADER_ROW}>

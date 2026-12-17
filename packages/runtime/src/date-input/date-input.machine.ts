@@ -12,7 +12,7 @@ import {
   isRecord,
   type ViewFor,
   sliderThumb,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import {
   clampValue,
   type DateGranularity,

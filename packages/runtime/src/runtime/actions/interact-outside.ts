@@ -1,5 +1,4 @@
-// Leaf import, not "@spinjs/spin/syntax": the actions table imports this module,
-// so the package root would cycle back through the table.
+// Import the leaf to avoid cycling through the actions table.
 import { createAction } from "./action.ts";
 import type { ElementAction } from "./action.ts";
 
@@ -107,6 +106,7 @@ export const interactOutside: ElementAction<InteractOutsideParam | undefined> =
       let pointerInFlight = false;
 
       const onPointerDown = (event: Event): void => {
+        if (event.defaultPrevented) return;
         pointerInFlight = true;
         const release = (): void => {
           pointerInFlight = false;

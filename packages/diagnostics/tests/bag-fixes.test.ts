@@ -9,18 +9,15 @@
 
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { applyFixes, lintFiles, recipeAnswers } from "@spinjs/diagnostics";
-import { designLanguages } from "@spinjs/theme";
+import { applyFixes, lintFiles } from "@spinjs/diagnostics";
 
 const UNKNOWN = "zzz-parity-missing";
-const answers = recipeAnswers(Object.values(designLanguages));
 
 /** The findings a staged source produces. */
 async function findingsFor(file: string, code: string) {
   const report = await lintFiles(
     [file],
     { kind: "staged", documents: [{ path: file, text: code }] },
-    { answers },
   );
   return report.findings;
 }

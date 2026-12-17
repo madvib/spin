@@ -1,6 +1,3 @@
-/**
- * MCP & coding agents: `.mcp.json` setup, skill install, tools, and resources.
- */
 import type { JSX } from "solid-js";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader } from "@docs/ui/page-header.tsx";
@@ -11,8 +8,8 @@ export default function Mcp(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
-        title="MCP & coding agents"
-        lede="Give your agent the actual colors, styles and components in your project so it doesn’t have to guess."
+        title="Working with agents"
+        lede="Show your agent where an interaction breaks and let it look up the controls, tokens, and examples in your design system."
       />
       <Markdown text={mcpMd} />
     </main>

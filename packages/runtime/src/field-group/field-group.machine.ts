@@ -3,7 +3,7 @@ import {
   defineComponent,
   resolvePartStyle,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 
 const SCOPE = "field-group";
 

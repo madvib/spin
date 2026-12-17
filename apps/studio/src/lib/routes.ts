@@ -77,9 +77,9 @@ export const ROUTES = [
   },
   {
     path: "/init",
-    label: "Create your brand",
+    label: "Set up your design system",
     icon: icon("sparkles"),
-    description: "The init sequence: brand, language, palette, type",
+    description: "The setup sequence: preset, colors, type, icons, primitives, tools",
   },
 ] as const satisfies readonly StudioRoute[];
 

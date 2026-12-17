@@ -16,7 +16,6 @@ import {
 } from "../src/core.ts";
 import { applyFixes } from "../src/engine.ts";
 import eslintPlugin from "../src/eslint.ts";
-import { recipeAnswers } from "../src/recipe-answers.ts";
 import { designLanguages } from "@spinjs/theme";
 import { factsForFile } from "../src/provider.ts";
 import { readProjectThemes } from "../src/project.ts";
@@ -234,7 +233,7 @@ function canonical(
  */
 function coreFindings(file: string, semantic: SemanticOptions): Canonical[] {
   const root = rootOf(file) ?? "";
-  const facts = factsForFile(file, recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
+  const facts = factsForFile(file);
   const out: Canonical[] = [];
   for (const element of elementsOf(FIXTURE)) {
     const node: ClassFacts = {
@@ -277,7 +276,7 @@ interface Edit {
  */
 function coreEdits(file: string): Edit[] {
   const root = rootOf(file) ?? "";
-  const facts = factsForFile(file, recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(root))]));
+  const facts = factsForFile(file);
   const out: Edit[] = [];
   for (const element of elementsOf(FIXTURE)) {
     const node: ClassFacts = {

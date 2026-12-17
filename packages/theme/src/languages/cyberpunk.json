@@ -12,6 +12,13 @@
         },
         {
           "family": "Chakra Petch",
+          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/chakra-petch@latest/latin-400-normal.woff2) format(\"woff2\")",
+          "weight": "400",
+          "style": "normal",
+          "display": "swap"
+        },
+        {
+          "family": "Chakra Petch",
           "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/chakra-petch@latest/latin-500-normal.woff2) format(\"woff2\")",
           "weight": "500",
           "style": "normal",

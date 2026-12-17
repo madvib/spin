@@ -1,8 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
-import type { DragDelta, DragPress } from "@spinjs/spin";
+import { signal, type DragDelta, type DragPress } from "@spinjs/spin";
 import { colorPicker } from "./color-picker.machine.ts";
 const createColorPickerBridge = colorPicker.createBridge;
 import type {

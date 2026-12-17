@@ -11,7 +11,7 @@ import {
   liveRegion,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import {
   type TagsArgs,
   type TagsContext,

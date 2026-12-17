@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/spin/syntax";
+import { defaultTwin } from "../runtime/index.ts";
 import { getStroke } from "perfect-freehand";
 
 export interface SignaturePoint {

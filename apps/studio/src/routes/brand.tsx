@@ -26,7 +26,6 @@ import { refetchProjectThemes } from "../components/Settings.tsx";
 import { PolicyCard } from "../components/PolicyCard.tsx";
 import {
   copyTheme,
-  initProject,
   listFacets,
   listProjectThemes,
   problemText,
@@ -36,6 +35,7 @@ import {
 import { addMode, authoredLeafCount, declaredModes, removeMode } from "../lib/theme.ts";
 import { seedToken, themeCardMenuItems } from "../lib/overview.ts";
 import { ensureDraftFontStyles, facesOf } from "../components/ThemePreview.tsx";
+import { scopedFontStack } from "../lib/fonts.ts";
 import { Badge, ConcernPage, Frame, Section } from "../components/Concern.tsx";
 import { GenerateTheme } from "../components/GenerateTheme.tsx";
 import { ch, cx, rem, sub, ui, v, vw } from "@spinjs/spinnaret/runtime";
@@ -76,7 +76,7 @@ function ThemeCardMenu(props: {
 }) {
   createEffect(() => {
     const text = seed(props.summary.name) ?? "";
-    ensureDraftFontStyles(facesOf(text));
+    ensureDraftFontStyles(text, props.summary.name);
   });
 
   /** Only inspection survives a read-only upstream design system. */
@@ -261,25 +261,6 @@ export default function BrandPage() {
     }
   }
 
-  async function quickScaffold(): Promise<void> {
-    const report = project();
-    if (report === undefined) return;
-    try {
-      const made = await initProject(report.root, "default", "minimal");
-      if (made.error !== null) {
-        note(made.error);
-        return;
-      }
-      refetchProject();
-      refetchThemes();
-      refetchProjectThemes();
-      refetchBrand();
-      setActiveName("default");
-    } catch (err) {
-      note(problemText(err));
-    }
-  }
-
   return (
     <ConcernPage
       title="Brand"
@@ -322,21 +303,20 @@ export default function BrandPage() {
                     language. Create a brand to write <code class={CODE_TEXT}>spin/&lt;brand&gt;/tokens.json</code>.
                   </p>
                 </div>
-                <Show when={projectWritable()}>
+                <Show when={projectWritable() && project()?.spin === true}>
                   <div
                     class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}
                   >
                     <A href="/init" role="button" class={button({ tone: "primary" })}>
-                      Create your brand
+                      New brand
                     </A>
-                    <button
-                      type="button"
-                      class={button({ tone: "secondary" })}
-                      onClick={() => void quickScaffold()}
-                    >
-                      Scaffold default brand
-                    </button>
                   </div>
+                </Show>
+                <Show when={project()?.spin === false}>
+                  <p class={MUTED_TEXT}>
+                    Run <code class={CODE_TEXT}>npx @spinjs/dev init</code> in this directory to
+                    open Studio setup.
+                  </p>
                 </Show>
               </div>
             </Frame>
@@ -401,7 +381,7 @@ export default function BrandPage() {
                     </button>
                   </Show>
                   <A href="/init" role="button" class={button({ tone: "secondary", size: "sm" })}>
-                    Create another brand
+                    New brand
                   </A>
                 </div>
               </Show>
@@ -688,11 +668,13 @@ export default function BrandPage() {
                     ? seedToken(cardText(), "color.text-muted") || cardInk()
                     : undefined,
                 );
-                const headingFont = createMemo(() =>
-                  singleMode()
-                    ? seedToken(cardText(), "font.family.heading") || undefined
-                    : undefined,
-                );
+                const headingFont = createMemo(() => {
+                  if (!singleMode()) return undefined;
+                  const raw = seedToken(cardText(), "font.family.heading") || undefined;
+                  return raw === undefined
+                    ? undefined
+                    : scopedFontStack(raw, facesOf(cardText()), summary.name);
+                });
                 return (
                   <article
                     data-testid="theme-card"

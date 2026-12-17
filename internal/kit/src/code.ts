@@ -3,8 +3,7 @@
  */
 
 import { createSignal } from "solid-js";
-import { MACHINES } from "@spinjs/spin";
-import { formatExampleHtml, matchBrace } from "@spinjs/spin/syntax";
+import { formatExampleHtml, MACHINES, matchBrace } from "@spinjs/spin";
 export { formatExampleHtml };
 
 export type CodeTokenType =
@@ -39,10 +38,15 @@ export interface AnnotatedToken extends CodeToken {
 
 const TOKEN_PATH = /tokens(?:\.[A-Za-z_][A-Za-z0-9_-]*|\[\s*\d+\s*\]|\[\s*["'][^"']+["']\s*\])+/g;
 
-/** Title `tokens.<path>` occurrences with their resolved values, splitting host tokens. */
+/**
+ * Title `tokens.<path>` occurrences with their resolved values, splitting
+ * host tokens. `accessors` maps a generated spelling (`color.on_primary`)
+ * onto its DTCG path (`color.on-primary`) before the value is read.
+ */
 export function annotateTokenPaths(
   tokens: readonly CodeToken[],
   values: Readonly<Record<string, unknown>>,
+  accessors?: ReadonlyMap<string, string>,
 ): readonly AnnotatedToken[] {
   const text = tokens.map((t) => t.value).join("");
   const spans: { start: number; end: number; type: CodeTokenType }[] = [];
@@ -59,10 +63,11 @@ export function annotateTokenPaths(
     const start = match.index;
     const hostType = typeAt(start);
     if (hostType === "string" || hostType === "code-string" || hostType === "comment") continue;
-    const path = match[0]
+    const spelled = match[0]
       .slice("tokens.".length)
       .replace(/\[\s*(\d+)\s*\]/g, ".$1")
       .replace(/\[\s*["']([^"']+)["']\s*\]/g, ".$1");
+    const path = accessors?.get(spelled) ?? spelled;
     const value = values[path];
     if (value === undefined) continue;
     if (start > at) {
@@ -343,6 +348,17 @@ export function rewriteExampleImports(source: string, brandPrefix?: string): str
     (_statement, quote: string) => `from ${quote}@spinjs/spin${quote}`,
   );
   if (brandPrefix !== undefined) {
+    out = out.replace(
+      /import\s*\{([^}]+)\}\s*from\s*(["'])@spinjs\/spin\2(;?)/g,
+      (statement, bindings: string, quote: string, semi: string) => {
+        const names = bindings.split(",").map((name) => name.trim()).filter(Boolean);
+        if (!names.includes("icon")) return statement;
+        const icons = `import { icon } from ${quote}${brandPrefix}/icons${quote}${semi}`;
+        const rest = names.filter((name) => name !== "icon");
+        return rest.length === 0 ? icons
+          : `${icons}\nimport { ${rest.join(", ")} } from ${quote}@spinjs/spin${quote}${semi}`;
+      },
+    );
     out = out.replace(
       /from\s+(["'])@spinjs\/spin\/primitives\1/g,
       (_statement, quote: string) => `from ${quote}${brandPrefix}/primitives${quote}`,

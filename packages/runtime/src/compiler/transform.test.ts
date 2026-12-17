@@ -1,5 +1,5 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual, match } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -31,7 +31,7 @@ import {
   signal,
   text,
   uniqueId,
-} from "@spinjs/spin/syntax";
+} from "@spinjs/spin";
 
 const { window } = parseHTML("<!doctype html><html><body></body></html>");
 const { document, customElements, HTMLElement, Element, Node } = window;
@@ -87,7 +87,7 @@ async function compile(tag: string): Promise<string> {
   // component with the same surface (fields, createBridge, commands,
   // events), so the generated build wires a live bridge.
   const names = [...Object.keys(RUNTIME), "list"];
-  const args: unknown[] = [...Object.values(RUNTIME)];
+  const args: unknown[] = Object.values(RUNTIME);
   const listStub = (seed: { items: { label: string }[] }) => seed;
   Object.assign(listStub, {
     fields: ["items"],
@@ -294,7 +294,7 @@ test("a props declaration registers declared fields and wires values", () => {
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { props } from "@spinjs/spin/syntax";`,
+      `import { props } from "@spinjs/spin";`,
       `import { combobox } from "@spinjs/spin/combobox";`,
       `interface Props { items: Item[]; loading: boolean }`,
       `const props = props<Props>({ items: [], loading: false });`,
@@ -430,6 +430,169 @@ test("an include hoists the included script's imports", async () => {
   deepStrictEqual(resolved.includes(`slider({ value: [50] })`), false);
 });
 
+test("includes rewrite relative imports from nested directories", async () => {
+  const files = new Map([
+    [
+      "/virtual/card/parts/row.spin",
+      [
+        `<script lang="ts">`,
+        `import { rowHelper } from "./helper.ts";`,
+        `import { shared } from "../shared.ts";`,
+        `</script>`,
+        `<include file="./deep/leaf.spin" />`,
+      ].join("\n"),
+    ],
+    [
+      "/virtual/card/parts/deep/leaf.spin",
+      [
+        `<script lang="ts">`,
+        `import { leafHelper } from "./leaf-helper.ts";`,
+        `</script>`,
+        `<span>leaf</span>`,
+      ].join("\n"),
+    ],
+  ]);
+  const resolved = await resolveIncludes(
+    [
+      `<script lang="ts">`,
+      `import { slider } from "./slider.machine.ts";`,
+      `</script>`,
+      `<include file="./parts/row.spin" />`,
+    ].join("\n"),
+    "/virtual/card/card.spin?spin-component",
+    async (path) => files.get(path) ?? "",
+  );
+  match(resolved, /import \{ rowHelper \} from "\.\/parts\/helper\.ts";/);
+  match(resolved, /import \{ shared \} from "\.\/shared\.ts";/);
+  match(resolved, /import \{ leafHelper \} from "\.\/parts\/deep\/leaf-helper\.ts";/);
+  const code = transformMarkup(resolved, {
+    id: "/virtual/card/card.spin?spin-component",
+    tag: "spin-card",
+    actions: EMPTY_ACTIONS,
+  });
+  match(code, /import \{ rowHelper \} from "\.\/parts\/helper\.ts";/);
+  match(code, /import \{ leafHelper \} from "\.\/parts\/deep\/leaf-helper\.ts";/);
+});
+
+test("same-directory includes keep relative import specifiers", async () => {
+  const resolved = await resolveIncludes(
+    [
+      `<script lang="ts">`,
+      `import { slider } from "./slider.machine.ts";`,
+      `</script>`,
+      `<include file="./row.spin" />`,
+    ].join("\n"),
+    "/virtual/card/card.spin?spin-component",
+    async () =>
+      [
+        `<script lang="ts">`,
+        `import { rowHelper } from "./helper.ts";`,
+        `</script>`,
+        `<span>row</span>`,
+      ].join("\n"),
+  );
+  match(resolved, /import \{ rowHelper \} from "\.\/helper\.ts";/);
+});
+
+test("a dropped script statement fails with file, line, and allowed forms", () => {
+  const source = [
+    `<script lang="ts">`,
+    `const items = [1, 2];`,
+    `</script>`,
+    `<p>{items.length}</p>`,
+  ].join("\n");
+  let message = "";
+  try {
+    transformMarkup(source, {
+      id: "/virtual/dropped.spin?spin-component",
+      tag: "spin-dropped",
+      actions: EMPTY_ACTIONS,
+    });
+  } catch (error) {
+    message = error instanceof Error ? error.message : String(error);
+  }
+  match(message, /\/virtual\/dropped\.spin\?spin-component:2:/);
+  match(message, /const items = \[1, 2\];/);
+  match(message, /imports/);
+  match(message, /type/);
+  match(message, /const name = factory/);
+});
+
+test("template expressions diagnose unknown names with scope guidance", () => {
+  for (const [expression, name] of [
+    [`{docment.title}`, `docment`],
+    [`{document.title}`, `document`],
+    [`{globalThis.document.title}`, `globalThis`],
+  ] as const) {
+    let message = "";
+    try {
+      transformMarkup(`<p>${expression}</p>`, {
+        id: "/virtual/scope.spin?spin-component",
+        tag: "spin-scope",
+        actions: EMPTY_ACTIONS,
+      });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    match(message, new RegExp(name));
+    match(message, /script bindings/);
+    match(message, /imports/);
+    match(message, /parameters/);
+    match(message, /globals/);
+  }
+});
+
+test("an imported helper and arrow parameter render from a template expression", async () => {
+  const tag = "spin-helper-render";
+  const code = transformMarkup(
+    [
+      `<script lang="ts">`,
+      `import { formatDates } from "./format.ts";`,
+      `</script>`,
+      `<p>{formatDates("2024").map((value) => value.slice(-2)).join("/")}</p>`,
+      ``,
+    ].join("\n"),
+    { id: `/virtual/${tag}.spin?spin-component`, tag, actions: EMPTY_ACTIONS },
+  );
+  const generated = code
+    .replace(/^import .*$/gm, "")
+    .replace(/^export default .*$/m, "")
+    .replace("export function create", "function create");
+  const names = [...Object.keys(RUNTIME), "formatDates"];
+  const formatDates = (year: string) => [`${year}-01`, `${year}-02`];
+  new Function(...names, generated)(...Object.values(RUNTIME), formatDates);
+  const el = document.createElement(tag);
+  document.body.appendChild(el);
+  try {
+    deepStrictEqual(el.querySelector("p")?.textContent, "01/02");
+  } finally {
+    el.remove();
+  }
+});
+
+test("a local helper call in a script binding fails with a template-expression hint", () => {
+  const source = [
+    `<script lang="ts">`,
+    `import { formatDate } from "./format.ts";`,
+    `const label = formatDate("2024-01-15");`,
+    `</script>`,
+    `<p>{label}</p>`,
+  ].join("\n");
+  let message = "";
+  try {
+    transformMarkup(source, {
+      id: "/virtual/helper.spin?spin-component",
+      tag: "spin-helper",
+      actions: EMPTY_ACTIONS,
+    });
+  } catch (error) {
+    message = error instanceof Error ? error.message : String(error);
+  }
+  match(message, /\/virtual\/helper\.spin\?spin-component:3:/);
+  match(message, /formatDate/);
+  match(message, /template expression/);
+});
+
 test("a compiled select observes HTML attributes and dispatches CustomEvents with no handle", async () => {
   const { select } = await import("../select/select.machine.ts");
   const win = window as unknown as { Event: typeof Event; CustomEvent: typeof CustomEvent };
@@ -495,4 +658,43 @@ const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm",
   el.remove();
   globalThis.Event = prevEvent;
   globalThis.CustomEvent = prevCustomEvent;
+});
+
+test("template scope accepts as-expressions, typed/destructured arrow params, and regex literals", () => {
+  const source = [
+    `<p>{("x" as string)} {["a", "b"].map((item: Row) => item.label).join(",")} {[{ label: "a" }].map(({ label }: Row) => label).join(",")} {["a", "b"].filter((item) => /a(b|c)/.test(item)).length}</p>`,
+  ].join("\n");
+  const code = transformMarkup(source, {
+    id: "/virtual/typed-scope.spin?spin-component",
+    tag: "spin-typed-scope",
+    actions: EMPTY_ACTIONS,
+  });
+  assert(code.includes('("x" as string)'), code);
+  assert(code.includes("(item: Row) => item.label"), code);
+  assert(code.includes("({ label }: Row) => label"), code);
+  assert(code.includes("/a(b|c)/.test(item)"), code);
+});
+
+test("inspection injects the host binding and traces each bridge", () => {
+  const source = [
+    `<script lang="ts">`,
+    `import { slider } from "./slider.machine.ts";`,
+    `const s = slider({ value: [50] });`,
+    `</script>`,
+    `<p>hello</p>`,
+  ].join("\n");
+  const input = {
+    id: "/virtual/inspected.spin?spin-component",
+    tag: "spin-inspected",
+    actions: EMPTY_ACTIONS,
+  };
+  const plain = transformMarkup(source, input);
+  deepStrictEqual(plain.includes("__spinInspect"), false);
+  const code = transformMarkup(source, {
+    ...input,
+    inspection: { module: "@spinjs/studio/probe", source: "src/Inspected.spin" },
+  });
+  match(code, /import \{ inspectHost as __spinInspect \} from "@spinjs\/studio\/probe";/);
+  match(code, /const __spinBinding = __spinInspect\(el, scope, "src\/Inspected\.spin"\);/);
+  match(code, /__spinBinding\("s"\)/);
 });

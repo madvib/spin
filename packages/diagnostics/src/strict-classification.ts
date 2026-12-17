@@ -1,14 +1,13 @@
 /**
- * The shared strict-classification adapter.
+ * The shared strict-classification adapter for literal classes.
  *
- * The closed-vocabulary lint and the build gate ask the same questions of a
- * class: can the project produce it, and does the file's zone allow it. One
- * pure answer for each keeps the editor rule and the hard gate from drifting.
+ * The closed-vocabulary lint and the build gate ask the same question of a
+ * literal class: can the project produce it. Typed-zone enforcement lives in
+ * the compiler and reads typed props, not class strings.
  */
 
 import type { Facts } from "./core.ts";
 import { coreName } from "./semantic.ts";
-import { type UtilitiesPolicy, zoneDenies, zoneKindOf, type ZoneVocabulary } from "./zone.ts";
 
 export function isStateMarker(cls: string): boolean {
   return cls === "group" || cls === "peer";
@@ -32,14 +31,7 @@ function iconAllowed(facts: Facts, core: string): boolean {
   return false;
 }
 
-/**
- * Whether the vocabulary can produce a class.
- *
- * The question the closed-vocabulary rule asks of a class in markup, also
- * asked of the classes a shortcut spends: a variant prefix does not change
- * what a utility is, and an icon glyph comes from the icon preset — or
- * from the project's declared set, when it declares one.
- */
+/** Whether the literal class vocabulary can produce a class. */
 export function isProducibleClass(input: { facts: Facts; cls: string }): boolean {
   const { facts, cls } = input;
   if (isStateMarker(cls)) return true;
@@ -52,34 +44,22 @@ export function isProducibleClass(input: { facts: Facts; cls: string }): boolean
   return false;
 }
 
-/** A token the build gate classifies against the vocabulary and the zone. */
+/** A literal token the build gate classifies against the closed vocabulary. */
 export interface StrictTokenInput {
   readonly cls: string;
   readonly prefixes: ReadonlySet<string>;
   readonly vocabulary: ReadonlySet<string>;
-  readonly hostZoned: boolean;
-  readonly zoneVocab: ZoneVocabulary;
-  readonly utilitiesPolicy?: UtilitiesPolicy;
 }
 
-/** The verdict for one token, before the caller's own variant-compound check. */
+/** The verdict for one literal token. */
 export interface StrictTokenClassification {
   readonly core: string;
   readonly known: boolean;
   readonly dead: boolean;
-  readonly zoneDenied: boolean;
 }
 
-/**
- * Classify one build token.
- *
- * `known` mirrors the catalogued vocabulary. The `group`/`peer` markers
- * have no token to resolve but are not dead: they are the system's own
- * classes. The zone verdict is only meaningful in a host template the
- * project zoned as layout-only; shortcut parts pass `hostZoned: false`.
- */
 export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassification {
-  const { cls, prefixes, vocabulary, hostZoned, zoneVocab, utilitiesPolicy } = input;
+  const { cls, prefixes, vocabulary } = input;
   const core = coreName(cls, prefixes);
   const known = vocabulary.has(cls) || vocabulary.has(core);
   const exempt = isStateMarker(cls);
@@ -87,6 +67,5 @@ export function classifyStrictToken(input: StrictTokenInput): StrictTokenClassif
     core,
     known,
     dead: !exempt && !known,
-    zoneDenied: hostZoned && zoneDenies(utilitiesPolicy ?? "layout", zoneKindOf(cls, zoneVocab)),
   };
 }

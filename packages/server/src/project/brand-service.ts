@@ -4,11 +4,13 @@
  * is written when validation fails.
  */
 import {
+  brandParentDocument,
+  brandParentNames,
   compose,
-  mergeThemeDocuments,
-  seedPalette,
   designLanguages,
   isDesignLanguage,
+  mergeThemeDocuments,
+  seedPalette,
   suggestionFaces,
   typeSuggestions,
   validateTheme,
@@ -18,12 +20,14 @@ import {
 import { parentOfLayers, readBrandLayers, readThemeJson, isRecord } from "./brand.ts";
 import { MANIFEST_GEN_FILENAME, PROJECT_DIR } from "./facts.ts";
 import { isSpecifierPrefix } from "./integration.ts";
+import { authoringWriteError } from "./ownership.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import type { BrandCreateOptions, BrandReport, BrandWriteResult, WriteResult } from "./schema.ts";
 
 /** Brand mutations keep the generated manifest in step with the brands on disk. */
 async function refreshBrandManifest(
   spinDir: string,
+  projectRoot: string,
   specifierPrefix?: string,
 ): Promise<void> {
   // Disk-bound modules: static imports would pull node: into the browser bundle.
@@ -34,10 +38,12 @@ async function refreshBrandManifest(
     !existsSync(join(spinDir, "index.ts")) &&
     !existsSync(join(spinDir, MANIFEST_GEN_FILENAME))
   ) return;
-  const { writeDesignSystemManifest, writeDesignSystemPackage } =
-    await import("./design-system.ts");
+  const { writeDesignSystemManifest } = await import("./design-system.ts");
   await writeDesignSystemManifest(spinDir, specifierPrefix);
-  await writeDesignSystemPackage(spinDir, specifierPrefix);
+  if (existsSync(join(spinDir, MANIFEST_GEN_FILENAME))) {
+    const { writeProjectBrandTypes } = await import("./brand-types.ts");
+    await writeProjectBrandTypes(projectRoot);
+  }
 }
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
@@ -59,7 +65,7 @@ export interface BrandTypeChoice {
 const BRAND_NAME = /^[a-z0-9][a-z0-9-]*$/i;
 const BRAND_FILE = "brand.json";
 const TOKENS_FILE = "tokens.json";
-const LANGUAGE_NAMES = Object.keys(designLanguages).join(", ");
+const LANGUAGE_NAMES = brandParentNames().join(", ");
 
 function brandError(brand: string, file: string, issue: string): string {
   return `spin: brand "${brand}" in "${file}" is invalid: ${issue}`;
@@ -75,6 +81,14 @@ function invalidName(name: string): BrandWriteResult {
 
 function errorOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+async function writeGuard(root: string): Promise<string | null> {
+  try {
+    return await authoringWriteError(root);
+  } catch (err) {
+    return errorOf(err);
+  }
 }
 
 /** The themes directory on the filesystem. */
@@ -116,6 +130,8 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
       error: `"specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(options.specifierPrefix)}`,
     };
   }
+  const blocked = await writeGuard(options.root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(options.root, options.themesDir);
     const brandDir = join(dir, options.name);
@@ -129,7 +145,7 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
       definition["description"] = options.description;
     }
     await writeFile(definitionFile, themeJson(definition), "utf8");
-    await refreshBrandManifest(dir, options.specifierPrefix);
+    await refreshBrandManifest(dir, options.root, options.specifierPrefix);
     return { error: null };
   } catch (err) {
     return { error: errorOf(err) };
@@ -146,6 +162,8 @@ export async function renameBrand(
   const { rename, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (!BRAND_NAME.test(to)) return invalidName(to);
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const fromDir = join(dir, brand);
@@ -167,7 +185,7 @@ export async function renameBrand(
         await writeFile(entry.file, themeJson({ ...entry.layer, $extends: to }), "utf8");
       }
     }
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, root);
     return { error: null };
   } catch (err) {
     return { error: errorOf(err) };
@@ -183,11 +201,13 @@ export async function setBrandDesignLanguage(
 ): Promise<BrandWriteResult> {
   const { writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  if (!isDesignLanguage(language)) {
+  if (brandParentDocument(language) === undefined) {
     return {
       error: tokensError(brand, `unknown design language "${language}" — expected one of ${LANGUAGE_NAMES}`),
     };
   }
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const tokensFile = join(dir, brand, TOKENS_FILE);
@@ -212,6 +232,8 @@ export async function copyBrandDirectory(
   const { cp, mkdir, stat } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (!BRAND_NAME.test(name)) return invalidName(name);
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const source = join(dir, from);
@@ -233,7 +255,7 @@ export async function copyBrandDirectory(
     }
     await mkdir(target, { recursive: true });
     await cp(source, target, { recursive: true });
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, root);
     return { error: null };
   } catch (err) {
     return { error: errorOf(err) };
@@ -249,6 +271,8 @@ export async function setBrandPalette(
 ): Promise<BrandWriteResult> {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const brandDir = join(dir, brand);
@@ -261,7 +285,7 @@ export async function setBrandPalette(
       return { error: tokensError(brand, `no design language set — set one before seeding a palette`) };
     }
     const parentName = tokens["$extends"];
-    if (typeof parentName !== "string" || !isDesignLanguage(parentName)) {
+    if (typeof parentName !== "string" || brandParentDocument(parentName) === undefined) {
       return {
         error: tokensError(
           brand,
@@ -308,6 +332,8 @@ export async function setBrandType(
 ): Promise<BrandWriteResult> {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const brandDir = join(dir, brand);
@@ -370,6 +396,22 @@ export async function setBrandType(
   }
 }
 
+/** Reads of a brand follow the integration's owning themes root without granting writes. */
+async function brandReadLocation(
+  root: string,
+  themesDir?: string,
+): Promise<{ root: string; themesDir?: string }> {
+  if (themesDir !== undefined) return { root, themesDir };
+  const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
+  await loadSpinIntegration(root);
+  const loaded = cachedIntegration(root);
+  const dsRoot = loaded?.integration.dsRoot;
+  if (loaded === undefined || loaded.source === "embedded" || dsRoot === undefined || dsRoot === "") {
+    return { root };
+  }
+  return { root, themesDir: dsRoot };
+}
+
 /** Reads a brand: its definition, its layers, and the composition's judgment. */
 export async function getBrand(
   root: string,
@@ -377,7 +419,8 @@ export async function getBrand(
   themesDir?: string,
 ): Promise<BrandReport> {
   const { join, relative } = await import("node:path");
-  const dir = await themesDirOf(root, themesDir);
+  const location = await brandReadLocation(root, themesDir);
+  const dir = await themesDirOf(location.root, location.themesDir);
   const brandDir = join(dir, brand);
   const definition = await readThemeJson(join(brandDir, BRAND_FILE));
   if (definition === undefined) {

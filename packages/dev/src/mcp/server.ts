@@ -55,8 +55,19 @@ function failed(error: string, data: Record<string, unknown> = {}): ToolResult {
   return { content: [{ type: "text", text: pretty({ error, ...data }) }], isError: true };
 }
 
-/** Build the MCP server bound to one daemon. */
-export function buildSpinMcpServer(client: SpinClient): McpServer {
+/** A client, or one resolved fresh for each tool request. */
+type ClientSource =
+  | SpinClient
+  | (() => Promise<{ readonly client: SpinClient }>);
+
+/** Build the MCP server bound to one daemon or a per-request client source. */
+export function buildSpinMcpServer(source: ClientSource): McpServer {
+  const staticClient =
+    typeof (source as { readonly components?: unknown }).components !== "undefined";
+  const resolveClient = async (): Promise<SpinClient> =>
+    staticClient
+      ? (source as SpinClient)
+      : (await (source as () => Promise<{ readonly client: SpinClient }>)()).client;
   // Version rides the package manifest, never a literal.
   const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
     version?: unknown;
@@ -96,6 +107,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       },
     },
     async ({ action, name, example, root, kind }) => {
+      const client = await resolveClient();
       if (action === "list") {
         const listed = await client.components.list({});
         return json(
@@ -160,17 +172,23 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
     {
       title: "Style props",
       description:
-        "The style props a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose, plus the theme's resolved token values per mode (light, and dark where served). One call replaces reading theme files or built output.",
+        "The style props a theme can produce, grouped by reader intent (colors, spacing, typography, …) with each section's purpose, plus the ui() call controls (textStyle, states), valid state keys, and the theme's resolved token values per mode (light, and dark where served). One call replaces reading theme files or built output.",
       inputSchema: { theme },
     },
     async ({ theme }) => {
+      const client = await resolveClient();
       const read = await client.project.themes.read({ name: theme });
       if (read.text === null) {
         return failed(noTheme(theme));
       }
       const organized = await client.preset.organization({ text: read.text });
       if (organized.error !== null) return failed(organized.error);
-      return json({ sections: organized.sections, tokens: organized.tokens });
+      return json({
+        sections: organized.sections,
+        controls: organized.controls,
+        states: organized.states,
+        tokens: organized.tokens,
+      });
     },
   );
 
@@ -201,6 +219,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       },
     },
     async ({ action, query, collection, name, limit }) => {
+      const client = await resolveClient();
       if (action === "search") {
         const needle = query?.trim().toLowerCase() ?? "";
         const rows = (await client.icons.catalog({}))
@@ -249,9 +268,19 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       },
     },
     async ({ brand, tokensJson, palette, type }) => {
+      const client = await resolveClient();
       const status = await client.overlay.status({});
       if (!status.studioActive) {
-        return failed("Studio is not active; start Studio to stage brand drafts.");
+        let project = "this project";
+        try {
+          const current = await client.project.current({});
+          if (current.root !== undefined) project = current.root;
+        } catch {
+          // A dead server still gets the actionable project hint below.
+        }
+        return failed(
+          `Studio is not active for project ${project}. Open Studio in that project with "spin studio" (or open the Studio page served by the Vite plugin), then retry.`,
+        );
       }
 
       let nextText = tokensJson;
@@ -319,12 +348,20 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
         return failed(`staged draft for "${brand}" is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
       }
       const currentOverlay = await client.overlay.get({});
-      await client.overlay.set({
-        themes: {
-          ...currentOverlay.themes,
-          [brand]: staged,
-        },
-      });
+      try {
+        await client.overlay.set({
+          themes: {
+            ...currentOverlay.themes,
+            [brand]: staged,
+          },
+        });
+      } catch (error) {
+        return failed(
+          `Studio disconnected before the draft could be staged: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
       const after = await client.overlay.status({});
       return json({
         drafted: true,
@@ -345,13 +382,17 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
         "The project this daemon serves: root, spin/ and build config presence, theme files.",
       mimeType: JSON_MIME,
     },
-    async (uri) => jsonContents(uri, await client.project.current({})),
+    async (uri) => {
+      const client = await resolveClient();
+      return jsonContents(uri, await client.project.current({}));
+    },
   );
 
   server.registerResource(
     "theme",
     new ResourceTemplate("spin://themes/{name}", {
       list: async () => {
+        const client = await resolveClient();
         const themes = await client.project.themes.list({});
         return {
           resources: themes.map((entry) => ({
@@ -368,6 +409,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       mimeType: JSON_MIME,
     },
     async (uri, { name }) => {
+      const client = await resolveClient();
       const themeName = String(name);
       const read = await client.project.themes.read({ name: themeName });
       if (read.text === null) {
@@ -412,6 +454,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       },
     },
     async ({ action, id, title, route, annotations }) => {
+      const client = await resolveClient();
       if (action === "list") {
         return json(await client.issues.list({}));
       }
@@ -439,7 +482,10 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       description: "Open and resolved UI annotations stored in .spin/issues.json.",
       mimeType: JSON_MIME,
     },
-    async (uri) => jsonContents(uri, await client.issues.list({})),
+    async (uri) => {
+      const client = await resolveClient();
+      return jsonContents(uri, await client.issues.list({}));
+    },
   );
 
   server.registerTool(
@@ -460,6 +506,7 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       },
     },
     async ({ action, root, file, ruleId, line, column }) => {
+      const client = await resolveClient();
       const target = root !== undefined ? { root } : {};
       if (action === "list") {
         return json(await client.findings.list(target));
@@ -484,13 +531,16 @@ export function buildSpinMcpServer(client: SpinClient): McpServer {
       description: "What the lints say about the project's own source.",
       mimeType: JSON_MIME,
     },
-    async (uri) => jsonContents(uri, await client.findings.list({})),
+    async (uri) => {
+      const client = await resolveClient();
+      return jsonContents(uri, await client.findings.list({}));
+    },
   );
 
   return server;
 }
 
-/** Build the MCP server bound to one daemon. */
-export async function createSpinMcpServer(client: SpinClient): Promise<McpServer> {
-  return buildSpinMcpServer(client);
+/** Build the MCP server bound to one daemon or a per-request client source. */
+export async function createSpinMcpServer(source: ClientSource): Promise<McpServer> {
+  return buildSpinMcpServer(source);
 }

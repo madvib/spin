@@ -4,7 +4,7 @@ import { oc } from "@orpc/contract";
 import * as v from "valibot";
 import { implement } from "@orpc/server";
 import { describeRecipeCatalog } from "@spinjs/spinnaret/catalog";
-import { propsFor, RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
+import { RECIPE_CALL_CONTROLS, propsFor, RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { parseTokens, resolveTheme, themeModes } from "@spinjs/theme";
 import type { ParseResult } from "@spinjs/theme";
 
@@ -62,8 +62,11 @@ export const organization = oc
           blurb: v.string(),
           sample: v.nullable(v.picklist(SAMPLE_KINDS)),
           utilities: v.array(v.string()),
+          controls: v.array(v.string()),
         }),
       ),
+      controls: v.array(v.string()),
+      states: v.array(v.string()),
       tokens: v.array(
         v.object({
           path: v.string(),
@@ -89,7 +92,9 @@ const os = implement(presetContract);
 
 const organizationHandler = os.preset.organization.handler(({ input }) => {
   const parsed: ParseResult = parseTokens(input.text);
-  if (!parsed.ok) return { error: parsed.error, sections: [], tokens: [] };
+  if (!parsed.ok) {
+    return { error: parsed.error, sections: [], controls: [], states: [], tokens: [] };
+  }
   // parseTokens succeeded, so this text is valid JSON.
   const document = JSON.parse(input.text) as Record<string, unknown>;
   const catalog = describeRecipeCatalog({ theme: document });
@@ -103,7 +108,10 @@ const organizationHandler = os.preset.organization.handler(({ input }) => {
       // Closed set: a catalog kind outside it renders nothing, not garbage.
       sample: SAMPLE_KINDS.find((kind) => kind === section.sample) ?? null,
       utilities: propsFor(section, catalog.families),
+      controls: [...(section.controls ?? [])],
     })),
+    controls: [...RECIPE_CALL_CONTROLS],
+    states: catalog.states,
   };
 });
 

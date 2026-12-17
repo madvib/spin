@@ -1,120 +1,128 @@
-/**
- * Density: a spacing scale for compact and spacious interfaces.
- */
-import type { JSX } from "solid-js";
-import { Code } from "@docs/ui/code-frame.tsx";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { Specimen } from "@docs/ui/specimen.tsx";
-import { THEMES_SNIPPETS } from "./themes.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button, card } from "minimal-ui/primitives";
+import { densityGuide } from "./density-guide.ts";
 
-const DENSITY_MARKUP = `<div class={ui({
-  display: "grid",
-  gap: tokens.spacing[4],
-  gridTemplateColumns: { base: 1, sm: 2 },
-})}>
-  <article class={card().root}>
-    <div>
-      <h3>Default density</h3>
-      <p>Uses your brand's standard spacing scale.</p>
-    </div>
-    <div>
-      <button type="button" class={button({ tone: "primary" })}>Save changes</button>
-    </div>
-  </article>
+const SHOWTIMES = [
+  { time: "6:00 pm", sales: "42 sold · 18 left" },
+  { time: "8:30 pm", sales: "76 sold · 4 left" },
+  { time: "10:15 pm", sales: "22 sold · 58 left" },
+] as const;
 
-  <article data-spacing="compact" class={card().root}>
-    <div>
-      <h3>Compact density</h3>
-      <p>Tighter padding and gaps for dense toolbars and tables.</p>
-    </div>
-    <div>
-      <button type="button" class={button({ tone: "primary" })}>Save changes</button>
-    </div>
-  </article>
-</div>`;
-
-function DensityCard(props: {
-  readonly compact?: boolean;
-  readonly title: string;
-  readonly text: string;
-}): JSX.Element {
+function DensityPreview(): JSX.Element {
+  const [compact, setCompact] = createSignal(false);
   return (
-    <article data-spacing={props.compact === true ? "compact" : undefined} class={card().root}>
-      <div>
-        <h3>{props.title}</h3>
-        <p>{props.text}</p>
-      </div>
-      <div>
-        <button type="button" class={button({ tone: "primary" })}>
-          Save changes
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], marginBlock: tokens.spacing[4] })}>
+      <div
+        role="group"
+        aria-label="Density preview controls"
+        class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}
+      >
+        <button
+          type="button"
+          aria-pressed={!compact()}
+          class={
+            !compact()
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => setCompact(false)}
+        >
+          Default
+        </button>
+        <button
+          type="button"
+          aria-pressed={compact()}
+          class={
+            compact()
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => setCompact(true)}
+        >
+          Compact
         </button>
       </div>
-    </article>
+      <article
+        aria-label="Box office run sheet preview"
+        data-spacing={compact() ? "compact" : undefined}
+        class={card().root}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[3],
+          })}
+        >
+          <h3 class={ui({ textStyle: "subtitle" })}>Box office run sheet</h3>
+          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+            3 shows
+          </span>
+        </div>
+        <div
+          role="list"
+          class={ui({
+            display: "grid",
+            gap: tokens.spacing[2],
+          })}
+        >
+          <For each={SHOWTIMES}>
+            {(show) => (
+              <div
+                role="listitem"
+                class={ui({
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "baseline",
+                  justifyContent: "between",
+                  gap: tokens.spacing[2],
+                })}
+              >
+                <span class={ui({ textStyle: "label" })}>{show.time}</span>
+                <span
+                  class={ui({
+                    textStyle: "body-sm",
+                    color: tokens.color.text_muted,
+                  })}
+                >
+                  {show.sales}
+                </span>
+              </div>
+            )}
+          </For>
+        </div>
+        <div class={ui({ display: "flex" })}>
+          <button type="button" class={button({ tone: "primary", size: "sm" })}>
+            Open till
+          </button>
+        </div>
+      </article>
+    </div>
   );
 }
 
 export default function ThemesDensity(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Density" lede="A spacing scale for compact tools and spacious pages." />
-
-      <Section id="model" title="Density changes rhythm, not identity">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Data-heavy dashboards, inspector rails, and admin tables often need tighter spacing than
-          marketing pages or forms. A density facet swaps the spacing scale while keeping the
-          brand's color, type, shape, and motion intact.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Set <code class={ui({ textStyle: "code" })}>data-spacing="compact"</code> or <code class={ui({ textStyle: "code" })}>data-spacing="spacious"</code> on the
-          document for a user preference, or on a single container for a dense tool.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[4] })}>
-          <Specimen
-            title="Default vs. compact density"
-            code={DENSITY_MARKUP}
-            preview={
-              <div
-                class={ui({
-                  display: "grid",
-                  minWidth: 0,
-                  gap: tokens.spacing[4],
-                  gridTemplateColumns: { sm: 2 },
-                })}
-              >
-                <DensityCard title="Default density" text="Uses your brand's standard spacing scale." />
-                <DensityCard
-                  compact
-                  title="Compact density"
-                  text="Tighter padding and gaps for dense toolbars and tables."
-                />
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="authoring" title="Define the scale as a focused file">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Create <code class={ui({ textStyle: "code" })}>*.spacing.json</code> inside <code class={ui({ textStyle: "code" })}>spin/&lt;brand&gt;/themes/</code>.
-          Override only the steps that change; every <code class={ui({ textStyle: "code" })}>p-*</code>, <code class={ui({ textStyle: "code" })}>gap-*</code>, and
-          component padding token that reads those steps follows.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code
-            code={THEMES_SNIPPETS.spacingFacet}
-            lang="json"
-            title="spin/acme/themes/compact.spacing.json"
-          />
-        </div>
-      </Section>
-
-      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Density composes with palettes and modes. A compact dark panel can set all three attributes
-        on the same container without adding component-specific variants.
-      </p>
+      <PageHeader
+        title="Density"
+        lede="Change how tightly a section spaces its content without changing color, type or shape."
+      />
+      <For each={densityGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "model"}>
+              <DensityPreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

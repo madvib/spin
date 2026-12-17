@@ -132,7 +132,14 @@ export {
 // Colour authoring — the toolbox for composing new colours.
 export { generateScale, invertColor, mixColors } from "./authoring/color.ts";
 
-export { seedPalette, sparseLayer, suggestionFaces, typeSuggestions } from "./brand/index.ts";
+export {
+  brandParentDocument,
+  brandParentNames,
+  seedPalette,
+  sparseLayer,
+  suggestionFaces,
+  typeSuggestions,
+} from "./brand/index.ts";
 export type { PaletteSeed, SeededPalette, TypeSuggestion } from "./brand/index.ts";
 
 export {

@@ -7,7 +7,10 @@ import { adoption } from "./adoption.ts";
 export default function Paths(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Adopting Spin" lede="Try Spin on one route without rewriting the rest of your app, or upgrade an existing project to 0.4." />
+      <PageHeader
+        title="Adopting Spin"
+        lede="Add Spin to the app you have: keep your framework, routing, and build, then choose how much UI moves to your design system."
+      />
       <For each={adoption}>
         {(step) => (
           <Section id={step.id} title={step.title}>

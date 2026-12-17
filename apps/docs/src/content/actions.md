@@ -1,17 +1,23 @@
-An action is reusable DOM behavior with an element-scoped lifecycle: pointer handling, focus, scrolling, timers, observers, or outside interaction. Use one when a node needs direct DOM work that does not need a full component.
+An **action** is reusable DOM behavior with an element-scoped lifecycle: pointer handling, focus, scrolling, timers, observers or outside interaction. It attaches to one element inside a `.spin` template, receives that element and a parameter, and releases what it creates when the element unmounts. Visual styling stays with classes and theme tokens.
 
-## Attach a built-in action
+`use:` is `.spin` template syntax. Machines attach shipped actions to their parts through part spreads; you can attach shipped or local actions directly to elements in your own `.spin` files.
 
-Attach an action to the element with `use:name`, or include it in a component part’s attributes:
+## Attach a shipped action
 
-```html
-<div {...s.Content()} use:dismissable={{
-  onEscape: () => close(),
-  onOutside: () => close(),
-}}></div>
+Inside a `.spin` template, add `use:name` with the action’s parameter. For a select instance named `s`, a separate panel can close on Escape or an outside pointer:
+
+```html title="Inside a .spin template"
+<div show={s.open} use:dismissable={{
+  onEscape: () => s.setOpen(false),
+  onOutside: () => s.setOpen(false),
+}}>
+  Panel content
+</div>
 ```
 
-The name must exist in Spin's action registry. Representative groups:
+The select’s own `Content` part already supplies dismissal; do not attach `use:dismissable` to it a second time. Check the part spread before adding an action that duplicates built-in behavior.
+
+The shipped table is exported as `ACTIONS` from `@spinjs/spin`. Its keys are the built-in `use:` names:
 
 - **Position and observation:** `anchor`, `observe`, `intersect`, `resize-observer`, `scroll-into-view`
 - **Pointer and keyboard:** `drag`, `hover-delay`, `hover-intent`, `long-press`, `drag-scroll`, `dismissable`, `interact-outside`
@@ -19,49 +25,56 @@ The name must exist in Spin's action registry. Representative groups:
 - **Forms and selection:** `form-control`, `select-options`, `select-focus`, `date-picker-focus`
 - **Toasts:** `toast-timer`, `toast-row`, `toast-region`
 
-The registry is exported from `@spinjs/spin`.
-
 ## How an action runs
 
-An action receives the element and a parameter. It may return:
+An action is a function that receives its element and parameter and may return update and cleanup hooks:
 
-```ts
-interface ActionResult<P> {
-  update?(param: P): void;
-  destroy?(): void;
-}
+```text title="Action lifecycle"
+mount         action(node, param)
+param changes update(nextParam)
+unmount       destroy()
 ```
 
-Spin calls it on mount, calls `update` when the parameter's reactive reads change, and calls `destroy` when the element goes away. You do not reattach the action on every state change.
+The parameter expression is read reactively. Spin runs the action on mount, calls `update` when a value the expression reads changes, and calls `destroy` when the element unmounts. Listeners, timers and observers survive parameter changes without being recreated; release all of them in `destroy`.
 
 ## What an action may do
 
-An action may mutate the node it is given: attributes, classes, focus, scroll, and measured runtime geometry. It may listen on the document or use observers, but it must not write visual styles such as color, typography, or spacing. Visual state flows through attributes and utility classes.
+An action may mutate the element it is given: attributes, ARIA and data state, focus, scroll, and measured runtime geometry. It may listen on the document or use observers. It must not write visual styles such as color, typography or spacing; visual state flows through attributes and compiled classes that spend theme tokens.
 
-Actions do not reach into other components. They report through their parameter callbacks; the machine or application decides what the report means.
+Actions do not reach into other components. They report through callbacks in their parameter, and the machine or application decides what the report means.
 
-Every listener, timer, and observer must be released in `destroy`.
+Every listener, timer and observer must be released in `destroy`.
 
 ## Write a custom action
 
-Create a `*.action.ts` file in an `actions/` directory near the component. Export a named action, then use its name in the template:
+Create a `*.action.ts` file in the nearest `actions/` directory. For a component at `spin/components/box-office-status.spin`, put the file in `spin/components/actions/`. Spin searches upward from the component’s directory for the nearest `actions/` directory containing `.action.ts` files. Every `export const` in those files is available in the template under its camelCase name and its kebab-case alias. Local actions extend the shipped table and override a shipped action of the same name for components that resolve to that directory.
 
-```ts
-// spin/components/select/actions/mark-busy.action.ts
+```ts title="spin/components/actions/mark-busy.action.ts"
 import { createAction } from "@spinjs/spin";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
-  const apply = ({ busy }: { busy: boolean }) =>
+  const apply = ({ busy }: { busy: boolean }): void => {
     node.setAttribute("aria-busy", String(busy));
+  };
   apply(param);
   return { update: apply };
 });
 ```
 
-```html
-<button {...s.Trigger()} use:mark-busy={{ busy: isSaving() }}>
-  Choose
-</button>
+Use the action in a `.spin` template. `props()` declares an element property the host can write; when it changes, the action’s `update` runs without redoing setup:
+
+```html title="spin/components/box-office-status.spin"
+<script lang="ts">
+const view = props({ busy: false });
+</script>
+
+<button use:mark-busy={{ busy: view.busy }}>Choose</button>
 ```
 
-`createAction` keeps setup reads out of the surrounding reactive effect. Parameters still flow through `update`, so the action follows state without being recreated.
+`createAction` wraps the initial call in `untrack`, so reactive reads made during setup do not subscribe the surrounding template effect; the parameter still flows through `update` when the host or machine changes it. Keep the same parameter shape when overriding a shipped action with a local definition.
+
+## An action is not a component
+
+If behavior coordinates several elements, owns meaningful interaction states, or exposes props and events, it is a component. If it performs one DOM job on one node and reports outward through callbacks, it is an action.
+
+For component-level interaction, see [Components](/docs/components/overview). For the host-side command API, see [Element API](/docs/components/element-api). For the template syntax around `use:`, see [.spin syntax](/docs/components/spin-syntax).

@@ -22,7 +22,7 @@ import type { ClassDoc, FixtureExample } from "./example.ts";
 export type HrExample = FixtureExample;
 
 export const hrFixtureNote =
-  "A bare `<hr>` drawn from the theme's border token, with equal room above and below. Bound its container and it spans that, not the page. `style: \"vertical\"` turns the rule on its side; `style: \"dashed\"` breaks it.";
+  'Use `hr()` on a native `<hr>` to separate sections. The line spans its container. Choose `style: "vertical"` to turn it on its side or `style: "dashed"` for a broken line.';
 
 export const HR_CLASSES: readonly ClassDoc[] = [
   {

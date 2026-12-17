@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/spin/syntax";
+import { defaultTwin } from "../runtime/index.ts";
 import { type ColorChannel, parseColor } from "./color.ts";
 
 export type ColorFormat =

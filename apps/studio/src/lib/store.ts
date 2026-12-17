@@ -35,8 +35,9 @@ import {
   saveTheme,
   type StudioTheme,
 } from "./themes.ts";
-import { spinClient } from "./client.ts";
-import { canEditTheme } from "./write-policy.ts";
+import { presenceUrl, spinClient } from "./client.ts";
+import { canEditTheme, themeOwnerOnlyMessage } from "./write-policy.ts";
+import { pendingDraftSaveProblem, rejectDraftText } from "./draft-review.ts";
 import {
   beginLocalOverlayWrite,
   clearAgentDraft,
@@ -80,10 +81,7 @@ if (typeof window !== "undefined") {
   });
   /** How often the studio re-reads the overlay cell for agent drafts. */
   const PING_MS = 3_000;
-  const pingStudio = () => {
-    void spinClient()
-      .then((c) => c.overlay.studioPing({}))
-      .catch(() => {});
+  const pullDrafts = () => {
     void pullExternalOverlayDrafts(
       (name) => docs()[name],
       (name, formatted) => {
@@ -92,8 +90,25 @@ if (typeof window !== "undefined") {
       },
     );
   };
-  pingStudio();
-  globalThis.setInterval(pingStudio, PING_MS);
+  pullDrafts();
+  globalThis.setInterval(pullDrafts, PING_MS);
+  if (typeof EventSource !== "undefined") {
+    let presence: EventSource | undefined;
+    const connect = () => {
+      if (presence !== undefined) return;
+      try {
+        presence = new EventSource(presenceUrl());
+      } catch {
+        presence = undefined;
+      }
+    };
+    connect();
+    globalThis.addEventListener("pagehide", () => {
+      presence?.close();
+      presence = undefined;
+    });
+    globalThis.addEventListener("pageshow", connect);
+  }
 }
 
 /** The project the daemon serves, or `undefined` before it answers; a refetch keeps it on screen. */
@@ -615,18 +630,19 @@ export function revertToSaved(name: string): void {
 
 /** Approve the agent's draft: write the previewed text, end the review. The draft never entered the undo stack. */
 export async function approveAgentDraft(name: string): Promise<SaveOutcome> {
-  const outcome = await saveThemeToDisk(name);
+  const outcome = await writeThemeToDisk(name);
   if (outcome.written) clearAgentDraft(name);
   return outcome;
 }
 
-/** Reject the agent's draft: restore the pre-draft text, keeping manual edits it arrived over. */
+/** Reject the agent's draft: restore the pre-draft text, keeping manual edits made after it arrived. */
 export function rejectAgentDraft(name: string): void {
   const pending = pendingAgentDrafts()[name];
   if (pending === undefined) return;
   clearPreviewPaint();
-  setDoc(name, pending.beforeText);
-  void pushOverlay(name, pending.beforeText);
+  const next = rejectDraftText(pending.beforeText, pending.draftText, docText(name));
+  setDoc(name, next);
+  void pushOverlay(name, next);
   clearAgentDraft(name);
 }
 
@@ -680,6 +696,21 @@ export function closeSaveCopy(): void {
 }
 
 export async function saveThemeToDisk(name: string): Promise<SaveOutcome> {
+  if (pendingAgentDrafts()[name] !== undefined) {
+    const problem = pendingDraftSaveProblem(name);
+    noteRefusal(problem);
+    return { written: false, problem };
+  }
+  return writeThemeToDisk(name);
+}
+
+/** Write the editor document to disk; callers decide whether a pending draft may be committed. */
+async function writeThemeToDisk(name: string): Promise<SaveOutcome> {
+  if (!projectWritable()) {
+    const problem = themeOwnerOnlyMessage(projectTopology()?.designSystem?.name);
+    noteRefusal(problem);
+    return { written: false, problem };
+  }
   seed(name);
   const document = docs()[name];
   if (document === undefined) {
@@ -732,6 +763,11 @@ export async function saveLanguageAsProjectTheme(
   sourceName: string,
   targetName: string,
 ): Promise<SaveOutcome> {
+  if (!projectWritable()) {
+    const problem = themeOwnerOnlyMessage(projectTopology()?.designSystem?.name);
+    noteRefusal(problem);
+    return { written: false, problem };
+  }
   const trimmed = targetName.trim();
   if (trimmed === "") {
     return { written: false, problem: "Enter a name for the project theme." };

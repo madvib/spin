@@ -15,7 +15,7 @@ async function tutorialComponent(): Promise<string> {
     join(repo, "apps/docs/src/content/spin-tutorial.md"),
     "utf8",
   );
-  const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!);
+  const blocks = [...md.matchAll(/^```html(?:[ \t]+[^\n]*)?\n([\s\S]*?)^```/gm)].map((m) => m[1]!);
   const component = blocks.find((b) => b.includes("<script") && b.includes("on:click"));
   assert.ok(component, "tutorial must fence one .spin example with a script and an on:click handler");
   return component;

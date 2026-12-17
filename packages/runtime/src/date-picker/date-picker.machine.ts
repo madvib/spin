@@ -14,8 +14,8 @@ import {
   optionRow,
   type SlotViewFor,
   type ViewFor,
-} from "@spinjs/spin/syntax";
-import { ui } from "@spinjs/spin";
+  ui,
+} from "../runtime/index.ts";
 import { datePickerMachine } from "./date-picker.fsm.ts";
 
 export { datePickerMachine } from "./date-picker.fsm.ts";

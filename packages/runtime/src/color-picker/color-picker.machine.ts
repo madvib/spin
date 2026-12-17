@@ -16,9 +16,10 @@ import {
   isRecord,
   type ViewFor,
   sliderThumb,
-} from "@spinjs/spin/syntax";
+  type DragDelta,
+  type DragPress,
+} from "../runtime/index.ts";
 import { field } from "@spinjs/spin/primitives";
-import type { DragDelta, DragPress } from "@spinjs/spin";
 import { colorPickerMachine } from "./color-picker.fsm.ts";
 
 export { colorPickerMachine } from "./color-picker.fsm.ts";

@@ -2,20 +2,10 @@
 // result cannot name a page, component, or token the site does not have.
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { RECIPE_SECTIONS } from "@spinjs/spinnaret/organization";
 import { BASE_ROLES } from "@spinjs/theme";
 import { CATALOG } from "./catalog.ts";
-import { DOCS_GROUPS } from "./nav.ts";
-import actionsMd from "../content/actions.md?raw";
-import componentsMd from "../content/components.md?raw";
-import elementApiMd from "../content/element-api.md?raw";
-import designSystemsMd from "../content/design-systems.md?raw";
-import lintsMd from "../content/lints.md?raw";
-import machinesMd from "../content/machines.md?raw";
-import mcpMd from "../content/mcp.md?raw";
-import spinSyntaxMd from "../content/spin-syntax.md?raw";
-import spinTutorialMd from "../content/spin-tutorial.md?raw";
-import startMd from "../content/start.md?raw";
+import { ALL_DOCS_PAGES } from "./nav.ts";
+import { plainInline, propertyGroups, STYLE_CONTROLS } from "../pages/docs/utilities/property-groups.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { dialog, field } from "minimal-ui/primitives";
@@ -24,56 +14,48 @@ export interface SearchEntry {
   readonly title: string;
   readonly subtitle?: string;
   readonly href: string;
-  readonly category: "Guide" | "Component" | "Utility" | "Token";
-  /** Guide prose used for matching; never rendered. */
-  readonly body?: string;
+  readonly category: "Docs" | "Component" | "Utility" | "Token";
+  readonly groupLabel?: string;
 }
 
-// Markdown-backed guide prose by route; matches on title/summary alone otherwise.
-const GUIDE_BODY: Readonly<Record<string, string>> = {
-  "/docs/getting-started/overview": startMd,
-  "/docs/getting-started/design-systems": designSystemsMd,
-  "/docs/components/overview": componentsMd,
-  "/docs/components/spin-tutorial": spinTutorialMd,
-  "/docs/components/spin-syntax": spinSyntaxMd,
-  "/docs/components/element-api": elementApiMd,
-  "/docs/components/actions": actionsMd,
-  "/docs/components/machines": machinesMd,
-  "/docs/tooling/lints": lintsMd,
-  "/docs/tooling/mcp": mcpMd,
-};
+type GuideBodies = Readonly<Record<string, string>>;
+
+let guideBodies: Promise<GuideBodies> | undefined;
+
+function loadGuideBodies(): Promise<GuideBodies> {
+  return guideBodies ??= fetch(`${import.meta.env.BASE_URL}search.json`).then((response) => {
+    if (!response.ok) throw new Error(`Search index: ${response.status}`);
+    return response.json();
+  });
+}
 
 function buildIndex(): readonly SearchEntry[] {
   const out: SearchEntry[] = [
     {
       title: "Studio",
-      subtitle: "Edit the theme against a live page",
+      subtitle: "Try Studio with a sample project in your browser",
       href: "/studio",
-      category: "Guide",
+      category: "Docs",
     },
     {
       title: "Playground",
-      subtitle: "Live-editable HTML, utilities, and custom elements sandbox",
+      subtitle: "Edit an example and preview the result",
       href: "/playground",
-      category: "Guide",
+      category: "Docs",
     },
   ];
-  for (const group of DOCS_GROUPS) {
-    for (const item of group.items) {
-      out.push({
-        title: item.title,
-        subtitle: item.summary,
-        href: item.href,
-        category: "Guide",
-        body: GUIDE_BODY[item.href],
-      });
-    }
+  for (const page of ALL_DOCS_PAGES) {
+    out.push({
+      title: page.title,
+      subtitle: page.summary,
+      href: page.href,
+      category: "Docs",
+      groupLabel: page.groupLabel,
+    });
   }
   for (const entry of CATALOG.entries) {
     const detail = [...(entry.tags ?? []), ...(entry.variants?.slice(0, 4) ?? [])].join(" · ");
-    const subtitle = [entry.note, detail === "" ? undefined : detail]
-      .filter((part): part is string => part !== undefined && part !== "")
-      .join(" · ");
+    const subtitle = [entry.note.replaceAll("`", ""), detail].filter(Boolean).join(" · ");
     out.push({
       title: entry.title,
       subtitle: subtitle === "" ? undefined : subtitle,
@@ -81,11 +63,19 @@ function buildIndex(): readonly SearchEntry[] {
       category: "Component",
     });
   }
-  for (const section of RECIPE_SECTIONS) {
+  for (const group of propertyGroups) {
     out.push({
-      title: section.title,
-      subtitle: section.blurb,
-      href: "/docs/utilities/catalog",
+      title: group.title,
+      subtitle: plainInline(group.blurb),
+      href: `/docs/utilities/catalog#${group.id}`,
+      category: "Utility",
+    });
+  }
+  for (const control of STYLE_CONTROLS) {
+    out.push({
+      title: control.name,
+      subtitle: plainInline(control.description),
+      href: "/docs/utilities/catalog#controls",
       category: "Utility",
     });
   }
@@ -100,26 +90,23 @@ function buildIndex(): readonly SearchEntry[] {
   return out;
 }
 
-const INDEX: readonly SearchEntry[] = buildIndex();
-
-function search(query: string): readonly SearchEntry[] {
+function search(query: string, index: readonly SearchEntry[], bodies: GuideBodies | undefined): readonly SearchEntry[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") {
-    const guides = INDEX.filter((e) => e.category === "Guide").slice(0, 4);
-    const components = INDEX.filter((e) => e.category === "Component").slice(0, 8);
-    const utilities = INDEX.filter((e) => e.category === "Utility").slice(0, 2);
-    return [...guides, ...components, ...utilities];
+    const docs = index.filter((e) => e.category === "Docs").slice(0, 4);
+    const components = index.filter((e) => e.category === "Component").slice(0, 8);
+    const utilities = index.filter((e) => e.category === "Utility").slice(0, 2);
+    return [...docs, ...components, ...utilities];
   }
   const scored: { entry: SearchEntry; score: number }[] = [];
-  for (const entry of INDEX) {
+  for (const entry of index) {
     const title = entry.title.toLowerCase();
     const sub = entry.subtitle?.toLowerCase() ?? "";
-    const body = entry.body?.toLowerCase() ?? "";
     let score = 0;
     if (title === needle) score = 4;
     else if (title.startsWith(needle)) score = 3;
     else if (title.includes(needle)) score = 2;
-    else if (sub.includes(needle) || body.includes(needle)) score = 1;
+    else if (sub.includes(needle) || bodies?.[entry.href]?.includes(needle)) score = 1;
     if (score > 0) scored.push({ entry, score });
   }
   scored.sort((a, b) => b.score - a.score);
@@ -135,10 +122,13 @@ export interface SearchDialogProps {
 export function SearchDialog(props: SearchDialogProps): JSX.Element {
   const [query, setQuery] = createSignal("");
   const [active, setActive] = createSignal(0);
+  const [bodies, setBodies] = createSignal<GuideBodies>();
+  const [failed, setFailed] = createSignal(false);
   let dialogEl: HTMLDialogElement | undefined;
   let inputEl: HTMLInputElement | undefined;
   let trigger: HTMLElement | null = null;
-  const hits = createMemo(() => search(query()));
+  const index = buildIndex();
+  const hits = createMemo(() => search(query(), index, bodies()));
   const clampedActive = createMemo(() => Math.min(active(), Math.max(0, hits().length - 1)));
   const grouped = createMemo(() => {
     const groups: { label: string; items: { entry: SearchEntry; idx: number }[] }[] = [
@@ -149,7 +139,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     ];
     hits().forEach((entry, idx) => {
       const label =
-        entry.category === "Guide"
+        entry.category === "Docs"
           ? "Docs"
           : entry.category === "Component"
             ? "Components"
@@ -165,6 +155,11 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     if (!dialogEl) return;
     if (props.open) {
       if (!dialogEl.open) {
+        setFailed(false);
+        void loadGuideBodies().then(setBodies, () => {
+          guideBodies = undefined;
+          setFailed(true);
+        });
         trigger = document.activeElement as HTMLElement | null;
         dialogEl.showModal();
         setQuery("");
@@ -235,6 +230,13 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
             e.preventDefault();
             const hit = hits()[clampedActive()];
             if (hit) props.onNavigate(hit.href);
+            else if (!bodies() && guideBodies) {
+              const pending = query();
+              void guideBodies.then(() => {
+                const first = hits()[0];
+                if (first && props.open && query() === pending) props.onNavigate(first.href);
+              }, () => setFailed(true));
+            }
           } else if (e.key === "Escape") {
             e.preventDefault();
             props.onClose();
@@ -264,7 +266,8 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
               color: tokens.color.text_muted,
             })}
           >
-            No matches for “{query()}”.
+            {failed() ? "Couldn’t load the guides. Reopen search to try again."
+              : bodies() ? `No matches for “${query()}”.` : "Searching guides…"}
           </li>
         </Show>
         <For each={grouped()}>
@@ -340,7 +343,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                         color: tokens.color.text_muted,
                       })}
                     >
-                      {item.entry.category}
+                      {item.entry.groupLabel ?? item.entry.category}
                     </span>
                   </li>
                 )}

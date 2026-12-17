@@ -12,10 +12,11 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RPCHandler } from "@orpc/server/fetch";
-import { createSpinClient, router } from "../../src/api/index.ts";
+import { createSpinClient, router, setProjectRoot } from "../../src/api/index.ts";
 
 /** Serve the composed daemon router on an ephemeral port. */
-function serve() {
+function serve(root?: string) {
+  if (root !== undefined) setProjectRoot(root);
   const handler = new RPCHandler(router);
   const server = Bun.serve({
     port: 0,
@@ -36,7 +37,7 @@ const MARKUP =
 
 test("a saved icon is listed, read and removed over the wire", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-api-icons-"));
-  const { server, client } = serve();
+  const { server, client } = serve(dir);
   try {
     const saved = await client.icons.saved.save({
       name: "arrow-up",
@@ -77,7 +78,7 @@ test("a saved icon is listed, read and removed over the wire", async () => {
 
 test("a saved icon reaches the project's own files", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-api-icons-"));
-  const { server, client } = serve();
+  const { server, client } = serve(dir);
   try {
     await client.icons.saved.save({
       name: "arrow-up",
@@ -98,7 +99,7 @@ test("a saved icon reaches the project's own files", async () => {
 
 test("an icon saved without a source keeps its name and markup", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spin-api-icons-"));
-  const { server, client } = serve();
+  const { server, client } = serve(dir);
   try {
     const saved = await client.icons.saved.save({
       name: "drawn",

@@ -18,7 +18,8 @@ import {
 } from "@spinjs/theme";
 import { ComponentsRail, type ComponentKindFilter } from "./layouts/components-layout.tsx";
 import { DocsRail } from "./layouts/docs-layout.tsx";
-import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
+import { CATALOG } from "./shell/catalog.ts";
+import { docsPageContext, LEGACY_DOCS_REDIRECTS, pageTitle, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
 import "@spinjs/spin/mode-picker/examples/basic.spin";
 import "@spinjs/spin/theme-picker/examples/basic.spin";
@@ -143,11 +144,50 @@ function buildRoutes(): RouteDefinition[] {
 
 const ROUTES: RouteDefinition[] = buildRoutes();
 
+/** `index.html` carries the home page's title; keep it before a route replaces it. */
+const HOME_TITLE = typeof document === "undefined" ? "Spin" : document.title;
+
+function routeTitle(pathname: string): string {
+  const path = pathname.replace(/\/+$/, "");
+  if (!path) return HOME_TITLE;
+  const prefix = "/components/";
+  if (path.startsWith(prefix)) {
+    const id = path.slice(prefix.length);
+    return pageTitle(CATALOG.docsEntryFor(CATALOG.docsAliasFor(id) ?? id)?.title ?? "Not Found");
+  }
+  const page = docsPageContext(path).current ?? TOP_SECTIONS.find(({ href }) => href === path);
+  return pageTitle(page?.title ?? "Not Found");
+}
+
 function activePrimary(): string {
   const name = theme();
   const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
   const value = resolveTheme(doc, "light").values["color.primary"];
   return typeof value === "string" ? value : "";
+}
+
+function WorkWithMeLink(): JSX.Element {
+  return (
+    <a
+      href="https://micahcotton.com"
+      target="_blank"
+      rel="noreferrer"
+      class={cx(
+        button({ tone: "subtle", size: "sm" }),
+        ui({
+          height: tokens.height.control_sm,
+          paddingInline: tokens.spacing[2],
+          whiteSpace: "nowrap",
+          textDecorationLine: "none",
+          color: tokens.color.text_muted,
+          transitionProperty: "colors",
+          states: { hover: { color: tokens.color.primary } },
+        }),
+      )}
+    >
+      Work with me
+    </a>
+  );
 }
 
 function GitHubLink(props: { title?: string }): JSX.Element {
@@ -244,8 +284,7 @@ function TopNav(props: {
         isHome()
           ? ui({ borderColor: "transparent", backgroundColor: "transparent" })
           : ui({
-              borderWidth: tokens.border.width,
-              borderColor: tokens.color.border,
+              borderColor: tokens.color.neutral[300],
               backgroundColor: tokens.color.surface,
             }),
       )}
@@ -332,6 +371,7 @@ function TopNav(props: {
           <kbd>⌘K</kbd>
         </button>
         <ThemePicker />
+        <WorkWithMeLink />
         <GitHubLink title="View source on GitHub" />
       </div>
       <button
@@ -382,6 +422,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
   const [mobileNavOpen, setMobileNavOpen] = createSignal(false);
   const [mobileCompQuery, setMobileCompQuery] = createSignal("");
   const [mobileCompKind, setMobileCompKind] = createSignal<ComponentKindFilter>("all");
+  const inStudio = () => location.pathname.replace(/\/$/, "") === "/studio";
 
   createEffect(() => {
     void location.pathname;
@@ -389,6 +430,11 @@ function Layout(props: RouteSectionProps): JSX.Element {
   });
 
   createEffect(() => {
+    document.title = routeTitle(location.pathname);
+  });
+
+  createEffect(() => {
+    if (inStudio()) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -456,16 +502,18 @@ function Layout(props: RouteSectionProps): JSX.Element {
       })}
     >
       <BrandFavicon getPrimary={activePrimary} />
-      <SearchDialog
-        open={searchOpen()}
-        onClose={() => setSearchOpen(false)}
-        onNavigate={onNavigate}
-      />
-      <TopNav
-        onOpenSearch={() => setSearchOpen(true)}
-        mobileNavOpen={mobileNavOpen()}
-        onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
-      />
+      <Show when={!inStudio()}>
+        <SearchDialog
+          open={searchOpen()}
+          onClose={() => setSearchOpen(false)}
+          onNavigate={onNavigate}
+        />
+        <TopNav
+          onOpenSearch={() => setSearchOpen(true)}
+          mobileNavOpen={mobileNavOpen()}
+          onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+        />
+      </Show>
       <div class={ui({ position: "relative", minHeight: 0, flex: 1 })}>
         <Show when={mobileNavOpen()}>
           <nav
@@ -493,7 +541,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 gap: tokens.spacing[2],
                 borderBottomWidth: tokens.border.width,
                 borderStyle: "solid",
-                borderColor: tokens.color.border,
+                borderColor: tokens.color.neutral[300],
                 paddingBottom: tokens.spacing[3],
               })}
             >
@@ -529,6 +577,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 <span>Search...</span>
               </button>
               <ThemePicker id="docs-mobile-appearance" />
+              <WorkWithMeLink />
               <GitHubLink />
             </div>
             <div
@@ -538,7 +587,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
                 gap: tokens.spacing[1],
                 borderBottomWidth: tokens.border.width,
                 borderStyle: "solid",
-                borderColor: tokens.color.border,
+                borderColor: tokens.color.neutral[300],
                 paddingBottom: tokens.spacing[3],
               })}
             >

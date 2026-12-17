@@ -4,8 +4,24 @@ import { buildLlmsTxt, buildMarkdownForRoute } from "../markdown/index.ts";
 
 const AGENT_CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
 
+function searchIndex(emit?: (fileName: string, source: string) => void): string {
+  const bodies: Record<string, string> = {};
+  for (const { href } of ALL_DOCS_PAGES) {
+    const md = buildMarkdownForRoute(href);
+    if (md === undefined) continue;
+    emit?.(`${href.slice(1)}.md`, md);
+    bodies[href] = md.replace(/^---\n[\s\S]*?\n---\n/, "").toLowerCase();
+  }
+  return JSON.stringify(bodies);
+}
+
 const markdownMiddleware: Connect.NextHandleFunction = (req, res, next) => {
   const rawUrl = (req.url ?? "").split("?")[0] ?? "";
+  if (rawUrl === "/search.json") {
+    res.setHeader("content-type", "application/json; charset=utf-8");
+    res.end(searchIndex());
+    return;
+  }
   if (rawUrl === "/llms.txt") {
     res.setHeader("content-type", "text/markdown; charset=utf-8");
     res.setHeader("vary", "Accept");
@@ -48,16 +64,8 @@ export function markdownForAgents(): Plugin {
         fileName: "llms.txt",
         source: buildLlmsTxt(),
       });
-      for (const page of ALL_DOCS_PAGES) {
-        const md = buildMarkdownForRoute(page.href);
-        if (md !== undefined) {
-          this.emitFile({
-            type: "asset",
-            fileName: `${page.href.slice(1)}.md`,
-            source: md,
-          });
-        }
-      }
+      const source = searchIndex((fileName, source) => this.emitFile({ type: "asset", fileName, source }));
+      this.emitFile({ type: "asset", fileName: "search.json", source });
     },
   };
 }

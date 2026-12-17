@@ -3,7 +3,7 @@
 import { createMachine, type Machine } from "@spinjs/spin/fsm";
 import type { SliderArgs, SliderContext, SliderState } from "./slider.state.ts";
 import { initial } from "./slider.state.ts";
-import { isInteractive } from "@spinjs/spin/syntax";
+import { isInteractive } from "../runtime/index.ts";
 import type { SliderEvents } from "./slider.events.ts";
 import {
   clearFocusedIndex,

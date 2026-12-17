@@ -2,12 +2,44 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { designLanguages } from "@spinjs/theme";
 import { compileRecipesSheet, spinToJs, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/spinnaret";
+import { createProjectCache, type TokenRead } from "@spinjs/spinnaret";
 import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 
 installNativeOxcParser();
 
 const themes = { minimal: designLanguages.minimal };
+
+test("two parts sharing a utility keep their own origins and composite token reads", () => {
+  const component = [
+    `<script lang="ts">`,
+    `import { ui, outset } from "@spinjs/spinnaret/runtime";`,
+    `import { tokens } from "minimal-ui/tokens";`,
+    `</script>`,
+    `<button {...menu.Trigger({`,
+    `  open: ui({ borderColor: tokens.color.border_strong }),`,
+    `  focused: ui({ boxShadow: outset(0, 0, 0, 2, tokens.color.border_strong) })`,
+    `})}></button>`,
+    `<div {...menu.Content({ base: ui({ borderColor: tokens.color.border_strong }) })}></div>`,
+  ].join("\n");
+  const input = {
+    files: { "menu.spin": component }, themes, emitReset: false,
+    specifierPrefix: "minimal-ui", cache: createProjectCache(),
+  };
+  const sheet = compileRecipesSheet(input);
+  assert.match(sheet.css, /border-color:\s*var\(--color-border-strong\)/);
+  for (const files of [input.files, input.files, { "menu.spin": `\n${component}` }]) {
+    const reads: TokenRead[] = [];
+    compileRecipesSheet({ ...input, files, onTokenRead: (read) => reads.push(read) });
+    const first = files === input.files ? 6 : 7;
+    const locations = reads.filter((read) => read.token === "color.border-strong")
+      .map((read) => `${read.file}:${read.line} ${read.binding}.${read.part}.${read.branch} ${read.property}`);
+    deepStrictEqual(locations, [
+      `menu.spin:${first} menu.Trigger.open border-color`,
+      `menu.spin:${first + 1} menu.Trigger.focused box-shadow`,
+      `menu.spin:${first + 3} menu.Content.base border-color`,
+    ]);
+  }
+});
 
 test("typed calls compile to utilities and primitives", () => {
   const out = compileRecipesSheet({
@@ -264,4 +296,32 @@ test("spin conversions persist across generates and prune with membership", () =
   deepStrictEqual(cache.spun.size, 1, "removed file prunes");
   assert.ok(second.css.includes("display:flex"), "reused conversion emits");
   deepStrictEqual(second.diagnostics, first.diagnostics);
+});
+
+test("host typed ui() zone violations carry property coordinates and skip components", () => {
+  const page = [
+    'import { ui } from "@spinjs/spinnaret";',
+    'export const a = ui({ display: "flex", color: "red", states: { hover: { backgroundColor: "red" } } });',
+  ].join("\n");
+  const out = compileRecipesSheet({
+    files: {
+      "src/Page.tsx": page,
+      "spin/components/panel.ts": 'import { ui } from "@spinjs/spinnaret";\nexport const b = ui({ color: "red" });\n',
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+    utilities: ["layout", "spacing"],
+    hostFile: (file) => file.startsWith("src/"),
+  });
+  const zone = out.diagnostics.filter((diagnostic) => diagnostic.code === "zone");
+  deepStrictEqual(zone.length, 2);
+  const color = zone.find((diagnostic) => diagnostic.message.includes('"color"'));
+  assert(color !== undefined, "the color property is reported");
+  const at = page.split("\n")[1]!.indexOf("color:") + 1;
+  assert(color.message.includes(`src/Page.tsx:2:${at}:`), color.message);
+  assert(color.message.includes("skin tier"), color.message);
+  assert(color.fix.includes("host files may use layout/spacing"), color.fix);
+  assert(zone.some((diagnostic) => diagnostic.message.includes('"backgroundColor"')), "state props are checked");
+  assert(!zone.some((diagnostic) => diagnostic.message.includes("spin/components/panel.ts")));
 });

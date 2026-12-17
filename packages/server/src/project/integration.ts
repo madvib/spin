@@ -4,9 +4,9 @@
  * the exact same object the async loader produced.
  */
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ThemeDocument } from "@spinjs/theme";
 import { loadProjectBrand } from "./brand.ts";
@@ -14,6 +14,8 @@ import {
   COMPONENTS_DIR,
   DESIGN_SYSTEM_ENTRY_FILES,
   INTEGRATION_FILES,
+  MANIFEST_GEN_FILENAME,
+  MANIFEST_GEN_JS_FILENAME,
   PRIMITIVES_DIR,
   PROJECT_DIR,
   STYLES_FILENAME,
@@ -21,6 +23,10 @@ import {
 
 const NODE_MODULES_SEGMENT = "/node_modules/";
 const STRICTNESS_VALUES = ["strict", "balanced", "lenient"] as const;
+const DESIGN_SYSTEM_INDEX_FILES = DESIGN_SYSTEM_ENTRY_FILES.filter((name) =>
+  name.startsWith("index."),
+);
+const DESIGN_SYSTEM_FACTORY = /@spinjs\/dev\/design-system/;
 
 function posix(path: string): string {
   return path.replace(/\\/g, "/");
@@ -65,6 +71,39 @@ export interface SpinIntegration {
  * the brand owns the tokens — an app consuming several brands simply
  * reaches the other namespaces.
  */
+export function mergeIntegrationThemes(
+  integration: SpinIntegration,
+  disk: Record<string, ThemeDocument>,
+  options: { readonly preserveLocal?: boolean } = {},
+): Record<string, ThemeDocument> {
+  const names = Object.keys(integration.themes);
+  if (names.length === 0 || options.preserveLocal === true) {
+    return { ...integration.themes, ...disk };
+  }
+  return {
+    ...integration.themes,
+    ...Object.fromEntries(
+      names
+        .filter((name) => Object.hasOwn(disk, name))
+        .map((name) => [name, disk[name]!]),
+    ),
+  };
+}
+
+export function isExternalIntegrationRoot(root: string, integration: SpinIntegration): boolean {
+  const dsRoot = integration.dsRoot;
+  if (dsRoot === undefined || dsRoot === "") return false;
+  const absRoot = resolve(root);
+  const absDs = isAbsolute(dsRoot) ? dsRoot : resolve(absRoot, dsRoot);
+  const rel = relative(absRoot, absDs).replace(/\\/g, "/");
+  return (
+    rel === ".." ||
+    rel.startsWith("../") ||
+    isAbsolute(rel) ||
+    `/${rel}/`.includes(NODE_MODULES_SEGMENT)
+  );
+}
+
 export function designSystemPrefixes(integration: SpinIntegration): readonly string[] {
   if (integration.specifierPrefix !== undefined) return [integration.specifierPrefix];
   const brands = Object.keys(integration.themes);
@@ -268,6 +307,22 @@ function mtimeOf(file: string): number {
     return -1;
   }
 }
+function fileStamp(file: string): string {
+  try {
+    const info = statSync(file);
+    return `${info.mtimeMs}:${info.size}`;
+  } catch {
+    return "absent";
+  }
+}
+function stampTag(stamp: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < stamp.length; index++) {
+    hash ^= stamp.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
 function inDir(dir: string, file: string): boolean {
   return file === dir || file.startsWith(`${dir}/`);
 }
@@ -281,12 +336,81 @@ function localDsDirs(absRoot: string, dsRoot: string | undefined): string[] {
   return [...new Set(dirs)];
 }
 
-function moduleStamp(absRoot: string, moduleFile: string, dsRoot: string | undefined): string {
-  const files = [moduleFile];
-  for (const dir of localDsDirs(absRoot, dsRoot)) {
-    for (const entry of DESIGN_SYSTEM_ENTRY_FILES) files.push(join(dir, entry));
+function treeStamp(dir: string, depth = 0): string {
+  if (depth > 4) return "";
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    );
+  } catch {
+    return "";
   }
-  return `module:${files.map((file) => `${file}:${mtimeOf(file)}`).join("|")}`;
+  const parts: string[] = [];
+  for (const entry of entries) {
+    if (entry.name === "node_modules" || entry.name.startsWith(".spin-tmp")) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      parts.push(`d:${posix(full)}`);
+      parts.push(treeStamp(full, depth + 1));
+    } else if (entry.isFile()) {
+      parts.push(`f:${posix(full)}:${fileStamp(full)}`);
+    }
+  }
+  return parts.filter((part) => part !== "").join("|");
+}
+
+function moduleStamp(
+  absRoot: string,
+  moduleFile: string,
+  dsRoot: string | undefined,
+  source: "explicit" | "module",
+): string {
+  const parts = [
+    `source:${source}`,
+    `module:${posix(moduleFile)}:${fileStamp(moduleFile)}`,
+    `package:${fileStamp(join(absRoot, "package.json"))}`,
+  ];
+  for (const dir of localDsDirs(absRoot, dsRoot)) {
+    parts.push(`tree:${dir}:${treeStamp(dir)}`);
+  }
+  return parts.join("|");
+}
+
+function embeddedStamp(absRoot: string): string {
+  const spinRoot = join(absRoot, PROJECT_DIR);
+  return [
+    "embedded",
+    `tree:${posix(spinRoot)}:${treeStamp(spinRoot)}`,
+    `package:${fileStamp(join(absRoot, "package.json"))}`,
+  ].join("|");
+}
+
+function designSystemEntryFile(absRoot: string): string | null {
+  const spinRoot = join(absRoot, PROJECT_DIR);
+  const generatedManifest =
+    existsSync(join(spinRoot, MANIFEST_GEN_FILENAME)) ||
+    existsSync(join(spinRoot, MANIFEST_GEN_JS_FILENAME));
+  for (const name of DESIGN_SYSTEM_INDEX_FILES) {
+    const candidate = join(spinRoot, name);
+    if (!existsSync(candidate)) continue;
+    try {
+      const text = readFileSync(candidate, "utf8");
+      const factory =
+        DESIGN_SYSTEM_FACTORY.test(text) && /\bcreateDesignSystem\b/.test(text);
+      if (!factory) continue;
+      if (
+        generatedManifest &&
+        !/(?:["']\.\/manifest\.gen\.(?:ts|js)["'])/.test(text)
+      ) {
+        continue;
+      }
+      return candidate;
+    } catch {
+      // Unreadable is not a recognized local design-system entry.
+    }
+  }
+  return null;
 }
 
 function clearTransitiveModuleCache(
@@ -297,10 +421,19 @@ function clearTransitiveModuleCache(
   const cache = createRequire(import.meta.url).cache;
   if (cache === undefined) return;
   const dirs = localDsDirs(absRoot, dsRoot);
+  const consumers = dirs
+    .filter((dir) => basename(dir) === PROJECT_DIR)
+    .map((dir) => dirname(dir))
+    .filter((owner) => owner !== posix(absRoot) && !owner.includes(NODE_MODULES_SEGMENT));
   const target = posix(moduleFile);
   for (const key of Object.keys(cache)) {
     const file = posix(key.split("?")[0] ?? key);
     if (file === target || (dirs.some((dir) => inDir(dir, file)) && !file.includes(NODE_MODULES_SEGMENT))) {
+      delete cache[key];
+    } else if (
+      !file.includes(NODE_MODULES_SEGMENT) &&
+      consumers.some((owner) => dirname(file) === owner)
+    ) {
       delete cache[key];
     }
   }
@@ -342,21 +475,25 @@ export async function loadSpinIntegration(
     return loaded;
   }
 
-  const moduleFile = explicit !== undefined
+  const rootModuleFile = explicit !== undefined
     ? (isAbsolute(explicit) ? explicit : resolve(absRoot, explicit))
     : findIntegrationFile(absRoot);
+  const localEntryFile =
+    rootModuleFile === null ? designSystemEntryFile(absRoot) : null;
+  const moduleFile = rootModuleFile ?? localEntryFile;
 
   if (moduleFile !== null) {
+    const source = rootModuleFile === null ? "module" : explicit !== undefined ? "explicit" : "module";
     const hit = integrationCache.get(absRoot);
     const dsRoot = hit?.loaded.integration.dsRoot;
-    const stamp = moduleStamp(absRoot, moduleFile, dsRoot);
+    const stamp = moduleStamp(absRoot, moduleFile, dsRoot, source);
     if (hit !== undefined && hit.stamp === stamp) return hit.loaded;
 
     if (!existsSync(moduleFile)) {
       throw new Error(`[spin] integration file not found: ${moduleFile}`);
     }
     clearTransitiveModuleCache(absRoot, moduleFile, dsRoot);
-    const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}`;
+    const url = `${pathToFileURL(moduleFile).href}?t=${mtimeOf(moduleFile)}-${stampTag(stamp)}`;
     let mod: Record<string, unknown> | null = null;
     try {
       mod = await import(url) as Record<string, unknown>;
@@ -365,21 +502,29 @@ export async function loadSpinIntegration(
       const uninstalledSelf =
         explicit === undefined &&
         existsSync(join(absRoot, PROJECT_DIR)) &&
-        (message.includes("'@spinjs/dev/design-system'") ||
-          message.includes('"@spinjs/dev/design-system"') ||
-          message.includes("'@spinjs/dev'"));
-      if (!uninstalledSelf) throw error;
+        (message.includes("@spinjs/dev/design-system") ||
+          message.includes("'@spinjs/dev'") ||
+          message.includes('"@spinjs/dev"'));
+      if (!uninstalledSelf) {
+        throw new Error(`[spin] ${moduleFile}: ${message}`, { cause: error });
+      }
     }
     if (mod !== null) {
-      const raw = mod["default"];
+      let raw = mod["default"];
       if (raw === undefined) {
         throw new Error(`[spin] ${moduleFile}: missing default export`);
+      }
+      if (
+        typeof raw === "function" &&
+        (raw as { readonly kind?: unknown }).kind === "spin-design-system"
+      ) {
+        raw = (raw as unknown as () => unknown)();
       }
       const integration = validateSpinIntegration(raw, moduleFile);
       const loaded: LoadedSpinIntegration = {
         root: absRoot,
         file: moduleFile,
-        source: "module",
+        source,
         integration,
       };
       integrationCache.set(absRoot, { stamp, loaded });
@@ -388,22 +533,26 @@ export async function loadSpinIntegration(
   }
 
   // Embedded `spin/` conventions fallback.
+  const stamp = embeddedStamp(absRoot);
+  const hit = integrationCache.get(absRoot);
+  if (hit !== undefined && hit.stamp === stamp) return hit.loaded;
   const spinRoot = join(absRoot, PROJECT_DIR);
   // Embedded `spin/` themes may be invalid while being linted or analyzed;
-  // only an explicit or `spin.ts` module fails loudly here.
+  // only an explicit, `spin.ts`, or recognized design-system entry fails loudly here.
   const brandFacets = await loadProjectBrand(absRoot, PROJECT_DIR).catch(() => ({
     themes: {},
     palettes: {},
     spacings: {},
   }));
-  const brand = Object.keys(brandFacets.themes).sort()[0];
+  const brandNames = Object.keys(brandFacets.themes).sort();
   const stylesCandidate = join(spinRoot, STYLES_FILENAME);
 
   const integration: SpinIntegration = {
     themes: brandFacets.themes,
     ...(Object.keys(brandFacets.palettes).length > 0 ? { palettes: brandFacets.palettes } : {}),
     ...(Object.keys(brandFacets.spacings).length > 0 ? { spacings: brandFacets.spacings } : {}),
-    ...(brand === undefined ? {} : { brand }),
+    ...(brandNames.length === 1 ? { brand: brandNames[0] } : {}),
+    dsRoot: spinRoot,
     componentsDir: join(absRoot, COMPONENTS_DIR),
     primitivesDir: join(absRoot, PROJECT_DIR, PRIMITIVES_DIR),
     ...(existsSync(stylesCandidate) ? { stylesFile: stylesCandidate } : {}),
@@ -414,6 +563,6 @@ export async function loadSpinIntegration(
     source: "embedded",
     integration,
   };
-  integrationCache.set(absRoot, { stamp: `embedded:${mtimeOf(spinRoot)}`, loaded });
+  integrationCache.set(absRoot, { stamp, loaded });
   return loaded;
 }

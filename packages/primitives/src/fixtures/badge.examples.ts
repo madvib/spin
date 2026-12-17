@@ -60,7 +60,7 @@ ${inner}
         </div>`;
 
 export const badgeFixtureNote =
-  "The smallest component: a tag that carries the base and spends a tone. Tones are variants or classes, `-muted` suffixes are quieter, sm and lg change the size, dot adds a status dot and pill rounds the ends fully.";
+  "Use `badge()` for a short label or status. Choose a tone for emphasis and include the status in the text so readers don’t have to rely on color.";
 
 export const BADGE_EXAMPLES: readonly BadgeExample[] = [
   {

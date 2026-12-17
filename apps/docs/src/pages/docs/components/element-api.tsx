@@ -104,7 +104,10 @@ function ElementApiDemo(): JSX.Element {
 export default function ComponentElementApi(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Element API" lede="Commands are methods on the element; state arrives as events." />
+      <PageHeader
+        title="Element API"
+        lede="Props go in as properties and attributes; commands are methods on the element and state comes back as events."
+      />
       <Markdown text={elementApiMd} />
       <Section id="demo" title="Commands and state, live">
         <p class={ui({ maxWidth: tokens.prose.measure })}>

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { interpret, type Service } from "@spinjs/spin/fsm";
 import { tocMachine } from "./toc.fsm.ts";
 import { toc as tocComponent, type TocApi } from "./toc.machine.ts";
@@ -60,6 +60,16 @@ test("toc clamps activeIds to a single heading when multiple is false", () => {
     multiple: true,
   });
   deepStrictEqual(contextOf(multi).activeIds, ["a", "b"]);
+});
+
+test("the active heading outlives keyboard focus in the outline", () => {
+  const svc = toc({ items: [{ value: "intro" }, { value: "usage" }] });
+  svc.send({ type: "LIST.FOCUS" });
+  svc.send({ type: "ITEM.SELECT", value: "usage" });
+  deepStrictEqual(svc.state.value, "focused");
+  svc.send({ type: "LIST.BLUR" });
+  deepStrictEqual(svc.state.value, "idle");
+  deepStrictEqual(contextOf(svc).activeIds, ["usage"]);
 });
 
 test("toc ITEM.SELECT activates the chosen heading", () => {

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ALL_DOCS_PAGES } from "../../src/shell/nav.ts";
+import { ALL_DOCS_PAGES, pageTitle } from "../../src/shell/nav.ts";
+import { buildCliMarkdown } from "./cli.ts";
 import { buildGettingStartedMarkdown } from "./getting-started.ts";
 import { buildLlmsTxt } from "./llms.ts";
 import { buildStylingMarkdown } from "./styling.ts";
@@ -12,9 +13,9 @@ const DOCS_ROOT = resolve(import.meta.dirname, "../..");
 
 const CONTENT_MD_FOR_ROUTE: Readonly<Record<string, string>> = {
   "/docs/getting-started/overview": "start.md",
+  "/docs/getting-started/quickstart": "quickstart.md",
   "/docs/getting-started/design-systems": "design-systems.md",
   "/docs/getting-started/architecture": "architecture.md",
-  "/docs/utilities/patterns": "css-edges.md",
   "/docs/components/overview": "components.md",
   "/docs/components/spin-tutorial": "spin-tutorial.md",
   "/docs/components/spin-syntax": "spin-syntax.md",
@@ -23,7 +24,6 @@ const CONTENT_MD_FOR_ROUTE: Readonly<Record<string, string>> = {
   "/docs/components/element-api": "element-api.md",
   "/docs/tooling/lints": "lints.md",
   "/docs/tooling/mcp": "mcp.md",
-  "/docs/tooling/cli": "cli.md",
 };
 
 export function buildMarkdownForRoute(routePath: string): string | undefined {
@@ -32,7 +32,7 @@ export function buildMarkdownForRoute(routePath: string): string | undefined {
 
   const frontmatter = [
     "---",
-    `title: ${JSON.stringify(`${page.title} · Spin Docs`)}`,
+    `title: ${JSON.stringify(pageTitle(page.title))}`,
     ...(page.summary ? [`description: ${JSON.stringify(page.summary)}`] : []),
     `url: ${JSON.stringify(page.href)}`,
     "---",
@@ -56,6 +56,10 @@ export function buildMarkdownForRoute(routePath: string): string | undefined {
   const stylingMd = buildStylingMarkdown(routePath);
   if (stylingMd !== undefined) {
     return [...frontmatter, page.summary ?? "", "", stylingMd, ""].join("\n");
+  }
+
+  if (routePath === "/docs/tooling/cli") {
+    return [...frontmatter, page.summary ?? "", "", buildCliMarkdown(), ""].join("\n");
   }
 
   const mdFile = CONTENT_MD_FOR_ROUTE[routePath];

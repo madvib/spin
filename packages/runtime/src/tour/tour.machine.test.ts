@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { tour } from "./tour.machine.ts";
 const createTourBridge = tour.createBridge;
 import type { TourApi } from "./tour.machine.ts";

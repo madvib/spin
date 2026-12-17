@@ -5,10 +5,16 @@
  */
 
 import { createRequire } from "node:module";
+import { isAbsolute, resolve } from "node:path";
 import { z } from "zod";
-import { loadSpinIntegration, cachedIntegration } from "@spinjs/server/project";
-import type { EngineAnswers } from "@spinjs/diagnostics";
-import { readProjectThemes, recipeAnswers } from "@spinjs/diagnostics";
+import {
+  cachedIntegration,
+  isExternalIntegrationRoot,
+  loadSpinIntegration,
+  mergeIntegrationThemes,
+} from "@spinjs/server/project";
+import type { ThemeVariables } from "@spinjs/diagnostics";
+import { readProjectThemes, readProjectThemesAt, themeVariables } from "@spinjs/diagnostics";
 import {
   actionsFor,
   completionsAt,
@@ -57,10 +63,10 @@ export interface LspState {
   readonly documents: Map<string, OpenDocument>;
   /** The root the server was started in. */
   readonly root: string;
-  /** What the style engine answers, filled once per root. */
-  answers?: EngineAnswers;
-  /** In-flight `answers` load; concurrent callers share it. */
-  answersPromise?: Promise<EngineAnswers>;
+  /** Active-theme variables, filled once per root. */
+  variables?: ThemeVariables;
+  /** In-flight variable load; concurrent callers share it. */
+  variablesPromise?: Promise<ThemeVariables>;
 }
 
 /** A server pointed at a project root, holding no documents. */
@@ -186,7 +192,7 @@ async function dispatch(state: LspState, message: LspIncoming): Promise<LspOutgo
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        await answersFor(state),
+        await variablesFor(state),
       );
       return [reply(message.id, hovered ?? null)];
     }
@@ -201,7 +207,7 @@ async function dispatch(state: LspState, message: LspIncoming): Promise<LspOutgo
         held.text,
         parsed.data.position.line,
         parsed.data.position.character,
-        await answersFor(state),
+        await variablesFor(state),
       );
       return [reply(message.id, { isIncomplete: false, items })];
     }
@@ -215,7 +221,6 @@ async function dispatch(state: LspState, message: LspIncoming): Promise<LspOutgo
         parsed.data.textDocument.uri,
         held,
         parsed.data.range,
-        await answersFor(state),
       );
       return [reply(message.id, actions)];
     }
@@ -232,29 +237,33 @@ async function dispatch(state: LspState, message: LspIncoming): Promise<LspOutgo
   }
 }
 
-/** What the style engine answers for the server's root, loaded once. */
-function answersFor(state: LspState): Promise<EngineAnswers> {
-  if (state.answers !== undefined) return Promise.resolve(state.answers);
-  state.answersPromise ??= (async () => {
+/** Active-theme variables for the server's root, loaded once. */
+function variablesFor(state: LspState): Promise<ThemeVariables> {
+  if (state.variables !== undefined) return Promise.resolve(state.variables);
+  state.variablesPromise ??= (async () => {
     try {
       await loadSpinIntegration(state.root);
     } catch (error) {
       console.error(`[${SERVER_NAME} lsp] failed to load spin integration: ${messageOf(error)}`);
       // A failed load is not cached: the next message retries it.
-      state.answersPromise = undefined;
+      state.variablesPromise = undefined;
       throw error;
     }
     const loaded = cachedIntegration(state.root);
-    const themes = {
-      ...(loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
-        ? loaded.integration.themes
-        : {}),
-      ...readProjectThemes(state.root),
-    };
-    state.answers = recipeAnswers(Object.values(themes));
-    return state.answers;
+    const dsRoot = loaded?.integration.dsRoot;
+    const disk = dsRoot === undefined || dsRoot === ""
+      ? readProjectThemes(state.root)
+      : readProjectThemesAt(isAbsolute(dsRoot) ? dsRoot : resolve(state.root, dsRoot));
+    const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
+    const themes = usesModule
+      ? mergeIntegrationThemes(loaded.integration, disk, {
+          preserveLocal: !isExternalIntegrationRoot(state.root, loaded.integration),
+        })
+      : disk;
+    state.variables = themeVariables(Object.values(themes));
+    return state.variables;
   })();
-  return state.answersPromise;
+  return state.variablesPromise;
 }
 
 /** The diagnostics for an open document, pushed to the editor. */
@@ -265,7 +274,7 @@ async function diagnose(state: LspState, uri: string): Promise<LspOutgoing[]> {
     return [publishDiagnostics(uri, [])];
   }
   try {
-    const diagnostics = await diagnosticsFor(uri, held, await answersFor(state));
+    const diagnostics = await diagnosticsFor(uri, held);
     return [publishDiagnostics(uri, diagnostics)];
   } catch {
     // Unreadable document: no diagnostics, server stays alive.

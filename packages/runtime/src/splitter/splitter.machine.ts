@@ -11,8 +11,9 @@ import {
   type ViewFor,
   sliderThumb,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
-import type { DragDelta, DragPress } from "@spinjs/spin";
+  type DragDelta,
+  type DragPress,
+} from "../runtime/index.ts";
 import {
   defaultSizes,
   handleId,

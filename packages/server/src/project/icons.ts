@@ -17,6 +17,7 @@
  */
 
 import { ICONS_DIR, PROJECT_DIR } from "./facts.ts";
+import { authoringWriteError } from "./ownership.ts";
 import type {
   IconAttribution,
   ProjectIcon,
@@ -38,7 +39,8 @@ const NAME = /^[a-z0-9][a-z0-9-]*$/i;
 async function dirOf(root: string): Promise<string> {
   const { isAbsolute, join, relative, resolve } = await import("node:path");
   const { resolveProjectDir } = await import("./resolve-dir.ts");
-  const { cachedIntegration } = await import("./integration.ts");
+  const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
+  await loadSpinIntegration(root);
   const dsRoot = cachedIntegration(root)?.integration.dsRoot;
   const themesDir = dsRoot === undefined
     ? PROJECT_DIR
@@ -191,6 +193,10 @@ export async function writeIcon(
         `“${name}” is not an icon name: a name is letters, digits and dashes`,
     };
   }
+  const blocked = await authoringWriteError(root).catch((error) =>
+    error instanceof Error ? error.message : String(error)
+  );
+  if (blocked !== null) return { error: blocked };
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
   try {
@@ -214,6 +220,10 @@ export async function removeIcon(
         `“${name}” is not an icon name: a name is letters, digits and dashes`,
     };
   }
+  const blocked = await authoringWriteError(root).catch((error) =>
+    error instanceof Error ? error.message : String(error)
+  );
+  if (blocked !== null) return { error: blocked };
   const { rm } = await import("node:fs/promises");
   try {
     await rm(await fileOf(root, name));

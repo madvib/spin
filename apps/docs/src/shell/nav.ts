@@ -1,5 +1,5 @@
 // Single navigation source for the docs site.
-import { primitiveContracts } from "@spinjs/primitives/contracts";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
 
 export interface NavLink {
   readonly title: string;
@@ -10,7 +10,10 @@ export interface NavLink {
 export interface NavGroup {
   readonly id: string;
   readonly label: string;
-  readonly items: readonly NavLink[];
+  readonly sections: readonly {
+    readonly label?: string;
+    readonly items: readonly NavLink[];
+  }[];
 }
 
 export const TOP_SECTIONS: readonly (NavLink & {
@@ -38,220 +41,234 @@ export const TOP_SECTIONS: readonly (NavLink & {
   },
 ];
 
+export const TYPED_PRIMITIVE_COUNT = PRIMITIVES.length;
+
+export const WHY_SPIN = {
+  title: "Why Spin?",
+  href: "/docs/getting-started/overview",
+  summary: "Spin is a UI framework that gives coding agents tools built around your project’s design tokens and components.",
+} as const;
+
 export const DOCS_GROUPS: readonly NavGroup[] = [
   {
     id: "getting-started",
     label: "Getting Started",
-    items: [
+    sections: [
       {
-        title: "What is Spin?",
-        href: "/docs/getting-started/overview",
-        summary: "What Spin provides and where to start.",
-      },
-      {
-        title: "Quickstart",
-        href: "/docs/getting-started/quickstart",
-        summary: "Build a working form with Vite and plain TypeScript or React.",
-      },
-      {
-        title: "How Spin Works",
-        href: "/docs/getting-started/architecture",
-        summary: "How themes, styles, components, and build checks work together.",
-      },
-      {
-        title: "Design systems",
-        href: "/docs/getting-started/design-systems",
-        summary: "Create a theme and share it between projects.",
-      },
-      {
-        title: "Bundler Setup",
-        href: "/docs/getting-started/install",
-        summary: "Set up Spin with Vite, webpack, Rollup, or another bundler.",
-      },
-      {
-        title: "Adopting Spin",
-        href: "/docs/getting-started/paths",
-        summary: "Add Spin gradually to an existing app.",
+        items: [
+          WHY_SPIN,
+          {
+            title: "Quickstart",
+            href: "/docs/getting-started/quickstart",
+            summary: "Set up Spin in an app and try a working control styled by your brand.",
+          },
+          {
+            title: "Your design system",
+            href: "/docs/getting-started/design-systems",
+            summary: "Understand what your app imports and what you can share across projects.",
+          },
+          {
+            title: "Working with agents",
+            href: "/docs/tooling/mcp",
+            summary: "Connect your agent to Spin, give it feedback on a running app, and verify the fix.",
+          },
+          {
+            title: "Adopting Spin",
+            href: "/docs/getting-started/paths",
+            summary: "Add Spin to an existing app without replacing its framework, build, or component library.",
+          },
+        ],
       },
     ],
   },
   {
-    id: "theme",
-    label: "Themes & Tokens",
-    items: [
+    id: "concepts",
+    label: "Concepts",
+    sections: [
       {
-        title: "Themes & Tokens",
-        href: "/docs/theme/overview",
-        summary: "Choose a starting theme and customize colors, type, and spacing.",
-      },
-      {
-        title: "Theme Files",
-        href: "/docs/theme/customization",
-        summary: "Edit theme values and organize palettes and spacing.",
-      },
-      {
-        title: "Colors",
-        href: "/docs/theme/palettes",
-        summary:
-          "Choose background and text colors that work together in light and dark mode.",
-      },
-      {
-        title: "Typography",
-        href: "/docs/theme/fonts",
-        summary: "Load fonts and choose styles for headings, labels and body text.",
-      },
-      {
-        title: "Long-form content",
-        href: "/docs/theme/long-form",
-        summary: "Style articles, lists, and code with the prose element and named type styles.",
-      },
-      {
-        title: "Light & Dark Modes",
-        href: "/docs/theme/modes",
-        summary: "Switch modes without changing your markup or flashing the wrong theme.",
-      },
-      {
-        title: "Alternate Palettes",
-        href: "/docs/theme/facets",
-        summary: "Change a colorway without duplicating typography, spacing, shape, or behavior.",
-      },
-      {
-        title: "Density",
-        href: "/docs/theme/density",
-        summary: "Swap the spacing scale for compact tools or spacious pages.",
-      },
-      {
-        title: "Theme Validation",
-        href: "/docs/theme/validation",
-        summary: "Catch broken contrast, scales, motion, modes, and structure before the browser.",
+        items: [
+          {
+            title: "How Spin Works",
+            href: "/docs/getting-started/architecture",
+            summary: "Follow a design decision from the theme through the build to the browser.",
+          },
+          {
+            title: "Themes & Tokens",
+            href: "/docs/theme/overview",
+            summary: "How brands, palettes, and modes determine the values of your tokens.",
+          },
+          {
+            title: "Styling with ui()",
+            href: "/docs/utilities/overview",
+            summary: "Use theme values to style an element and arrange a page.",
+          },
+          {
+            title: "Primitives",
+            href: "/docs/primitives/overview",
+            summary: `How ${TYPED_PRIMITIVE_COUNT} typed primitives style native HTML elements.`,
+          },
+          {
+            title: "Components",
+            href: "/docs/components/overview",
+            summary: "How interactive components work and what you own when you copy one.",
+          },
+          {
+            title: "State machines & runtime",
+            href: "/docs/components/machines",
+            summary: "How a component turns input into state changes, DOM updates and events your app can use.",
+          },
+        ],
       },
     ],
   },
   {
-    id: "utilities",
-    label: "Styling & Utilities",
-    items: [
+    id: "guides",
+    label: "Guides",
+    sections: [
       {
-        title: "Styling with ui()",
-        href: "/docs/utilities/overview",
-        summary: "Use your theme for spacing, colors, layout and responsive styles.",
+        label: "Project setup",
+        items: [
+          {
+            title: "Bundler Setup",
+            href: "/docs/getting-started/install",
+            summary: "Connect the Spin plugin to your existing build.",
+          },
+          {
+            title: "Build checks & lints",
+            href: "/docs/tooling/lints",
+            summary: "Diagnose a failed build and configure your linter and editor.",
+          },
+        ],
       },
       {
-        title: "Layout",
-        href: "/docs/utilities/layout",
-        summary:
-          "Spacing, sizing, responsive breakpoints, positioning, anchors, icons, and bare controls.",
+        label: "Theming",
+        items: [
+          {
+            title: "Colors",
+            href: "/docs/theme/palettes",
+            summary: "Choose background and text colors that work together in light and dark mode.",
+          },
+          {
+            title: "Typography",
+            href: "/docs/theme/fonts",
+            summary: "Load fonts and choose styles for headings, labels, and body text.",
+          },
+          {
+            title: "Light & Dark Modes",
+            href: "/docs/theme/modes",
+            summary: "Switch modes without changing your markup or flashing the wrong theme.",
+          },
+          {
+            title: "Alternate Palettes",
+            href: "/docs/theme/facets",
+            summary: "Change colors without duplicating typography, spacing, shape, or behavior.",
+          },
+          {
+            title: "Density",
+            href: "/docs/theme/density",
+            summary: "Switch between compact and spacious layouts.",
+          },
+          {
+            title: "Theme Validation",
+            href: "/docs/theme/validation",
+            summary: "Catch contrast, scale, motion, mode, and structure issues before the browser.",
+          },
+        ],
       },
       {
-        title: "Surfaces",
-        href: "/docs/utilities/surfaces",
-        summary: "Semantic color roles, borders, text tones, opacity, and scoped modes.",
+        label: "Styling",
+        items: [
+          {
+            title: "Layout",
+            href: "/docs/utilities/layout",
+            summary: "Spacing, sizing, responsive breakpoints, positioning, anchors, icons, and bare controls.",
+          },
+          {
+            title: "Surfaces",
+            href: "/docs/utilities/surfaces",
+            summary: "Surface layers, borders, text colors, transparency, and scoped modes.",
+          },
+          {
+            title: "Motion",
+            href: "/docs/utilities/motion",
+            summary: "Theme durations and easing, transitions, named animations, and reduced-motion protection.",
+          },
+          {
+            title: "Patterns",
+            href: "/docs/utilities/patterns",
+            summary: "Stack, Row, Grid and Box for repeated layouts, with theme-scale props and responsive maps.",
+          },
+          {
+            title: "Long-form content",
+            href: "/docs/theme/long-form",
+            summary: "Style articles, lists, figures, and code with the prose element and named type styles.",
+          },
+        ],
       },
       {
-        title: "Motion",
-        href: "/docs/utilities/motion",
-        summary: "Theme-backed transitions, easing, entrances, and reduced-motion protection.",
-      },
-      {
-        title: "Patterns",
-        href: "/docs/utilities/patterns",
-        summary: "Name the layouts your project repeats with pattern calls.",
-      },
-    ],
-  },
-  {
-    id: "primitives",
-    label: "Primitives",
-    items: [
-      {
-        title: "Overview",
-        href: "/docs/primitives/overview",
-        summary: `${Object.keys(primitiveContracts).length} primitive styles for HTML elements.`,
-      },
-      {
-        title: "Using primitives",
-        href: "/docs/primitives/using",
-        summary: "Style native elements and choose their variants.",
-      },
-      {
-        title: "Custom primitives",
-        href: "/docs/primitives/custom-css",
-        summary: "Copy a primitive and customize its styles for your project.",
-      },
-    ],
-  },
-  {
-    id: "components",
-    label: "Components",
-    items: [
-      {
-        title: "Components",
-        href: "/docs/components/overview",
-        summary: "Add a select, menu, or other machine-backed component.",
-      },
-      {
-        title: "Write a .spin component",
-        href: "/docs/components/spin-tutorial",
-        summary: "Build a small component and use it in a page.",
-      },
-      {
-        title: ".spin syntax",
-        href: "/docs/components/spin-syntax",
-        summary: "Write expressions, events, loops, actions, and slots in .spin files.",
-      },
-      {
-        title: "Element API",
-        href: "/docs/components/element-api",
-        summary: "Call a component's commands and follow its events from React, Vue, Svelte, or vanilla.",
-      },
-      {
-        title: "Actions",
-        href: "/docs/components/actions",
-        summary: "Add reusable behavior such as focus or outside-click handling.",
-      },
-      {
-        title: "State machines & runtime",
-        href: "/docs/components/machines",
-        summary: "Signals, statecharts, and defineComponent for custom interactive behavior.",
-      },
-    ],
-  },
-  {
-    id: "tooling",
-    label: "Tooling & Agents",
-    items: [
-      {
-        title: "Build checks & lints",
-        href: "/docs/tooling/lints",
-        summary: "Run build checks and configure linting and editor support.",
-      },
-      {
-        title: "MCP & coding agents",
-        href: "/docs/tooling/mcp",
-        summary:
-          "Let an agent look up styles, fix reported problems and propose changes in Studio.",
+        label: "Component authoring",
+        items: [
+          {
+            title: "Using primitives",
+            href: "/docs/primitives/using",
+            summary: "Apply primitives to native elements, choose their options, and compose them with layout.",
+          },
+          {
+            title: "Custom primitives",
+            href: "/docs/primitives/custom-css",
+            summary: "Define your own primitive or copy a shipped definition to customize it.",
+          },
+          {
+            title: "Write a .spin component",
+            href: "/docs/components/spin-tutorial",
+            summary: "Build a component and use it in a page.",
+          },
+          {
+            title: "Actions",
+            href: "/docs/components/actions",
+            summary: "Add reusable behavior such as focus or outside-click handling.",
+          },
+        ],
       },
     ],
   },
   {
     id: "reference",
     label: "Reference",
-    items: [
+    sections: [
       {
-        title: "Token Reference",
-        href: "/docs/theme/reference",
-        summary:
-          "Complete catalog of color roles, typography, spacing, radius, shadow, and element tokens.",
-      },
-      {
-        title: "Utility Catalog",
-        href: "/docs/utilities/catalog",
-        summary: "Search the style properties you can pass to ui().",
-      },
-      {
-        title: "CLI Reference",
-        href: "/docs/tooling/cli",
-        summary: "Command flags, bundler plugin options, and package exports.",
+        items: [
+          {
+            title: "Theme Files",
+            href: "/docs/theme/customization",
+            summary: "Edit theme values and organize palettes and spacing.",
+          },
+          {
+            title: "Token Reference",
+            href: "/docs/theme/reference",
+            summary: "Color roles, typography, spacing, radius, shadow, and element tokens.",
+          },
+          {
+            title: "Utility Catalog",
+            href: "/docs/utilities/catalog",
+            summary: "Search the properties, style controls and state keys you can pass to ui().",
+          },
+          {
+            title: ".spin syntax",
+            href: "/docs/components/spin-syntax",
+            summary: "Setup script, part spreads, expressions, events, loops and slots in .spin files.",
+          },
+          {
+            title: "Element API",
+            href: "/docs/components/element-api",
+            summary: "Call a component's commands and follow its events from React, Vue, Svelte, or vanilla.",
+          },
+          {
+            title: "CLI Reference",
+            href: "/docs/tooling/cli",
+            summary: "Commands, init flags, bundler plugin options, and published package subpaths.",
+          },
+        ],
       },
     ],
   },
@@ -263,11 +280,13 @@ export interface DocsPageEntry extends NavLink {
 }
 
 export const ALL_DOCS_PAGES: readonly DocsPageEntry[] = DOCS_GROUPS.flatMap((group) =>
-  group.items.map((item) => ({
-    ...item,
-    groupId: group.id,
-    groupLabel: group.label,
-  })),
+  group.sections.flatMap(({ items }) =>
+    items.map((item) => ({
+      ...item,
+      groupId: group.id,
+      groupLabel: group.label,
+    })),
+  ),
 );
 
 export function docsPageContext(pathname: string): {
@@ -283,6 +302,10 @@ export function docsPageContext(pathname: string): {
     prev: idx > 0 ? ALL_DOCS_PAGES[idx - 1] : undefined,
     next: idx + 1 < ALL_DOCS_PAGES.length ? ALL_DOCS_PAGES[idx + 1] : undefined,
   };
+}
+
+export function pageTitle(title: string): string {
+  return `${title} · Spin Docs`;
 }
 
 export const LEGACY_DOCS_REDIRECTS: Readonly<Record<string, string>> = {

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { pagination } from "./pagination.machine.ts";
 const createPaginationBridge = pagination.createBridge;
 import type { PaginationApi } from "./pagination.machine.ts";

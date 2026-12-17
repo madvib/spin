@@ -189,7 +189,7 @@ describe("the brand surface over RPC, against a temp project", () => {
     const languaged = await setLanguage("lost", "nordic");
     deepStrictEqual(
       languaged.error,
-      `spin: brand "lost" in "lost/tokens.json" is invalid: unknown design language "nordic" — expected one of minimal, material, neobrutalist, neumorphic, editorial, glassmorphic, cyberpunk`,
+      `spin: brand "lost" in "lost/tokens.json" is invalid: unknown design language "nordic" — expected one of minimal, material, neobrutalist, neumorphic, editorial, glassmorphic, cyberpunk, base`,
       "the refusal names the brand, the file, and the valid set",
     );
   });

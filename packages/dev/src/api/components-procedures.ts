@@ -490,7 +490,7 @@ const buildSpinEntry = async (
     component: componentTokensFor(name),
     manifest: await manifestOf(name),
     examples: {
-      note: "Interactive .spin component. Requires the runtime (@spinjs/spin/syntax).",
+      note: "Interactive .spin component. Requires the runtime (@spinjs/spin).",
       rows,
     },
   };

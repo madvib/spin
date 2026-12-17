@@ -5,8 +5,9 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
-import type { AnchorGeometry, AnchorPlacement } from "@spinjs/spin";
+  type AnchorGeometry,
+  type AnchorPlacement,
+} from "../runtime/index.ts";
 
 /** Native popover owns open state, top layer, light-dismiss, and Escape; attach wires it to the declared commands/events and anchors the panel. */
 

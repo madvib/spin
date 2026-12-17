@@ -1,110 +1,78 @@
-import { PRIMITIVES_SNIPPETS as primitives } from "../../src/pages/docs/primitives/primitives.snippets.ts";
-import { LONGFORM_SNIPPETS } from "../../src/pages/docs/theme/long-form.snippets.ts";
-import { propertyGroups } from "../../src/pages/docs/utilities/property-groups.ts";
+import { primitiveGuide } from "../../src/pages/docs/primitives/primitive-guide.ts";
+import { usingPrimitivesGuide } from "../../src/pages/docs/primitives/using-primitives-guide.ts";
+import { customPrimitivesGuide } from "../../src/pages/docs/primitives/custom-primitives-guide.ts";
+import {
+  CATALOG_INTRO,
+  inlineMarkdown,
+  PRIMITIVE_ONLY_NOTE,
+  PROPERTY_NOTES,
+  propertyGroups,
+  RESPONSIVE_NOTE,
+  STATE_KEYS,
+  STYLE_CONTROLS,
+  STYLE_CONTROLS_INTRO,
+} from "../../src/pages/docs/utilities/property-groups.ts";
+import { stylingGuide } from "../../src/pages/docs/utilities/styling-guide.ts";
+import { layoutGuide } from "../../src/pages/docs/utilities/layout-guide.ts";
+import { surfaceGuide } from "../../src/pages/docs/utilities/surface-guide.ts";
+import { motionGuide } from "../../src/pages/docs/utilities/motion-guide.ts";
+import { patternGuide } from "../../src/pages/docs/utilities/pattern-guide.ts";
 
 const example = (lang: string, code: string) => `\`\`\`${lang}\n${code}\n\`\`\``;
-const imports = `import { ui } from "@spinjs/spin";
-import { tokens } from "acme-ui/tokens";`;
 
 export function buildStylingMarkdown(routePath: string): string | undefined {
   switch (routePath) {
     case "/docs/utilities/overview":
-      return [
-        "## Give two panels the same style",
-        "Use `ui()` from `@spinjs/spin` and the tokens from your brand. For the quickstart project:",
-        example("ts", `${imports}
-
-const panel = ui({
-  padding: tokens.spacing[4],
-  borderRadius: tokens.radius.md,
-  backgroundColor: tokens.color.surface_raised,
-});`),
-        "Apply `panel` with `class` or `className`. Spin generates CSS from the calls you write. For a style that depends on data, choose between complete calls rather than building a class name from strings.",
-        "Combine styles with `cx()` from `@spinjs/spin`. Use numbers or `rem()` for exact measurements when the property allows them. Use named text styles and theme colors for typography and color.",
-        "See [Layout](/docs/utilities/layout), [Surfaces](/docs/utilities/surfaces), [Motion](/docs/utilities/motion), [Patterns](/docs/utilities/patterns) and the [Utility Catalog](/docs/utilities/catalog).",
-      ].join("\n\n");
+      return stylingGuide.map((step) => [
+        `## ${step.title}`,
+        step.text,
+        ...(step.example ? [example("ts", step.example.code)] : []),
+      ].join("\n\n")).join("\n\n");
     case "/docs/utilities/layout":
-      return [
-        "## Start with one column",
-        example("ts", `${imports}
-
-const cards = ui({
-  display: "grid",
-  gap: tokens.spacing[3],
-  gridTemplateColumns: { base: 1, sm: 2, lg: 3 },
-  maxWidth: tokens.breakpoint.lg,
-  marginInline: "auto",
-});`),
-        "This grid switches to two columns at the small breakpoint and three at the large one. Padding, gaps and margins use the same spacing scale. Apply `data-spacing=\"compact\"` to a container to use its compact spacing scale if your brand has one.",
-        "For an anchored menu, give the trigger an `anchorName` and match it with `positionAnchor` on the menu. Set `positionArea` to choose a side. For icons, use `icon` from your brand’s icons module with the appropriate size.",
-      ].join("\n\n");
+      return layoutGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
     case "/docs/utilities/surfaces":
-      return [
-        "## Pair each background with a readable text color",
-        example("ts", `${imports}
-
-const selected = ui({
-  backgroundColor: tokens.color.primary,
-  color: tokens.color.on_primary,
-});`),
-        "Use `tokens.color.surface` for the page, `tokens.color.surface_raised` for floating panels and `tokens.color.surface_sunken` for recessed areas. Apply `data-mode=\"dark\"` to a container to switch it to dark mode. Opacity affects the entire element; use `mix` with a transparent color to change only the background.",
-      ].join("\n\n");
+      return surfaceGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
     case "/docs/utilities/motion":
+      return motionGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
+    case "/docs/utilities/patterns":
+      return patternGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
+    case "/docs/utilities/catalog": {
+      const controls = STYLE_CONTROLS.map(
+        (control) =>
+          `- **\`${control.name}\`** — ${inlineMarkdown(control.description)} Example: \`${control.example}\``,
+      ).join("\n");
+      const groups = propertyGroups.map(({ title, blurb, properties }) => {
+        const names = properties.map((name) => {
+          const note = PROPERTY_NOTES[name];
+          return `\`${name}\`${note === undefined ? "" : ` (${inlineMarkdown(note)})`}`;
+        }).join(", ");
+        return `## ${title}\n\n${inlineMarkdown(blurb)}\n\n${names}`;
+      }).join("\n\n");
       return [
-        "## Use the theme’s timing",
-        example("ts", `${imports}
-
-const interactive = ui({
-  transitionProperty: "colors",
-  transitionDuration: tokens.motion.duration.fast,
-  transitionTimingFunction: tokens.motion.easing.standard,
-  states: { hover: { backgroundColor: tokens.color.surface_raised } },
-});`),
-        "Use `animationName` for entrances or ongoing animation. Try the [motion examples](/docs/utilities/motion) and check your screen with reduced motion enabled.",
-      ].join("\n\n");
-    case "/docs/utilities/catalog":
-      return [
-        "Use these property names in `ui()` from `@spinjs/spin`, for example `ui({ padding: tokens.spacing[4] })`.",
-        ...propertyGroups.map(({ title, blurb, properties }) =>
-          `## ${title}\n\n${blurb}\n\n${properties.map((name) => `\`${name}\``).join(", ")}`,
-        ),
-      ].join("\n\n");
-    case "/docs/theme/long-form":
-      return [
-        "## Write an article",
-        "Import `prose` from `acme-ui/primitives` for the quickstart brand. Apply `prose()` to a `<prose>` wrapper for readable line lengths, spacing, headings, quotations and code blocks.",
-        example("html", LONGFORM_SNIPPETS.document),
-        "Use the appropriate heading levels for document structure. For a specific text style, use `ui({ textStyle: \"heading\" })`. For lists of navigation links, choose a layout with `ui()` and set `listStyleType` to `none`.",
-      ].join("\n\n");
+        inlineMarkdown(CATALOG_INTRO),
+        "",
+        "## Style controls",
+        "",
+        inlineMarkdown(STYLE_CONTROLS_INTRO),
+        "",
+        controls,
+        "",
+        "### State keys",
+        "",
+        STATE_KEYS.map((key) => `\`${key}\``).join(", "),
+        "",
+        inlineMarkdown(RESPONSIVE_NOTE),
+        "",
+        inlineMarkdown(PRIMITIVE_ONLY_NOTE),
+        "",
+        groups,
+      ].join("\n");
+    }
     case "/docs/primitives/overview":
-      return [
-        "## Give native HTML your theme’s styles",
-        "Import your generated stylesheet once in the app entry. Import the primitives where you use them. These examples assume the `acme` brand:",
-        example("ts", primitives.appImport),
-        example("ts", primitives.typed),
-        "Use `button()` for native buttons and `field()` for inputs, selects and textareas. The browser keeps its normal form behavior. Use `ui()` from `@spinjs/spin` for the layout.",
-        example("tsx", primitives.form),
-      ].join("\n\n");
+      return primitiveGuide.map((step) => `## ${step.title}\n\n${step.text}`).join("\n\n");
     case "/docs/primitives/using":
-      return [
-        "## Choose an option on a native element",
-        "Import `button` and `field` from `acme-ui/primitives` and `icon` from `acme-ui/icons` for the quickstart brand.",
-        example("tsx", primitives.markup),
-        "For an invalid field, use `aria-invalid` rather than a variant:",
-        example("tsx", primitives.validity),
-        "Browse [the component catalog](/components?kind=primitives) or list the available primitives:",
-        example("bash", primitives.listCmd),
-        "To move one button, combine its style with `ui()` using `cx()` from `@spinjs/spin`.",
-        example("tsx", primitives.overrides),
-      ].join("\n\n");
+      return usingPrimitivesGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
     case "/docs/primitives/custom-css":
-      return [
-        "## Customize one control",
-        "If you need a new option on the button itself, copy its definition. Your copy in `spin/primitives/button.primitive.ts` takes precedence over the built-in version.",
-        example("bash", primitives.copyCmd),
-        "## Write your own primitive",
-        "Use `definePrimitive` and write out the styles and variants so the compiler can read them without running your code. Use your theme’s tokens for colors and spacing.",
-        example("ts", primitives.customTyped),
-      ].join("\n\n");
+      return customPrimitivesGuide.map(({ title, text }) => `## ${title}\n\n${text}`).join("\n\n");
   }
 }

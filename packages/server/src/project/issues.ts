@@ -21,6 +21,15 @@ export const IssueBoundingBoxSchema = v.object({
   height: v.number(),
 });
 
+const IssueEvidenceSchema = v.object({
+  path: v.pipe(v.string(), v.regex(/^\.spin\/evidence\/[a-z0-9_-]+\.png$/)),
+  mediaType: v.literal("image/png"),
+  width: v.number(),
+  height: v.number(),
+  bytes: v.number(),
+});
+export type IssueEvidence = v.InferOutput<typeof IssueEvidenceSchema>;
+
 export const IssueAnnotationSchema = v.object({
   selector: v.string(),
   boundingBox: IssueBoundingBoxSchema,
@@ -29,6 +38,11 @@ export const IssueAnnotationSchema = v.object({
   classes: v.optional(v.string()),
   component: v.optional(v.string()),
   comment: v.string(),
+  state: v.optional(v.string()),
+  viewport: v.optional(v.object({ width: v.number(), height: v.number() })),
+  brand: v.optional(v.string()),
+  mode: v.optional(v.string()),
+  evidence: v.optional(IssueEvidenceSchema),
 });
 export type IssueAnnotation = v.InferOutput<typeof IssueAnnotationSchema>;
 
@@ -46,7 +60,7 @@ export type IssueRecord = v.InferOutput<typeof IssueRecordSchema>;
 export const CreateIssueInputSchema = v.object({
   title: v.optional(v.string()),
   route: v.string(),
-  annotations: v.pipe(v.array(IssueAnnotationSchema), v.minLength(1)),
+  annotations: v.pipe(v.array(v.omit(IssueAnnotationSchema, ["evidence"])), v.minLength(1)),
 });
 export type CreateIssueInput = v.InferOutput<typeof CreateIssueInputSchema>;
 
@@ -88,6 +102,7 @@ export function readIssues(root: string): IssueRecord[] {
 export function createIssue(
   root: string,
   input: CreateIssueInput,
+  evidence?: IssueEvidence,
 ): IssueRecord {
   const checked = v.parse(CreateIssueInputSchema, input);
   const now = new Date().toISOString();
@@ -101,7 +116,12 @@ export function createIssue(
     route: checked.route,
     createdAt: now,
     updatedAt: now,
-    annotations: checked.annotations,
+    annotations: evidence
+      ? [
+          { ...checked.annotations[0]!, evidence: v.parse(IssueEvidenceSchema, evidence) },
+          ...checked.annotations.slice(1),
+        ]
+      : checked.annotations,
   };
   const issues = readIssues(root);
   issues.unshift(record);
@@ -109,11 +129,7 @@ export function createIssue(
   return record;
 }
 
-function setIssueStatus(
-  root: string,
-  id: string,
-  status: IssueStatus,
-): IssueRecord | null {
+function setIssueStatus(root: string, id: string, status: IssueStatus): IssueRecord | null {
   const issues = readIssues(root);
   const idx = issues.findIndex((item) => item.id === id);
   const current = idx === -1 ? undefined : issues[idx];
@@ -138,8 +154,12 @@ export function reopenIssue(root: string, id: string): IssueRecord | null {
 
 export function removeIssue(root: string, id: string): boolean {
   const issues = readIssues(root);
-  const next = issues.filter((item) => item.id !== id);
-  if (next.length === issues.length) return false;
-  writeIssues(root, next);
+  const index = issues.findIndex((item) => item.id === id);
+  if (index < 0) return false;
+  const [removed] = issues.splice(index, 1);
+  writeIssues(root, issues);
+  for (const { evidence } of removed!.annotations) {
+    if (evidence) rmSync(join(root, evidence.path), { force: true });
+  }
   return true;
 }

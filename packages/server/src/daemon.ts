@@ -43,6 +43,10 @@ async function serveNode(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
+  const abort = new AbortController();
+  response.on("close", () => {
+    if (!response.writableEnded) abort.abort();
+  });
   try {
     const host = request.headers.host ?? `localhost:${bind.port}`;
     const body = await bodyOf(request);
@@ -55,15 +59,44 @@ async function serveNode(
     const outgoing = new Request(new URL(request.url ?? "/", `http://${host}`), {
       method: request.method ?? "GET",
       headers,
+      signal: abort.signal,
       ...(bytes === undefined ? {} : { body: bytes }),
     });
     const result = await app.fetch(outgoing);
     if (response.destroyed) return;
     response.statusCode = result.status;
     result.headers.forEach((value, name) => response.setHeader(name, value));
-    response.end(Buffer.from(await result.arrayBuffer()));
+    if (result.body === null) {
+      response.end();
+      return;
+    }
+    const reader = result.body.getReader();
+    let closed = false;
+    response.on("close", () => {
+      if (closed) return;
+      closed = true;
+      abort.abort();
+      void reader.cancel().catch(() => {});
+    });
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done || closed || response.destroyed) break;
+        if (value !== undefined && !response.write(Buffer.from(value))) {
+          // Backpressure: wait for the socket to drain.
+          await new Promise<void>((resolve) => response.once("drain", resolve));
+        }
+      }
+    } finally {
+      closed = true;
+      if (!response.writableEnded && !response.destroyed) response.end();
+    }
   } catch (error: unknown) {
     if (response.destroyed || response.writableEnded) return;
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
     response.statusCode = 500;
     response.end(error instanceof Error ? error.message : String(error));
   }

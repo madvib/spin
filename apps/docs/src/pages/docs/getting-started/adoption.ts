@@ -1,102 +1,61 @@
 export const adoption = [
   {
-    id: "stages",
-    title: "Pick a small screen you can compare",
-    text: `A settings form is a good first experiment. It has labels, spacing and a couple of actions, and you can tell quickly if the new version behaves like the old one. Keep your current routing, data fetching and validation.
+    id: "frameworks",
+    title: "Keep your framework and routing",
+    text: `Spin doesn’t replace your application framework, router, state management, or data fetching. You call Spin from the code you already write.
 
-Take a screenshot and try the form with the keyboard before you start. Commit your current changes, then follow [Bundler Setup](/docs/getting-started/install). These examples use the brand and element prefix \`acme\`. If you already use Spin, start with the [0.3 upgrade](#upgrade-0-3) or the [0.2 alpha upgrade](#upgrade-0-2).`,
+A [primitive](/docs/primitives/using) styles a native HTML element and returns a class name. Pass it to \`class\` or \`className\` in React, Vue, Solid, Svelte, or plain JavaScript. Layout calls and tokens work the same way:
+
+\`\`\`ts title="src/box-office/toolbar.ts"
+import { ui } from "@spinjs/spin";
+import { tokens } from "@<your-design-system>/tokens";
+import { button } from "@<your-design-system>/primitives";
+
+export const toolbarStyle = ui({ display: "flex", gap: tokens.spacing[2] });
+export const saveButton = button({ tone: "primary" });
+\`\`\`
+
+Replace \`@<your-design-system>\` with the import name you chose in Studio. Interactive components you copy are compiled to custom elements, so one can also be used from another framework. [Components](/docs/components/overview) covers registering them before rendering and passing props and events.`,
   },
   {
-    id: "scope",
-    title: "Limit checks before you change a screen",
-    text: `Add \`include\` to your existing configuration in \`spin.ts\`. This example checks the checkout folder but leaves its older screens alone:
+    id: "build",
+    title: "Keep your build and limit the checked files",
+    text: `Add Spin’s plugin to your existing bundler configuration and keep your other plugins. Your bundler still owns module resolution, TypeScript, CSS, and framework compilation; [Bundler Setup](/docs/getting-started/install) shows the configuration for each supported tool.
 
-\`\`\`ts
+The shared choices live in \`spin.ts\`: the active brand and which source folders Spin checks. If Studio created this file when you added Spin to the app, add \`include\` to start with the area you’re working on and leave older screens out for now. Replace \`your-brand\` with your first brand name:
+
+\`\`\`ts title="spin.ts"
 import designSystem from "./spin/index.ts";
 
 export default designSystem({
-  brand: "acme",
-  include: ["src/checkout/**", "!src/checkout/legacy/**"],
+  brand: "your-brand",
+  include: ["src/box-office/**", "!src/box-office/legacy/**"],
 });
 \`\`\`
 
-Import \`"acme-ui/styles.css"\` once in your entry file. The patterns limit which **source files** Spin checks. They don’t isolate CSS in the browser. Compare a page outside checkout too, especially if your existing stylesheet sets defaults for all buttons or headings.`,
+By default, Spin rejects direct imports of ordinary CSS files inside the checked area. The patterns above let you keep importing \`src/box-office/legacy/forms.css\` while you migrate the rest of the box office. Spin checks the CSS file’s path, not the path of the file that imports it.`,
   },
   {
-    id: "utilities",
-    title: "Start with the space between controls",
-    text: `Try a single container. Leave its children in their existing components while you change the layout.
+    id: "styles",
+    title: "Add the stylesheet alongside your existing CSS",
+    text: `Load your design system’s stylesheet once where the app loads global CSS:
 
-\`\`\`tsx
-import { ui } from "@spinjs/spin";
-import { tokens } from "acme-ui/tokens";
-
-const actions = ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] });
+\`\`\`ts title="src/main.ts"
+import "@<your-design-system>/styles.css";
 \`\`\`
 
-Pass \`actions\` to the container’s \`class\` or \`className\`. Use the spacing scale in Studio to match the rest of your app.`,
-  },
-  {
-    id: "patterns",
-    title: "Reuse a layout",
-    text: `When several screens need the same arrangement, use a [layout pattern](/docs/utilities/patterns) such as \`Row({ gap: tokens.spacing[2] })\` from \`@spinjs/spin\`. Share a named result rather than copying the same style settings across pages.`,
-  },
-  {
-    id: "primitives",
-    title: "Replace the appearance of one control",
-    text: `Keep the button, its type and any event handlers. Replace the old styling with a call to a [primitive](/docs/primitives/using), Spin’s name for a function that styles an HTML element:
-
-\`\`\`tsx
-import { button } from "acme-ui/primitives";
-
-<button type="submit" className={button({ tone: "primary" })}>Save</button>
-\`\`\`
-
-Check focus, disabled and error states. Once the form works, run your production build. Add the next folder to \`include\` when you’re ready.`,
+Replace \`@<your-design-system>\` with your design system’s import name. Both stylesheets apply to the whole document. The \`include\` patterns limit build checks, not the CSS cascade. If your app sets defaults for buttons, headings, or form controls, check their order and specificity on both migrated and existing screens.`,
   },
   {
     id: "components",
-    title: "Keep working controls until you need something else",
-    text: `There’s no requirement to replace native selects or an existing component library. If you want a more customizable picker, [copy a select](/docs/components/overview) and compare its keyboard behavior, change events and form submission with your current control.`,
+    title: "Bring your design system, keep your component library",
+    text: `Start from a design language in [your project’s Studio](/docs/getting-started/design-systems#open-your-project-in-studio). Adjust its colors, type and icons to match the brand you already have. Keep your existing buttons, fields, selects and layout components.
+
+Use Spin’s primitives and \`ui()\` in new work or on a control you’re already changing. [Copy a Spin component](/docs/components/overview) when you need its interaction or markup, and compare its keyboard behavior, events, and form submission with the control it replaces. To share the same choices across several apps, see how a [design system becomes a package](/docs/getting-started/design-systems).`,
   },
   {
-    id: "upgrade-0-3",
-    title: "Upgrading from 0.3",
-    text: `Save your local edits, especially changes to copied components. Upgrade the development tools and runtime together. Use a separate 0.4 project as a reference for configuration rather than initializing over your app.
-
-\`\`\`bash
-npm install -D @spinjs/dev@0.4
-npm install @spinjs/spin@0.4
-npm uninstall @spinjs/components
-\`\`\`
-
-Read the active brand in \`spin.ts\`. For \`acme\`, update your imports as follows. If you set \`specifierPrefix\`, use that instead of \`acme-ui\`.
-
-| Before | In 0.4 |
-| --- | --- |
-| Plugin from \`@spinjs/dev\` or \`@spinjs/dev/vite\` | \`import { spin } from "@spinjs/dev/plugin"\` |
-| \`@spinjs/components/select\` | \`@spinjs/spin/select\` |
-| Style helpers, actions and prop helpers | \`@spinjs/spin\` |
-| \`spin/styles.css\` or \`spin.css\` | \`acme-ui/styles.css\` |
-| \`spin/tokens\` and \`spin/icons\` | \`acme-ui/tokens\` and \`acme-ui/icons\` |
-| \`spin/primitives\` or \`@spinjs/spin/primitives\` | \`acme-ui/primitives\` |
-| \`spin/components\` | \`acme-ui/components\` |
-
-Replace string utilities such as \`p-4\` with \`ui({ padding: tokens.spacing[4] })\`. Put \`field()\` on inputs and \`button()\` on buttons that relied on automatic styling. The generated stylesheet is an import, not a file you maintain.
-
-For each edited component, compare your copy with the new example. In a select template, use \`import { select } from "@spinjs/spin/select"\` instead of importing a local presentation file. If you wrote custom behavior using the old factory directly, its name now ends in \`Machine\`, for example \`sliderMachine\`. Replace controller calls with [methods on the element and change events](/docs/components/element-api).
-
-Restart your dev server to refresh types. Run your build, then open a migrated control, make a selection with the keyboard and verify the submitted value. A successful build alone can’t tell you whether the tag was registered.`,
-  },
-  {
-    id: "upgrade-0-2",
-    title: "Upgrading from 0.2 alpha",
-    text: `Follow the package and import changes above. Then look for copied HTML templates in \`src/lib/components\`. Renaming the extension won’t migrate them. Keep the same custom element prefix, copy a current example and reapply your changes to the new file:
-
-\`\`\`bash
-npx spin component copy select basic
-\`\`\`
-
-By default the result is \`spin/components/select/basic.spin\`. Compare the attributes, events and styling on each part. For example, the old \`getTriggerProps()\` call is now \`Trigger()\`. Import \`"acme-ui/components"\` before your framework renders. Check the result in a browser before removing the old template.`,
+    id: "agents",
+    title: "Give your coding agent the same definitions",
+    text: `Connect Spin’s MCP server so your agent can look up the tokens and components available in this app. Use a skill for instructions you want it to follow each time, such as checking for a matching control before adding one. [Working with agents](/docs/tooling/mcp) walks through giving feedback and reviewing a change.`,
   },
 ] as const;

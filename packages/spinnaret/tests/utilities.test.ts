@@ -12,9 +12,10 @@ import {
   stableStringify,
   ui,
   utilityClassName,
+  type UiProps,
   type UtilityDecl,
 } from "../src/utilities.ts";
-import { inset, mix, pct, side, translate, v } from "../src/values.ts";
+import { inset, mix, pct, side, text, translate, v } from "../src/values.ts";
 import { tokens } from "@spinjs/theme/tokens";
 import { accessorMap, minimalLanguage, parseTokens } from "@spinjs/theme";
 import type { StyleValue } from "../src/schema.ts";
@@ -69,6 +70,25 @@ test("flattenUiProps reads autoFill/autoFit as values, not responsive maps", () 
     { prop: "gridTemplateColumns", value: { autoFill: { rem: 5.75 } } },
     { prop: "gridTemplateRows", value: { autoFit: { token: "spacing.4" } } },
   ]);
+});
+
+test("ui() emits content declarations for pseudo-element states", () => {
+  assert.equal(ui({ states: { before: { content: text("*") } } }), "u-before:content_text(*)");
+  const pseudoStates: UiProps = {
+    states: {
+      before: { content: text("*") },
+      after: { content: text("after") },
+      marker: { content: text("• ") },
+      selection: { content: text("") },
+    },
+  };
+  void pseudoStates;
+  // @ts-expect-error content is not accepted at the top level of ui()
+  const topLevel: UiProps = { content: text("*") };
+  void topLevel;
+  // @ts-expect-error content is accepted only in pseudo-element states
+  const hover: UiProps = { states: { hover: { content: text("*") } } };
+  void hover;
 });
 
 test("flattenUiProps rejects nest, vars, and unreadable values", () => {
@@ -756,6 +776,7 @@ test("container declarations name and emit @container rules after media", () => 
 test("pseudo-element states emit content rules", () => {
   const decls: UtilityDecl[] = [
     { prop: "content", value: { text: "✓ " }, state: "before" },
+    { prop: "content", value: { text: "→ " }, state: "after" },
     { prop: "color", value: { token: "color.primary" }, state: "selection" },
     { prop: "content", value: { text: "• " }, state: "marker" },
   ];
@@ -766,18 +787,24 @@ test("pseudo-element states emit content rules", () => {
     out.css.includes(`.${escapeClassName(beforeCls)}::before{content:"✓ "}`),
     "before carries generated content",
   );
+  const afterCls = utilityClassName(decls[1]!);
+  assert.ok(
+    out.css.includes(`.${escapeClassName(afterCls)}::after{content:"→ "}`),
+    "after carries generated content",
+  );
   assert.ok(out.css.includes("::selection{color:var(--color-primary)}"), "selection emits");
   assert.ok(out.css.includes("::marker{content:"), "marker emits");
 });
 
 test("content outside pseudo-element states diagnoses", () => {
-  const out = compileUtilities(
-    [{ prop: "content", value: { text: "x" } }],
-    BREAKPOINTS,
-    exists,
-    [],
-  );
-  assert.equal(out.diagnostics[0]!.code, "unknown-value");
+  const decls: UtilityDecl[] = [
+    { prop: "content", value: { text: "x" } },
+    { prop: "content", value: { text: "x" }, state: "hover" },
+  ];
+  for (const decl of decls) {
+    const out = compileUtilities([decl], BREAKPOINTS, exists, []);
+    assert.equal(out.diagnostics[0]!.code, "unknown-value");
+  }
 });
 
 test("max breakpoint keys emit below-breakpoint rules", () => {

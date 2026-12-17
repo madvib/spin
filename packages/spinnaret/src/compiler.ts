@@ -209,6 +209,8 @@ export interface CompileOptions {
   readonly animationExists?: (name: string) => boolean;
   /** Called for every keyframe name that survives to emission, for usage-proofed `@keyframes` output. */
   readonly onKeyframe?: (name: string) => void;
+  /** Called when an emitted declaration uses transition or animation motion. */
+  readonly onMotion?: () => void;
   /** Utilities only: populate the declaration trace. Primitives always trace. */
   readonly trace?: boolean;
 }
@@ -226,7 +228,16 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
     "contents",
   ],
   alignItems: ["center", "start", "end", "stretch", "baseline", "flex-start", "flex-end"],
-  justifyContent: ["center", "start", "end", "between", "around", "evenly", "flex-start", "flex-end"],
+  justifyContent: [
+    "center",
+    "start",
+    "end",
+    "between",
+    "around",
+    "evenly",
+    "flex-start",
+    "flex-end",
+  ],
   flexBasis: ["auto", "content", "min-content", "max-content", "fit-content"],
   flexDirection: ["row", "column"],
   flex: ["none", "auto", "initial"],
@@ -401,7 +412,38 @@ const KEYWORDS: Partial<Record<CssProp, readonly string[]>> = {
   ],
   animationIterationCount: ["infinite"],
   positionAnchor: ["auto"],
-  positionArea: ["top", "bottom", "left", "right", "center", "top span-all", "top span-left", "top span-right", "top span-top", "top span-bottom", "bottom span-all", "bottom span-left", "bottom span-right", "bottom span-top", "bottom span-bottom", "left span-all", "left span-left", "left span-right", "left span-top", "left span-bottom", "right span-all", "right span-left", "right span-right", "right span-top", "right span-bottom", "center span-all", "center span-left", "center span-right", "center span-top", "center span-bottom"],
+  positionArea: [
+    "top",
+    "bottom",
+    "left",
+    "right",
+    "center",
+    "top span-all",
+    "top span-left",
+    "top span-right",
+    "top span-top",
+    "top span-bottom",
+    "bottom span-all",
+    "bottom span-left",
+    "bottom span-right",
+    "bottom span-top",
+    "bottom span-bottom",
+    "left span-all",
+    "left span-left",
+    "left span-right",
+    "left span-top",
+    "left span-bottom",
+    "right span-all",
+    "right span-left",
+    "right span-right",
+    "right span-top",
+    "right span-bottom",
+    "center span-all",
+    "center span-left",
+    "center span-right",
+    "center span-top",
+    "center span-bottom",
+  ],
   textOverflow: ["clip", "ellipsis"],
   order: ["first", "last"],
   placeItems: ["center", "start", "end", "stretch", "baseline"],
@@ -773,7 +815,8 @@ export function emitValue(
 ): string | null {
   if (isTokenRef(value)) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
   if (isMix(value)) return mixCss(name, prop, value, tokenExists, diagnostics, localVars);
-  if (isTranslate(value)) return translateCss(name, prop, value, tokenExists, diagnostics, localVars);
+  if (isTranslate(value))
+    return translateCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isSide(value)) return sideCss(name, prop, value, tokenExists, diagnostics);
   if (isCalc(value)) return calcCss(name, prop, value, tokenExists, diagnostics, localVars);
   if (isClip(value)) return clipCss(name, prop, value, diagnostics);
@@ -850,13 +893,9 @@ export function emitValue(
   if (
     prop === "boxShadow" &&
     (isShadowLayer(value) ||
-      (Array.isArray(value) &&
-        value.every((v) => isShadowLayer(v) || isTokenRef(v))))
+      (Array.isArray(value) && value.every((v) => isShadowLayer(v) || isTokenRef(v))))
   ) {
-    const layers = (Array.isArray(value) ? value : [value]) as readonly (
-      | ShadowLayer
-      | TokenRef
-    )[];
+    const layers = (Array.isArray(value) ? value : [value]) as readonly (ShadowLayer | TokenRef)[];
     const parts: string[] = [];
     for (const layer of layers) {
       if (isTokenRef(layer)) {
@@ -882,7 +921,13 @@ export function emitValue(
           : emitValue(name, prop, v, tokenExists, diagnostics, options, localVars);
       const parts4 = [len(x), len(y), len(blur), len(spread)];
       if (parts4.some((p) => p === null)) return null;
-      const c = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
+      const c = tokenCss(
+        name,
+        prop,
+        (color as TokenRef | undefined)?.token,
+        tokenExists,
+        diagnostics,
+      );
       if (c === null) return null;
       parts.push(`${inset ? "inset " : ""}${(parts4 as string[]).join(" ")} ${c}`);
     }
@@ -1052,7 +1097,9 @@ export function emitValue(
     if (
       parts.length >= 1 &&
       parts.length <= 2 &&
-      parts.every((p) => p === "auto" || p === "cover" || p === "contain" || POSITION_LENGTH.test(p))
+      parts.every(
+        (p) => p === "auto" || p === "cover" || p === "contain" || POSITION_LENGTH.test(p),
+      )
     ) {
       return value;
     }
@@ -1090,7 +1137,13 @@ export function emitValue(
         .trim()
         .split(/\s+/)
         .map((w) =>
-          w === "between" ? "space-between" : w === "around" ? "space-around" : w === "evenly" ? "space-evenly" : w,
+          w === "between"
+            ? "space-between"
+            : w === "around"
+              ? "space-around"
+              : w === "evenly"
+                ? "space-evenly"
+                : w,
         )
         .join(" ");
     }
@@ -1206,8 +1259,7 @@ export function emitValue(
   ) {
     const intrinsic = (v: unknown): string | null => {
       if (typeof v !== "object" || v === null) return null;
-      const kind =
-        "autoFill" in v ? "auto-fill" : "autoFit" in v ? "auto-fit" : null;
+      const kind = "autoFill" in v ? "auto-fill" : "autoFit" in v ? "auto-fit" : null;
       if (kind === null) return null;
       const min = (v as Record<string, unknown>)[
         kind === "auto-fill" ? "autoFill" : "autoFit"
@@ -1448,9 +1500,7 @@ function mixCss(
     return null;
   }
   const [a, b, percent] = mix.mix;
-  const endpoint = (
-    side: TokenRef | VarRef | "transparent" | "currentColor",
-  ): string | null => {
+  const endpoint = (side: TokenRef | VarRef | "transparent" | "currentColor"): string | null => {
     if (side === "transparent" || side === "currentColor") return side;
     if (typeof side === "object" && side !== null && "varRef" in side) {
       return varRefCss(name, prop, side, tokenExists, localVars, diagnostics);
@@ -1532,8 +1582,7 @@ function calcArg(
     return pxCss(value);
   }
   if (typeof value === "object" && value !== null) {
-    if ("varRef" in value)
-      return varRefCss(name, prop, value, tokenExists, localVars, diagnostics);
+    if ("varRef" in value) return varRefCss(name, prop, value, tokenExists, localVars, diagnostics);
     if ("token" in value) return tokenCss(name, prop, value.token, tokenExists, diagnostics);
     const unit = lengthUnitCss(value);
     if (unit !== null) return unit;
@@ -1579,7 +1628,15 @@ function calcCss(
   }
   const parts: string[] = [];
   for (const arg of args) {
-    const out = calcArg(name, prop, op === "mul" || op === "div", arg, tokenExists, diagnostics, localVars);
+    const out = calcArg(
+      name,
+      prop,
+      op === "mul" || op === "div",
+      arg,
+      tokenExists,
+      diagnostics,
+      localVars,
+    );
     if (out === null) return null;
     parts.push(out);
   }
@@ -1643,8 +1700,7 @@ function clipCss(
   const unit = (n: { pct: number } | number): string =>
     typeof n === "number" ? pxCss(n) : `${n.pct}%`;
   const isUnit = (n: unknown): n is { pct: number } | number =>
-    typeof n === "number" ||
-    (typeof n === "object" && n !== null && "pct" in n);
+    typeof n === "number" || (typeof n === "object" && n !== null && "pct" in n);
   if (shape.kind === "inset") {
     if (!Array.isArray(shape.args) || !shape.args.every(isUnit)) return malformed();
     return `inset(${shape.args.map(unit).join(" ")})`;
@@ -1777,9 +1833,21 @@ function keyframesCss(
     });
     return null;
   }
-  const dur = tokenCss(name, prop, (duration as TokenRef | undefined)?.token, tokenExists, diagnostics);
+  const dur = tokenCss(
+    name,
+    prop,
+    (duration as TokenRef | undefined)?.token,
+    tokenExists,
+    diagnostics,
+  );
   if (dur === null) return null;
-  const ease = tokenCss(name, prop, (easing as TokenRef | undefined)?.token, tokenExists, diagnostics);
+  const ease = tokenCss(
+    name,
+    prop,
+    (easing as TokenRef | undefined)?.token,
+    tokenExists,
+    diagnostics,
+  );
   if (ease === null) return null;
   onKeyframe?.(keyframe);
   return `${keyframe} ${dur} ${ease} ${iteration}`;
@@ -1866,7 +1934,8 @@ function gradientStopsCss(
     if (typeof color === "string") head = color;
     else if (typeof color === "object" && color !== null && "varRef" in color)
       head = varRefCss(name, prop, color, tokenExists, localVars, diagnostics);
-    else head = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
+    else
+      head = tokenCss(name, prop, (color as TokenRef | undefined)?.token, tokenExists, diagnostics);
     if (head === null) return null;
     const parts = [head];
     for (const pos of positions) {
@@ -1910,7 +1979,14 @@ function gradientCss(
     });
     return null;
   }
-  const stops = gradientStopsCss(name, prop, gradientShape.stops, tokenExists, diagnostics, localVars);
+  const stops = gradientStopsCss(
+    name,
+    prop,
+    gradientShape.stops,
+    tokenExists,
+    diagnostics,
+    localVars,
+  );
   if (stops === null) return null;
   const angle =
     typeof gradientShape.angle === "number"
@@ -1948,7 +2024,14 @@ function radialGradientCss(
     });
     return null;
   }
-  const stops = gradientStopsCss(name, prop, radialShape.stops, tokenExists, diagnostics, localVars);
+  const stops = gradientStopsCss(
+    name,
+    prop,
+    radialShape.stops,
+    tokenExists,
+    diagnostics,
+    localVars,
+  );
   if (stops === null) return null;
   return `radial-gradient(${stops})`;
 }
@@ -2003,6 +2086,24 @@ function expandComposite(
   return rows;
 }
 
+const MOTION_PROPERTIES: ReadonlySet<string> = new Set([
+  "transition",
+  "transitionProperty",
+  "transitionDuration",
+  "transitionTimingFunction",
+  "transitionDelay",
+  "transitionBehavior",
+  "animation",
+  "animationName",
+  "animationDuration",
+  "animationTimingFunction",
+  "animationDelay",
+  "animationIterationCount",
+  "animationDirection",
+  "animationFillMode",
+  "animationPlayState",
+]);
+
 /** Declarations to rows through the one emitter: primitives and static share it. */
 export function emitDeclarations(
   name: string,
@@ -2050,7 +2151,15 @@ export function emitDeclarations(
   for (const [prop, value] of Object.entries(rest) as [CssProp, StyleValue][]) {
     if ((prop as string) === "nest" || (prop as string) === "at") continue;
     const out = emitValue(name, prop, value, tokenExists, diagnostics, options, localVars);
-    if (out !== null) rows.push(`${cssPropertyName(prop)}:${out}`);
+    if (out !== null) {
+      if (
+        MOTION_PROPERTIES.has(prop) &&
+        !((prop === "transitionProperty" || prop === "animationName") && out === "none")
+      ) {
+        options.onMotion?.();
+      }
+      rows.push(`${cssPropertyName(prop)}:${out}`);
+    }
   }
   return rows;
 }
@@ -2065,7 +2174,13 @@ export function varAssignCss(
 ): string | null {
   if (typeof value === "number") return pxCss(value);
   if (typeof value === "string") return value;
-  return tokenCss(name, key as CssProp, (value as TokenRef | undefined)?.token, tokenExists, diagnostics);
+  return tokenCss(
+    name,
+    key as CssProp,
+    (value as TokenRef | undefined)?.token,
+    tokenExists,
+    diagnostics,
+  );
 }
 
 export interface PropTrace {

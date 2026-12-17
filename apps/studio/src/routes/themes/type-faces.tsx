@@ -3,9 +3,10 @@
 import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { FamilyField, firstFamily } from "../../components/FamilyField.tsx";
 import { tokenStatus } from "../../lib/live-edit.ts";
-import { activeMode, activeName, noteRefusal, registry, themeText } from "../../lib/store.ts";
+import { activeMode, activeName, activeTree, noteRefusal, registry, themeText } from "../../lib/store.ts";
+import { tokenValue } from "../../lib/overview.ts";
 import { editFontFamily } from "../../lib/editing.ts";
-import { fontDeclarationFor, injectFontFaces, type CatalogFont } from "../../lib/fonts.ts";
+import { type CatalogFont, type SpinFontDeclaration } from "../../lib/fonts.ts";
 import { spinClient } from "../../lib/client.ts";
 import StudioSelect from "../../components/StudioSelect.tsx";
 import { Badge, ConcernPage, Frame, Section, TokenLine } from "../../components/Concern.tsx";
@@ -57,7 +58,12 @@ export default function TypeFacesPage() {
 function FacePickerRow(props: { slot: string }) {
   const rows = createMemo(familyRows);
   const row = () => rows().find((entry) => entry.path === `font.family.${props.slot}`);
-  const family = () => firstFamily(row()?.value ?? "");
+  const resolvedValue = () => {
+    const path = row()?.path;
+    if (path === undefined) return "";
+    return tokenValue(activeTree(), activeMode(), path) ?? row()?.value ?? "";
+  };
+  const family = () => firstFamily(resolvedValue());
   const loaded = () => loadedFamilies();
   const status = createMemo(() =>
     tokenStatus(
@@ -98,32 +104,20 @@ function FacePickerRow(props: { slot: string }) {
               </span>
             )}
           </Show>
-          <Badge tone={loaded().includes(family()) ? "primary" : "info"}>
-            {loaded().includes(family()) ? "webfont" : "system fonts"}
-          </Badge>
+          <Show when={!status().aliasOf}>
+            <Badge tone={loaded().includes(family()) ? "primary" : "info"}>
+              {loaded().includes(family()) ? "webfont" : "system fonts"}
+            </Badge>
+          </Show>
           <div class={ui({ minWidth: 0, flex: 1 })}>
             <FamilyField
               value={row()?.value ?? ""}
+              resolvedValue={resolvedValue()}
               label={`font.family.${props.slot}`}
               onCommit={(stack, font) =>
                 editFontFamily(["font", "family", props.slot], stack, font)
               }
             />
-            <Show when={status().aliasOf}>
-              <span
-                class={ui({
-                  display: "block",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  textStyle: "caption",
-                  color: tokens.color.text_muted,
-                })}
-                title={row()?.value ?? ""}
-              >
-                {row()?.value ?? ""}
-              </span>
-            </Show>
           </div>
         </div>
       }
@@ -137,29 +131,43 @@ function FontDiscovery() {
   const [picked, setPicked] = createSignal<CatalogFont | undefined>(undefined);
   const [stack, setStack] = createSignal(SYSTEM_STACKS[0]!.stack);
   const [matches] = createResource(query, async (needle) => {
-    if (needle.trim() === "") return [];
-    const client = await spinClient();
-    const listed = await client.fonts.catalog({ query: needle });
-    const fonts = listed as readonly CatalogFont[];
-    injectFontFaces(fonts.map((font) => fontDeclarationFor(font)));
-    return fonts.slice(0, MAX_FONT_MATCHES);
+    if (needle.trim() === "") return { fonts: [] as readonly CatalogFont[], error: null as string | null };
+    try {
+      const client = await spinClient();
+      const listed = await client.fonts.catalog({ query: needle });
+      return {
+        fonts: (listed.fonts as readonly CatalogFont[]).slice(0, MAX_FONT_MATCHES),
+        error: listed.error,
+      };
+    } catch (err) {
+      return { fonts: [] as readonly CatalogFont[], error: err instanceof Error ? err.message : String(err) };
+    }
   });
   const selectIntoLibrary = (font: CatalogFont): void => {
-    const declaration = fontDeclarationFor(font);
-    injectFontFaces([declaration]);
     setPicked(font);
   };
-  const commitLibraryPick = (): boolean => {
+  const commitLibraryPick = async (): Promise<boolean> => {
     const font = picked();
     if (font === undefined) {
       noteRefusal("Pick a webfont from the discovery list first.");
       return false;
     }
-    return editFontFamily(
-      ["font", "family", "sans"],
-      `"${font.family}", ${SYSTEM_STACKS[0]!.stack}`,
-      fontDeclarationFor(font),
-    );
+    try {
+      const client = await spinClient();
+      const result = await client.fonts.face({ id: font.id });
+      if (result.error !== null || result.face === null) {
+        noteRefusal(result.error ?? "the provider returned no face");
+        return false;
+      }
+      return editFontFamily(
+        ["font", "family", "sans"],
+        `"${font.family}", ${SYSTEM_STACKS[0]!.stack}`,
+        result.face as SpinFontDeclaration,
+      );
+    } catch (err) {
+      noteRefusal(err instanceof Error ? err.message : String(err));
+      return false;
+    }
   };
   return (
     <Frame class={FLEX_COLUMN}>
@@ -178,10 +186,29 @@ function FontDiscovery() {
         <Show when={matches.loading}>
           <span>Searching…</span>
         </Show>
+        <Show when={matches()?.error}>
+          {(error) => (
+            <p role="status" class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+              Font catalogue unavailable: {error()}
+            </p>
+          )}
+        </Show>
+        <Show
+          when={
+            !matches.loading &&
+            query().trim() !== "" &&
+            matches()?.error === null &&
+            (matches()?.fonts.length ?? 0) === 0
+          }
+        >
+          <p role="status" class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+            No catalogue faces match "{query()}".
+          </p>
+        </Show>
       </div>
-      <Show when={(matches() ?? []).length > 0}>
+      <Show when={(matches()?.fonts ?? []).length > 0}>
         <ul class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-          <For each={matches() ?? []}>
+          <For each={matches()?.fonts ?? []}>
             {(font) => (
               <li class={FLEX_CENTER_WRAP}>
                 <button
@@ -231,7 +258,7 @@ function FontDiscovery() {
               <button
                 type="button"
                 class={button({ tone: "secondary", size: "sm" })}
-                onClick={commitLibraryPick}
+                onClick={() => void commitLibraryPick()}
               >
                 Select {font().family} into the library
               </button>

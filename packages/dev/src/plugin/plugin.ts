@@ -7,7 +7,6 @@ import type { SpinPluginOptions } from "./project-sources.ts";
 
 installNativeOxcParser();
 
-/** `spin.vite()`: components stage (when `@spinjs/spin` resolves) + stylesheet stage, both `pre`. */
 export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
   (options = {}, meta) => {
     const opts = options ?? {};
@@ -26,11 +25,12 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
           prefix: opts.prefix,
           specifierPrefix: opts.specifierPrefix,
           stylesheetStage: true,
+          inspectionModule: opts.inspection?.module,
           physicalComponents: meta?.framework === "webpack" || meta?.framework === "rspack",
         }),
       );
     }
-    stages.push(spinStylesheetStage({ ...opts, componentsStage: hasComponents }));
+    stages.push(spinStylesheetStage({ ...opts, componentsStage: hasComponents }, meta?.framework));
     return stages;
   },
 );

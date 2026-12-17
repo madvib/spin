@@ -74,15 +74,6 @@ function errorResult(result: MutationResult): { error: string | null } {
   return { error: result.error ?? null };
 }
 
-/** Creates the project: the themes directory, a first theme, and the uno config. */
-export async function initProject(
-  root: string,
-  name: string,
-  language: string,
-): Promise<{ error: string | null }> {
-  return errorResult(await (await spinClient()).project.init({ root, name, language }));
-}
-
 /** Every theme in the project's themes directory. */
 export async function listProjectThemes(): Promise<StudioTheme[]> {
   const listed = await (await spinClient()).project.themes.list({});

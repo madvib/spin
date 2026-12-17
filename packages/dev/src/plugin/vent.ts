@@ -39,6 +39,11 @@ import {
   type LibraryMapping,
 } from "./brand-icons.ts";
 import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "@spinjs/theme";
+import {
+  managedFontKey,
+  replaceManagedFontUrls,
+  type ManagedFontDeclaration,
+} from "@spinjs/theme/base";
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__spin.css";
@@ -92,6 +97,14 @@ export interface SpinVentOptions {
   readonly elementPrefix?: string;
   /** Snapshot dir `.spin` components live in. Defaults to `spin/components`. */
   readonly componentsDir?: string;
+  /**
+   * Host asset handoff for reachable managed font faces: the host maps a
+   * face to the URL its own asset pipeline serves it from. Absent, a face
+   * that needs a file reports the missing capability.
+   */
+  readonly fontAssetUrl?: (
+    font: ManagedFontDeclaration,
+  ) => string | undefined | Promise<string | undefined>;
 }
 
 /** What a Rolldown host consumes: a name and the two hooks the sheet needs. */
@@ -149,7 +162,28 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       envMode: "build",
       report: (message) => console.warn(message),
     });
-    return recipes.css;
+    if (recipes.managedFonts.length === 0) return recipes.css;
+    const faces = recipes.managedFonts
+      .map((font) => `${font.family} (fontsource/${font.source.id}@${font.source.release}/${font.source.file})`)
+      .join(", ");
+    if (options.fontAssetUrl === undefined) {
+      throw new Error(
+        `spinVent: managed fonts need a host font-asset handoff — this host supplies no fontAssetUrl resolver for: ${faces}.`,
+      );
+    }
+    const urls = new Map<string, string>();
+    for (const font of recipes.managedFonts) {
+      const url = await options.fontAssetUrl(font);
+      if (typeof url !== "string" || url === "") {
+        throw new Error(
+          `spinVent: host font-asset handoff returned no URL for "${font.family}" (fontsource/${font.source.id}@${font.source.release}/${font.source.file}); every reachable managed face needs a resolvable asset URL.`,
+        );
+      }
+      urls.set(managedFontKey(font), url);
+    }
+    return replaceManagedFontUrls(recipes.css, recipes.managedFonts, (font) =>
+      urls.get(managedFontKey(font))
+    );
   }
 
   function tokensModule(): string {

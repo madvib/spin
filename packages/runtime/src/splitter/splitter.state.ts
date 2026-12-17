@@ -1,4 +1,4 @@
-import { coerceJsonArray, defaultTwin } from "@spinjs/spin/syntax";
+import { coerceJsonArray, defaultTwin } from "../runtime/index.ts";
 
 export type SplitterState = "idle" | "hover" | "focused" | "dragging";
 

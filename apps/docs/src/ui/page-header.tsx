@@ -20,7 +20,7 @@ const HEADER_CLASS = ui({
   gap: tokens.spacing[3],
   borderBottomWidth: tokens.border.width,
   borderStyle: "solid",
-  borderColor: tokens.color.border,
+  borderColor: tokens.color.neutral[300],
   paddingBottom: tokens.spacing[6],
 });
 const WRAP_ROW_CLASS = ui({

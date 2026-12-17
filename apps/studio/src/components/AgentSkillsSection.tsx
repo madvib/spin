@@ -60,6 +60,13 @@ export default function AgentSkillsSection() {
       if (res.error !== null) {
         setSkillError(true);
         setSkillMessage(res.error);
+      } else if (res.written.length === 0) {
+        setSkillMessage("Spin skill is current.");
+        try {
+          await refetchSkillStatus();
+        } catch {
+          // Status refresh is advisory; the install result above stands.
+        }
       } else {
         setSkillMessage(`Installed: ${res.written.join(", ")}`);
         try {
@@ -81,8 +88,14 @@ export default function AgentSkillsSection() {
   return (
     <Section
       title="Agent Skills"
-      fact={skillStatus()?.dirs.some((d) => d.general) ? "installed" : "not installed"}
-      note="Generate a Spin authoring skill and optionally a project-specific <brand>-brand skill in your chosen agent folder."
+      fact={
+        skillStatus()?.dirs.some((d) => d.state === "current")
+          ? "current"
+          : skillStatus()?.dirs.some((d) => d.state !== "missing")
+            ? "check status"
+            : "not installed"
+      }
+      note="Generate or refresh the Spin authoring skill and optionally a project-specific <brand>-brand skill in your chosen agent folder."
     >
       <Frame>
         <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
@@ -152,9 +165,21 @@ export default function AgentSkillsSection() {
               <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
                 <For each={status().dirs}>
                   {(entry) => (
-                    <Badge tone={entry.general ? "primary" : "info"}>
+                    <Badge
+                      tone={
+                        entry.state === "current"
+                          ? "primary"
+                          : entry.state === "missing"
+                            ? "info"
+                            : entry.state === "update-available"
+                              ? "warning"
+                              : "error"
+                      }
+                    >
                       {entry.dir}
-                      {entry.general ? " · spin" : ""}
+                      {entry.state === "missing"
+                        ? " · not installed"
+                        : ` · ${entry.state.replaceAll("-", " ")} · ${entry.availableVersion}`}
                       {entry.brandSkill ? ` · ${entry.brandSkill}` : ""}
                     </Badge>
                   )}

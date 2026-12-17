@@ -56,7 +56,7 @@ Do not add `<style>` blocks inside `.spin`.
 
 ```tsx
 // React 19
-<acme-select-basic
+<your-prefix-select-basic
   items={[{ value: "apple", label: "Apple" }]}
   value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
@@ -65,7 +65,7 @@ Do not add `<style>` blocks inside `.spin`.
 
 ```tsx
 // Solid
-<acme-select-basic
+<your-prefix-select-basic
   prop:items={[{ value: "apple", label: "Apple" }]}
   prop:value={["apple"]}
   on:value-change={(event) => console.log(event.detail.value)}
@@ -74,7 +74,7 @@ Do not add `<style>` blocks inside `.spin`.
 
 ```vue
 <!-- Vue -->
-<acme-select-basic
+<your-prefix-select-basic
   :items="[{ value: 'apple', label: 'Apple' }]"
   :value="['apple']"
   @value-change="(event) => console.log(event.detail.value)"
@@ -83,7 +83,7 @@ Do not add `<style>` blocks inside `.spin`.
 
 ```svelte
 <!-- Svelte -->
-<acme-select-basic
+<your-prefix-select-basic
   items={[{ value: "apple", label: "Apple" }]}
   value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
@@ -96,8 +96,8 @@ A component's commands are methods on its element — the same surface in every
 framework. Hold the element by ref and call the command by name:
 
 ```tsx
-let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
-<acme-select-basic
+let el: HTMLElementTagNameMap["your-prefix-select-basic"] | undefined;
+<your-prefix-select-basic
   ref={(node) => { el = node; }}
   prop:items={items}
   on:value-change={(event) => setValue(event.detail.value)}

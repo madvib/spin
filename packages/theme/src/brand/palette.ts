@@ -12,6 +12,7 @@ import { legibilityFloors } from "../contract/roles.ts";
 import { parseTokens } from "../pipeline/parse.ts";
 import { indexTree, resolveAliases } from "../pipeline/resolve.ts";
 import { mergeThemeDocuments } from "../merge.ts";
+import { baseDocument } from "../base-document.ts";
 import { designLanguages, isDesignLanguage } from "../languages/index.ts";
 import { treeInMode } from "../modes.ts";
 import type { ThemeDocument } from "../pipeline/types.ts";
@@ -109,20 +110,32 @@ function inkOn(fill: string): string {
     : INK_DARK;
 }
 
+const BASE_PARENT = "base";
+
+/** The parent a brand `$extends` names: a shipped language, or the bare base document. */
+export function brandParentDocument(name: string): ThemeDocument | undefined {
+  if (name === BASE_PARENT) return baseDocument;
+  return isDesignLanguage(name) ? designLanguages[name] : undefined;
+}
+
+export function brandParentNames(): string[] {
+  return [...Object.keys(designLanguages), BASE_PARENT];
+}
+
 /** The sparse `color.*` layer a primary seeds, judged before write. */
 export function seedPalette(
   language: string,
   seed: PaletteSeed,
 ): SeededPalette {
-  if (!isDesignLanguage(language)) {
+  const parent = brandParentDocument(language);
+  if (parent === undefined) {
     return {
       layer: undefined,
       issues: [
-        `unknown design language "${language}" — expected one of ${Object.keys(designLanguages).join(", ")}`,
+        `unknown design language "${language}" — expected one of ${brandParentNames().join(", ")}`,
       ],
     };
   }
-  const parent = designLanguages[language];
   if (typeof seed?.primary !== "string") {
     return { layer: undefined, issues: [`"${seed?.primary}" is not a color this package can read`] };
   }

@@ -35,18 +35,6 @@ jobs:
       - run: bun run pack
       - name: Installed tarball starter
         run: bun run test:tarballs
-      - name: Upgrade a 0.2 project
-        run: |
-          mkdir -p "$RUNNER_TEMP/spin-0.2" "$RUNNER_TEMP/spin-0.2-tarballs"
-          git archive v0.2.0-alpha.2 | tar -x -C "$RUNNER_TEMP/spin-0.2"
-          (
-            cd "$RUNNER_TEMP/spin-0.2"
-            bun install --frozen-lockfile
-            bun run build:studio
-            bun run build:dist
-            bun run scripts/pack.ts "$RUNNER_TEMP/spin-0.2-tarballs"
-          )
-          SPIN_02_TARBALL_DIR="$RUNNER_TEMP/spin-0.2-tarballs" bun test packages/dev/tests/e2e/upgrade-02.test.ts
       - name: Bundler and framework integration
         run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/spin-globals.test.ts
       - name: Docs end-to-end
@@ -75,6 +63,7 @@ jobs:
           - audit
           - components
           - features
+          - init
           - interaction
           - skills
           - studio
@@ -92,6 +81,7 @@ jobs:
           node-version: "24"
       - run: bun install --frozen-lockfile
       - run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
+      - run: bun run build:studio
       - name: Studio end-to-end (${{ matrix.file }})
         run: |
           (cd apps/studio && bun run dev -- --host 127.0.0.1 --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &

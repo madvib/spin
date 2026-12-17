@@ -1,4 +1,4 @@
-import { coerceJsonArray, defaultTwin, isRecord } from "@spinjs/spin/syntax";
+import { coerceJsonArray, defaultTwin, isRecord } from "../runtime/index.ts";
 
 export type FileUploadState = "idle" | "focused" | "dragging";
 

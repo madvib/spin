@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/spin/syntax";
+import { defaultTwin } from "../runtime/index.ts";
 
 export interface TocItem {
   readonly value: string;

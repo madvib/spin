@@ -71,6 +71,7 @@ export interface DismissableParam {
 
 export const dismissable: ElementAction<DismissableParam | undefined> = createAction((node, param) => {
   const outside = (event: Event): void => {
+    if (event.defaultPrevented) return;
     const target = event.target as Node | null;
     if (target && node.contains(target)) return;
     if (param?.excludeId !== undefined && target instanceof Element) {

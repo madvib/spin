@@ -3922,6 +3922,16 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
+var linearGradient = (angle, ...stops) => ({ gradient: {
+	angle,
+	stops
+} });
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -5424,6 +5434,207 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
+// ../../packages/primitives/src/primitives/progress.primitive.ts
+var sweepVars = {
+	"--progress-sweep-from": "transparent",
+	"--progress-sweep-to": tokens.color.primary
+};
+var sweepAnimation = animate("progress-indeterminate", tokens.motion.duration.loop, tokens.motion.easing.linear);
+var classSweepFill = {
+	backgroundImage: linearGradient(90, [
+		v("--progress-sweep-from"),
+		0,
+		pct(33)
+	], [
+		v("--progress-sweep-to"),
+		pct(42),
+		pct(58)
+	], [
+		v("--progress-sweep-from"),
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var nativeSweepFill = {
+	backgroundImage: linearGradient(90, [
+		"transparent",
+		0,
+		pct(33)
+	], [
+		tokens.color.primary,
+		pct(42),
+		pct(58)
+	], [
+		"transparent",
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var indeterminateBody = {
+	vars: sweepVars,
+	...classSweepFill
+};
+var clearBar = { backgroundColor: "transparent" };
+var stripedFill = { backgroundImage: linearGradient(90, [
+	tokens.color.surface_raised,
+	pct(0),
+	pct(6.25)
+], [
+	tokens.color.primary,
+	pct(6.25),
+	pct(12.5)
+], [
+	tokens.color.surface_raised,
+	pct(12.5),
+	pct(18.75)
+], [
+	tokens.color.primary,
+	pct(18.75),
+	pct(25)
+], [
+	tokens.color.surface_raised,
+	pct(25),
+	pct(31.25)
+], [
+	tokens.color.primary,
+	pct(31.25),
+	pct(37.5)
+], [
+	tokens.color.surface_raised,
+	pct(37.5),
+	pct(43.75)
+], [
+	tokens.color.primary,
+	pct(43.75),
+	pct(50)
+], [
+	tokens.color.surface_raised,
+	pct(50),
+	pct(56.25)
+], [
+	tokens.color.primary,
+	pct(56.25),
+	pct(62.5)
+], [
+	tokens.color.surface_raised,
+	pct(62.5),
+	pct(68.75)
+], [
+	tokens.color.primary,
+	pct(68.75),
+	pct(75)
+], [
+	tokens.color.surface_raised,
+	pct(75),
+	pct(81.25)
+], [
+	tokens.color.primary,
+	pct(81.25),
+	pct(87.5)
+], [
+	tokens.color.surface_raised,
+	pct(87.5),
+	pct(93.75)
+], [
+	tokens.color.primary,
+	pct(93.75),
+	pct(100)
+]) };
+var progress = definePrimitive("progress", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		borderRadius: tokens.radius.full,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		backgroundColor: tokens.color.field,
+		overflow: "hidden",
+		appearance: "none",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		nest: {
+			"progress&::-webkit-progress-bar": {
+				display: "block",
+				width: "full",
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full",
+				WebkitAppearance: "none"
+			},
+			"progress&::-webkit-progress-value": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				WebkitAppearance: "none"
+			},
+			"progress&::-moz-progress-bar": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				MozAppearance: "none"
+			},
+			"progress&:indeterminate": { ...nativeSweepFill },
+			"progress&:indeterminate::-webkit-progress-bar": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-moz-progress-bar": {
+				MozAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-webkit-progress-value": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"&[aria-busy=\"true\"]": { position: "relative" },
+			"&[aria-busy=\"true\"]::before": {
+				content: text(""),
+				position: "absolute",
+				height: tokens.spacing[1],
+				backgroundColor: tokens.color.primary,
+				insetInline: 0,
+				insetBlockStart: 0,
+				transformOrigin: "left",
+				animation: animate("progress-busy", tokens.motion.duration.loop, tokens.motion.easing.linear)
+			}
+		}
+	},
+	variants: {
+		indeterminate: { true: {
+			...indeterminateBody,
+			nest: {
+				"progress&::-webkit-progress-bar": {
+					WebkitAppearance: "none",
+					...clearBar
+				},
+				"progress&::-moz-progress-bar": {
+					MozAppearance: "none",
+					...clearBar
+				},
+				"progress&::-webkit-progress-value": {
+					WebkitAppearance: "none",
+					...clearBar
+				}
+			}
+		} },
+		striped: { true: { nest: {
+			"progress&::-webkit-progress-value": { ...stripedFill },
+			"progress&::-moz-progress-bar": { ...stripedFill }
+		} } },
+		size: {
+			sm: { height: tokens.spacing[1] },
+			md: { height: tokens.spacing[2] },
+			lg: { height: tokens.spacing[3] }
+		}
+	}
+});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -7082,147 +7293,40 @@ define("playground-select", {
 	}
 });
 // examples/solid/subjects/Styles.tsx
-var _tmpl$ = /*#__PURE__*/ template(`<section><span>Tokens, not classes</span><h2>One card, styled entirely from the theme</h2><p>Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens through ui(). Switch the theme above and the same code re-skins.</p><div></div><div><div><div></div></div><span>Roll-out progress</span></div><div>`);
-var _tmpl$2 = /*#__PURE__*/ template(`<div><span></span><span>`);
-var METRICS = [
-	["Deploys this week", "18"],
-	["Median roll-out", "4m 12s"],
-	["Failed releases", "0"]
-];
-var SWATCHES = [
-	["primary", tokens.color.primary],
-	["accent", tokens.color.accent],
-	["success", tokens.color.success],
-	["warning", tokens.color.warning],
-	["danger", tokens.color.danger]
-];
+var _tmpl$ = /*#__PURE__*/ template(`<section><span>Production</span><h2>Checkout API · v2.4.0</h2><progress aria-label="Rollout progress"value=34 max=50></progress><span>34 of 50 instances updated`);
 function App() {
 	return (() => {
-		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.nextSibling, _el$5 = _el$4.nextSibling, _el$6 = _el$5.nextSibling, _el$7 = _el$6.firstChild, _el$8 = _el$7.firstChild, _el$9 = _el$7.nextSibling, _el$0 = _el$6.nextSibling;
-		insert(_el$5, () => METRICS.map(([label, value]) => (() => {
-			var _el$1 = _tmpl$2(), _el$10 = _el$1.firstChild, _el$11 = _el$10.nextSibling;
-			insert(_el$10, value);
-			insert(_el$11, label);
-			createRenderEffect((_p$) => {
-				var _v$1 = ui({
-					display: "flex",
-					flexDirection: "column",
-					gap: tokens.spacing[1]
-				}), _v$10 = ui({ textStyle: "display" }), _v$11 = ui({
-					textStyle: "caption",
-					color: tokens.color.text_muted
-				});
-				_v$1 !== _p$.e && className(_el$1, _p$.e = _v$1);
-				_v$10 !== _p$.t && className(_el$10, _p$.t = _v$10);
-				_v$11 !== _p$.a && className(_el$11, _p$.a = _v$11);
-				return _p$;
-			}, {
-				e: void 0,
-				t: void 0,
-				a: void 0
-			});
-			return _el$1;
-		})()));
-		insert(_el$0, () => SWATCHES.map(([name, token]) => (() => {
-			var _el$12 = _tmpl$2(), _el$13 = _el$12.firstChild, _el$14 = _el$13.nextSibling;
-			insert(_el$14, name);
-			createRenderEffect((_p$) => {
-				var _v$12 = ui({
-					display: "flex",
-					flexDirection: "column",
-					alignItems: "center",
-					gap: tokens.spacing[1]
-				}), _v$13 = ui({
-					width: tokens.spacing[8],
-					height: tokens.spacing[8],
-					borderRadius: tokens.radius.md,
-					backgroundColor: token
-				}), _v$14 = ui({
-					textStyle: "caption",
-					color: tokens.color.text_muted
-				});
-				_v$12 !== _p$.e && className(_el$12, _p$.e = _v$12);
-				_v$13 !== _p$.t && className(_el$13, _p$.t = _v$13);
-				_v$14 !== _p$.a && className(_el$14, _p$.a = _v$14);
-				return _p$;
-			}, {
-				e: void 0,
-				t: void 0,
-				a: void 0
-			});
-			return _el$12;
-		})()));
+		var _el$ = _tmpl$(), _el$2 = _el$.firstChild, _el$3 = _el$2.nextSibling, _el$4 = _el$3.nextSibling, _el$5 = _el$4.nextSibling;
 		createRenderEffect((_p$) => {
 			var _v$ = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[4],
-				padding: tokens.spacing[6],
-				backgroundColor: tokens.color.surface_raised,
-				borderWidth: tokens.border.width,
-				borderStyle: "solid",
-				borderColor: tokens.color.border,
+				display: "grid",
+				gap: tokens.spacing[3],
+				padding: tokens.spacing[5],
 				borderRadius: tokens.radius.lg,
-				boxShadow: tokens.shadow.sm,
-				states: { hover: { borderColor: tokens.color.border_strong } }
+				backgroundColor: tokens.color.surface_raised,
+				boxShadow: tokens.shadow.sm
 			}), _v$2 = ui({
 				textStyle: "overline",
-				color: tokens.color.text_muted
+				color: tokens.color.primary
 			}), _v$3 = ui({
-				textStyle: "heading",
+				textStyle: "title",
 				margin: 0
-			}), _v$4 = ui({
-				textStyle: "body",
-				color: tokens.color.text_muted,
-				margin: 0
-			}), _v$5 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				gap: tokens.spacing[8]
-			}), _v$6 = ui({
-				display: "flex",
-				flexDirection: "column",
-				gap: tokens.spacing[2]
-			}), _v$7 = ui({
-				height: tokens.spacing[2],
-				backgroundColor: tokens.color.surface,
-				borderRadius: tokens.radius.full,
-				overflow: "hidden"
-			}), _v$8 = ui({
-				height: "100%",
-				width: "68%",
-				backgroundColor: tokens.color.primary,
-				borderRadius: tokens.radius.full
-			}), _v$9 = ui({
+			}), _v$4 = progress(), _v$5 = ui({
 				textStyle: "caption",
 				color: tokens.color.text_muted
-			}), _v$0 = ui({
-				display: "flex",
-				flexWrap: "wrap",
-				gap: tokens.spacing[4]
 			});
 			_v$ !== _p$.e && className(_el$, _p$.e = _v$);
 			_v$2 !== _p$.t && className(_el$2, _p$.t = _v$2);
 			_v$3 !== _p$.a && className(_el$3, _p$.a = _v$3);
 			_v$4 !== _p$.o && className(_el$4, _p$.o = _v$4);
 			_v$5 !== _p$.i && className(_el$5, _p$.i = _v$5);
-			_v$6 !== _p$.n && className(_el$6, _p$.n = _v$6);
-			_v$7 !== _p$.s && className(_el$7, _p$.s = _v$7);
-			_v$8 !== _p$.h && className(_el$8, _p$.h = _v$8);
-			_v$9 !== _p$.r && className(_el$9, _p$.r = _v$9);
-			_v$0 !== _p$.d && className(_el$0, _p$.d = _v$0);
 			return _p$;
 		}, {
 			e: void 0,
 			t: void 0,
 			a: void 0,
 			o: void 0,
-			i: void 0,
-			n: void 0,
-			s: void 0,
-			h: void 0,
-			r: void 0,
-			d: void 0
+			i: void 0
 		});
 		return _el$;
 	})();

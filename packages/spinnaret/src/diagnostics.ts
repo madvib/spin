@@ -13,7 +13,9 @@ export type DiagnosticCode =
   | "not-analyzable"
   | "dynamic-selection"
   | "unknown-helper"
-  | "bad-font";
+  | "bad-font"
+  | "font-collision"
+  | "zone";
 
 export interface Diagnostic {
   readonly code: DiagnosticCode;

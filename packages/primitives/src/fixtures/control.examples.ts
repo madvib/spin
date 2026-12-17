@@ -76,7 +76,7 @@ const inputSwitch = (attrs: string, text: string): string =>
   }> ${text}</label>`;
 
 export const controlFixtureNote =
-  "A working checkbox: `checkbox({})` on the input carries the base and draws its own tick. `checked` and `disabled` are attributes; indeterminate is `data-mixed`.";
+  "Use `checkbox()` on a native checkbox. Set `checked` and `disabled` on the input. For a partial selection, set the input’s `indeterminate` property in JavaScript.";
 
 /**
  * `data-mixed` is the markup; `indeterminate` is the property. No markup
@@ -122,7 +122,7 @@ export const CHECKBOX_EXAMPLES: readonly ControlExample[] = [
 ];
 
 export const switchFixtureNote =
-  'A checkbox wearing `role="switch"`: same input, same states, a track instead of a box. The label says what the switch turns on.';
+  'Use `switchInput()` on a checkbox with `role="switch"` for an on/off setting. Keep the label the same in both states.';
 
 export const SWITCH_EXAMPLES: readonly ControlExample[] = [
   {

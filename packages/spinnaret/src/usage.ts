@@ -61,6 +61,18 @@ export type CallValue =
 export interface CallSite {
   readonly fn: string;
   readonly arg: Record<string, CallValue>;
+  /** 1-based call-site location, when the site was captured from source. */
+  readonly line?: number;
+  readonly column?: number;
+  /** 1-based property-key locations captured from direct object literals, by key name. */
+  readonly positions?: Readonly<Record<string, { readonly line: number; readonly column: number }>>;
+}
+
+export interface CallOrigin {
+  readonly line: number;
+  readonly binding?: string;
+  readonly part?: string;
+  readonly branch?: string;
 }
 
 export type Oxc = Record<string, unknown>;
@@ -863,6 +875,54 @@ const helpersOf = (resolve: CallResolution | undefined): HelperEnv | undefined =
 const lineAt = (source: string, offset: number): number =>
   source.slice(0, offset).split("\n").length;
 
+/** 1-based line and column of a byte offset in `source`. */
+const positionAt = (source: string, offset: number): { line: number; column: number } => {
+  const last = source.lastIndexOf("\n", Math.max(0, offset - 1));
+  return { line: lineAt(source, offset), column: offset - last };
+};
+
+/** Property-key locations in object literals under one call argument. */
+function propertyPositions(
+  node: unknown,
+  source: string,
+): Record<string, { readonly line: number; readonly column: number }> {
+  const out: Record<string, { readonly line: number; readonly column: number }> = {};
+  const seen = new Set<object>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+      return;
+    }
+    if (typeof value !== "object" || value === null || seen.has(value)) return;
+    seen.add(value);
+    const n = value as Oxc;
+    if (n.type === "ObjectExpression") {
+      for (const property of n.properties as Oxc[]) {
+        if (property.type !== "Property" || property.computed === true) continue;
+        const key = property.key as Oxc;
+        const name =
+          key?.type === "Identifier"
+            ? (key.name as string)
+            : key?.type === "Literal" && typeof key.value === "string"
+              ? key.value
+              : null;
+        const at = key?.start ?? property.start;
+        if (name !== null && typeof at === "number" && out[name] === undefined) {
+          out[name] = positionAt(source, at);
+        }
+        walk(property.value);
+      }
+      return;
+    }
+    for (const [key, child] of Object.entries(n)) {
+      if (key === "parent" || key === "loc" || key === "range" || key === "start" || key === "end") continue;
+      walk(child);
+    }
+  };
+  walk(node);
+  return out;
+}
+
 /**
  * Depth-first AST walk: `visit` runs before children; a cleanup it returns
  * runs after them.
@@ -983,7 +1043,7 @@ export interface ScannedFile {
   readonly primitiveDynamics: { fn: string; callee: string; line: number }[];
   readonly patternCalls: CallSite[];
   readonly patternDynamics: { fn: string; callee: string; line: number }[];
-  readonly uiCalls: CallSite[];
+  readonly uiCalls: (CallSite & { origin?: CallOrigin })[];
   readonly uiDynamics: { fn: string; callee: string; line: number }[];
   readonly iconCalls: CallSite[];
   readonly iconDynamics: { fn: string; callee: string; line: number }[];
@@ -998,6 +1058,7 @@ export function scanFile(
   scope: Scope,
   primitiveNames: readonly string[],
   resolve?: CallResolution,
+  trace = false,
 ): ScannedFile {
   const out: ScannedFile = {
     unknownPrimitives: [],
@@ -1020,9 +1081,11 @@ export function scanFile(
     fn: string,
     into: CallSite[],
     helpers?: HelperEnv,
+    where?: Pick<CallSite, "line" | "column" | "positions">,
   ): ReadStatus => {
+    const annotated = where === undefined ? {} : where;
     if (arg === undefined) {
-      into.push({ fn, arg: {} });
+      into.push({ fn, arg: {}, ...annotated });
       return "pushed";
     }
     const value = readValue(arg, scope, new Set(), resolve?.tokens, helpers);
@@ -1033,12 +1096,12 @@ export function scanFile(
     if (isOneOfMarker(value)) {
       for (const outcome of value.oneOf) {
         if (isRecordValue(outcome) && !isOneOfMarker(outcome) && !isAbsentMarker(outcome)) {
-          into.push({ fn, arg: outcome });
+          into.push({ fn, arg: outcome, ...annotated });
         }
       }
       return "pushed";
     }
-    into.push({ fn, arg: value });
+    into.push({ fn, arg: value, ...annotated });
     return "pushed";
   };
   // Bindings enclosing the walk's current node, innermost last. Function
@@ -1053,7 +1116,24 @@ export function scanFile(
           aliases: resolve.aliases,
           prefix: resolve.prefix,
         };
+  const parts = trace && parsed.filename.endsWith(".spin")
+    ? new WeakMap<Oxc, Omit<CallOrigin, "line">>() : undefined;
+  let owner: Omit<CallOrigin, "line"> | undefined;
+  let offset = 0;
+  let line = 1;
+  const originAt = (start: number): CallOrigin => {
+    while (offset < start) if (parsed.source.charCodeAt(offset++) === 10) line++;
+    return { line, ...owner };
+  };
   const visit = (n: Oxc): (() => void) | undefined => {
+    if (parts && n.type === "Property") {
+      const part = parts.get(n);
+      if (part) {
+        const previous = owner;
+        owner = part;
+        return () => { owner = previous; };
+      }
+    }
     let pushed = false;
     if (isFunctionNode(n)) {
       const bound = functionBindings(n);
@@ -1063,7 +1143,21 @@ export function scanFile(
       }
     }
     if (n.type === "CallExpression") {
-      const raw = calleeName(n.callee as Oxc);
+      const callee = n.callee as Oxc;
+      if (parts && callee.type === "MemberExpression" && !callee.computed) {
+        const binding = calleeName(callee.object as Oxc);
+        const part = calleeName(callee.property as Oxc);
+        const bag = (n.arguments as Oxc[]).at(-1);
+        if (binding && part && /^[A-Z]/.test(part) && bag?.type === "ObjectExpression") {
+          for (const prop of bag.properties as Oxc[]) {
+            if (prop.type !== "Property" || prop.computed) continue;
+            const key = prop.key as Oxc;
+            const branch = calleeName(key) ?? asLiteral(key);
+            if (typeof branch === "string") parts.set(prop, { binding, part, branch });
+          }
+        }
+      }
+      const raw = calleeName(callee);
       const nested = raw !== null && shadowStack.some((frame) => frame.has(raw));
       if (raw !== null && !nested) {
         const prim = matchCall(raw, primitiveNames, resolve);
@@ -1103,12 +1197,24 @@ export function scanFile(
           const helpers = helperEnv();
           const arg = (n.arguments as Oxc[])[0];
           const [fn, into, dynamics] = matched;
-          if (readSites(arg, fn, into, helpers) === "failed") {
+          const first = into.length;
+          const site = typeof n.start === "number" ? positionAt(parsed.source, n.start) : undefined;
+          const where = site === undefined
+            ? undefined
+            : {
+                line: site.line,
+                column: site.column,
+                positions: propertyPositions(arg, parsed.source),
+              };
+          if (readSites(arg, fn, into, helpers, where) === "failed") {
             dynamics.push({
               fn,
               callee: raw,
-              line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
+              line: site?.line ?? 0,
             });
+          } else if (trace && into === out.uiCalls && typeof n.start === "number") {
+            const origin = originAt(n.start);
+            for (let i = first; i < into.length; i++) out.uiCalls[i]!.origin = origin;
           }
         }
         // `icon()` takes its name positionally; the options object merges beside it.
@@ -1127,9 +1233,11 @@ export function scanFile(
               line: typeof n.start === "number" ? lineAt(parsed.source, n.start) : 0,
             });
           } else {
+            const site = typeof n.start === "number" ? positionAt(parsed.source, n.start) : undefined;
             out.iconCalls.push({
               fn: iconFn,
               arg: { name, ...((opts ?? {}) as Record<string, CallValue>) },
+              ...(site === undefined ? {} : { line: site.line, column: site.column }),
             });
           }
         }

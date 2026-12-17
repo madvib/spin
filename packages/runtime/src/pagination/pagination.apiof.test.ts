@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { PartStyleConfig } from "@spinjs/spin/syntax";
+import type { PartStyleConfig } from "@spinjs/spin";
 import type { PaginationApi } from "./pagination.machine.ts";
 import type { PaginationPageItem } from "./pagination.events.ts";
 

@@ -1,4 +1,5 @@
 import type { ContentOptions } from "@spinjs/build";
+import type { TokenRead } from "@spinjs/spinnaret";
 import type { ThemeDocument } from "@spinjs/theme";
 import {
   foreignFiles,
@@ -48,6 +49,16 @@ export interface SpinPluginOptions {
    * Internal: app configs never set this.
    */
   readonly componentsStage?: boolean;
+  /** @internal Private workbench: publish evidence only from the actual project build. */
+  readonly inspection?: {
+    module: string;
+    publish(snapshot: {
+      reads: readonly TokenRead[];
+      themes: Record<string, ThemeDocument>;
+      palettes: Record<string, ThemeDocument>;
+      spacings: Record<string, ThemeDocument>;
+    }): void;
+  };
   /**
    * Mount the Studio and its API on the dev server. Default true; `false`
    * disables the mount and the launcher entirely.

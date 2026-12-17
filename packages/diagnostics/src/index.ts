@@ -29,32 +29,17 @@ export {
 } from "./vocabulary.ts";
 export { findProjectRoot, readProjectThemes, readProjectThemesAt } from "./project.ts";
 export { factsForFile, isComponentFile, isFileInScope, rootOf, themesRootOf } from "./provider.ts";
-export { decisionOf, type Tier, TIER_BY_GROUP, tierInPlace, tiersForFamilies } from "./tiers.ts";
 export {
-  checkUtilitiesZone,
   type FileZone,
-  projectStrictness,
-  projectUtilitiesMode,
   projectUtilitiesPolicy,
   resolveFileZone,
-  type UtilitiesMode,
   type UtilitiesPolicy,
-  zoneDenies,
-  zoneKindOf,
-  zoneVocabularyFromFacts,
-  type ZoneKind,
-  type ZoneVocabulary,
 } from "./zone.ts";
 export {
-  type Decision,
-  isSpacing,
-  isTypography,
-  sameValue,
-  TYPOGRAPHY,
-} from "./properties.ts";
-export { type Ancestor, type Surfaces } from "./surface.ts";
-export { fallbackAnswers, type EngineAnswers, type SurfacesOptions, type UtilityFamily } from "./engine-types.ts";
-export { recipeAnswers } from "./recipe-answers.ts";
+  NO_THEME_VARIABLES,
+  type ThemeVariables,
+  themeVariables,
+} from "./theme-vars.ts";
 export {
   type GateContext,
   type GateFix,

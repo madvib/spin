@@ -4,7 +4,7 @@
  * Invariant: attributes keep their parser-specific handling; bags are
  * found by a bounded source scan over the call's style object.
  */
-import { expandVariantGroups, spreadStyleEntries } from "@spinjs/spin/syntax";
+import { expandVariantGroups, spreadStyleEntries } from "@spinjs/spinnaret/markup";
 import { parseFile } from "./engine.ts";
 import { classListOf } from "./rules.ts";
 import { walk } from "./walk.ts";

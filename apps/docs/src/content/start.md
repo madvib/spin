@@ -1,32 +1,29 @@
-Spin turns your design system into working UI. Your colors, type, spacing, and components live in one place — your theme — and everything built from it, by you or by a coding agent, spends the same choices. That is the whole idea: change the theme once, and every screen follows. No design-to-code handoff in between.
+An agent can follow the documentation for every library in your stack and still build a screen that looks like it belongs to a different product.
 
-Imagine you ask a coding agent to add a way to invite a teammate. Without Spin, the form works, but the button is a slightly different blue from the one on your sign-in page, and the error message disappears in dark mode. With Spin, the agent reaches for the same named button your sign-in page uses, because both come from your theme. Here’s that button, for a project called `acme`:
+The examples in a component library show what you installed. They can’t tell the agent what your team has changed since. You can explain those decisions in a skill, publish a component catalog, and write lint rules for mistakes you’ve seen twice. Now you have three more places to keep up to date.
 
-```tsx
-import { button } from "acme-ui/primitives";
+Spin’s [MCP server](/docs/tooling/mcp) lets agents ask your project which styles and components are available. Your editor reads the same definitions to suggest completions. Your build uses them to check the agent’s code and generate the CSS your browser applies.
 
-<button type="submit" className={button({ tone: "primary" })}>
-  Send invitation
-</button>
-```
+## What a skill can leave out
 
-That’s a regular HTML button. The browser handles submission. And `button({ tone: "primary" })` is, at bottom, a CSS variable: your theme’s primary button color, shape, type, and focus ring, resolved by name. Change the theme in [Studio](/studio) and you can see the change on every primary button without editing a single screen.
+A skill can explain **when** your team uses its primary color. It shouldn’t have to say **what** that color is.
 
-## What does Spin check?
+Try it here. Open **Appearance settings**, the button with three colored dots. On a phone, open the navigation menu first. Choose **Material** under **Design language**, then **Eucalyptus** under **Palette**.
 
-Your editor can suggest the button’s options. If someone asks for a tone your project doesn’t have, the production build reports the mistake. Spin’s lint rules can also flag a hardcoded color in an inline style. A coding agent can [look up the real options](/docs/tooling/mcp) and run the same build you do.
+Watch the background of the **Material** button as you switch palettes. It takes on the same color as the selected palette. Both buttons use `color.primary`, a [design token](/docs/theme/overview) that names the decision they share.
 
-The build can’t tell you whether “Send invitation” is the right action, or whether the form is easy to use on a phone. You still review the experience. You can spend less of that review comparing shades of blue.
+Suppose you’re reviewing a similar picker in your own app. You can [annotate the selected button](/docs/tooling/mcp#give-feedback-on-the-running-app): “In dark mode it’s hard to tell which palette I’ve picked.”
 
-## Is it a fit for my project?
+Your agent gets the note, the route and a selector for the button. It can look up the primary color in both modes. If only this picker is hard to read, the agent could add a check mark here. If the color is too faint across the app, it can propose a new value in Studio for you to preview.
 
-Spin works with any web framework. React, Vue, Solid, and Svelte have tested integrations; anything else that renders HTML and custom elements — Lit, Marko, Riot, plain JavaScript — works the same way, because Spin styles ordinary elements and registers interactive components as web components. Keep your framework and your existing application logic. Start with one screen if you like. The tradeoff is that in files you ask Spin to check, you use the project’s style functions instead of writing arbitrary CSS or assembling class names at runtime.
+Spin’s [checks](/docs/tooling/lints) can flag a hardcoded color or a missing token. You decide whether the selection stands out enough.
 
-| I want to… | Start here |
-| --- | --- |
-| See it work without installing anything | [Try the playground](/playground) or [change a theme in Studio](/studio) |
-| Make my first screen | [Wire Spin into your project, then style one screen](/docs/getting-started/quickstart) |
-| Try Spin alongside my existing CSS | [Adopt it on one route](/docs/getting-started/paths) |
-| Style an input or arrange a page | [Native controls](/docs/primitives/overview) and [layout](/docs/utilities/layout) |
-| Add a menu, picker or dialog | [Browse interactive components](/components) |
-| Understand a build error | [Find the cause and fix it](/docs/tooling/lints) |
+## What you own when you copy a component
+
+If you’ve used [shadcn/ui](https://ui.shadcn.com/docs), the starting point is familiar. You [copy a component](/docs/components/overview) into your project and edit the source.
+
+Say you ask an agent to turn a [select](/components/select) into a palette picker. It can add color swatches to the markup in your `.spin` file. Spin compiles that file into a web component, so a React app and a Vue app can share the picker itself, right down to how it responds to the keyboard.
+
+The [state machine](/docs/components/machines) behind the select keeps the highlighted option separate from the selected one. That gives the agent a concrete test for the redesign: move the highlight to another swatch and press Escape. The original choice should stay selected. Repeat with Enter and the new choice should take its place.
+
+[Set up Spin](/docs/getting-started/quickstart) or [try it on one route in an existing app](/docs/getting-started/paths).

@@ -48,7 +48,7 @@ ${inner}
         </div>`;
 
 export const radioFixtureNote =
-  "A working radio with no class: the input carries the base. A group is labelled inputs sharing a name.";
+  "Use `radio()` on each input. Give the options the same `name` so only one can be selected, and wrap each in a label to make its text tappable.";
 
 export const RADIO_EXAMPLES: readonly RadioExample[] = [
   {

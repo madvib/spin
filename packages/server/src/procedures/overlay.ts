@@ -47,13 +47,35 @@ export const overlayContract = oc.tag("overlay").router({
 
 const os = implement(overlayContract);
 
+function studioContextActive(context: unknown): boolean | undefined {
+  const supplied = context as { readonly studioActive?: unknown } | undefined;
+  if (typeof supplied?.studioActive === "function") {
+    return Boolean((supplied.studioActive as () => boolean)());
+  }
+  return undefined;
+}
+
+function studioActive(context: unknown): boolean {
+  return studioContextActive(context) ?? isStudioActive();
+}
+
+function requireActiveStudio(context: unknown): void {
+  if (!studioActive(context)) {
+    throw new Error(
+      "Studio is not active for this project; open the Studio page before changing the overlay.",
+    );
+  }
+}
+
 export const overlayRouter = os.router({
   overlay: {
-    set: os.overlay.set.handler(({ input }) => {
+    set: os.overlay.set.handler(({ input, context }) => {
+      requireActiveStudio(context);
       setOverlay(input.themes as Record<string, ThemeDocument>);
       return { names: Object.keys(overlayThemes()), open: true };
     }),
-    clear: os.overlay.clear.handler(() => {
+    clear: os.overlay.clear.handler(({ context }) => {
+      requireActiveStudio(context);
       clearOverlay();
       return { open: hasOverlay() };
     }),
@@ -62,12 +84,12 @@ export const overlayRouter = os.router({
       themes: overlayThemes(),
       dirty: overlayDirty(),
     })),
-    studioPing: os.overlay.studioPing.handler(() => {
+    studioPing: os.overlay.studioPing.handler(({ context }) => {
       noteStudioHeartbeat();
-      return { studioActive: isStudioActive() };
+      return { studioActive: studioActive(context) };
     }),
-    status: os.overlay.status.handler(() => ({
-      studioActive: isStudioActive(),
+    status: os.overlay.status.handler(({ context }) => ({
+      studioActive: studioActive(context),
       open: hasOverlay(),
       dirty: overlayDirty(),
     })),

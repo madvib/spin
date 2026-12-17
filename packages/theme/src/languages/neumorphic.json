@@ -6,17 +6,44 @@
       "fonts": [
         {
           "family": "Chakra Petch",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/chakra-petch@latest/latin-600-normal.woff2) format(\"woff2\")",
           "weight": "600",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "chakra-petch",
+            "release": "5.3.1",
+            "subset": "latin",
+            "file": "latin-600-normal.woff2",
+            "integrity": "sha256-pYiGlunrG0u77MjrOSK4Np9J1L3bciY+Azy9F/OZvnY=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/chakra-petch"
+            }
+          }
         },
         {
           "family": "JetBrains Mono",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
           "weight": "100 800",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "jetbrains-mono",
+            "release": "5.3.1",
+            "subset": "latin",
+            "axes": [
+              "wght"
+            ],
+            "file": "latin-wght-normal.woff2",
+            "integrity": "sha256-GL5FJyS/3CNsB0ypSiSaf0GoZ1LH0EqyWM6e1WUfan4=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/jetbrains-mono"
+            }
+          }
         }
       ]
     }
@@ -459,7 +486,7 @@
       },
       "subtitle-emphasized": {
         "$type": "typography",
-        "$description": "Subtitle, emphasized \\u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$description": "Subtitle, emphasized — card and dialog titles. Same tuple as subtitle except the bold step.",
         "$value": {
           "family": "{font.style.subtitle.family}",
           "size": "{font.style.subtitle.size}",
@@ -492,7 +519,7 @@
       },
       "body-sm": {
         "$type": "typography",
-        "$description": "Body, small \\u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$description": "Body, small — dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
         "$value": {
           "family": "{font.style.body.family}",
           "size": "{font.size.sm}",
@@ -536,7 +563,7 @@
       },
       "label-regular": {
         "$type": "typography",
-        "$description": "Label, regular \\u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$description": "Label, regular — named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
         "$value": {
           "family": "{font.style.label.family}",
           "size": "{font.style.label.size}",

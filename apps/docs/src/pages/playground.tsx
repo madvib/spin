@@ -2,26 +2,27 @@
 import { icon } from "minimal-ui/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import { WebGlyph } from "@spinjs/kit";
+import { DIALOG_FILE, SpinEmbed, subjectFilePath } from "../playground/jibe-playground.tsx";
 import {
-  SpinEmbed,
-  subjectFilePath,
+  FRAMEWORKS,
+  SUBJECTS,
+  SUBJECT_LABELS,
   type PlaygroundFramework,
-} from "../playground/jibe-playground.tsx";
-import { SUBJECTS, SUBJECT_LABELS, type Subject } from "../../examples/subjects.ts";
+  type Subject,
+} from "../../examples/subjects.ts";
 import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 
-const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: string }[] = [
-  { id: "solid", label: "Solid" },
-  { id: "react", label: "React" },
-  { id: "vue", label: "Vue" },
-  { id: "svelte", label: "Svelte" },
-  { id: "vanilla", label: "HTML" },
-];
 export default function PlaygroundPage(): JSX.Element {
-  const [framework, setFramework] = createSignal<PlaygroundFramework>("solid");
+  const [params] = useSearchParams();
+  const initial = FRAMEWORKS.find((item) => item.id === params.framework) ?? FRAMEWORKS[0];
+  const [framework, setFramework] = createSignal<PlaygroundFramework>(initial.id);
   const [subject, setSubject] = createSignal<Subject>("styles");
+  // Jibe can change tabs independently, so reopening the same path must send another command.
+  const [activeFile, openFile] = createSignal(subjectFilePath(initial.id, "styles"), { equals: false });
   const [updating, setUpdating] = createSignal(false);
   return (
     <div
@@ -37,22 +38,24 @@ export default function PlaygroundPage(): JSX.Element {
           position: "relative",
           zIndex: tokens.z_index.dropdown,
           display: "flex",
-          height: tokens.spacing[10],
+          minHeight: tokens.spacing[10],
           minWidth: 0,
           flexShrink: 0,
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "between",
-          gap: tokens.spacing[3],
-          overflow: "visible",
+          columnGap: tokens.spacing[3],
+          rowGap: tokens.spacing[1],
+          paddingBlock: tokens.spacing[1],
           borderBottomWidth: tokens.border.width,
           borderStyle: "solid",
-          borderColor: tokens.color.border,
+          borderColor: tokens.color.neutral[300],
           backgroundColor: tokens.color.surface_raised,
           paddingInline: tokens.spacing[4],
         })}
       >
         <div
-          class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[3] })}
+          class={ui({ display: "flex", minWidth: 0, overflowX: "auto", alignItems: "center", gap: tokens.spacing[3] })}
         >
           <div
             role="group"
@@ -77,7 +80,10 @@ export default function PlaygroundPage(): JSX.Element {
                   <button
                     type="button"
                     aria-pressed={active()}
-                    onClick={() => setFramework(fw.id)}
+                    onClick={() => {
+                      setFramework(fw.id);
+                      openFile(subjectFilePath(fw.id, subject()));
+                    }}
                     class={
                       active()
                         ? cx(
@@ -123,14 +129,17 @@ export default function PlaygroundPage(): JSX.Element {
         <div
           role="group"
           aria-label="subject"
-          class={ui({ display: "inline-flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[1] })}
+          class={ui({ display: "inline-flex", minWidth: 0, flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[1] })}
         >
           <For each={SUBJECTS}>
             {(id) => (
               <button
                 type="button"
                 aria-pressed={subject() === id}
-                onClick={() => setSubject(id)}
+                onClick={() => {
+                  setSubject(id);
+                  openFile(subjectFilePath(framework(), id));
+                }}
                 class={
                   subject() === id
                     ? cx(button({ tone: "primary", size: "sm" }), ui({ textStyle: "caption-emphasized" }))
@@ -155,6 +164,21 @@ export default function PlaygroundPage(): JSX.Element {
               </button>
             )}
           </For>
+          <Show when={subject() === "component"}>
+            <button
+              type="button"
+              aria-label="Open dialog.spin"
+              title={DIALOG_FILE}
+              onClick={() => openFile(DIALOG_FILE)}
+              class={cx(
+                button({ tone: "bare", size: "sm" }),
+                ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], textStyle: "code" }),
+              )}
+            >
+              <WebGlyph class={ui({ width: tokens.icon.sm, height: tokens.icon.sm, color: tokens.color.primary })} />
+              dialog.spin
+            </button>
+          </Show>
         </div>
 
         <Show when={updating()}>
@@ -194,7 +218,7 @@ export default function PlaygroundPage(): JSX.Element {
           files={{}}
           framework={framework()}
           subject={subject()}
-          activeFile={subjectFilePath(framework(), subject())}
+          activeFile={activeFile()}
           chrome="ide"
           view="split"
           studio={true}

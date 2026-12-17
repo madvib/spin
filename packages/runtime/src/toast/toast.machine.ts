@@ -10,7 +10,9 @@ import {
   type ComponentDef,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
+  type ToastRegionParam,
+  type ToastTimerParam,
+} from "../runtime/index.ts";
 import { toastMachine } from "./toast.fsm.ts";
 
 export { toastMachine } from "./toast.fsm.ts";
@@ -23,10 +25,6 @@ import type {
   ToastType,
 } from "./toast.state.ts";
 import type { ToastEvents } from "./toast.events.ts";
-import type {
-  ToastRegionParam,
-  ToastTimerParam,
-} from "@spinjs/spin";
 
 /** Clocks live in actions, never the machine; a machine-removed toast stays removed across host writes of the same list. */
 

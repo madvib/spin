@@ -1,111 +1,85 @@
-If your form needs a simple list, start with a native `<select>` and give it your theme’s styles with `field()`. If you need more control over the options or trigger, copy a Spin component. You get markup you can edit, with keyboard navigation, focus handling and selection already connected.
+A [primitive](/docs/primitives/overview) styles an element whose behavior the browser already provides. A Spin component connects several elements so they behave as one control.
 
-## Copy an example
+Consider a select. If the browser’s menu works for your form, use a native `<select>` with `field()`. If each option needs a second line of text or a selection indicator you can style, try [Spin’s Select](/components/select). You control the markup for the trigger, list and options. Spin keeps track of which option is highlighted, which is selected and where focus should go when the list closes.
 
-In an [initialized app](/docs/getting-started/quickstart), run:
+## What you own when you copy a component
+
+In an [initialized project](/docs/getting-started/quickstart), copy the basic Select example:
 
 ```bash
 npx spin component copy select basic
 ```
 
-Open `spin/components/select/basic.spin`. This is your copy. Spin compiles it into a web component when you start the dev server or build. The file path and your project’s element prefix give it a name. With prefix `acme`, the tag is `<acme-select-basic>`.
+By default, the command creates `spin/components/select/basic.spin`. Open the file and you’ll find two parts:
 
-Import the stylesheet and register your components once in your entry file, before rendering. These imports use the **brand** name from the quickstart. If your brand is `default` and your tag prefix is `acme`, use `default-ui` for the imports and keep `acme` on the tag.
+- The script imports `select` from `@spinjs/spin/select` and calls it to set up the [state machine](/docs/components/machines) that handles selection and keyboard interaction. The machine stays in the package.
+- The template describes the elements, their order and their styles. This is your code. You can change it without maintaining a separate keyboard implementation.
 
-```ts
-import "acme-ui/styles.css";
-import "acme-ui/components";
+The connection between the two is visible in the template. On the button that opens the list, `{...s.Trigger(...)}` supplies attributes and event handlers. Inside that call, `base` supplies the usual classes and `open` adds classes while the list is open. To change the open border, edit the `open` style and keep the trigger binding on the button.
+
+## How the app gets a custom element
+
+The [build plugin](/docs/getting-started/install) compiles the `.spin` file into a custom element. Each app that uses it imports the design system’s stylesheet and registration module once, before rendering the element. Replace `@<your-design-system>` with your design system’s import name.
+
+```ts title="src/main.ts"
+import "@<your-design-system>/styles.css";
+import "@<your-design-system>/components";
 ```
 
-## Pass in the choices and read the result
+The **import name** tells the bundler which design system to load. The **element prefix** and the component’s path determine the HTML tag. Use the tag reported by the copy command.
 
-The picker takes an `items` array and a `value` array. Selecting an option sends a `value-change` event. Read `event.detail.value` to get the selected IDs. Even for a single selection you get an array, so read `value[0]` for the first choice and handle an empty array when nothing is selected.
+> **Example:** With the element prefix `app`, the file `select/basic.spin` becomes `<app-select-basic>`. The examples below use that tag to choose a showtime. Substitute your own tag wherever you see `app-select-basic`.
 
-Here’s a complete React 19 component:
+## Pass data in and read changes
 
-```tsx
-import { useState } from "react";
+The app supplies the available showtimes. Give each option a stable `value` for your app and a `label` for the person choosing. Set `items` and `value` as JavaScript properties so the element receives arrays rather than text.
 
-const fruits = [
-  { value: "apple", label: "Apple" },
-  { value: "banana", label: "Banana" },
+```js title="Browser entry, after registration"
+const showtimes = [
+  { value: "18:00", label: "6:00 pm" },
+  { value: "20:00", label: "8:00 pm" },
+  { value: "22:00", label: "10:00 pm" },
 ];
 
-export default function FruitPicker() {
-  const [value, setValue] = useState<string[]>(["apple"]);
-  const current = fruits.find((fruit) => fruit.value === value[0]);
-  return (
-    <section>
-      <acme-select-basic
-        items={fruits}
-        value={value}
-        onvalue-change={(event) => setValue(event.detail.value)}
-      />
-      <p>{current ? `Current pick: ${current.label}.` : "Nothing picked yet."}</p>
-    </section>
-  );
-}
+const picker = document.createElement("app-select-basic");
+picker.label = "Showtime";
+picker.items = showtimes;
+picker.value = ["18:00"];
+picker.addEventListener("value-change", (event) => {
+  const [time] = event.detail.value;
+  console.log(time ?? "No showtime selected");
+});
+document.body.append(picker);
 ```
 
-The same picker works in other frameworks. Use the same `fruits` data and start the selection at `["apple"]`. The binding syntax differs:
+Select uses an array even for a single choice. Choosing **8:00 pm** sends `["20:00"]` in `event.detail.value`. Clearing the selection sends `[]`.
 
-```tsx
-// Solid
-const [value, setValue] = createSignal(["apple"]);
+**Read the selection from the event.** Unlike a native select, `picker.value` reports the last value your app assigned. In this example it stays `["18:00"]` even after the customer chooses another time. If another part of your app needs the current selection, update your app state in the event handler.
 
-<acme-select-basic
-  prop:items={fruits}
-  prop:value={value()}
-  on:value-change={(event) => setValue(event.detail.value)}
-/>
+## Use the same element in a framework
+
+The tag, properties and event stay the same. Only the binding syntax changes. These examples assume `showtimes` is the array above and `onChange` reads `event.detail.value`.
+
+```tsx title="React 19"
+<app-select-basic label="Showtime" items={showtimes} onvalue-change={onChange} />
 ```
 
-```vue
-<!-- Vue: use a ref for value -->
-<acme-select-basic
-  :items="fruits"
-  :value="value"
-  @value-change="(event) => { value = event.detail.value; }"
-/>
+```tsx title="Solid"
+<app-select-basic label="Showtime" prop:items={showtimes} on:value-change={onChange} />
 ```
 
-```svelte
-<!-- Svelte 5: use $state for value -->
-<acme-select-basic
-  items={fruits}
-  value={value}
-  onvalue-change={(event) => (value = event.detail.value)}
-/>
+```vue title="Vue"
+<app-select-basic label="Showtime" :items.prop="showtimes" @value-change="onChange" />
 ```
 
-In plain JavaScript, set the properties on the element after you render it:
-
-```js
-const picker = document.querySelector("acme-select-basic");
-picker.items = fruits;
-picker.value = ["apple"];
-picker.addEventListener("value-change", (event) => console.log(event.detail.value));
+```svelte title="Svelte 5"
+<app-select-basic label="Showtime" items={showtimes} onvalue-change={onChange} />
 ```
 
-**Missing options?** Arrays and objects must reach the picker as properties. If the framework renders before registration, it may turn them into strings. Check the import order first. If you can’t register before rendering, assign the properties after mount.
+For Vue, configure the template compiler’s `isCustomElement` option to recognize your element prefix. If the picker shows the example’s original options, check that registration happened before rendering and that `items` reached the element as an array.
 
-## Change the trigger without losing keyboard support
+## Check an edit with the keyboard
 
-The script in the copied file connects the data to `select` from `@spinjs/spin/select`. In the markup, look for the button with `{...s.Trigger()}` or `{...s.Trigger({...})}`. This expression adds the attributes and handlers that make the button open the list and tell assistive technology when it’s open.
+After changing the trigger, start with **6:00 pm** selected. Open the list with Enter, move the highlight to **8:00 pm** and press Escape. The selection should still be **6:00 pm**. Repeat the steps and press Enter instead. This time the selection should change and the trigger should regain focus.
 
-Keep the expression on the button. Edit the options inside it. With `button` from `acme-ui/primitives`, `ui` from `@spinjs/spin` and `tokens` from `acme-ui/tokens`, a trigger can look like this:
-
-```html
-<button {...s.Trigger({
-  base: button({ tone: "secondary" }),
-  open: ui({ backgroundColor: tokens.color.surface_raised }),
-})}>{s.valueAsString || "Choose fruit"}</button>
-```
-
-`base` applies all the time. `open` applies only while the list is visible. For repeated parts like `s.Item(row)`, pass the row first, then the style options. Leave the hidden native control in place if you submit the value with a form.
-
-Try opening the list with the keyboard, moving to another option and pressing Enter. To open the picker from somewhere else on the page, use its [element methods](/docs/components/element-api).
-
-## Learn the template language
-
-[Write a component](/docs/components/spin-tutorial) walks through a complete tabs example. The [.spin syntax](/docs/components/spin-syntax) reference covers expressions, events, slots and loops. To see the properties, events and methods for a different component, open its page in the [catalog](/components) or run `npx spin component contract select` with its name.
+See the [element API](/docs/components/element-api) to open or clear a picker from application code. To build your own template, follow [Write a component](/docs/components/spin-tutorial) or look up a binding in the [.spin syntax](/docs/components/spin-syntax) reference.

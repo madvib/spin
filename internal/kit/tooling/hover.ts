@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createTwoslasher } from "twoslash";
 import { parseSync } from "oxc-parser";
-import { MACHINES } from "@spinjs/spin";
+import { MACHINES, matchBrace } from "@spinjs/spin";
 
 const RUNTIME_NAMES = Object.keys(await import("@spinjs/spin"));
 const PRIMITIVE_NAMES = Object.keys(await import("@spinjs/primitives"));
@@ -28,8 +28,8 @@ function syntheticHeader(text: string): string {
   if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);
   return parts.length > 0 ? `${parts.join("\n")}\n` : "";
 }
-import { matchBrace } from "@spinjs/spin/syntax";
-import { formatExampleHtml, hashString, rewriteExampleImports } from "../src/code.ts";
+import { formatExampleHtml, formatSpecimenSource, hashString, rewriteExampleImports } from "../src/code.ts";
+import { EXAMPLE_DESIGN_SYSTEM, primitiveExampleSource } from "../src/primitive-example.ts";
 
 const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(dirname(KIT));
@@ -108,7 +108,7 @@ function withSpin(displayed: string): void {
 
 function brandForms(code: string): string[] {
   const plain = rewriteExampleImports(code.trim());
-  const branded = rewriteExampleImports(code.trim(), "acme-ui");
+  const branded = rewriteExampleImports(code.trim(), EXAMPLE_DESIGN_SYSTEM);
   return branded === plain ? [plain] : [plain, branded];
 }
 
@@ -116,7 +116,7 @@ function formattedForms(code: string): string[] {
   const out = new Set<string>();
   for (const form of brandForms(code)) {
     out.add(form);
-    out.add(rewriteExampleImports(formatExampleHtml(form), "acme-ui"));
+    out.add(formatSpecimenSource(form, EXAMPLE_DESIGN_SYSTEM));
   }
   return [...out];
 }
@@ -145,7 +145,7 @@ function sniffSpinOrTs(code: string, header = ""): void {
 function importHeaderOf(text: string): string {
   let parsed: { program?: { body?: readonly Record<string, unknown>[] } };
   try {
-    parsed = parseSync("file.tsx", text, { sourceType: "module" }) as typeof parsed;
+    parsed = parseSync("file.tsx", text, { sourceType: "module" }) as unknown as typeof parsed;
   } catch {
     return "";
   }
@@ -285,7 +285,7 @@ async function enumerate(): Promise<void> {
         const code = typeof row.source === "string" ? row.source : typeof row.html === "string" ? row.html : "";
         if (code === "") continue;
         withHoles(rewriteExampleImports(formatExampleHtml(code)), imports);
-        withHoles(rewriteExampleImports(formatExampleHtml(code), "acme-ui"), imports);
+        withSpin(formatSpecimenSource(primitiveExampleSource(code), EXAMPLE_DESIGN_SYSTEM));
       }
     }
   }
@@ -295,7 +295,7 @@ async function enumerate(): Promise<void> {
   for (const file of spinFiles.sort()) {
     const text = readFileSync(file, "utf8");
     sniffSpinOrTs(text);
-    withSpin(rewriteExampleImports(formatExampleHtml(text.trim()), "acme-ui"));
+    withSpin(formatSpecimenSource(text.trim(), "acme-ui"));
   }
 
   const exampleFiles: string[] = [];
@@ -324,6 +324,9 @@ function compilerOptions(): ts.CompilerOptions {
     "minimal-ui/tokens": [`${ROOT}/apps/docs/spin/tokens.d.ts`],
     "minimal-ui/icons": [`${ROOT}/apps/docs/spin/icons.d.ts`],
     "minimal-ui/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
+    [`${EXAMPLE_DESIGN_SYSTEM}/tokens`]: [`${ROOT}/packages/theme/src/tokens.ts`],
+    [`${EXAMPLE_DESIGN_SYSTEM}/primitives`]: [`${ROOT}/packages/primitives/src/primitives/index.ts`],
+    [`${EXAMPLE_DESIGN_SYSTEM}/icons`]: [`${ROOT}/packages/spinnaret/src/runtime/index.ts`],
     "acme-ui/tokens": [`${ROOT}/packages/theme/src/tokens.ts`],
     "acme-ui/primitives": [`${ROOT}/packages/primitives/src/primitives/index.ts`],
     "acme-ui/icons": [`${ROOT}/packages/spinnaret/src/runtime/index.ts`],

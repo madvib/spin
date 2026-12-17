@@ -21,12 +21,12 @@ import {
   rewriteExampleImports,
   tokenizeHtml,
 } from "./code.ts";
-import { designLanguages, isDesignLanguage, resolveTheme } from "@spinjs/theme";
 import { CATALOG } from "./shipped-catalog.ts";
 import { CodeTip } from "./code-tip.tsx";
 
 const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
-import { mode, theme } from "./theme-state.ts";
+import { mode, palette, spacing, theme } from "./theme-state.ts";
+import { tokenLookup } from "./token-values.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "@spinjs/theme/tokens";
 
@@ -133,7 +133,7 @@ export interface SpecimenProps {
   readonly isolatedCss?: string;
   /** The view the row opens on. */
   readonly initial?: "component" | "code";
-  /** Brand specifier prefix (`acme-ui`) for rewriting shipped import specifiers in the code view. */
+  /** Brand specifier prefix (`lantern-ui`) for rewriting shipped import specifiers in the code view. */
   readonly brandPrefix?: string;
   /** Live hover ranges for the displayed source (project-backed hosts); falls back to the shipped map when unset. */
   readonly hoverRanges?: () => readonly HoverRange[] | undefined;
@@ -208,18 +208,21 @@ export function Specimen(props: SpecimenProps): JSX.Element {
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
-  const showCode = () => props.source !== undefined && view() === "code";
+  const showCode = () => view() === "code" && props.source !== undefined;
   const format = (source: string) => formatSpecimenSource(source, props.brandPrefix);
+  const code = createMemo(() => {
+    if (!showCode()) return;
+    const displayed = format(props.source!);
+    return { displayed, tokens: tokenizeHtml(displayed) };
+  });
   const codeTokens = createMemo(() => {
-    const source = props.source;
-    if (source === undefined) return [];
-    const name = theme();
-    const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
-    const displayed = format(source);
+    const source = code();
+    if (!source) return [];
+    const lookup = tokenLookup(theme(), mode(), palette(), spacing());
     return annotateCalls(
       annotateHovers(
-        annotateTokenPaths(tokenizeHtml(displayed), resolveTheme(doc, mode()).values),
-        props.hoverRanges?.() ?? hoverRangesFor(displayed),
+        annotateTokenPaths(source.tokens, lookup.values, lookup.accessors),
+        props.hoverRanges?.() ?? hoverRangesFor(source.displayed),
       ),
       CALL_SUMMARIES,
     );
@@ -229,7 +232,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     const source = props.source;
     if (source === undefined) return;
     try {
-      await navigator.clipboard.writeText(format(source));
+      await navigator.clipboard.writeText(code()?.displayed ?? format(source));
     } catch {
       return;
     }
@@ -268,6 +271,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
 
   return (
     <section
+      aria-label={props.name}
       class={cx(
         ui({
           marginBottom: tokens.spacing[4],
@@ -400,7 +404,11 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <code>
                 <For each={codeTokens()}>
                   {(token) => (
-                    <span class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")} data-hover={token.title}>
+                    <span
+                      class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")}
+                      data-hover={token.title}
+                      tabIndex={token.title === undefined ? undefined : 0}
+                    >
                       {token.value}
                     </span>
                   )}

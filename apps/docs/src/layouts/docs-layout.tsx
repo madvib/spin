@@ -1,7 +1,7 @@
 // `/docs/*` layout: nav rail, content with prev/next footer, scroll-spy TOC.
 import { A, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { type TocRow } from "@spinjs/spin/toc";
 import { DOCS_GROUPS, docsPageContext } from "../shell/nav.ts";
@@ -11,70 +11,77 @@ import { prose } from "minimal-ui/primitives";
 
 export function DocsRail(props: { onSelect?: () => void }): JSX.Element {
   const location = useLocation();
-  const isGroupActive = (items: readonly { href: string }[]): boolean =>
-    items.some((item) => location.pathname === item.href);
+  const current = createMemo(() => docsPageContext(location.pathname).current);
 
   return (
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[6] })}>
       <For each={DOCS_GROUPS}>
         {(group) => (
-          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
-            <span
+          <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
+            <h2
               class={cx(
-                ui({
-                  paddingInline: tokens.spacing[2],
-                  paddingBottom: tokens.spacing[1],
-                  textStyle: "overline",
-                  textTransform: "uppercase",
-                }),
-                isGroupActive(group.items)
+                ui({ margin: 0, textStyle: "body-emphasized" }),
+                current()?.groupId === group.id
                   ? ui({ color: tokens.color.primary })
-                  : ui({ color: tokens.color.text_muted }),
+                  : ui({ color: tokens.color.text }),
               )}
             >
               {group.label}
-            </span>
-            <div
-              class={ui({
-                display: "flex",
-                flexDirection: "column",
-                borderInlineStartWidth: tokens.border.width,
-                borderStyle: "solid",
-                borderColor: tokens.color.border,
-                marginInlineStart: tokens.spacing[2],
-                paddingInlineStart: tokens.spacing[2],
-              })}
-            >
-              <For each={group.items}>
-                {(item) => (
-                  <A
-                    href={item.href}
-                    end
-                    onClick={() => props.onSelect?.()}
-                    class={cx(
-                      ui({
-                        display: "block",
-                        borderRadius: tokens.radius.sm,
-                        paddingInline: tokens.spacing[2],
-                        paddingBlock: tokens.spacing[1],
-                        textStyle: "label",
-                        textDecorationLine: "none",
-                        transitionProperty: "colors",
-                        transitionDuration: tokens.motion.duration.fast,
-                      }),
-                      location.pathname === item.href
-                        ? ui({
-                            backgroundColor: tokens.color.surface_raised,
-                            color: tokens.color.primary,
-                          })
-                        : ui({ color: tokens.color.text_muted }),
+            </h2>
+            <For each={group.sections}>
+              {(section) => (
+                <div>
+                  <Show when={section.label}>
+                    {(label) => (
+                      <h3
+                        class={ui({
+                          margin: 0,
+                          paddingBlock: tokens.spacing[2],
+                          textStyle: "overline",
+                          textTransform: "uppercase",
+                          color: tokens.color.text_muted,
+                        })}
+                      >
+                        {label()}
+                      </h3>
                     )}
-                  >
-                    {item.title}
-                  </A>
-                )}
-              </For>
-            </div>
+                  </Show>
+                  <For each={section.items}>
+                    {(item) => (
+                      <A
+                        href={item.href}
+                        end
+                        onClick={() => props.onSelect?.()}
+                        class={cx(
+                          ui({
+                            display: "block",
+                            borderInlineStartWidth: tokens.border.width_2,
+                            borderStyle: "solid",
+                            paddingInlineStart: tokens.spacing[3],
+                            paddingInlineEnd: tokens.spacing[1],
+                            paddingBlock: tokens.spacing[1],
+                            textStyle: "body-sm",
+                            textDecorationLine: "none",
+                            transitionProperty: "colors",
+                            transitionDuration: tokens.motion.duration.fast,
+                            states: { hover: { backgroundColor: tokens.color.surface_raised, color: tokens.color.text } },
+                          }),
+                          current()?.href === item.href
+                            ? ui({
+                                borderColor: tokens.color.primary,
+                                backgroundColor: tokens.color.surface_raised,
+                                color: tokens.color.primary,
+                              })
+                            : ui({ borderColor: "transparent", color: tokens.color.text_muted }),
+                        )}
+                      >
+                        {item.title}
+                      </A>
+                    )}
+                  </For>
+                </div>
+              )}
+            </For>
           </div>
         )}
       </For>
@@ -136,17 +143,22 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
   const [activeIds, setActiveIds] = createSignal<readonly string[]>([]);
 
   createEffect(() => {
-    const pathname = location.pathname;
-    void pathname;
-    if (scrollEl) {
-      scrollEl.scrollTop = 0;
-    }
+    void location.pathname;
+    let targetId = location.hash.slice(1);
+    if (scrollEl && !targetId) scrollEl.scrollTop = 0;
 
     let io: IntersectionObserver | undefined;
     const visible = new Set<string>();
 
     const collectHeadings = () => {
       if (!scrollEl) return;
+      if (targetId) {
+        const target = scrollEl.querySelector<HTMLElement>(`main #${CSS.escape(targetId)}`);
+        if (target) {
+          target.scrollIntoView({ block: "start" });
+          targetId = "";
+        }
+      }
       const rawNodes = Array.from(
         scrollEl.querySelectorAll<HTMLElement>(
           "main h2[id], main h3[id], main section[id] > div > h2, main section[id] > h2",
@@ -214,7 +226,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
       for (const target of trackedTargets) io.observe(target);
     };
 
-    const timer = setTimeout(collectHeadings, 30);
+    collectHeadings();
     const mo =
       scrollEl && "MutationObserver" in globalThis
         ? new MutationObserver(() => collectHeadings())
@@ -224,7 +236,6 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
     }
 
     onCleanup(() => {
-      clearTimeout(timer);
       mo?.disconnect();
       io?.disconnect();
     });
@@ -259,7 +270,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
           scrollbarWidth: "none",
           borderInlineEndWidth: tokens.border.width,
           borderStyle: "solid",
-          borderColor: tokens.color.border,
+          borderColor: tokens.color.neutral[300],
           paddingInline: tokens.spacing[4],
           paddingBlock: tokens.spacing[8],
         })}
@@ -300,7 +311,7 @@ export function DocsLayout(props: RouteSectionProps): JSX.Element {
                 gap: tokens.spacing[4],
                 borderTopWidth: tokens.border.width,
                 borderStyle: "solid",
-                borderColor: tokens.color.border,
+                borderColor: tokens.color.neutral[300],
                 paddingTop: tokens.spacing[8],
                 gridTemplateColumns: { sm: 2 },
               })}

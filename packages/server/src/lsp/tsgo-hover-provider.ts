@@ -91,7 +91,7 @@ export class TsgoHoverProvider implements HoverProvider {
   }
 
   async #ranges(file: string, text: string): Promise<HoverRange[]> {
-    const wrapped = wrapFragment(text);
+    const wrapped = await wrapFragment(text);
     const synth = wrapped?.synth ?? text;
     const identifiers = findIdentifiers(synth, file);
     if (identifiers.length === 0) return [];

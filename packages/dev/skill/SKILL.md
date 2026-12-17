@@ -32,7 +32,7 @@ app. Keep the existing brand when adding a migration scope, for example:
 import designSystem from "./spin/index.ts";
 
 export default designSystem({
-  brand: "acme",
+  brand: "your-brand",
   include: ["**/*", "!src/legacy/**"],
 });
 ```
@@ -258,8 +258,8 @@ Commands are methods on the element itself. Hold the element by ref and call
 the command by name; read state back from the events it reports:
 
 ```tsx
-let el: HTMLElementTagNameMap["acme-select-basic"] | undefined;
-<acme-select-basic ref={(node) => { el = node; }} prop:items={items} />;
+let el: HTMLElementTagNameMap["your-prefix-select-basic"] | undefined;
+<your-prefix-select-basic ref={(node) => { el = node; }} prop:items={items} />;
 el?.setOpen(true);
 ```
 
@@ -305,7 +305,7 @@ client's configuration.
 - `component` — list and inspect controls, see examples, and copy them.
 - `utility` — look up style properties and theme values by mode. Find names from
   `spin://project` or the `spin://themes/{name}` resource list, then pass the
-  required `theme` argument, for example `{ "theme": "acme" }`.
+  required `theme` argument, for example `{ "theme": "your-brand" }`.
 - `icon` — search collections and fetch SVG bodies.
 - `findings` — list lint issues or apply a supported fix.
 - `issues` — work through annotated UI issues.

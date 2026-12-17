@@ -1,43 +1,13 @@
-/** Themes & Tokens: from design language to resolved theme. */
-import { A } from "@solidjs/router";
-import { createMemo, createSignal, For, Show } from "solid-js";
-import type { JSX } from "solid-js";
+import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { setTheme, theme } from "@spinjs/kit";
-import { Code } from "@docs/ui/code-frame.tsx";
-import { Chip, PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { PropList, type PropEntry } from "@docs/ui/prop-list.tsx";
-import { themeSummaries, type ThemeSummary } from "../../../markdown/theme-docs.ts";
-import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { resolveTheme } from "@spinjs/theme";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { languageDocument, themeSummaries } from "../../../markdown/theme-docs.ts";
+import { themeOverview } from "./theme-overview.ts";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
-
-const MODEL_ITEMS: readonly PropEntry[] = [
-  {
-    name: "Design language",
-    badge: "starting point",
-    description:
-      "A complete shipped design: color roles, type, spacing, shape, and motion. Your brand builds on it without copying it.",
-  },
-  {
-    name: "Brand",
-    badge: "spin/<brand>/",
-    description:
-      "Your starting design plus the changes you save in tokens.json. Keep just the values you want to change.",
-  },
-  {
-    name: "Facet",
-    badge: "optional",
-    description:
-      "An alternative palette or spacing scale. Use one to make a compact sidebar without changing spacing on the rest of the page.",
-  },
-  {
-    name: "Resolved theme",
-    badge: "what the browser uses",
-    description:
-      "The current values after Spin combines the brand, palette, density and light or dark mode. These reach the browser as CSS custom properties.",
-  },
-];
 
 const SWATCH_ROLES: readonly {
   readonly label: string;
@@ -60,49 +30,21 @@ const SWATCH_ROLES: readonly {
   { label: "accent", bgClass: ui({ backgroundColor: tokens.color.accent }), path: "color.accent" },
 ];
 
-export default function ThemesOverview(): JSX.Element {
+function LanguagePreview(): JSX.Element {
   const languages = themeSummaries();
   const [selectedName, setSelectedName] = createSignal<string>(languages[0]?.name ?? "minimal");
-  const selected = createMemo<ThemeSummary>(
-    () => languages.find((item) => item.name === selectedName()) ?? languages[0]!,
-  );
+  const selected = createMemo(() => languages.find((item) => item.name === selectedName())!);
+  const [preferredMode, setPreferredMode] = createSignal("light");
+  const previewMode = () => selected().modes.includes(preferredMode()) ? preferredMode() : selected().modes[0]!;
+  const values = createMemo(() => resolveTheme(languageDocument(selectedName())!, previewMode()).values);
 
   return (
-    <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader
-        title="Themes & Tokens"
-        lede="Choose a starting look and change the colors, type and spacing your screens share."
-      />
-
-      <Section id="contract" title="Change a choice once">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A theme is a collection of named values called tokens. For example, <code>color.primary</code>
-          sets the color of your main actions. Change that token to update every button that uses
-          it, including buttons on screens you haven’t opened in months.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Try the examples below, then <A href="/studio">open Studio</A> to customize a theme.
-          The <A href="/docs/getting-started/design-systems">design systems guide</A> shows how
-          to share it with another app.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[4] })}>
-          <PropList items={MODEL_ITEMS} />
-        </div>
-      </Section>
-
-      <Section id="languages" title="Start from a complete design language">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Spin ships {languages.length} design languages. Each one is a working design system, not a
-          palette preset: it includes type, spacing, shape, and motion that work
-          together.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Select one to inspect its character. Your brand names the language it extends and stores
-          only its own overrides, so improvements to the language can flow through without
-          maintaining a full copy.
-        </p>
-
-        <div
+    <>
+      <p class={ui({ maxWidth: tokens.prose.measure })}>
+        Select a language and switch between light and dark. Compare the primary color in both modes.
+        To try the language across the documentation, apply it to this site.
+      </p>
+      <div
           class={ui({
             marginBlock: tokens.spacing[4],
             display: "flex",
@@ -143,6 +85,7 @@ export default function ThemesOverview(): JSX.Element {
                   return (
                     <button
                       type="button"
+                      aria-pressed={isSelected()}
                       onClick={() => setSelectedName(item.name)}
                       class={cx(
                         button({ tone: "bare" }),
@@ -200,6 +143,8 @@ export default function ThemesOverview(): JSX.Element {
             >
               <span class={ui({ textStyle: "body-emphasized" })}>{selected().name}</span>
               <div
+                role="group"
+                aria-label="Preview mode"
                 class={ui({
                   display: "flex",
                   flexWrap: "wrap",
@@ -207,7 +152,18 @@ export default function ThemesOverview(): JSX.Element {
                   gap: tokens.spacing[1],
                 })}
               >
-                <For each={selected().modes}>{(item) => <Chip>{item}</Chip>}</For>
+                <For each={selected().modes}>
+                  {(item) => (
+                    <button
+                      type="button"
+                      aria-pressed={previewMode() === item}
+                      onClick={() => setPreferredMode(item)}
+                      class={previewMode() === item ? button({ tone: "primary" }) : button({ tone: "bare" })}
+                    >
+                      {item}
+                    </button>
+                  )}
+                </For>
               </div>
             </div>
             <Show when={selected().thesis}>
@@ -217,7 +173,7 @@ export default function ThemesOverview(): JSX.Element {
             </Show>
             <div
               data-theme={selected().name}
-              data-mode={selected().modes[0] ?? "light"}
+              data-mode={previewMode()}
               class={ui({
                 display: "grid",
                 gridTemplateColumns: { base: 2, sm: 3, md: 6 },
@@ -231,10 +187,10 @@ export default function ThemesOverview(): JSX.Element {
               })}
             >
               <For each={SWATCH_ROLES}>
-                {(role) => {
-                  const swatch = () => selected().palette.find((item) => item.path === role.path);
-                  return (
+                {(role) => (
                     <div
+                      role="figure"
+                      aria-label={role.path}
                       class={ui({
                         display: "flex",
                         flexDirection: "column",
@@ -242,6 +198,7 @@ export default function ThemesOverview(): JSX.Element {
                       })}
                     >
                       <div
+                        aria-hidden="true"
                         class={cx(
                           ui({
                             height: tokens.spacing[8],
@@ -264,11 +221,10 @@ export default function ThemesOverview(): JSX.Element {
                           color: tokens.color.text_muted,
                         })}
                       >
-                        {swatch()?.value ?? "—"}
+                        {String(values()[role.path])}
                       </span>
                     </div>
-                  );
-                }}
+                )}
               </For>
             </div>
             <div
@@ -311,64 +267,28 @@ export default function ThemesOverview(): JSX.Element {
               </For>
             </div>
           </div>
-        </div>
+      </div>
+    </>
+  );
+}
 
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A brand stays small because it inherits the language. State the language and the decisions
-          that change:
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={THEMES_SNIPPETS.sparseExtends} lang="json" title="spin/acme/tokens.json" />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          Use <code class={ui({ textStyle: "code" })}>--vendor</code> only when you need a standalone snapshot of the full language.
-          Most brands should keep the sparse <code class={ui({ textStyle: "code" })}>$extends</code> relationship.
-        </p>
-      </Section>
-
-      <Section id="axes" title="Four axes compose without collision">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A page can change its theme, palette, density, and mode independently. Each axis owns a
-          different part of the resolved design, so they layer instead of overwriting one another:
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code
-            code={THEMES_SNIPPETS.composedAxes}
-            lang="html"
-            title="Composing theme, palette, density, and mode"
-          />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          The same attributes work on a nested section. A compact sidebar can keep the page's color
-          and type while tightening its spacing; a callout can use another palette without
-          duplicating the brand.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={THEMES_SNIPPETS.nestedFacets} lang="html" title="Scoped composition" />
-        </div>
-      </Section>
-
-      <Section id="authoring" title="Choose the authoring surface">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use <A href="/studio">Studio</A> when you want visual feedback while changing the design.
-          It previews edits in memory, checks contrast and scale invariants, and saves the same
-          token files you would edit by hand.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Use your editor when you want direct control over the JSON, reviews, and merges. Both
-          paths write the same contract; neither creates a separate runtime theme system.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[3] })}>
-          <Code code={THEMES_SNIPPETS.studioConfig} lang="ts" title="spin.ts" />
-        </div>
-      </Section>
-
-      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Continue with <A href="/docs/theme/customization">Theme Files</A>, then use{" "}
-        <A href="/docs/theme/palettes">Colors</A>, <A href="/docs/theme/fonts">Typography</A>, and{" "}
-        <A href="/docs/theme/modes">Light &amp; Dark Modes</A> to shape the individual axes. The
-        complete token list lives in <A href="/docs/theme/reference">Token Reference</A>.
-      </p>
+export default function ThemesOverview(): JSX.Element {
+  return (
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader
+        title="Themes & Tokens"
+        lede="How brands, palettes, and modes determine the values of your tokens."
+      />
+      <For each={themeOverview}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "languages"}>
+              <LanguagePreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

@@ -1,6 +1,5 @@
-import * as runtimeModule from "@spinjs/spin";
 import * as primitivesModule from "@spinjs/primitives";
-import { matchBrace } from "@spinjs/spin/syntax";
+import { matchBrace } from "@spinjs/spinnaret/markup";
 
 export interface FragmentSegment {
   readonly displayStart: number;
@@ -8,14 +7,16 @@ export interface FragmentSegment {
   readonly length: number;
 }
 
-const RUNTIME_NAMES = Object.keys(runtimeModule);
+let runtimeNames: readonly string[] | undefined;
 const PRIMITIVE_NAMES = Object.keys(primitivesModule);
 
-function syntheticHeader(text: string): string {
+async function syntheticHeader(text: string): Promise<string> {
   const used = (names: readonly string[]): string[] =>
     names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
   const parts: string[] = [];
-  const rt = used(RUNTIME_NAMES);
+  // The runtime is an optional peer of the toolchain.
+  runtimeNames ??= Object.keys(await import("@spinjs/spin"));
+  const rt = used(runtimeNames);
   if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/spin";`);
   const pr = used(PRIMITIVE_NAMES);
   if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/spin/primitives";`);
@@ -28,9 +29,9 @@ function syntheticHeader(text: string): string {
  * statements behind a synthetic header so the language server can resolve
  * the calls inside `{...}` holes. Returns null for whole-file text.
  */
-export function wrapFragment(
+export async function wrapFragment(
   text: string,
-): { readonly synth: string; readonly segments: readonly FragmentSegment[] } | null {
+): Promise<{ readonly synth: string; readonly segments: readonly FragmentSegment[] } | null> {
   if (!text.trimStart().startsWith("<")) return null;
   const holes: { expr: string; start: number }[] = [];
   for (let i = 0; i < text.length; i += 1) {
@@ -47,7 +48,7 @@ export function wrapFragment(
     }
   }
   if (holes.length === 0) return null;
-  let synth = syntheticHeader(text);
+  let synth = await syntheticHeader(text);
   const segments: FragmentSegment[] = [];
   for (const hole of holes) {
     segments.push({ displayStart: hole.start, synthStart: synth.length + 1, length: hole.expr.length });

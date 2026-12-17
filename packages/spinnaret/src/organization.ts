@@ -2,6 +2,9 @@
 // names catalog family ids, and an unclaimed family stays visible as an orphan.
 import type { CssProp } from "./schema.ts";
 
+export const RECIPE_CALL_CONTROLS = ["textStyle", "states"] as const;
+export type RecipeCallControl = (typeof RECIPE_CALL_CONTROLS)[number];
+
 /** A section of the reference: what a reader is looking for. */
 export interface RecipeSection {
   /** The URL segment. Stable, because it is a link. */
@@ -12,6 +15,8 @@ export interface RecipeSection {
   readonly blurb: string;
   /** The catalog families it draws from. Order is preserved. */
   readonly families: readonly string[];
+  /** Call controls exposed in this section in addition to its CSS properties. */
+  readonly controls?: readonly RecipeCallControl[];
   /** Demo kind (box/swatch/text/stack). Unvalidated here; the RPC schema holds the closed set. */
   readonly sample?: string;
 }
@@ -21,56 +26,59 @@ export const RECIPE_SECTIONS: readonly RecipeSection[] = [
   {
     id: "colors",
     title: "Colors",
-    blurb: "The palette and the roles built on it. One fill, several properties.",
-    families: ["color", "backgrounds"],
+    blurb: "Text, fill, stroke, accent, and background color.",
+    families: ["color"],
     sample: "swatch",
   },
   {
     id: "layout",
     title: "Layout",
-    blurb: "Display, position, and the flex and grid containers.",
-    families: ["layout", "flexbox", "grid"],
+    blurb: "Display, positioning, overflow, anchors, flex and grid layout, and table layout.",
+    families: ["layout", "flexbox", "grid", "tables"],
     sample: "stack",
   },
   {
     id: "sizing",
     title: "Sizing",
-    blurb: "Width, height, min and max — including the measure.",
+    blurb: "Width, height, min and max, block and inline sizes, and aspect ratio.",
     families: ["sizing"],
     sample: "box",
   },
   {
     id: "spacing",
     title: "Spacing",
-    blurb: "Padding, margin, and scroll margins.",
+    blurb: "Padding, margin, scroll margins, scrollbar width, and border spacing.",
     families: ["spacing"],
     sample: "box",
   },
   {
     id: "typography",
     title: "Typography",
-    blurb: "Named styles, alignment, decoration and case.",
-    families: ["typography"],
+    blurb:
+      "Named styles via textStyle, font settings, wrapping, decoration, alignment, and generated content in ::before, ::after, ::marker, and ::selection states.",
+    families: ["typography", "content"],
+    controls: ["textStyle"],
     sample: "text",
   },
   {
     id: "borders",
     title: "Borders & radius",
-    blurb: "Edges and corners.",
+    blurb: "Borders, outlines, and corners.",
     families: ["borders", "radius"],
     sample: "box",
   },
   {
     id: "effects",
-    title: "Effects",
-    blurb: "Shadows, opacity, pointer behavior, and the outliers.",
-    families: ["effects", "interactivity", "other"],
+    title: "Effects, backgrounds & interaction",
+    blurb:
+      "Background images and layers, image fit and rendering, shadows, filters, masks, opacity, clipping, and pointer or appearance controls.",
+    families: ["effects", "backgrounds", "interactivity"],
     sample: "box",
   },
   {
     id: "motion",
     title: "Motion",
-    blurb: "What moves, and for how long.",
+    blurb: "Transforms, transitions, and animation.",
     families: ["transforms", "transitions", "animation"],
     sample: "box",
   },

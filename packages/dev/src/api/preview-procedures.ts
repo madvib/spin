@@ -14,13 +14,21 @@ import {
   themeModes,
   type ThemeDocument,
 } from "@spinjs/theme";
-import { documentDefaults, fontFaces, readFonts } from "@spinjs/theme/base";
+import {
+  documentDefaults,
+  fontFaces,
+  fontIntegrityDigestHex,
+  isManagedFont,
+  readFonts,
+} from "@spinjs/theme/base";
 
 const PreviewInput = v.object({
   /** The theme document, as authored. */
   text: v.string(),
   /** The name the preview scopes its `[data-theme]` selector to. */
   name: v.string(),
+  /** Whether to also set the preview on `:root`; defaults to true for the editor. */
+  root: v.optional(v.boolean()),
 });
 
 const PreviewOutput = v.object({
@@ -46,7 +54,7 @@ async function generatePreview(
   if (!authored.ok) return { css: "", error: `does not parse: ${authored.error}` };
   // A preview reflects the handed document, not the editor's held overlay
   // edit; the overlay is restored in `finally` whatever happens.
-  const { clearOverlay, overlayThemes, setOverlay } = await import("@spinjs/server/project");
+  const { acquireFontAssets, clearOverlay, overlayThemes, setOverlay } = await import("@spinjs/server/project");
   const held = overlayThemes();
   clearOverlay();
   try {
@@ -61,14 +69,22 @@ async function generatePreview(
       };
     }
     const fonts = readFonts(document as Record<string, unknown>);
+    const managed = fonts.fonts.filter(isManagedFont);
+    if (managed.length > 0) await acquireFontAssets(managed);
+    const fontCss = fontFaces(fonts, {
+      url: (font) => {
+        const digest = fontIntegrityDigestHex(font.source.integrity);
+        return digest === null ? undefined : `/spin-fonts/${digest}.woff2`;
+      },
+    });
     const css =
       `@layer theme{${documentDefaults()}${generateThemeCss(
         { [input.name]: parsed.tree },
         {
-          rootTheme: input.name,
+          ...(input.root === false ? {} : { rootTheme: input.name }),
           modes: { [input.name]: themeModes(document as Record<string, unknown>) },
         },
-      )}}` + fontFaces({ fonts: fonts.fonts, issues: [] });
+      )}}` + fontCss;
     return { css, error: null };
   } catch (err) {
     return { css: "", error: err instanceof Error ? err.message : String(err) };

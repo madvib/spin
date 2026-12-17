@@ -3193,6 +3193,16 @@ var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: 
 	easing,
 	iteration
 } });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
+var linearGradient = (angle, ...stops) => ({ gradient: {
+	angle,
+	stops
+} });
 var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
 /** One icon, one class: `ic-<name>-<style>-<size>`. */
 function icon(name, opts = {}) {
@@ -4695,6 +4705,207 @@ var panel = defineSlotPrimitive("panel", { slots: {
 		minWidth: 0
 	} }
 } });
+// ../../packages/primitives/src/primitives/progress.primitive.ts
+var sweepVars = {
+	"--progress-sweep-from": "transparent",
+	"--progress-sweep-to": tokens.color.primary
+};
+var sweepAnimation = animate("progress-indeterminate", tokens.motion.duration.loop, tokens.motion.easing.linear);
+var classSweepFill = {
+	backgroundImage: linearGradient(90, [
+		v("--progress-sweep-from"),
+		0,
+		pct(33)
+	], [
+		v("--progress-sweep-to"),
+		pct(42),
+		pct(58)
+	], [
+		v("--progress-sweep-from"),
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var nativeSweepFill = {
+	backgroundImage: linearGradient(90, [
+		"transparent",
+		0,
+		pct(33)
+	], [
+		tokens.color.primary,
+		pct(42),
+		pct(58)
+	], [
+		"transparent",
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var indeterminateBody = {
+	vars: sweepVars,
+	...classSweepFill
+};
+var clearBar = { backgroundColor: "transparent" };
+var stripedFill = { backgroundImage: linearGradient(90, [
+	tokens.color.surface_raised,
+	pct(0),
+	pct(6.25)
+], [
+	tokens.color.primary,
+	pct(6.25),
+	pct(12.5)
+], [
+	tokens.color.surface_raised,
+	pct(12.5),
+	pct(18.75)
+], [
+	tokens.color.primary,
+	pct(18.75),
+	pct(25)
+], [
+	tokens.color.surface_raised,
+	pct(25),
+	pct(31.25)
+], [
+	tokens.color.primary,
+	pct(31.25),
+	pct(37.5)
+], [
+	tokens.color.surface_raised,
+	pct(37.5),
+	pct(43.75)
+], [
+	tokens.color.primary,
+	pct(43.75),
+	pct(50)
+], [
+	tokens.color.surface_raised,
+	pct(50),
+	pct(56.25)
+], [
+	tokens.color.primary,
+	pct(56.25),
+	pct(62.5)
+], [
+	tokens.color.surface_raised,
+	pct(62.5),
+	pct(68.75)
+], [
+	tokens.color.primary,
+	pct(68.75),
+	pct(75)
+], [
+	tokens.color.surface_raised,
+	pct(75),
+	pct(81.25)
+], [
+	tokens.color.primary,
+	pct(81.25),
+	pct(87.5)
+], [
+	tokens.color.surface_raised,
+	pct(87.5),
+	pct(93.75)
+], [
+	tokens.color.primary,
+	pct(93.75),
+	pct(100)
+]) };
+var progress = definePrimitive("progress", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		borderRadius: tokens.radius.full,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		backgroundColor: tokens.color.field,
+		overflow: "hidden",
+		appearance: "none",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		nest: {
+			"progress&::-webkit-progress-bar": {
+				display: "block",
+				width: "full",
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full",
+				WebkitAppearance: "none"
+			},
+			"progress&::-webkit-progress-value": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				WebkitAppearance: "none"
+			},
+			"progress&::-moz-progress-bar": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				MozAppearance: "none"
+			},
+			"progress&:indeterminate": { ...nativeSweepFill },
+			"progress&:indeterminate::-webkit-progress-bar": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-moz-progress-bar": {
+				MozAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-webkit-progress-value": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"&[aria-busy=\"true\"]": { position: "relative" },
+			"&[aria-busy=\"true\"]::before": {
+				content: text(""),
+				position: "absolute",
+				height: tokens.spacing[1],
+				backgroundColor: tokens.color.primary,
+				insetInline: 0,
+				insetBlockStart: 0,
+				transformOrigin: "left",
+				animation: animate("progress-busy", tokens.motion.duration.loop, tokens.motion.easing.linear)
+			}
+		}
+	},
+	variants: {
+		indeterminate: { true: {
+			...indeterminateBody,
+			nest: {
+				"progress&::-webkit-progress-bar": {
+					WebkitAppearance: "none",
+					...clearBar
+				},
+				"progress&::-moz-progress-bar": {
+					MozAppearance: "none",
+					...clearBar
+				},
+				"progress&::-webkit-progress-value": {
+					WebkitAppearance: "none",
+					...clearBar
+				}
+			}
+		} },
+		striped: { true: { nest: {
+			"progress&::-webkit-progress-value": { ...stripedFill },
+			"progress&::-moz-progress-bar": { ...stripedFill }
+		} } },
+		size: {
+			sm: { height: tokens.spacing[1] },
+			md: { height: tokens.spacing[2] },
+			lg: { height: tokens.spacing[3] }
+		}
+	}
+});
 // ../../packages/runtime/src/dialog/dialog.machine.ts
 var SCOPE = "dialog";
 function panelOf(el) {
@@ -17783,133 +17994,50 @@ var require_jsx_runtime = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // examples/react/subjects/Styles.tsx
 var import_client = require_client();
 var import_jsx_runtime = require_jsx_runtime();
-var METRICS = [
-	["Deploys this week", "18"],
-	["Median roll-out", "4m 12s"],
-	["Failed releases", "0"]
-];
-var SWATCHES = [
-	["primary", tokens.color.primary],
-	["accent", tokens.color.accent],
-	["success", tokens.color.success],
-	["warning", tokens.color.warning],
-	["danger", tokens.color.danger]
-];
+var ready = 34;
+var total = 50;
 function App() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		className: ui({
-			display: "flex",
-			flexDirection: "column",
-			gap: tokens.spacing[4],
-			padding: tokens.spacing[6],
-			backgroundColor: tokens.color.surface_raised,
-			borderWidth: tokens.border.width,
-			borderStyle: "solid",
-			borderColor: tokens.color.border,
+			display: "grid",
+			gap: tokens.spacing[3],
+			padding: tokens.spacing[5],
 			borderRadius: tokens.radius.lg,
-			boxShadow: tokens.shadow.sm,
-			states: { hover: { borderColor: tokens.color.border_strong } }
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.sm
 		}),
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: ui({
 					textStyle: "overline",
-					color: tokens.color.text_muted
+					color: tokens.color.primary
 				}),
-				children: "Tokens, not classes"
+				children: "Production"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: ui({
-					textStyle: "heading",
+					textStyle: "title",
 					margin: 0
 				}),
-				children: "One card, styled entirely from the theme"
+				children: "Checkout API · v2.4.0"
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: ui({
-					textStyle: "body",
-					color: tokens.color.text_muted,
-					margin: 0
-				}),
-				children: "Everything below — type ramp, spacing scale, radii, shadows, ink — is spent from tokens through ui(). Switch the theme above and the same code re-skins."
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("progress", {
+				className: progress(),
+				"aria-label": "Rollout progress",
+				value: ready,
+				max: total
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: ui({
-					display: "flex",
-					flexWrap: "wrap",
-					gap: tokens.spacing[8]
+					textStyle: "caption",
+					color: tokens.color.text_muted
 				}),
-				children: METRICS.map(([label, value]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: ui({
-						display: "flex",
-						flexDirection: "column",
-						gap: tokens.spacing[1]
-					}),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: ui({ textStyle: "display" }),
-						children: value
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: ui({
-							textStyle: "caption",
-							color: tokens.color.text_muted
-						}),
-						children: label
-					})]
-				}, label))
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: ui({
-					display: "flex",
-					flexDirection: "column",
-					gap: tokens.spacing[2]
-				}),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: ui({
-						height: tokens.spacing[2],
-						backgroundColor: tokens.color.surface,
-						borderRadius: tokens.radius.full,
-						overflow: "hidden"
-					}),
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: ui({
-						height: "100%",
-						width: "68%",
-						backgroundColor: tokens.color.primary,
-						borderRadius: tokens.radius.full
-					}) })
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: ui({
-						textStyle: "caption",
-						color: tokens.color.text_muted
-					}),
-					children: "Roll-out progress"
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: ui({
-					display: "flex",
-					flexWrap: "wrap",
-					gap: tokens.spacing[4]
-				}),
-				children: SWATCHES.map(([name, token]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: ui({
-						display: "flex",
-						flexDirection: "column",
-						alignItems: "center",
-						gap: tokens.spacing[1]
-					}),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: ui({
-						width: tokens.spacing[8],
-						height: tokens.spacing[8],
-						borderRadius: tokens.radius.md,
-						backgroundColor: token
-					}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: ui({
-							textStyle: "caption",
-							color: tokens.color.text_muted
-						}),
-						children: name
-					})]
-				}, name))
+				children: [
+					ready,
+					" of ",
+					total,
+					" instances updated"
+				]
 			})
 		]
 	});

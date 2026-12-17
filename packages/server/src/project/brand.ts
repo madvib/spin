@@ -7,8 +7,8 @@
 import { compose } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
 import {
-  designLanguages,
-  isDesignLanguage,
+  brandParentDocument,
+  brandParentNames,
   validatePaletteFacet,
   validateSpacingFacet,
 } from "@spinjs/theme";
@@ -76,22 +76,20 @@ export function parentOfLayers(
   for (let i = tagged.length - 1; i >= 0; i--) {
     const name = tagged[i]!.layer["$extends"];
     if (typeof name !== "string") continue;
-    return isDesignLanguage(name)
-      ? { name, document: designLanguages[name] }
-      : { name, document: undefined };
+    return { name, document: brandParentDocument(name) };
   }
   return { name: undefined, document: undefined };
 }
 
 /** One brand directory, composed to the document the build serves. */
-async function composeBrand(dir: string, themesRoot: string): Promise<ThemeDocument | undefined> {
+export async function composeBrand(dir: string, themesRoot: string): Promise<ThemeDocument | undefined> {
   const tagged = await readBrandLayers(dir, themesRoot);
   if (tagged.length === 0) return undefined;
   const parent = parentOfLayers(tagged);
   if (parent.name !== undefined && parent.document === undefined) {
     throw new Error(
       `spin: brand "${dir}" is invalid: unknown design language "${parent.name}" in $extends — expected one of ${
-        Object.keys(designLanguages).join(", ")
+        brandParentNames().join(", ")
       }`,
     );
   }
@@ -122,15 +120,17 @@ function assertFacet(
   file: string,
   kind: "palette" | "spacing",
   document: ThemeDocument,
+  owner?: { name: string; theme: ThemeDocument },
 ): void {
   const report = kind === "palette"
-    ? validatePaletteFacet(document)
-    : validateSpacingFacet(document);
+    ? validatePaletteFacet(document, owner?.theme)
+    : validateSpacingFacet(document, owner?.theme);
   if (!report.valid) {
     const details = report.issues
       .map((issue) => `${issue.path}: ${issue.message}`)
       .join("; ");
-    throw new Error(`spin: facet "${file}" is invalid: ${details}`);
+    const scope = owner ? ` for brand "${owner.name}"` : "";
+    throw new Error(`spin: facet "${file}"${scope} is invalid: ${report.error ?? details}`);
   }
 }
 
@@ -140,16 +140,21 @@ function fileFacet(
   full: string,
   stem: string,
   document: ThemeDocument,
+  owner?: string,
 ): void {
-  if (stem.endsWith(PALETTE_SUFFIX)) {
-    const name = stem.slice(0, -PALETTE_SUFFIX.length);
-    assertFacet(full, "palette", document);
-    facets.palettes[name] = document;
-  } else if (stem.endsWith(SPACING_SUFFIX)) {
-    const name = stem.slice(0, -SPACING_SUFFIX.length);
-    assertFacet(full, "spacing", document);
-    facets.spacings[name] = document;
+  const axis = stem.endsWith(PALETTE_SUFFIX)
+    ? "palette"
+    : stem.endsWith(SPACING_SUFFIX)
+    ? "spacing"
+    : undefined;
+  if (axis === undefined) return;
+  const name = stem.slice(0, -(axis.length + 1));
+  const brands = owner === undefined ? Object.keys(facets.themes) : [owner];
+  if (brands.length === 0) assertFacet(full, axis, document);
+  for (const brand of brands) {
+    assertFacet(full, axis, document, { name: brand, theme: facets.themes[brand]! });
   }
+  (axis === "palette" ? facets.palettes : facets.spacings)[name] = document;
 }
 
 /**
@@ -179,15 +184,14 @@ export async function loadProjectBrand(
   }
   // Sorted so a later brand's facet of the same name wins deterministically.
   const brands: string[] = [];
+  const shared: string[] = [];
   for (const entry of entries.sort()) {
     if (entry === REFERENCE_FILE) continue;
     const full = join(resolved.path, entry);
     if (entry.endsWith(JSON_SUFFIX)) {
       const stem = entry.slice(0, -JSON_SUFFIX.length);
       if (!stem.endsWith(PALETTE_SUFFIX) && !stem.endsWith(SPACING_SUFFIX)) continue;
-      const document = await readThemeJson(full);
-      if (document === undefined) continue;
-      fileFacet(facets, full, stem, document);
+      shared.push(entry);
       continue;
     }
     try {
@@ -200,12 +204,18 @@ export async function loadProjectBrand(
     } catch {
       continue;
     }
+    const composed = await composeBrand(full, resolved.path);
+    if (composed === undefined) continue;
     brands.push(entry);
+    facets.themes[entry] = composed;
+  }
+  for (const file of shared) {
+    const full = join(resolved.path, file);
+    const document = await readThemeJson(full);
+    if (document !== undefined) fileFacet(facets, full, file.slice(0, -JSON_SUFFIX.length), document);
   }
   for (const brand of brands) {
     const dir = join(resolved.path, brand);
-    const composed = await composeBrand(dir, resolved.path);
-    if (composed !== undefined) facets.themes[brand] = composed;
     let files: string[];
     try {
       files = (await readdir(join(dir, THEMES_DIR))).filter((name) =>
@@ -219,7 +229,7 @@ export async function loadProjectBrand(
       const stem = file.slice(0, -JSON_SUFFIX.length);
       const document = await readThemeJson(full);
       if (document === undefined) continue;
-      fileFacet(facets, full, stem, document);
+      fileFacet(facets, full, stem, document, brand);
     }
   }
   return facets;

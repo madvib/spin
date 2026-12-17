@@ -8,10 +8,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build } from "vite";
 import { run as runSpin } from "../../../../packages/dev/src/cli/main.ts";
-import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { firefox, type Browser, type Page } from "playwright-core";
 import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
-import { DOCS_GROUPS, TOP_SECTIONS } from "../shell/nav.ts";
+import { ALL_DOCS_PAGES, TOP_SECTIONS } from "../shell/nav.ts";
 
 const PORT = Number(process.env.DOCS_PORT ?? "5221");
 const URL = `http://localhost:${PORT}`;
@@ -23,10 +22,6 @@ const FIREFOX = process.env.SPIN_FIREFOX;
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
 let browser: Browser | undefined;
-
-function docRoutes(): readonly string[] {
-  return DOCS_GROUPS.flatMap((group) => group.items.map((item) => item.href));
-}
 
 async function waitForServer(url: string, timeoutMs: number): Promise<void> {
   const start = Date.now();
@@ -136,25 +131,7 @@ describe("docs routes", () => {
     }
   }, 30000);
 
-  test("the adoption guide explains how to migrate copied 0.2 components", async () => {
-    const page = await newPage();
-    try {
-      await page.goto(`${URL}/docs/getting-started/paths`, { waitUntil: "networkidle" });
-      expect(
-        await page.getByRole("heading", { name: "Upgrading from 0.2 alpha" }).innerText(),
-      ).toContain("Upgrading from 0.2 alpha");
-      const text = await page.locator("main").innerText();
-      expect(text).toContain("src/lib/components");
-      expect(text).toContain("acme-ui/components");
-      expect(text).toContain(".spin");
-      expect(text).toContain("getTriggerProps()");
-      expect(text).toContain("Trigger()");
-    } finally {
-      await page.close();
-    }
-  }, 60000);
-
-  for (const href of docRoutes()) {
+  for (const { href } of ALL_DOCS_PAGES) {
     test(`${href} renders its h1 with no errors and no leaked markdown`, async () => {
       const page = await newPage();
       const consoleErrors: string[] = [];
@@ -212,6 +189,88 @@ describe("docs routes", () => {
     await page.close();
   }, 60000);
 
+  test("code tips follow the colors and spacing on the page, including keyboard focus", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/primitives/custom-css`);
+      const header = page.getByRole("banner");
+      const appearance = header.getByRole("button", { name: "Appearance settings" });
+      const choose = async (option: string) => {
+        await appearance.click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+        await page.keyboard.press("Escape");
+      };
+      const tip = async (accessor: string, keyboard = false) => {
+        const token = page.locator("main pre span").filter({ hasText: accessor }).first();
+        await token.scrollIntoViewIfNeeded();
+        if (keyboard) await token.focus();
+        else await token.hover();
+        const text = await page.getByRole("tooltip").innerText({ timeout: 5000 });
+        return text.replace(/\s+/g, " ").trim();
+      };
+      const checkColor = async (path: string, keyboard = false) => {
+        const info = await tip(`tokens.color.${path.replaceAll("-", "_")}`, keyboard);
+        const [label, value] = info.split(" = ");
+        expect(label).toBe(`color.${path}`);
+        const colors = await page.evaluate(({ name, displayed }) => {
+          const css = getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`);
+          return [css, displayed].map((color) => {
+            const ctx = document.createElement("canvas").getContext("2d")!;
+            ctx.fillStyle = color.trim();
+            return ctx.fillStyle;
+          });
+        }, { name: path, displayed: value! });
+        expect(colors[1]).toBe(colors[0]);
+        return colors[0];
+      };
+      await choose("Material");
+      const material = await checkColor("primary");
+      await choose("Eucalyptus");
+      await page.waitForFunction(() => document.documentElement.dataset.palette === "eucalyptus");
+      const eucalyptus = await checkColor("primary");
+      expect(new Set([material, eucalyptus]).size).toBe(2);
+      await checkColor("on-primary", true);
+      const mode = header.locator("mode-picker-basic button");
+      if (await mode.getAttribute("aria-label") === "Switch to light mode") await mode.click();
+      await mode.click();
+      await page.waitForFunction(() => document.documentElement.dataset.mode === "dark");
+      await checkColor("primary", true);
+
+      await page.goto(`${URL}/docs/utilities/patterns`);
+      const panel = page.getByRole("group", { name: "Pattern layout preview" });
+      for (const density of ["Compact", "Spacious"]) {
+        await choose(density);
+        const gap = await panel.evaluate((node) =>
+          parseFloat(getComputedStyle(node).gap) / parseFloat(getComputedStyle(document.documentElement).fontSize));
+        expect(await tip("tokens.spacing[4]")).toBe(`spacing.4 = ${gap}rem`);
+      }
+    } finally {
+      await page.close();
+    }
+  }, 45000);
+
+  test("the reading path continues from the design system to agent tools", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/getting-started/overview`, { waitUntil: "networkidle" });
+      const rail = page.getByRole("navigation", { name: "Documentation" });
+      await rail.getByRole("link", { name: "Your design system" }).click();
+      await page.getByRole("navigation", { name: "Pagination" })
+        .getByRole("link", { name: /Working with agents/ }).click();
+      await page.waitForURL("**/docs/tooling/mcp");
+      expect(await page.locator("main h1").innerText()).toBe("Working with agents");
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole("button", { name: "Toggle navigation menu" }).click();
+      const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
+      await drawer.getByRole("link", { name: "Bundler Setup" }).click();
+      await page.waitForURL("**/docs/getting-started/install");
+      expect(await page.locator("main h1").innerText()).toBe("Bundler Setup");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("the legacy primitives route resolves to the primitives guide", async () => {
     const page = await newPage();
     await page.goto(`${URL}/docs/primitives`, { waitUntil: "domcontentloaded" });
@@ -234,13 +293,60 @@ describe("docs routes", () => {
     }
   }, 30000);
 
+  test("the primitives example resets a changed showtime and shares its form with Markdown readers", async () => {
+    const page = await newPage();
+    try {
+      const url = `${URL}/docs/primitives/overview`;
+      await page.goto(url, { waitUntil: "networkidle" });
+      const main = page.getByRole("main");
+      const showtime = main.getByRole("combobox", { name: "Showtime" });
+      await showtime.selectOption({ label: "8:00 pm" });
+      expect(await showtime.inputValue()).toBe("8:00 pm");
+      await main.getByRole("button", { name: "Reset" }).click();
+      expect(await showtime.inputValue()).toBe("6:00 pm");
+      const code = await main.getByRole("group", { name: "Showtime.tsx" }).locator("pre").innerText();
+      expect(code).toContain('type="reset"');
+      expect(await (await fetch(`${url}.md`)).text()).toContain(code);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("custom primitives link to the HTML element catalog", async () => {
     const page = await newPage();
     try {
       await page.goto(`${URL}/docs/primitives/custom-css`, { waitUntil: "networkidle" });
       await page.getByRole("link", { name: "the component catalog" }).click();
       await page.waitForURL("**/components?kind=primitives");
-      expect(await page.locator("main").innerText()).toContain("Styled native HTML tags");
+      const button = page.getByRole("main").getByRole("link", { name: /Button <button>/ });
+      await button.click();
+      await page.waitForURL("**/components/button");
+      expect(await page.title()).toContain("Button");
+      await page.getByRole("main").getByRole("button", { name: "Code", exact: true }).first().click();
+      expect(await page.locator("main pre").first().innerText()).toContain('from "@<your-design-system>/primitives"');
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("code cards identify the destination separately from the source to copy", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/getting-started/design-systems`);
+      const configs = page.getByRole("group", { name: "spin.ts", exact: true });
+      expect(await configs.first().locator("pre").innerText()).toContain('from "./spin/index.ts"');
+      expect(await configs.last().locator("pre").innerText()).toContain('from "@<your-design-system>"');
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${URL}/docs/components/spin-tutorial`);
+      const boxOffice = page.getByRole("group", { name: "spin/components/box-office.spin" });
+      expect(await boxOffice.getByText("spin/components/box-office.spin", { exact: true }).innerText())
+        .toBe("spin/components/box-office.spin");
+      expect(await boxOffice.locator("pre").innerText()).toStartWith('<script lang="ts">');
+      const copy = boxOffice.getByRole("button", { name: "Copy spin/components/box-office.spin" });
+      await copy.click();
+      await copy.getByText("Copied", { exact: true }).waitFor();
+      expect(await boxOffice.evaluate((node) => node.getBoundingClientRect().right <= innerWidth)).toBe(true);
     } finally {
       await page.close();
     }
@@ -259,11 +365,35 @@ describe("docs routes", () => {
       expect(await syntax.text()).toContain("show={expr}");
       const tutorial = await fetch(`${URL}/docs/components/spin-tutorial.md`);
       expect(tutorial.headers.get("content-type")).toContain("text/markdown");
-      expect(await tutorial.text()).toContain("spin/components/desk.spin");
+      expect(await tutorial.text()).toContain("spin/components/box-office.spin");
     } finally {
       await page.close();
     }
   }, 30000);
+
+  test("CLI Reference renders commands and matches its Markdown", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/tooling/cli`, { waitUntil: "networkidle" });
+      const text = await page.getByRole("main").innerText();
+      expect(text).toContain("spin init options");
+      expect(text).toContain("--specifier-prefix");
+      expect(text).toContain("strictClasses");
+      expect(text).toContain("@spinjs/dev/plugin");
+      expect(text).toContain("@spinjs/dev/mcp/main");
+
+      const markdown = await fetch(`${URL}/docs/tooling/cli.md`);
+      expect(markdown.ok).toBe(true);
+      const body = await markdown.text();
+      expect(body).toContain("## Commands and flags");
+      expect(body).toContain("### spin init options");
+      expect(body).toContain("--specifier-prefix");
+      expect(body).toContain("@spinjs/dev/plugin");
+      expect(body).toContain("@spinjs/dev/mcp/main");
+    } finally {
+      await page.close();
+    }
+  }, 60000);
 
   test("Markdown for Agents serves /llms.txt and .md endpoints", async () => {
     const llms = await fetch(`${URL}/llms.txt`);
@@ -297,8 +427,6 @@ describe("docs routes", () => {
 
 describe("tables", () => {
   const TABLE_PAGES = [
-    "/docs/getting-started/overview",
-    "/docs/getting-started/paths",
     "/docs/theme/reference",
     "/docs/tooling/cli",
     "/docs/tooling/lints",
@@ -336,33 +464,66 @@ describe("bundler picker", () => {
       const rspack = tabs.getByRole("tab", { name: "Rspack" });
       expect(await rspack.getAttribute("aria-selected")).toBe("true");
       expect(await rspack.evaluate((element) => element === document.activeElement)).toBe(true);
-      expect(await page.locator("main pre").nth(1).innerText()).toContain("spin.rspack()");
+      const panel = page.getByRole("tabpanel");
+      expect(await panel.innerText()).toContain("spin.rspack()");
       await page.keyboard.press("End");
       expect(await tabs.getByRole("tab", { name: "Bun" }).getAttribute("aria-selected")).toBe(
         "true",
       );
-      expect(await page.locator("main pre").nth(1).innerText()).toContain("spin.bun()");
+      expect(await panel.innerText()).toContain("Bun.build(");
+      expect(await panel.innerText()).toContain("spin.bun()");
     } finally {
       await page.close();
     }
   }, 60000);
 
-  test("quickstart presents executable install commands on separate lines", async () => {
+  test("quickstart gives readers and agents the same Studio launcher and setup guides", async () => {
     const page = await newPage();
     try {
-      await page.goto(`${URL}/docs/getting-started/quickstart`, { waitUntil: "networkidle" });
-      const frame = page.getByRole("button", { name: "Copy Install packages" }).locator("../..");
-      expect(await frame.locator("pre").innerText()).toBe(
-        "npm install -D @spinjs/dev\nnpm install @spinjs/spin",
-      );
+      const url = `${URL}/docs/getting-started/quickstart`;
+      await page.goto(url, { waitUntil: "networkidle" });
+      const main = page.getByRole("main");
+      const command = "npx @spinjs/dev init";
+      expect(await main.locator("pre").first().innerText()).toBe(command);
+      const md = await fetch(`${url}.md`);
+      expect(md.headers.get("content-type")).toContain("text/markdown");
+      const text = await md.text();
+      expect(text).toContain(command);
+      for (const guide of ["/docs/getting-started/design-systems#share-the-system-across-apps", "/docs/tooling/mcp"]) {
+        const link = main.locator(`a[href="${guide}"]`);
+        expect(text).toContain(`[${await link.innerText()}](${guide})`);
+      }
+      for (const example of ["React", "JavaScript"]) {
+        const code = await main.getByRole("group", { name: example, exact: true }).locator("pre").innerText();
+        expect(text).toContain(code);
+      }
+      const option = main.getByRole("checkbox", { name: "Email me a receipt" });
+      await main.locator("label").filter({ hasText: "Email me a receipt" }).click();
+      const fill = () => option.evaluate(async (node) => {
+        await Promise.all(node.getAnimations().map((animation) => animation.finished));
+        return getComputedStyle(node).backgroundColor;
+      });
+      const original = await fill();
+      await page.getByRole("button", { name: "Appearance settings" }).click();
+      const palette = page.getByRole("option", { name: "Graphite", exact: true });
+      await palette.click();
+      const changed = await fill();
+      expect(changed).toBe(await palette.evaluate((node) => getComputedStyle(node).backgroundColor));
+      expect(new Set([original, changed]).size).toBe(2);
+      expect(await option.isChecked()).toBe(true);
+      await page.keyboard.press("Escape");
+      await main.locator('a[href$="#share-the-system-across-apps"]').click();
+      const shared = page.getByRole("heading", { name: "Share the system across apps" });
+      await shared.waitFor();
+      expect(await shared.evaluate((node) => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return top >= 0 && bottom <= innerHeight;
+      })).toBe(true);
     } finally {
       await page.close();
     }
   }, 60000);
 
-  // Screen fixtures for the story drill below. The quickstart page itself is
-  // a wiring reference now; these guard that a first screen built from the
-  // documented imports still works end to end.
   const FIXTURE_IMPORTS = `import { ui } from "@spinjs/spin";
 import { button, field } from "acme-ui/primitives";
 import { tokens } from "acme-ui/tokens";`;
@@ -424,14 +585,18 @@ import App from "./App.tsx";
 createRoot(document.getElementById("root")!).render(<App />);`,
     vanillaScreen: `${FIXTURE_ENTRY}
 ${FIXTURE_IMPORTS}
+import { receiptOption } from "./receipt.ts";
 
 ${FIXTURE_VANILLA_FORM}
+form.append(receiptOption());
 ${FIXTURE_RESET}`,
     reactScreen: `${FIXTURE_IMPORTS}
+import { ReceiptOption } from "./receipt.tsx";
 
 export default function App() {
   return (
 ${FIXTURE_REACT_FORM}
+      <ReceiptOption />
 ${FIXTURE_REACT_RESET}`,
     componentsEntry: FIXTURE_COMPONENTS_ENTRY,
     vanillaSelectScreen: `${FIXTURE_ENTRY}
@@ -520,7 +685,12 @@ ${FIXTURE_REACT_RESET}`,
         const exit = await runSpin([...args, "--root", root], (line) => messages.push(line), (line) => messages.push(line));
         expect(exit, messages.join("\n")).toBe(0);
       };
-      await command(GETTING_STARTED_SNIPPETS.initAcme);
+      await command("npx spin init --yes --name acme --prefix acme --bundler vite --linter none");
+      page = await newPage();
+      await page.goto(`${URL}/docs/getting-started/quickstart`);
+      const example = page.getByRole("group", { name: vanilla ? "JavaScript" : "React", exact: true });
+      const receipt = (await example.locator("pre").innerText()).replaceAll("@<your-design-system>", "acme-ui");
+      await writeFile(join(root, vanilla ? "src/receipt.ts" : "src/receipt.tsx"), receipt);
       const screen = join(root, vanilla ? "src/main.ts" : "src/App.tsx");
       if (!vanilla) await writeFile(join(root, "src/main.tsx"), FIXTURES.reactEntry);
       await writeFile(screen, vanilla ? FIXTURES.vanillaScreen : FIXTURES.reactScreen);
@@ -534,8 +704,19 @@ ${FIXTURE_REACT_RESET}`,
           return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
         },
       });
-      page = await newPage();
       await page.goto(preview.url.href);
+      const option = page.getByRole("checkbox", { name: "Email me a receipt" });
+      const fill = () => option.evaluate(async (input) => {
+        await Promise.all(input.getAnimations().map((animation) => animation.finished));
+        return getComputedStyle(input).backgroundColor;
+      });
+      const fieldFill = await fill();
+      await page.getByText("Email me a receipt", { exact: true }).click();
+      expect(await option.isChecked()).toBe(true);
+      const reset = page.getByRole("button", { name: "Reset name" });
+      expect(await fill()).toBe(await reset.evaluate((button) => getComputedStyle(button).backgroundColor));
+      await option.press("Space");
+      expect(await fill()).toBe(fieldFill);
       const name = page.getByLabel("Order name");
       await name.fill("One-off delivery");
       await page.getByRole("button", { name: "Reset name" }).click();
@@ -566,38 +747,39 @@ ${FIXTURE_REACT_RESET}`,
 
   for (const framework of ["vanilla", "React"] as const) {
     test(
-      `the ${framework} quickstart builds and updates the order when a fruit is selected`,
+      `the ${framework} quickstart builds a branded setting and the app can add a Select`,
       () => tryQuickstart(framework),
       120000,
     );
   }
 
-  const TABS = [
-    "Vite",
-    "Rspack",
-    "webpack",
-    "Rollup",
-    "Rolldown",
-    "esbuild",
-    "Bun",
-  ] as const;
-  for (const href of ["/docs/getting-started/install"] as const) {
-    test(`${href} switches between all supported bundlers`, async () => {
-      const page = await newPage();
-      await page.goto(`${URL}${href}`, { waitUntil: "networkidle" });
-      const tablist = page.getByRole("tablist", { name: "Bundler" });
-      await tablist.scrollIntoViewIfNeeded();
-      const seen = new Set<string>();
-      for (const name of TABS) {
-        await tablist.getByRole("tab", { name }).click();
-        const code = await page.locator("main pre").nth(1).innerText();
-        expect(code.length).toBeGreaterThan(0);
-        seen.add(name);
+  test("Bundler Setup gives readers and agents the same plugin and stylesheet imports", async () => {
+    const page = await newPage();
+    try {
+      const url = `${URL}/docs/getting-started/install`;
+      await page.goto(url, { waitUntil: "networkidle" });
+      const markdown = await (await fetch(`${url}.md`)).text();
+      const tabs = page.getByRole("tablist", { name: "Bundler" }).getByRole("tab");
+      for (const tab of await tabs.all()) {
+        const name = await tab.innerText();
+        await tab.click();
+        const code = await page.getByRole("tabpanel", { name, exact: true }).locator("pre").innerText();
+        expect(code).toContain(`spin.${name.toLowerCase()}()`);
+        expect(markdown).toContain(code);
       }
-      expect([...seen].sort()).toEqual([...TABS].sort());
+      const main = await page.getByRole("main").innerText();
+      for (const statement of [
+        'import designSystem from "./spin/index.ts";',
+        'export default designSystem({ brand: "your-brand" });',
+        'import "@<your-design-system>/styles.css";',
+      ]) {
+        expect(main).toContain(statement);
+        expect(markdown).toContain(statement);
+      }
+    } finally {
       await page.close();
-    }, 60000);
-  }
+    }
+  }, 60000);
 });
 
 describe("components world", () => {
@@ -632,10 +814,14 @@ describe("components world", () => {
     await fruit.click();
     await page.locator("select-basic").getByRole("option", { name: "Apple", exact: true }).click();
     expect(await fruit.innerText()).toBe("Apple");
-    const body = await page.locator("main").first().innerText();
-    expect(body).toContain("Props & events");
-    expect(body).toContain("Props");
-    expect(body).toContain("Events");
+    const contract = page.getByRole("main");
+    expect(await contract.innerText()).toMatch(/\bitems\b/);
+    const change = contract.getByRole("row").filter({ has: page.getByRole("cell", { name: "value-change", exact: true }) });
+    expect(await change.getByRole("cell").allInnerTexts()).toEqual(["value-change", "onValueChange"]);
+    await contract.getByRole("button", { name: "Code", exact: true }).first().click();
+    const code = await contract.locator("section pre").filter({ hasText: "@spinjs/spin/select" }).first().innerText();
+    expect(code).toContain('from "@<your-design-system>/primitives"');
+    expect(code).toContain('from "@<your-design-system>/icons"');
     await page.close();
   }, 60000);
 
@@ -643,19 +829,40 @@ describe("components world", () => {
     const page = await newPage();
     try {
       await page.goto(`${URL}/components/radio`, { waitUntil: "domcontentloaded" });
-      const stacked = page.locator("main section").filter({
-        has: page.getByRole("radiogroup", { name: "Stacked", exact: true }),
-      });
+      const stacked = page.getByRole("region", { name: "Stacked" });
       await stacked.getByRole("radio", { name: "staging", exact: true }).check();
       expect(await stacked.getByRole("radio", { name: "staging", exact: true }).isChecked()).toBe(true);
       await stacked.getByRole("button", { name: "Code", exact: true }).click();
-      const code = page.locator("main section pre").filter({ hasText: 'aria-label="Stacked"' });
+      const code = stacked.locator("pre");
       await code.waitFor();
       const text = await code.innerText();
+      expect(text).toContain('import { label, radio } from "@<your-design-system>/primitives"');
+      expect(text).toContain('import { ui } from "@spinjs/spin"');
+      expect(text).toContain('import { tokens } from "@<your-design-system>/tokens"');
       expect(text).toContain('flexDirection: "column"');
       expect(text).toContain("class={label({})}");
       expect(text).toContain("class={radio({})}");
       expect(text).toContain('name="stack"');
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("catalog examples include the imports for slots, icons and switches", async () => {
+    const page = await newPage();
+    try {
+      for (const [slug, binding, module] of [
+        ["card", "card", "primitives"],
+        ["icon", "icon", "icons"],
+        ["switch", "switchInput", "primitives"],
+      ] as const) {
+        await page.goto(`${URL}/components/${slug}`);
+        const main = page.getByRole("main");
+        await main.getByRole("button", { name: "Code", exact: true }).first().click();
+        const code = await main.locator("section pre").filter({ hasText: `${binding}(` }).first().innerText();
+        const statement = code.split("\n").find((line) => line.includes(`from "@<your-design-system>/${module}"`));
+        expect(statement).toMatch(new RegExp(`\\b${binding}\\b`));
+      }
     } finally {
       await page.close();
     }
@@ -940,9 +1147,63 @@ describe("components world", () => {
 });
 
 describe("guide demos", () => {
+  test("the language preview shows the primary color for each mode without switching the page", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/theme/overview`, { waitUntil: "networkidle" });
+      const main = page.getByRole("main");
+      await main.getByRole("button", { name: "minimal", exact: true }).click();
+      const preview = main.getByRole("group", { name: "Preview mode" });
+      const pageMode = await page.locator("html").getAttribute("data-mode");
+      const colors = new Set<string>();
+      for (const mode of ["light", "dark"]) {
+        await preview.getByRole("button", { name: mode }).click();
+        const primary = main.getByRole("figure", { name: "color.primary" });
+        const color = await primary.evaluate((node) => {
+          const ctx = document.createElement("canvas").getContext("2d")!;
+          ctx.fillStyle = getComputedStyle(node.querySelector("[aria-hidden]")!).backgroundColor;
+          return ctx.fillStyle;
+        });
+        expect(await primary.innerText()).toContain(color);
+        expect(await page.locator("html").getAttribute("data-mode")).toBe(pageMode);
+        colors.add(color);
+      }
+      expect(colors.size).toBe(2);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the current article marker follows the selected design language", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/why`, { waitUntil: "networkidle" });
+      const title = await page.getByRole("main").getByRole("heading", { level: 1 }).innerText();
+      const rail = page.getByRole("navigation", { name: "Documentation" });
+      const article = rail.getByRole("link", { name: title, exact: true });
+      expect(await article.getAttribute("href")).toBe("/docs/getting-started/overview");
+
+      await page.getByRole("button", { name: "Appearance settings" }).click();
+      const colors = new Set<string>();
+      for (const name of ["Material", "Editorial"]) {
+        const option = page.getByRole("option", { name, exact: true });
+        await option.click();
+        const marker = await article.evaluate(async (link) => {
+          await Promise.all(link.getAnimations().map((animation) => animation.finished));
+          return getComputedStyle(link).borderInlineStartColor;
+        });
+        expect(marker).toBe(await option.evaluate((node) => getComputedStyle(node).backgroundColor));
+        colors.add(marker);
+      }
+      expect(colors.size).toBe(2);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("inline previews fit without internal scrolling and use themed scrollbars", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/getting-started/overview`, {
+    await page.goto(`${URL}/docs/utilities/overview`, {
       waitUntil: "domcontentloaded",
     });
     await page.waitForSelector('iframe[title="Spin example"]');
@@ -953,7 +1214,9 @@ describe("guide demos", () => {
       frame = page.frames().find((candidate) => candidate.url().endsWith("/examples/shell.html"));
     }
     expect(frame).toBeDefined();
-    await frame!.waitForSelector("fieldset");
+    await frame!.getByRole("heading").waitFor();
+    const bar = frame!.getByRole("progressbar", { name: "Rollout progress" });
+    expect(await bar.evaluate((node) => (node as HTMLProgressElement).position)).toBe(34 / 50);
     const measure = () =>
       frame!.evaluate(() => {
         const root = document.querySelector<HTMLElement>("#root");
@@ -997,6 +1260,91 @@ describe("guide demos", () => {
     await page.close();
   }, 60000);
 
+  test("the address layout responds to viewport width and the reader's spacing choice", async () => {
+    const page = await newPage();
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${URL}/docs/utilities/overview`, { waitUntil: "networkidle" });
+      const addresses = page.getByRole("group", { name: "Addresses", exact: true });
+      const layout = () => addresses.evaluate((grid) => {
+        const [first, second] = Array.from(grid.children, (child) => child.getBoundingClientRect());
+        return { across: second!.left > first!.left, gap: second!.top - first!.bottom };
+      });
+      const regular = await layout();
+      expect(regular.gap).toBeGreaterThan(0);
+      await page.getByRole("button", { name: "Compact spacing" }).click();
+      const compact = await layout();
+      expect(compact.gap).toBeGreaterThan(0);
+      expect(compact.gap).toBeLessThan(regular.gap);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      expect((await layout()).across).toBe(true);
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
+  test("the Utility Catalog finds CSS spellings, style controls and state keys", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/utilities/catalog`, { waitUntil: "networkidle" });
+      const main = page.getByRole("main");
+      const search = main.getByRole("searchbox", { name: "Find a property or key" });
+      const status = main.getByRole("status");
+      await status.filter({ hasText: "CSS properties" }).waitFor();
+      expect(await main.getByRole("heading", { name: "Style controls", exact: true }).isVisible())
+        .toBe(true);
+
+      await search.fill("background-color");
+      await status.filter({ hasText: "1 property" }).waitFor();
+      expect(await main.locator("code").filter({ hasText: /^backgroundColor$/ }).count()).toBe(1);
+
+      await search.fill("border radius");
+      await status.filter({ hasText: "1 property" }).waitFor();
+      expect(await main.locator("code").filter({ hasText: /^borderRadius$/ }).count()).toBe(1);
+
+      await search.fill("textStyle");
+      await status.filter({ hasText: "Style controls" }).waitFor();
+      expect(await main.innerText()).toContain('textStyle: "body"');
+
+      await search.fill("hover");
+      await status.filter({ hasText: "Style controls" }).waitFor();
+      expect(await main.locator("li code").filter({ hasText: /^hover$/ }).count()).toBe(1);
+
+      await main.getByRole("button", { name: "Clear search" }).click();
+      expect(await search.inputValue()).toBe("");
+      await status.filter({ hasText: "CSS properties" }).waitFor();
+
+      await search.fill("zzz-not-a-property");
+      await status.filter({ hasText: "No matching properties or keys" }).waitFor();
+
+      const markdown = await fetch(`${URL}/docs/utilities/catalog.md`);
+      expect(markdown.ok).toBe(true);
+      const text = await markdown.text();
+      expect(text).toContain("## Style controls");
+      expect(text).toContain("### State keys");
+      expect(text).toContain("Only valid inside a pseudo-element state");
+    } finally {
+      await page.close();
+    }
+  }, 60000);
+
+  test("the styling guide opens the playground in the reader’s chosen framework", async () => {
+    const page = await newPage();
+    try {
+      await page.goto(`${URL}/docs/utilities/overview`, { waitUntil: "networkidle" });
+      await page.getByRole("combobox", { name: "Example framework" }).selectOption({ label: "Vue" });
+      await page.getByRole("button", { name: "Show source" }).click();
+      const source = page.getByRole("group", { name: "src/App.vue" }).locator("pre");
+      expect(await source.innerText()).toContain('from "playground-ui/tokens"');
+      await page.getByRole("link", { name: "Open in Playground" }).click();
+      const frameworks = page.getByRole("group", { name: "framework" });
+      expect(await frameworks.getByRole("button", { name: "Vue" }).getAttribute("aria-pressed"))
+        .toBe("true");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
+
   test("code snippets wrap instead of scrolling horizontally", async () => {
     const page = await newPage();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1029,16 +1377,31 @@ describe("guide demos", () => {
     await page.close();
   }, 60000);
 
-  test("/docs/components/machines runs the signal demo", async () => {
+  test("Select keeps the previous choice on Escape and commits the highlight on Enter", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/docs/components/machines`, {
-      waitUntil: "networkidle",
-    });
-    await page.getByRole("button", { name: "count(count() + 1)" }).click();
-    const body = await page.locator("main").first().innerText();
-    expect(body).toContain("count: 1, doubled: 2");
-    await page.close();
-  }, 60000);
+    try {
+      await page.goto(`${URL}/docs/components/machines`, { waitUntil: "networkidle" });
+      const demo = page.getByRole("group", { name: "Select machine" });
+      const send = (name: string) => demo.getByRole("button", { name, exact: true }).click();
+      const read = (name: string) => demo.getByRole("status", { name }).innerText();
+      await send("Open");
+      await send("Next option");
+      expect(await read("State")).toBe("open");
+      expect(await read("Highlighted")).toBe("8:00 pm");
+      expect(await read("Selected")).toBe("6:00 pm");
+      await send("Escape");
+      expect(await read("State")).toBe("focused");
+      expect(await read("Selected")).toBe("6:00 pm");
+      await send("Open");
+      expect(await read("Highlighted")).toBe("6:00 pm");
+      await send("Next option");
+      await send("Enter");
+      expect(await read("Selected")).toBe("8:00 pm");
+      expect(await read("State")).toBe("focused");
+    } finally {
+      await page.close();
+    }
+  }, 30000);
 });
 
 describe("search and studio", () => {
@@ -1059,6 +1422,34 @@ describe("search and studio", () => {
     expect(h1?.trim()).toBe("Quickstart");
     await page.close();
   }, 60000);
+
+  test("search opens a guide by code, CLI flag or tool name and Back restores the article title", async () => {
+    const page = await newPage();
+    try {
+      const start = `${URL}/docs/getting-started/overview`;
+      await page.goto(start, { waitUntil: "networkidle" });
+      expect(await page.title()).toContain("Why Spin?");
+      for (const [term, title, route] of [
+        ["autoFit", "Patterns", "/docs/utilities/patterns"],
+        ["--specifier-prefix", "CLI Reference", "/docs/tooling/cli"],
+        ["brand_draft", "Working with agents", "/docs/tooling/mcp"],
+      ] as const) {
+        await page.keyboard.press("Control+k");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("combobox").fill(term);
+        await dialog.getByRole("option", { selected: true }).filter({ hasText: title }).waitFor();
+        await page.keyboard.press("Enter");
+        await page.waitForURL(`${URL}${route}`);
+        await page.getByRole("main").getByRole("heading", { name: title, exact: true }).waitFor();
+        expect(await page.title()).toContain(title);
+        await page.goBack();
+        await page.waitForURL(start);
+        expect(await page.title()).toContain("Why Spin?");
+      }
+    } finally {
+      await page.close();
+    }
+  }, 45000);
 
   test("svelte search surfaces and navigates to the element API guide", async () => {
     const page = await newPage();
@@ -1093,22 +1484,30 @@ describe("search and studio", () => {
     await page.close();
   }, 60000);
 
-  test("/studio embeds the interactive Studio sandbox with the single bar", async () => {
+  test("Studio opens across the window and returns to the site", async () => {
     const page = await newPage();
-    await page.goto(`${URL}/studio`, {
-      waitUntil: "domcontentloaded",
-    });
-    const frame = page.frameLocator("main iframe");
-    const bar = frame.locator("#app header").first();
-    await bar.waitFor({ state: "visible", timeout: 30000 });
-    const nav = frame.locator('[data-testid="studio-nav"]').first();
-    await nav.waitFor({ state: "visible", timeout: 30000 });
-    const barBox = await bar.boundingBox();
-    const navBox = await nav.boundingBox();
-    expect(barBox).not.toBeNull();
-    expect(navBox).not.toBeNull();
-    expect(navBox!.y).toBeGreaterThanOrEqual(barBox!.y);
-    expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
-    await page.close();
-  }, 90000);
+    try {
+      await page.goto(`${URL}/studio`);
+      const workspace = page.getByRole("main").locator("iframe");
+      const frame = workspace.contentFrame();
+      const bar = frame.locator("header").first();
+      await bar.waitFor({ timeout: 30000 });
+      const nav = frame.locator('[data-testid="studio-nav"]').first();
+      await nav.waitFor({ timeout: 30000 });
+      const bounds = await nav.boundingBox();
+      const toolbar = await bar.boundingBox();
+      expect(bounds!.y).toBeGreaterThanOrEqual(toolbar!.y);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(toolbar!.y + toolbar!.height + 1);
+      expect(await workspace.evaluate((frame) => {
+        const { left, right, bottom } = frame.getBoundingClientRect();
+        return [left, innerWidth - right, innerHeight - bottom];
+      })).toEqual([0, 0, 0]);
+      await page.getByRole("link", { name: "Back to Spin" }).click();
+      await page.waitForURL(`${URL}/`);
+      await page.getByRole("button", { name: /Quickstart/ }).click();
+      await page.waitForURL("**/docs/getting-started/quickstart");
+    } finally {
+      await page.close();
+    }
+  }, 60000);
 });

@@ -109,6 +109,8 @@ export interface ValidateOptions {
 
 /** Options for CSS emission. */
 export interface CssOptions {
+  /** A partial preview sheet must inherit the full theme's mode inventory. */
+  omitModeList?: boolean;
   /** Selector the base block is written under. Defaults to `:root`. */
   selector?: string;
   /** Prepended to every custom property name: prefix `p` -> `--p-color-brand`. */

@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import {
   expandExtends,
   generateTokens,
@@ -16,9 +16,19 @@ import { loadBrandMap } from "./brand-icons.ts";
 import { PROJECT_DIR } from "./facts.ts";
 import { designSystemPrefixes, loadSpinIntegration, type LoadedSpinIntegration } from "./integration.ts";
 
-export function brandThemesDir(root: string, dsRoot?: string): string {
+export function brandSourceThemesDir(root: string, dsRoot?: string): string {
   const dir = resolve(root, dsRoot ?? PROJECT_DIR);
   return basename(dir) === PROJECT_DIR ? dir : join(dir, PROJECT_DIR);
+}
+
+export function brandThemesDir(root: string, dsRoot?: string): string {
+  const source = brandSourceThemesDir(root, dsRoot);
+  const rel = relative(resolve(root), source).replace(/\\/g, "/");
+  const external =
+    rel === ".." ||
+    rel.startsWith("../") ||
+    source.replace(/\\/g, "/").includes("/node_modules/");
+  return external ? join(resolve(root), PROJECT_DIR) : source;
 }
 
 export function brandTokenModule(
@@ -68,9 +78,10 @@ export async function writeProjectBrandTypes(root: string, project?: LoadedSpinI
   const tokens = brandTokenModule(themes, prefixes);
   if (tokens === undefined) return;
   const dir = brandThemesDir(root, integration.dsRoot);
+  const sourceDir = brandSourceThemesDir(root, integration.dsRoot);
   const names = new Set(Object.keys(MINIMAL_ICONS.icons));
   for (const brand of Object.keys(themes)) {
-    const map = await loadBrandMap(dir, brand, MINIMAL_ICONS);
+    const map = await loadBrandMap(sourceDir, brand, MINIMAL_ICONS);
     for (const name of Object.keys(map.icons)) names.add(name);
   }
   const icons = brandIconDeclarations(prefixes, names, [...TABLER_ICONS.styles, ...PH_ICONS.styles]);

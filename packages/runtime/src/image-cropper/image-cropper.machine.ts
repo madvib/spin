@@ -13,8 +13,9 @@ import {
   isRecord,
   sliderThumb,
   type ViewFor,
-} from "@spinjs/spin/syntax";
-import type { DragDelta, DragPress } from "@spinjs/spin";
+  type DragDelta,
+  type DragPress,
+} from "../runtime/index.ts";
 import { imageCropperMachine } from "./image-cropper.fsm.ts";
 
 export { imageCropperMachine } from "./image-cropper.fsm.ts";

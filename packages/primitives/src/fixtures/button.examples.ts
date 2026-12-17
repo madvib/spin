@@ -23,7 +23,7 @@ ${inner}
 </div>`;
 
 export const buttonFixtureNote =
-  "Style a native button with button({}). Choose a tone to express emphasis, not to change its behavior.";
+  "Use `button()` on a native button. Choose a tone for emphasis and set `type` to control what the button does in a form.";
 
 export const BUTTON_CLASSES: readonly ClassDoc[] = [
   {

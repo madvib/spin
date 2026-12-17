@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@spinjs/spin": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",

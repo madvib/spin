@@ -12,7 +12,7 @@ export default function ComponentSpinSyntax(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title=".spin syntax"
-        lede="The component file format: setup script and reactive markup."
+        lede="The component file format: an optional setup script and reactive markup compiled to a custom element."
       />
       <Markdown text={spinSyntaxMd} />
     </main>

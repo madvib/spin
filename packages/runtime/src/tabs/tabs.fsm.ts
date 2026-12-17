@@ -39,12 +39,14 @@ export function tabsMachine(
     states: {
       idle: {
         on: {
+          "LIST.FOCUS": { target: "focused" },
           "VALUE.SET": { target: "idle", assign: setValue },
           "TAB.SELECT": { target: "idle", assign: selectTab },
         },
       },
       focused: {
         on: {
+          "LIST.BLUR": { target: "idle" },
           "VALUE.SET": { target: "focused", assign: setValue },
           "TAB.SELECT": { target: "focused", assign: selectTab },
         },

@@ -1,25 +1,12 @@
-/** Playground embed: compact preview on docs pages, full embed elsewhere. */
 import { A } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
-import type { JSX } from "solid-js";
+import { createSignal, For, Show, type JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
 import { ExamplePreview } from "../playground/example-preview.tsx";
-import {
-  SpinEmbed,
-  subjectFilePath,
-  subjectSource,
-  type PlaygroundFramework,
-} from "../playground/jibe-playground.tsx";
-import type { Subject } from "../../examples/subjects.ts";
-import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { subjectFilePath, subjectSource } from "../playground/jibe-playground.tsx";
+import { FRAMEWORKS } from "../../examples/subjects.ts";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { button } from "minimal-ui/primitives";
-
-export interface PlaygroundRecipe {
-  readonly id: string;
-  readonly title: string;
-  readonly subject: Subject;
-}
+import { button, field } from "minimal-ui/primitives";
 
 const ROOT_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
 const COMPACT_HEADER_CLASS = ui({
@@ -29,8 +16,12 @@ const COMPACT_HEADER_CLASS = ui({
   justifyContent: "between",
   gap: tokens.spacing[2],
 });
-const TITLE_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });
-const ACTIONS_CLASS = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[3] });
+const ACTIONS_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[3],
+});
 const TOGGLE_CLASS = cx(
   button({ tone: "bare" }),
   ui({
@@ -50,70 +41,45 @@ const PLAYGROUND_LINK_CLASS = ui({
   textDecorationLine: "none",
   states: { hover: { textDecorationLine: "underline" } },
 });
-const EMBED_HEIGHT_CLASS = ui({ height: rem(26) });
-const PREVIEW_HEIGHT_CLASS = ui({ height: rem(22) });
 
-const DEFAULT_RECIPE: PlaygroundRecipe = {
-  id: "styles",
-  title: "Styles & tokens",
-  subject: "styles",
-};
-
-export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [DEFAULT_RECIPE];
-
-export function PlaygroundEmbed(props: {
-  readonly exampleId?: string;
-  readonly title?: string;
-  readonly compact?: boolean;
-  readonly framework?: PlaygroundFramework;
-  readonly height?: string;
-}): JSX.Element {
+export function PlaygroundEmbed(): JSX.Element {
   const [showCode, setShowCode] = createSignal(false);
-  const recipe = () => PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ?? DEFAULT_RECIPE;
+  const [framework, setFramework] = createSignal<(typeof FRAMEWORKS)[number]>(FRAMEWORKS[0]);
 
   return (
     <div class={ROOT_CLASS}>
-      <Show
-        when={props.compact}
-        fallback={
-          <SpinEmbed
-            files={{}}
-            framework={props.framework ?? "solid"}
-            subject={recipe().subject}
-            activeFile={subjectFilePath(props.framework ?? "solid", recipe().subject)}
-            chrome="studio"
-            view="split"
-            height={props.height ?? EMBED_HEIGHT_CLASS}
-          />
-        }
-      >
-        <div class={COMPACT_HEADER_CLASS}>
-          <span class={TITLE_CLASS}>{props.title ?? recipe().title}</span>
-          <div class={ACTIONS_CLASS}>
-            <button
-              type="button"
-              onClick={() => setShowCode((v) => !v)}
-              class={TOGGLE_CLASS}
-            >
-              {showCode() ? "Hide source" : "Show source"}
-            </button>
-            <A href="/playground" class={PLAYGROUND_LINK_CLASS}>
-              Open in Playground →
-            </A>
-          </div>
+      <div class={COMPACT_HEADER_CLASS}>
+        <select
+          aria-label="Example framework"
+          class={cx(field({ size: "sm" }), ui({ width: "auto" }))}
+          onChange={(event) => setFramework(FRAMEWORKS[event.currentTarget.selectedIndex]!)}
+        >
+          <For each={FRAMEWORKS}>
+            {(item) => <option value={item.id}>{item.label}</option>}
+          </For>
+        </select>
+        <div class={ACTIONS_CLASS}>
+          <button
+            type="button"
+            aria-expanded={showCode()}
+            onClick={() => setShowCode((shown) => !shown)}
+            class={TOGGLE_CLASS}
+          >
+            {showCode() ? "Hide source" : "Show source"}
+          </button>
+          <A href={`/playground?framework=${framework().id}`} class={PLAYGROUND_LINK_CLASS}>
+            Open in Playground →
+          </A>
         </div>
-        <ExamplePreview
-          kind="module"
-          url={`/examples/${props.framework ?? "solid"}/index.js`}
-          height={props.height ?? PREVIEW_HEIGHT_CLASS}
+      </div>
+      <ExamplePreview kind="module" url={`/examples/${framework().id}/index.js`} />
+      <Show when={showCode()}>
+        <CodeFrame
+          verbatim
+          code={subjectSource(framework().id, "styles")}
+          lang={framework().lang}
+          title={subjectFilePath(framework().id, "styles")}
         />
-        <Show when={showCode()}>
-          <CodeFrame
-            code={subjectSource(props.framework ?? "solid", recipe().subject)}
-            lang={props.framework === "vue" ? "vue" : props.framework === "svelte" ? "svelte" : props.framework === "vanilla" ? "ts" : "tsx"}
-            title={subjectFilePath(props.framework ?? "solid", recipe().subject)}
-          />
-        </Show>
       </Show>
     </div>
   );

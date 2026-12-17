@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { PartStyleConfig } from "@spinjs/spin/syntax";
+import type { PartStyleConfig } from "@spinjs/spin";
 import type { SliderApi } from "./slider.machine.ts";
 
 // The derived api's public surface, pinned: removing a reader, method,

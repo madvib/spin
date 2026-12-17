@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { spin } from "../../src/plugin/plugin.ts";
+import * as runtime from "@spinjs/spinnaret/markup";
 import { designLanguages } from "@spinjs/theme";
 import {
   candidatesInFile,
@@ -58,6 +59,26 @@ test("the default Vite configuration rejects invalid classes in starter JSX", as
       () => Promise.resolve(plugin.load!("/__spin.css")),
       /bg-primry.*src\/App\.tsx.*generates no CSS/s,
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a production build reports inline styles after HTML optional end tags", async () => {
+  const root = await fixture({
+    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
+    "src/index.html": '<ul>\n<li>One\n<li>Two\n</ul>\n<p style="color: red">Bad</p>\n',
+  });
+  try {
+    const plugin = await stylesheetStage(spin.vite() as unknown as ViteOptions[]);
+    plugin.configResolved?.({ root, command: "build" });
+    let message = "";
+    try {
+      await plugin.load!("/__spin.css");
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    assert.match(message, /\[spin\] `style=` in src\/index\.html bypasses the theme/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -265,8 +286,7 @@ test("unresolved strings flag: glyphs, bare cores, and undeclared names", async 
   assert.equal(vocab.has("i-lucide-folder"), false);
 });
 
-test("computed class names stay silent and unexpanded groups expand", async () => {
-  const runtime = await import("@spinjs/spin/syntax");
+test("computed class names stay silent and unexpanded groups expand", () => {
   assert.deepEqual(
     candidatesInFile("a.tsx", "<div class={`p-4 ${tone}`}>x</div>", runtime),
     ["p-4"],
@@ -288,8 +308,7 @@ test("computed class names stay silent and unexpanded groups expand", async () =
   );
 });
 
-test("class-object keys are classes and condition literals stay silent", async () => {
-  const runtime = await import("@spinjs/spin/syntax");
+test("class-object keys are classes and condition literals stay silent", () => {
   const markup =
     '<div class={["flex", { "text-primary": row.name.endsWith(".tsx"), "text-muted": !row.name.endsWith(".tsx") }]}></div>';
   assert.deepEqual(candidatesInFile("tree.html", markup, runtime), [
@@ -304,8 +323,7 @@ test("class-object keys are classes and condition literals stay silent", async (
   ]);
 });
 
-test("class-array logical arms are checked as worn classes", async () => {
-  const runtime = await import("@spinjs/spin/syntax");
+test("class-array logical arms are checked as worn classes", () => {
   const markup =
     '<button class={["flex", active && "bg-primary", disabled ? "opacity-50" : "opacity-25"]}>Go</button>';
   assert.deepEqual(candidatesInFile("button.spin", markup, runtime), [

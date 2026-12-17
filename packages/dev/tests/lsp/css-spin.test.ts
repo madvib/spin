@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { recipeAnswers } from "@spinjs/diagnostics";
+import { themeVariables } from "@spinjs/diagnostics";
 import { minimalLanguage } from "@spinjs/theme";
 import {
   completionsAt,
@@ -22,7 +22,7 @@ test("diagnosticsFor flags <style> in .spin as no-handwritten-tokens", async () 
   try {
     await mkdir(join(root, "spin/local"), { recursive: true });
     await writeFile(join(root, "spin/local/tokens.json"), JSON.stringify(minimalLanguage));
-    const answers = recipeAnswers([minimalLanguage]);
+    const answers = themeVariables([minimalLanguage]);
     const spinSrc = [
       "<button>Save</button>",
       "<style>",
@@ -32,7 +32,6 @@ test("diagnosticsFor flags <style> in .spin as no-handwritten-tokens", async () 
     const diags = await diagnosticsFor(
       `file://${root}/spin/components/btn.spin`,
       { version: 1, languageId: "spin", text: spinSrc },
-      answers,
     );
     deepStrictEqual(diags.length, 1);
     deepStrictEqual(diags[0]!.code, "spin/no-handwritten-tokens");
@@ -46,7 +45,7 @@ test("completionsAt inside var(-- returns active theme custom properties and hov
   try {
     await mkdir(join(root, "spin/local"), { recursive: true });
     await writeFile(join(root, "spin/local/tokens.json"), JSON.stringify(minimalLanguage));
-    const answers = recipeAnswers([minimalLanguage]);
+    const answers = themeVariables([minimalLanguage]);
     const css = "button {\n  width: var(--color-p\n}\n";
     const uri = `file://${root}/spin/primitives/button.css`;
     const items = completionsAt(uri, css, 1, "  width: var(--color-p".length, answers);

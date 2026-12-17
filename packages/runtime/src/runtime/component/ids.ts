@@ -5,12 +5,18 @@
 
 export type IdFn = (part: string, slot?: unknown) => string;
 
+function partById(id: string, root?: () => Element) {
+  const tree = root?.().getRootNode();
+  const owner = tree && "getElementById" in tree ? tree as Document | ShadowRoot : document;
+  return owner.getElementById(id);
+}
+
 /** Focus a part by id: a missing node is a no-op, never a throw (the
  * element may not be in the document). */
-export function focuser(id: IdFn): (part: string, slot?: unknown) => void {
+export function focuser(id: IdFn, root?: () => Element): (part: string, slot?: unknown) => void {
   return (part, slot) => {
     if (typeof document === "undefined") return;
-    document.getElementById(id(part, slot))?.focus({ preventScroll: true });
+    partById(id(part, slot), root)?.focus({ preventScroll: true });
   };
 }
 
@@ -20,11 +26,12 @@ export function focuser(id: IdFn): (part: string, slot?: unknown) => void {
  * the node resolves through the same identity path `focuser` uses. */
 export function measurer(
   id: IdFn,
+  root?: () => Element,
 ): (part: string, slot?: unknown) => DOMRect | null {
   return (part, slot) => {
     if (typeof document === "undefined") return null;
-    const node = document.getElementById(id(part, slot));
-    if (!(node instanceof Element)) return null;
+    const node = partById(id(part, slot), root);
+    if (!node) return null;
     try {
       return node.getBoundingClientRect();
     } catch {

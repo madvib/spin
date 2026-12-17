@@ -54,11 +54,11 @@
         "focus-ring",
         "link",
         "neutral",
+        "on-danger",
         "surface-sunken",
         "scrim",
         "field",
-        "border-strong",
-        "on-danger"
+        "border-strong"
       ],
       "properties": {
         "text": {
@@ -1639,6 +1639,49 @@
             }
           }
         },
+        "on-danger": {
+          "type": "object",
+          "description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` — the role the contract requires, the floor is measured on, and the danger button and the danger badge wear — so the two names can never disagree.",
+          "additionalProperties": false,
+          "required": [
+            "$value"
+          ],
+          "properties": {
+            "$value": {},
+            "$type": {
+              "type": "string",
+              "enum": [
+                "color",
+                "boolean",
+                "dimension",
+                "fontFamily",
+                "fontWeight",
+                "duration",
+                "cubicBezier",
+                "number",
+                "strokeStyle",
+                "border",
+                "transition",
+                "shadow",
+                "gradient",
+                "typography",
+                "textTransform",
+                "calc"
+              ]
+            },
+            "$description": {
+              "type": "string"
+            },
+            "$modes": {
+              "type": "object",
+              "properties": {
+                "light": {},
+                "dark": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "surface-sunken": {
           "type": "object",
           "description": "Background of elements that sit below the page: table stripes, inset wells.",
@@ -1771,49 +1814,6 @@
         "border-strong": {
           "type": "object",
           "description": "A control's own edge: stronger than `border`, which divides content. A field has to read as a field at a glance.",
-          "additionalProperties": false,
-          "required": [
-            "$value"
-          ],
-          "properties": {
-            "$value": {},
-            "$type": {
-              "type": "string",
-              "enum": [
-                "color",
-                "boolean",
-                "dimension",
-                "fontFamily",
-                "fontWeight",
-                "duration",
-                "cubicBezier",
-                "number",
-                "strokeStyle",
-                "border",
-                "transition",
-                "shadow",
-                "gradient",
-                "typography",
-                "textTransform",
-                "calc"
-              ]
-            },
-            "$description": {
-              "type": "string"
-            },
-            "$modes": {
-              "type": "object",
-              "properties": {
-                "light": {},
-                "dark": {}
-              },
-              "additionalProperties": false
-            }
-          }
-        },
-        "on-danger": {
-          "type": "object",
-          "description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` — the role the contract requires, the floor is measured on, and the danger button and the danger badge wear — so the two names can never disagree.",
           "additionalProperties": false,
           "required": [
             "$value"

@@ -88,7 +88,7 @@ ${inner}
         </div>`;
 
 export const fieldFixtureNote =
-  "A text field works with no class: the tag carries the box and states are attributes. `aria-invalid` carries validity — unjudged, passed, failed.";
+  "Use `field()` on a native input, select or textarea. Set `aria-invalid` when validation finds an error.";
 
 export const INPUT_EXAMPLES: readonly FieldExample[] = [
   {

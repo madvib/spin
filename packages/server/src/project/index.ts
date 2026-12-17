@@ -24,6 +24,7 @@ export {
 export {
   createDesignSystem,
   generateDesignSystemManifest,
+  renderDesignSystemManifest,
   writeDesignSystemManifest,
   writeDesignSystemPackage,
 } from "./design-system.ts";
@@ -33,6 +34,8 @@ export type {
   DesignSystemManifest,
   DesignSystemOptions,
   DesignSystemStrictness,
+  ManifestBrandLayout,
+  ManifestLayout,
 } from "./design-system.ts";
 
 export {
@@ -55,6 +58,7 @@ export {
 export { resolveProjectDir } from "./resolve-dir.ts";
 export {
   brandIconDeclarations,
+  brandSourceThemesDir,
   brandThemesDir,
   brandTokenModule,
   writeBrandFile,
@@ -68,13 +72,16 @@ export {
   clearIntegrationCache,
   designSystemPrefixes,
   findIntegrationFile,
+  isExternalIntegrationRoot,
   isSpecifierPrefix,
   loadSpinIntegration,
+  mergeIntegrationThemes,
   validateSpinIntegration,
 } from "./integration.ts";
 export type { LoadedSpinIntegration, SpinIntegration } from "./integration.ts";
 export {
   brandIconCollections,
+  canonicalProjectRoot,
   expandBraces,
   findConfigRoot,
   findProjectRoot,
@@ -94,6 +101,7 @@ export {
   isStudioActive,
   noteDiskDocument,
   noteDiskDocuments,
+  clearStudioPresence,
   noteStudioHeartbeat,
   onOverlayChange,
   overlayDirty,
@@ -116,6 +124,29 @@ export {
 } from "./components.ts";
 export type { ResolvedDir } from "./resolve-dir.ts";
 
+export {
+  DEFAULT_FONT_METADATA_BASE,
+  DEFAULT_FONT_PROVIDER_BASE,
+  FontAcquisitionError,
+  acquireFontAsset,
+  acquireFontAssets,
+  fontCacheDir,
+  fontIntegrityFor,
+  fontSourceLabel,
+  fontSourceUrl,
+  fontAssetFilePath,
+  loadFontCatalogue,
+  readFontAssetBytes,
+  resolveFontFace,
+} from "./fonts.ts";
+export type {
+  AcquiredFontAsset,
+  FontAcquisitionCode,
+  FontCatalogueEntry,
+  FontCatalogueResult,
+  FontFaceSelection,
+  FontProviderOptions,
+} from "./fonts.ts";
 export { loadProjectBrand } from "./brand.ts";
 export { isProjectSource, projectSourceFiles } from "./sources.ts";
 export type { ThemeFacets } from "./brand.ts";
@@ -132,10 +163,18 @@ export {
 export type { BrandPaletteSeed as BrandPaletteSeedArgs, BrandTypeChoice as BrandTypeChoiceArgs } from "./brand-service.ts";
 export { listIcons, readIcon, removeIcon, writeIcon } from "./icons.ts";
 export {
+  SKILL_MANIFEST_FILENAME,
   KNOWN_SKILL_DIRS,
   installProjectSkills,
   projectSkillStatus,
   renderBrandSkill,
+} from "./skill.ts";
+export type {
+  ManagedSkillManifest,
+  SkillFileState,
+  SkillFileStatus,
+  SkillInstallState,
+  SkillStatusEntry,
 } from "./skill.ts";
 export {
   copyProjectPrimitive,
@@ -175,6 +214,19 @@ export type {
   IssueStatus,
 } from "./issues.ts";
 
+export { inspectSetup, planSetup, applySetup, previewSetup, openSetup } from "./setup.ts";
+export {
+  endSetupSession,
+  notifySetupCancel,
+  onSetupCancel,
+  peekSetupReview,
+  registerSetupReview,
+  requireSetupAccess,
+  setupSession,
+  startSetupSession,
+  takeSetupReview,
+} from "./setup-session.ts";
+export type { SetupSession } from "./setup-session.ts";
 export type { ProjectConfiguration } from "./types.ts";
 export type {
   BrandCreateOptions,
@@ -196,6 +248,18 @@ export type {
   ProjectTopology,
   OpenState,
   OverlayState,
+  SetupApplyInput,
+  SetupApplyOutput,
+  SetupChoices,
+  SetupDesign,
+  SetupFaceChoice,
+  SetupInspect,
+  SetupInspectInput,
+  SetupManualStep,
+  SetupPlan,
+  SetupPlanInput,
+  SetupPlannedFile,
+  SetupPreviewInput,
   ThemeDocuments,
   WriteResult,
 } from "./schema.ts";
@@ -219,8 +283,25 @@ export {
   ProjectReportSchema,
   ProjectThemeSchema,
   ProjectTopologySchema,
+  SkillFileStateSchema,
+  SkillInstallStateSchema,
+  SkillStatusEntrySchema,
   OpenStateSchema,
   OverlayStateSchema,
+  SetupApplyInputSchema,
+  SetupApplyOutputSchema,
+  SetupCancelInputSchema,
+  SetupCancelOutputSchema,
+  SetupChoicesSchema,
+  SetupDesignSchema,
+  SetupFaceChoiceSchema,
+  SetupInspectInputSchema,
+  SetupInspectSchema,
+  SetupOpenInputSchema,
+  SetupOpenOutputSchema,
+  SetupPlanInputSchema,
+  SetupPlanSchema,
+  SetupPreviewInputSchema,
   ThemeDocumentsSchema,
   ThemeNameSchema,
   WriteResultSchema,

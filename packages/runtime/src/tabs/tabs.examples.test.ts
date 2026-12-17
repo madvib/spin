@@ -1,4 +1,4 @@
-import { matchBrace } from "@spinjs/spin/syntax";
+import { matchBrace } from "@spinjs/spin";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

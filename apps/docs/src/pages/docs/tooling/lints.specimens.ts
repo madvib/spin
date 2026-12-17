@@ -15,15 +15,19 @@ export const PAIRS: readonly {
 }[] = [
   {
     rule: "spin/closed-vocabulary",
-    bad: `<div class="p-13">Quarterly revenue</div>`,
-    good: `<div class={ui({ padding: tokens.spacing[4] })}>Quarterly revenue</div>`,
-    note: "Choose a spacing step from your theme instead of typing a class name.",
+    bad: `<div class="p-4">Order summary</div>`,
+    good: `<div class={ui({ padding: tokens.spacing[4] })}>
+  Order summary
+</div>`,
+    note: "Check the intended padding against your spacing scale. The 4 in p-4 may not mean the same thing as step 4 in your theme.",
   },
   {
     rule: "spin/no-handwritten-tokens",
-    bad: atob("PHNwYW4gc3R5bGU9ImNvbG9yOiAjMjU2M2ViIj5QaW5uZWQgYmx1ZTwvc3Bhbj4="),
-    good: `<span class={ui({ color: tokens.color.primary })}>Pinned blue</span>`,
-    note:
-      "Use the primary color from the theme so the text follows changes to the palette and mode.",
+    // The build scans literal inline styles even inside example strings.
+    bad: `<span style\x3d"color: gray">Fees included</span>`,
+    good: `<span class={ui({ color: tokens.color.text_muted })}>
+  Fees included
+</span>`,
+    note: "The fee note is secondary text. Use the theme’s muted text color so it adapts to light and dark modes.",
   },
 ];

@@ -4,12 +4,12 @@
  */
 
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { recipeAnswers } from "./recipe-answers.ts";
-import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import {
   brandIconCollections,
   cachedIntegration,
+  isExternalIntegrationRoot,
   isSpinScopedPath,
+  mergeIntegrationThemes,
   PROJECT_DIR,
   savedIconGlyphs,
 } from "@spinjs/server/project";
@@ -22,7 +22,6 @@ import {
   readProjectThemesAt,
 } from "./project.ts";
 import { resolveFileZone } from "./zone.ts";
-import type { EngineAnswers } from "./engine-types.ts";
 
 /** The facts per project. */
 const factsByRoot = new Map<string, Facts>();
@@ -101,9 +100,8 @@ export function themesRootOf(filename: string): string {
 /**
  * Invariant: themes come from the file's own themes directory; a module
  * integration is the base layer the project's disk themes fork by name.
- * Outside any project, the design languages are the vocabulary.
  */
-export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
+export function factsForFile(filename: string): Facts {
   const file = cleanFilename(filename);
   const root = judgedRoot(file);
   const loaded = root === "" ? undefined : cachedIntegration(root);
@@ -114,12 +112,14 @@ export function factsForFile(filename: string, answers?: EngineAnswers): Facts {
   const cached = factsByRoot.get(key);
   if (cached !== undefined) return cached;
   const diskThemes = readProjectThemesAt(themesRoot);
-  const themes = usesModule ? { ...loaded.integration.themes, ...diskThemes } : diskThemes;
+  const themes = usesModule
+    ? mergeIntegrationThemes(loaded.integration, diskThemes, {
+        preserveLocal: !isExternalIntegrationRoot(root, loaded.integration),
+      })
+    : diskThemes;
   const facts = projectFacts(
     themes,
-    answers ?? selfAnswers(themes),
     projectPrimitiveClasses(root),
-    [],
     projectIconCollections(root, themesRoot),
     savedIconGlyphs(themesRoot),
   );
@@ -133,14 +133,6 @@ function projectIconCollections(root: string, themesRoot: string): ReadonlySet<s
   const collection = root === "" ? undefined : cachedIntegration(root)?.integration.icons?.collection;
   if (typeof collection === "string" && collection !== "") out.add(collection);
   return out;
-}
-
-/** Engine answers filled from the project when the caller holds none. */
-function selfAnswers(themes: Record<string, ThemeDocument>): EngineAnswers {
-  return recipeAnswers([
-    ...Object.values(designLanguages),
-    ...Object.values(themes ?? {}),
-  ]);
 }
 
 /** Forgets a project's facts so the next read takes a new vocabulary. */

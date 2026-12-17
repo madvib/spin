@@ -93,6 +93,28 @@ test("Given an attached action / When the pointer presses outside the node / The
   deepStrictEqual(reports.pointer.length, 1, "destroy releases the listener");
 });
 
+test("an outside press claimed in capture leaves dismissal to the next ordinary press", () => {
+  const input = document.createElement("input");
+  const tool = document.createElement("button");
+  const next = document.createElement("a");
+  document.body.append(input, tool, next);
+  const { reports, param } = watch();
+  const action = interactOutside(input, param);
+  try {
+    const press = new WindowEvent("pointerdown", { bubbles: true, cancelable: true });
+    press.preventDefault();
+    tool.dispatchEvent(press);
+    dispatch(tool, "pointerup");
+    dispatch(next, "pointerdown");
+    deepStrictEqual(reports.pointer.map((event) => event.detail.target), [next]);
+  } finally {
+    action?.destroy?.();
+    input.remove();
+    tool.remove();
+    next.remove();
+  }
+});
+
 test("Given an attached action / When the pointer presses the node itself / Then it stays silent", () => {
   const input = document.createElement("input");
   document.body.appendChild(input);

@@ -2,7 +2,6 @@
 import { icon } from "minimal-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { button } from "minimal-ui/primitives";
 import { toc } from "@spinjs/spin/toc";
 
 const s = toc({
@@ -21,7 +20,21 @@ const s = toc({
       <template for={s.items} as={row} key={row.value}>
         <li {...s.Item(row)}>
           <a {...s.Link(row, {
-            base: `${button({ tone: "bare" })} ${ui({ display: "block", borderInlineStartWidth: tokens.border.width_2, borderStyle: "solid", borderColor: tokens.color.border, paddingBlock: tokens.spacing[1], paddingInlineStart: tokens.spacing[3], textStyle: "caption", color: tokens.color.text_muted, transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, states: { hover: { borderColor: tokens.color.border_strong } } })}`,
+            base: ui({
+              display: "block",
+              borderInlineStartWidth: tokens.border.width_2,
+              borderStyle: "solid",
+              borderColor: tokens.color.neutral[300],
+              paddingBlock: tokens.spacing[1],
+              paddingInlineStart: tokens.spacing[3],
+              textStyle: "caption",
+              textAlign: "start",
+              textDecorationLine: "none",
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+              transitionDuration: tokens.motion.duration.fast,
+              states: { hover: { borderColor: tokens.color.text_muted, color: tokens.color.text } },
+            }),
             deep: ui({ paddingInlineStart: tokens.spacing[6] }),
             active: ui({ borderColor: tokens.color.primary, color: tokens.color.primary }),
           })}>{row.label}</a>

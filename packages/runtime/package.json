@@ -200,10 +200,6 @@
       "types": "./src/theme-picker/theme-picker.machine.ts",
       "default": "./src/theme-picker/theme-picker.machine.ts"
     },
-    "./syntax": {
-      "types": "./src/runtime/index.ts",
-      "default": "./src/runtime/index.ts"
-    },
     "./testing": {
       "types": "./src/runtime/testing.ts",
       "default": "./src/runtime/testing.ts"
@@ -402,10 +398,6 @@
       "./theme-picker": {
         "types": "./dist/theme-picker/theme-picker.machine.d.ts",
         "default": "./dist/theme-picker/theme-picker.machine.js"
-      },
-      "./syntax": {
-        "types": "./dist/runtime/index.d.ts",
-        "default": "./dist/runtime/index.js"
       },
       "./testing": {
         "types": "./dist/runtime/testing.d.ts",

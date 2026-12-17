@@ -44,7 +44,8 @@
               {
                 "group": [
                   "@spinjs/dev*",
-                  "@spinjs/components*"
+                  "@spinjs/spin",
+                  "@spinjs/spin/*"
                 ],
                 "message": "theme is the value layer: zero workspace dependencies"
               }
@@ -76,7 +77,7 @@
     },
     {
       "files": [
-        "packages/preset/src/**/*.ts"
+        "packages/spinnaret/src/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -96,7 +97,8 @@
               },
               {
                 "group": [
-                  "@spinjs/components*"
+                  "@spinjs/spin",
+                  "@spinjs/spin/*"
                 ],
                 "message": "the preset never touches the client: tokens and rules only"
               }
@@ -147,7 +149,7 @@
     },
     {
       "files": [
-        "packages/components/src/**/*.ts"
+        "packages/runtime/src/runtime/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -168,7 +170,7 @@
     },
     {
       "files": [
-        "packages/preset/src/animation/**/*.ts"
+        "packages/primitives/src/primitives/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -197,6 +199,33 @@
     },
     {
       "files": [
+        "apps/studio/src/workbench/**/*.{ts,tsx}",
+        "internal/kit/src/web.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "node:*",
+                  "@spinjs/dev/*",
+                  "@spinjs/server*",
+                  "@spinjs/build*",
+                  "@spinjs/kit",
+                  "@spinjs/spin/compiler",
+                  "**/lib/store.ts"
+                ],
+                "message": "Live tools use browser-only Kit entries, not the editor, showcase or project service."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "**/*.action.ts"
       ],
       "rules": {
@@ -205,7 +234,7 @@
           {
             "paths": [
               {
-                "name": "@spinjs/components/runtime",
+                "name": "@spinjs/spin",
                 "importNames": [
                   "signal",
                   "computed",

@@ -119,19 +119,19 @@ const KINDS: readonly {
   {
     id: "all",
     label: "All",
-    note: "Primitives and components from the shipped library",
+    note: "Browse the library or filter by what you need.",
     href: "/components",
   },
   {
     id: "primitive",
     label: "Primitives",
-    note: "Design-system recipes — typed calls over your brand tokens",
+    note: "Use a primitive when a native element already does the job.",
     href: "/components?kind=primitives",
   },
   {
     id: "machine",
     label: "Components",
-    note: "Stateful .spin components — elements with props and events",
+    note: "Use a component when several elements need to work together.",
     href: "/components?kind=machines",
   },
 ];
@@ -188,8 +188,9 @@ export default function ComponentsIndex(): JSX.Element {
     >
       <h1 class={ui({ textStyle: "display" })}>Components</h1>
       <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-        Recipes for native tags and machine-backed components, rendered live in the active design
-        language. Select any card for live variations, copyable markup, and styling tokens.
+        A primitive styles a native element, like a button. A component adds behavior, like
+        opening a menu and moving between its items. Pick either to try it, copy an example,
+        or see which tokens control its appearance.
       </p>
 
       <div

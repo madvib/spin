@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { pinInput } from "./pin-input.machine.ts";
 const createPinInputBridge = pinInput.createBridge;
 import type { PinInputApi } from "./pin-input.machine.ts";

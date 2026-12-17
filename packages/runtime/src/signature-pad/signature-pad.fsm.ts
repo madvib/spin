@@ -69,4 +69,4 @@ export type {
   SignaturePadDrawDetails,
   SignaturePadEvents,
 } from "./signature-pad.events.ts";
-export { defaultTwin } from "@spinjs/spin/syntax";
+export { defaultTwin } from "../runtime/index.ts";

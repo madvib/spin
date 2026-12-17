@@ -7,7 +7,7 @@ Install the runtime alongside the [development tools](https://www.npmjs.com/pack
 ```sh
 npm install -D @spinjs/dev
 npm install @spinjs/spin
-npx spin init --name acme --prefix acme
+npx spin init --name your-brand --prefix your-brand
 ```
 
 ## Start with HTML
@@ -15,9 +15,9 @@ npx spin init --name acme --prefix acme
 For a submit button, let the browser handle the form. Use `button()` for its appearance. Use `ui()` to arrange the controls. The result goes on `class` or `className` just like any other class name.
 
 ```ts
-import "acme-ui/styles.css";
-import { button } from "acme-ui/primitives";
-import { tokens } from "acme-ui/tokens";
+import "your-brand-ui/styles.css";
+import { button } from "your-brand-ui/primitives";
+import { tokens } from "your-brand-ui/tokens";
 import { ui } from "@spinjs/spin";
 
 const form = document.querySelector("form")!;
@@ -29,7 +29,7 @@ save.className = button({ tone: "primary" });
 form.append(save);
 ```
 
-Spin creates the `acme-ui` imports from the brand name. Use `default-ui` if you kept the default. Import the stylesheet only once, in your app entry.
+Spin creates the `your-brand-ui` imports from the brand name. Use `default-ui` if you kept the default. Import the stylesheet only once, in your app entry.
 
 ## Add a custom picker
 
@@ -39,11 +39,11 @@ Use a native `<select>` for a simple list. If you want to customize the options 
 npx spin component copy select basic
 ```
 
-Edit `spin/components/select/basic.spin` in your project. Spin compiles it into a web component. With `--prefix acme`, the tag is `<acme-select-basic>`. Register it in your app entry **before** rendering so arrays and objects arrive as properties instead of strings:
+Edit `spin/components/select/basic.spin` in your project. Spin compiles it into a web component. With `--prefix your-brand`, the tag is `<your-brand-select-basic>`. Register it in your app entry **before** rendering so arrays and objects arrive as properties instead of strings:
 
 ```ts
-import "acme-ui/styles.css";
-import "acme-ui/components";
+import "your-brand-ui/styles.css";
+import "your-brand-ui/components";
 ```
 
 React 19 example:
@@ -59,7 +59,7 @@ const fruits = [
 export function FruitPicker() {
   const [value, setValue] = useState<string[]>(["apple"]);
   return (
-    <acme-select-basic
+    <your-brand-select-basic
       items={fruits}
       value={value}
       onvalue-change={(event) => setValue(event.detail.value)}
@@ -86,7 +86,7 @@ Inside the copied `.spin` file, keep `s.Trigger()` on the button. It supplies th
 Call a method on the mounted element. Listen for its events to update your app:
 
 ```ts
-const picker = document.querySelector("acme-select-basic");
+const picker = document.querySelector("your-brand-select-basic");
 picker?.addEventListener("open-change", (event) => console.log(event.detail.open));
 picker?.setOpen(true);
 ```

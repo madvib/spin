@@ -138,3 +138,35 @@ test("spin.ts utility tiers leave component skin and host layout compiling", asy
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("spin.ts utility tiers fail host ui() paint while component skin still compiles", async () => {
+  const root = await fixture({
+    "spin.ts": spinTs(`, utilities: ["layout", "spacing"]`),
+    "spin/components/panel.spin":
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "minimal-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised })}><slot></slot></div>\n',
+    "src/App.tsx":
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "minimal-ui/tokens";\nexport const App = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel /></div>;\n',
+  });
+  try {
+    await loadCss(root);
+    const host = join(root, "src/App.tsx");
+    const text = [
+      'import { ui } from "@spinjs/spinnaret";',
+      'import { tokens } from "minimal-ui/tokens";',
+      'export const App = () => <div className={ui({ display: "flex", backgroundColor: tokens.color.primary })}>bad</div>;',
+      "",
+    ].join("\n");
+    await writeFile(host, text);
+    let error = "";
+    try {
+      await loadCss(root);
+    } catch (caught) {
+      error = caught instanceof Error ? caught.message : String(caught);
+    }
+    assert.match(error, /ui\(\) property "backgroundColor"/);
+    assert.match(error, /src\/App\.tsx:3:/);
+    assert.match(error, /skin tier/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

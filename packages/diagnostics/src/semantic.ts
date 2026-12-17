@@ -10,12 +10,11 @@ import type { ClassFacts, TextEdit } from "./core.ts";
 /**
  * The class name a variant prefix leaves behind.
  *
- * `hover:bg-primary` is `bg-primary` under a state, and the tier of a
- * utility does not change with the state it is in. A prefix the vocabulary
- * does not know is left alone: `md:flex` is only a variant if `md:` is a
- * breakpoint the theme declares. wind4's attribute variants ride in the
- * preset (`data-[…]:`, `aria-[…]:`, `group-*:`/`peer-*:`): the bracket
- * carries the selector, so any `data-`/`aria-` head is a prefix by shape.
+ * A prefix the vocabulary does not know is left alone: `md:flex` is only a
+ * variant if `md:` is a breakpoint the theme declares. Attribute variants
+ * ride in the preset (`data-[…]:`, `aria-[…]:`, `group-*:`/`peer-*:`): the
+ * bracket carries the selector, so any `data-`/`aria-` head is a prefix by
+ * shape.
  */
 const DATA_ARIA_HEAD = /^(data|aria)-/;
 const GROUP_PEER_HEAD = /^(group|peer)(-.+)?$/;

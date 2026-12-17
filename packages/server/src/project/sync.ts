@@ -4,8 +4,8 @@
  * one bad file must not cost the reader the rest of the project.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, type Dirent } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import {
   COMPONENTS_DIR,
   CONFIG_FILES,
@@ -307,5 +307,14 @@ export function isSpinScopedPath(
   if (positives.length > 0 && !matchesAnyGlob(normalized, positives)) return false;
   if (negatives.length > 0 && matchesAnyGlob(normalized, negatives)) return false;
   return true;
+}
+
+/** One canonical spelling of a project root: symlinks resolved where it exists. */
+export function canonicalProjectRoot(root: string): string {
+  try {
+    return realpathSync(root);
+  } catch {
+    return resolve(root);
+  }
 }
 

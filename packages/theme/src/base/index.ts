@@ -1,11 +1,28 @@
 /** @spinjs/theme/base — the document defaults and fonts a theme contributes. */
 
 import { documentDefaults } from "./css.ts";
-import { fontFaces, readFonts } from "./fonts.ts";
+import { fontFaces, readFonts, type FontFaceOptions, type ManagedFontDeclaration } from "./fonts.ts";
 
 export { documentDefaults } from "./css.ts";
-export { fontFaces, readFonts } from "./fonts.ts";
-export type { FontDeclaration, FontResult } from "./fonts.ts";
+export {
+  fontFaces,
+  fontIntegrityDigestHex,
+  isManagedFont,
+  managedFontKey,
+  managedFontPlaceholder,
+  managedFontSchema,
+  readFonts,
+  replaceManagedFontUrls,
+} from "./fonts.ts";
+export type {
+  FontDeclaration,
+  FontDisplay,
+  FontFaceOptions,
+  FontResult,
+  ManagedFontDeclaration,
+  ManagedFontSource,
+  RawFontDeclaration,
+} from "./fonts.ts";
 
 /**
  * One CSS layer a module contributes. Lower `order` emits first; utilities
@@ -20,10 +37,17 @@ export interface PreflightProvider {
   getCSS(): string;
 }
 
+export interface BasePreflightOptions {
+  readonly fontUrl?: (font: ManagedFontDeclaration) => string | undefined;
+}
+
 /** The theme's document layers. Font declarations live in `$extensions`. */
 export function basePreflights(
   doc: Record<string, unknown>,
+  options: BasePreflightOptions = {},
 ): PreflightProvider[] {
+  const faceOptions: FontFaceOptions =
+    options.fontUrl === undefined ? {} : { url: options.fontUrl };
   return [
     {
       name: "theme/document-defaults",
@@ -33,7 +57,7 @@ export function basePreflights(
     {
       name: "theme/fonts",
       order: -90,
-      getCSS: () => fontFaces(readFonts(doc)),
+      getCSS: () => fontFaces(readFonts(doc), faceOptions),
     },
   ];
 }

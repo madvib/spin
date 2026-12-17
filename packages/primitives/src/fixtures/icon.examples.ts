@@ -59,7 +59,7 @@ ${inner}
         </div>`;
 
 export const iconFixtureNote =
-  "Glyph sizes from the theme's icon ladder (icon.sm / icon.md / icon.lg, scaled in em against the text they sit in). Inline, the default step rides the sentence's own size; sm and lg are for controls, not prose.";
+  "Use `icon()` from your design system’s `/icons` entry. The default size follows the surrounding text. Use `sm` or `lg` to adjust the size inside a control.";
 
 export const ICON_EXAMPLES: readonly IconExample[] = [
   {

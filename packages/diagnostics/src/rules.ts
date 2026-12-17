@@ -17,16 +17,9 @@ import { classSiteRemovalOf, classSitesOf } from "./class-sites.ts";
 import { suggestTypeStyle } from "./type-style.ts";
 import { coreName } from "./semantic.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
-import {
-  type Facts,
-  type Finding,
-} from "./core.ts";
+import type { Finding } from "./core.ts";
 import { checkNoHandwrittenTokens } from "./pairing.ts";
-import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile, isFileInScope, rootOf } from "./provider.ts";
-import { tierOfProp } from "@spinjs/spinnaret";
-import { projectUtilitiesPolicy, resolveFileZone } from "./zone.ts";
-import { ancestorsOf } from "./scope.ts";
+import { factsForFile, isFileInScope } from "./provider.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
 /**
@@ -57,8 +50,6 @@ export interface GateNode {
 export interface GateContext {
   /** The file being linted, absolute. */
   filename?: string;
-  /** What the style engine answers. The linter host fills it once per run. */
-  answers?: EngineAnswers;
   /** The rule's options, as the configuration gave them. */
   options?: unknown[];
   /**
@@ -810,7 +801,7 @@ function dynamicPrefixInterpolations(node: GateNode): string[] {
 }
 
 /** The classes of an element, as the core reads them. */
-function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
+function classFacts(node: GateNode, sourceText?: string) {
   const literal = literalOf(node);
   const branches = expressionBranches(node);
   const siblingResting = siblingContextClasses(node);
@@ -831,7 +822,6 @@ function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
       ? undefined
       : tokensOf(literal.text, literal.start),
     attributeRange,
-    ancestors: ancestorsOf(node),
     position: positionOf(node),
   };
 }
@@ -1085,47 +1075,10 @@ function routedVisitors(
 }
 
 /**
- * Disallow a class that says what the element already says.
+ * Disallow literal classes outside the typed vocabulary and icon collections.
  *
- * Dead weight: the class sets a property the element sets too, and it sets
- * it to the value the element already has. It changes nothing, so it can be
- * dropped — and the rule drops it.
- */
-/**
- * Disallow a class that says something else where the theme has already
- * said.
- *
- * The element owns the decision — the theme's own answer for how it looks —
- * and the class says a different one. That is a second opinion about a
- * decision the system owns, and a one-off override is banned: the theme is
- * where decisions recur, so a class that fights it is a decision that will
- * not. There is no edit for it: what the author meant is a question only
- * the author can answer.
- *
- * The message says who owns the decision and what to write instead — the
- * theme's value, or the variant the element declares. It does not hedge: a
- * second opinion is not a question.
- */
-/**
- * Disallow a class that reaches for a decision the theme gave another
- * element.
- *
- * The theme gave the size to the heading and the fill to the button; a
- * class that carries that decision on an element the theme does not type is
- * the markup asking for something the theme already answered elsewhere.
- *
- * Advisory throughout: a single typographic carrier names the element
- * directly (`single`); multi-carrier or ink matches offer the element or
- * dropping the class (`element`). Inline text stays silent: a span inside
- * prose is already typed by the column, so there is no reach.
- */
-/**
- * Disallow classes the project's own theme cannot produce.
- *
-  * The vocabulary is the project's theme, catalogued, unioned with the
-  * languages — so a class the theme can produce is known, and a class nothing
- * produces is not. A class nothing produces styles nothing, so dropping it
- * changes nothing: the rule drops it.
+ * This is the small build-mirrored guard for stray class strings; typed
+ * props and zones are enforced by the compiler.
  */
 const closedVocabulary: GateRule = {
   meta: {
@@ -1141,8 +1094,6 @@ const closedVocabulary: GateRule = {
         "`{{cls}}` is not in the spin vocabulary and generates no CSS. Use a token, or drop it.",
       iconCollection:
         "`{{cls}}` is outside the project's declared icon collections: {{collections}}.",
-      zone:
-        "`{{cls}}` is not a layout property. Host templates wear layout only — move visual styling into a `.spin` component or `spin/primitives/`.",
     },
   },
   create(context) {
@@ -1159,8 +1110,8 @@ const closedVocabulary: GateRule = {
     };
     const visit = (node: GateNode) => {
       if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
+      const facts = factsForFile(context.filename ?? "");
+      const base = classFacts(node, context.sourceCode?.text);
       const findings = checkClosedVocabulary(facts, base).map((finding) => {
         if (finding.fix !== undefined || finding.data["cls"] === undefined) return finding;
         // Only a removed type utility carries an autofix — drop the class.
@@ -1186,60 +1137,8 @@ const closedVocabulary: GateRule = {
       }
       report(context, node, findings);
     };
-    // Zone gate, typed form: in a host file under a layout-only policy, a
-    // `ui()` call may spend layout properties only — skin and type scale
-    // decisions belong to components and primitives in the design system.
-    const checkUiCall = (node: GateNode) => {
-      const call = node as unknown as {
-        callee?: { name?: string };
-        arguments?: readonly GateNode[];
-      };
-      if (call.callee?.name !== "ui") return;
-      const filename = context.filename ?? "";
-      const root = rootOf(filename);
-      if (resolveFileZone(root, filename) !== "host") return;
-      const policy = projectUtilitiesPolicy(root);
-      if (policy === "*") return;
-      const allowed = new Set(policy as readonly string[]);
-      const arg = call.arguments?.[0] as
-        | (GateNode & { properties?: readonly GateNode[] })
-        | undefined;
-      if (arg?.type !== "ObjectExpression") return;
-      const walkProps = (obj: GateNode & { properties?: readonly GateNode[] }) => {
-        for (const propNode of obj.properties ?? []) {
-          const entry = propNode as unknown as {
-            key?: { name?: string; value?: unknown };
-            value?: GateNode & { properties?: readonly GateNode[] };
-          };
-          const propName = entry.key?.name ?? entry.key?.value;
-          if (typeof propName !== "string") continue;
-          if (propName === "states") {
-            for (const stateNode of entry.value?.properties ?? []) {
-              const stateObj = (stateNode as unknown as { value?: GateNode }).value as
-                | (GateNode & { properties?: readonly GateNode[] })
-                | undefined;
-              if (stateObj?.type === "ObjectExpression") walkProps(stateObj);
-            }
-            continue;
-          }
-          const tier = propName === "textStyle" ? "structure" : tierOfProp(propName);
-          if (tier === undefined || allowed.has(tier)) continue;
-          const keyNode = (entry.key ?? node) as GateNode;
-          report(context, keyNode, [
-            {
-              messageId: "zone",
-              data: { cls: propName },
-              position: positionOf(keyNode),
-              remedy: "Move this property into a `.spin` component or a DS primitive; host templates carry layout only under this project's policy.",
-            },
-          ]);
-        }
-      };
-      walkProps(arg);
-    };
     return routedVisitors(context, {
       ...classAttributeVisitors(visit),
-      CallExpression: checkUiCall,
     });
   },
 };
@@ -1593,7 +1492,7 @@ const noHandwrittenTokens: GateRule = {
         markupStrings((node as GateNode & { expression?: unknown }).expression, found);
       }
       if (found.length === 0) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
+      const facts = factsForFile(context.filename ?? "");
       for (const { node: at, text } of found) {
         report(
           context,
@@ -1631,17 +1530,6 @@ const noHandwrittenTokens: GateRule = {
   },
 };
 
-/**
- * Disallow an ink the palette does not pair with the fill underneath it.
- *
-  * A fill's foreground is a fact of the palette, not a convention a call site
-  * invents: the languages pair `bg-primary` with `text-on-primary`. A stated
- * ink against a declared pairing contradicts; a missing ink inherits, which
- * may be exactly right, and a fill the palette gives no ink to is the
- * theme's gap, not the author's. An explicitly unpainted box
- * (`bg-transparent` in the same state) opts out; a surface is the page, not
- * a fill, and stays exempt.
- */
 /**
  * A file grown past the size a reader holds in one pass hides its own
  * structure: interaction logic, skin, and composition fused into one

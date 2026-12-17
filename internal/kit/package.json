@@ -11,6 +11,8 @@
     "./solid": {
       "types": "./src/solid-server.d.ts"
     },
+    "./web": "./src/web.tsx",
+    "./design-system": "./src/design-system.ts",
     "./shipped-catalog": "./src/shipped-catalog.ts"
   },
   "dependencies": {

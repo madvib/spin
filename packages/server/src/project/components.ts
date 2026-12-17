@@ -8,13 +8,16 @@ import {
   type ComponentDtsSfcProps,
   type ComponentFramework,
 } from "@spinjs/spin/compiler";
-import { extractScript, stripScript } from "@spinjs/spin/syntax";
+import { extractScript, stripScript } from "@spinjs/spinnaret/markup";
+import { MINIMAL_ICONS } from "@spinjs/theme";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "node:path";
-import { brandThemesDir, writeProjectBrandTypes } from "./brand-types.ts";
+import { brandSourceThemesDir, brandThemesDir, writeBrandFile, writeProjectBrandTypes } from "./brand-types.ts";
 import { COMPONENTS_DIR, defaultPrefix } from "./facts.ts";
-import { cachedIntegration, designSystemPrefixes, loadSpinIntegration, rewriteShippedSpecifiers } from "./integration.ts";
+import { loadBrandMap } from "./brand-icons.ts";
+import { isRecord } from "./brand.ts";
+import { designSystemPrefixes, loadSpinIntegration, rewriteShippedSpecifiers, type LoadedSpinIntegration } from "./integration.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import { projectPrimitiveExports } from "./primitives.ts";
 
@@ -23,6 +26,7 @@ const COMPONENT_EXT = ".spin";
 const LIB_COMPONENTS_DIR = join("lib", basename(COMPONENTS_DIR));
 const SRC_DIR = "src";
 const COMPONENTS_DTS = "spin-components.d.ts";
+const ICONS_FILE = "icons.json";
 const MAX_MANIFEST_DEPTH = 6;
 
 const toPosix = (path: string): string => path.split(sep).join("/");
@@ -52,6 +56,55 @@ export interface ProjectComponentsOptions {
   readonly stylesheetStage?: boolean;
 }
 
+async function componentIconUpdate(
+  root: string,
+  content: string,
+  loaded: LoadedSpinIntegration,
+): Promise<{ dir: string; text: string } | undefined> {
+  const names = new Set<string>();
+  for (const match of content.matchAll(/\bicon\s*\(\s*["']([^"']+)["']/g)) {
+    if (match[1]) names.add(match[1]);
+  }
+  if (names.size === 0) return;
+  const brand = loaded.integration.brand ?? Object.keys(loaded.integration.themes)[0];
+  if (brand === undefined) return;
+  const sourceDir = brandSourceThemesDir(root, loaded.integration.dsRoot);
+  const writeDir = brandThemesDir(root, loaded.integration.dsRoot);
+  if (sourceDir !== writeDir) return;
+  const served = await loadBrandMap(sourceDir, brand, MINIMAL_ICONS);
+  for (const name of names) {
+    if (Object.hasOwn(served.icons, name)) names.delete(name);
+  }
+  if (names.size === 0) return;
+
+  const dir = join(writeDir, brand);
+  const file = join(dir, ICONS_FILE);
+  let document: Record<string, unknown> = {};
+  let text: string | undefined;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+  }
+  if (text !== undefined) {
+    const parsed: unknown = JSON.parse(text);
+    if (!isRecord(parsed)) {
+      throw new Error(`${file}: expected a JSON object; the icon map was left untouched.`);
+    }
+    document = parsed;
+  }
+  const declared = document["icons"];
+  if (declared !== undefined && !isRecord(declared)) {
+    throw new Error(`${file}: "icons" must be an object; the icon map was left untouched.`);
+  }
+  const icons: Record<string, unknown> = { ...(declared ?? {}) };
+  for (const name of names) {
+    if (Object.hasOwn(icons, name)) throw new Error(`${file}: expected a string mapping for "${name}".`);
+    icons[name] = `lucide:${name}`;
+  }
+  return { dir, text: `${JSON.stringify({ ...document, icons }, null, 2)}\n` };
+}
+
 export async function writeNewProjectComponent(root: string, file: string, content: string): Promise<void> {
   const target = join(root, file);
   await mkdir(dirname(target), { recursive: true });
@@ -60,6 +113,7 @@ export async function writeNewProjectComponent(root: string, file: string, conte
     loaded === undefined
       ? content
       : rewriteShippedSpecifiers(content, designSystemPrefixes(loaded.integration));
+  const update = loaded && await componentIconUpdate(root, rewritten, loaded);
   try {
     await writeFile(target, rewritten, { encoding: "utf8", flag: "wx" });
   } catch (error) {
@@ -68,6 +122,7 @@ export async function writeNewProjectComponent(root: string, file: string, conte
     }
     throw error;
   }
+  if (update) await writeBrandFile(update.dir, ICONS_FILE, update.text);
 }
 
 /** Every `.spin` component under a directory, relative to the project root. */
@@ -126,13 +181,15 @@ export async function resolveProjectComponentDirs(
       const dirs = Array.isArray(integration.componentsDirs)
         ? integration.componentsDirs.filter((entry): entry is string => typeof entry === "string")
         : [];
-      declared.push(
-        ...(dirs.length
-          ? dirs
-          : typeof integration.componentsDir === "string" && integration.componentsDir !== ""
-            ? [integration.componentsDir]
-            : [COMPONENTS_DIR]),
-      );
+      const dsRoot = typeof integration.dsRoot === "string" && integration.dsRoot !== ""
+        ? integration.dsRoot
+        : undefined;
+      const fallback = typeof integration.componentsDir === "string" && integration.componentsDir !== ""
+        ? integration.componentsDir
+        : dsRoot === undefined
+          ? COMPONENTS_DIR
+          : join(dsRoot, "components");
+      declared.push(...(dirs.length ? dirs : [fallback]));
     } catch {
       declared.push(COMPONENTS_DIR);
     }
@@ -215,10 +272,12 @@ export function renderComponentsDts(
     : renderTagsDts([...primitiveTags, ...tags], frameworks);
 }
 
-/** Manifest frameworks; unreadable/frameworkless manifests fall back to react+solid. */
-async function projectFrameworks(projectRoot: string): Promise<readonly ComponentFramework[]> {
+/** Manifest frameworks, exactly as declared — empty when none or unreadable. */
+export async function declaredProjectFrameworks(
+  projectRoot: string,
+): Promise<readonly ComponentFramework[]> {
   const manifest = await readPackageJson(join(projectRoot, PACKAGE_JSON));
-  if (manifest === null || typeof manifest !== "object") return ["react", "solid"];
+  if (manifest === null || typeof manifest !== "object") return [];
   const depTable = (value: unknown): Record<string, unknown> =>
     value !== null && typeof value === "object" && !Array.isArray(value)
       ? (value as Record<string, unknown>)
@@ -233,6 +292,12 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
   if ("solid-js" in deps) found.push("@solidjs/web" in deps ? "solid2" : "solid");
   if ("svelte" in deps) found.push("svelte");
   if ("vue" in deps) found.push("vue");
+  return found;
+}
+
+/** Manifest frameworks; unreadable/frameworkless manifests fall back to react+solid. */
+async function projectFrameworks(projectRoot: string): Promise<readonly ComponentFramework[]> {
+  const found = await declaredProjectFrameworks(projectRoot);
   return found.length > 0 ? found : ["react", "solid"];
 }
 
@@ -244,7 +309,7 @@ export async function writeComponentDeclarations(
 ): Promise<void> {
   const dir = dirname(out);
   const primitiveExports = await projectPrimitiveExports(projectRoot);
-  const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
+  const loaded = await loadSpinIntegration(projectRoot);
   const prefixes = options.specifierPrefix === undefined
     ? designSystemPrefixes(loaded.integration)
     : [options.specifierPrefix];

@@ -3,23 +3,14 @@
 
 import {
   type Diagnostic,
-  type EngineAnswers,
   type Facts,
+  type ThemeVariables,
   factsForFile,
   isFileInScope,
   lintFiles,
-  lintTree,
-  parseFile,
-  projectUtilitiesPolicy,
-  resolveFileZone,
   rootOf,
-  RULE_NAMES,
-  zoneDenies,
-  zoneKindOf,
-  zoneVocabularyFromFacts,
   styleBagSitesOf,
 } from "@spinjs/diagnostics";
-import { DEFAULT_SEMANTIC_OPTIONS } from "@spinjs/diagnostics";
 import { nearestSuggestion, suggestFor } from "@spinjs/build";
 import { parseSync } from "oxc-parser";
 import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
@@ -39,15 +30,25 @@ import {
   toStyleValue,
 } from "@spinjs/spinnaret";
 import type { CallValue, LoadedTheme, Oxc, RecipeCatalog, StyleDecls } from "@spinjs/spinnaret";
-import { readProjectThemes, readProjectThemesAt, recipeAnswers, themesRootOf } from "@spinjs/diagnostics";
+import { readProjectThemesAt, themeVariables, themesRootOf } from "@spinjs/diagnostics";
+import { cachedIntegration, isExternalIntegrationRoot, mergeIntegrationThemes } from "@spinjs/server/project";
 import { readFileSync } from "node:fs";
 
-/* The editor's answers are the service's answers for the same root. */
-function defaultAnswers(uri: string): EngineAnswers {
+/* The editor's theme variables match the service's for the same root. */
+function defaultThemeVariables(uri: string): ThemeVariables {
   const path = filePathOf(uri);
-  return recipeAnswers([
+  const root = rootOf(path);
+  const loaded = root === undefined ? undefined : cachedIntegration(root);
+  const disk = readProjectThemesAt(themesRootOf(path));
+  const themes =
+    loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit") && root !== undefined
+      ? mergeIntegrationThemes(loaded.integration, disk, {
+          preserveLocal: !isExternalIntegrationRoot(root, loaded.integration),
+        })
+      : disk;
+  return themeVariables([
     ...Object.values(designLanguages),
-    ...Object.values(readProjectThemesAt(themesRootOf(path))),
+    ...Object.values(themes),
   ]);
 }
 import { iconFindingsFor, iconNamesFor, iconStringAt } from "./features-icons.ts";
@@ -153,14 +154,12 @@ export interface LspDiagnostic {
 export async function diagnosticsFor(
   uri: string,
   document: OpenDocument,
-  answers: EngineAnswers = defaultAnswers(uri),
 ): Promise<LspDiagnostic[]> {
   const path = filePathOf(uri);
   if (!isFileInScope(path)) return [];
   const report = await lintFiles(
     [path],
     { kind: "staged", documents: [{ path, text: document.text }] },
-    { answers },
   );
   const root = rootOf(path);
   const icons = root === undefined ? [] : iconFindingsFor(path, document.text, root);
@@ -284,7 +283,7 @@ export function hoverAt(
   text: string,
   line: number,
   character: number,
-  answers: EngineAnswers = defaultAnswers(uri),
+  theme: ThemeVariables = defaultThemeVariables(uri),
 ): { readonly contents: { readonly kind: string; readonly value: string } } | undefined {
   if (!isUsablePosition(line, character)) return undefined;
   const path = filePathOf(uri);
@@ -292,10 +291,10 @@ export function hoverAt(
   if (inCssContext(path, text, line, character)) {
     const varName = cssVarAt(text, line, character);
     if (varName !== undefined) {
-      if (answers.cssVars.has(varName)) {
+      if (theme.cssVars.has(varName)) {
         return markdownHover(`**\`${varName}\`** — declared by the active theme.`);
       }
-      if (answers.optionalCssVars.has(varName)) {
+      if (theme.optionalCssVars.has(varName)) {
         return markdownHover(
           `**\`${varName}\`** — optional Spin theme variable (omitted in the active theme; provide a fallback).`,
         );
@@ -321,29 +320,10 @@ export function hoverAt(
   }
   const found = wordAt(text, line, character);
   if (found === undefined) return undefined;
-  const facts = factsForFile(path, answers);
+  const facts = factsForFile(path);
   if (!facts.readable) return undefined;
-  const declarations = facts.surfaces.utility(found.word);
-  if (declarations.size > 0) {
-    const body = [...declarations].map(([property, value]) => `  ${property}: ${value};`).join("\n");
-    const root = rootOf(path);
-    const policy = projectUtilitiesPolicy(root);
-    const zoned = policy !== "*" &&
-      resolveFileZone(root, path) === "host" &&
-      zoneDenies(policy, zoneKindOf(found.word, zoneVocabularyFromFacts(facts)));
-    return markdownHover(
-      `**\`${found.word}\`**\n\n\`\`\`css\n.${found.word} {\n${body}\n}\n\`\`\`` +
-        (zoned
-          ? `\n\nPaints in a host template — move visual styling into a \`.spin\` component or \`spin/primitives/\`.`
-          : ""),
-    );
-  }
-  // Membership only: a known class names its family, not unreadable rules.
   if (facts.utilities.has(found.word) || facts.variants.has(found.word)) {
-    const family = answers.families.find((candidate) => candidate.utilities.includes(found.word));
-    const kind = family === undefined
-      ? "Primitive variant"
-      : `${family.id.slice(0, 1).toUpperCase()}${family.id.slice(1)} utility`;
+    const kind = facts.variants.has(found.word) ? "Animation variant" : "Primitive class";
     return markdownHover(`**\`${found.word}\`**\n\n${kind}.`);
   }
   const suggestion = suggestFor(found.word, facts.prefixes, vocabularyOf(facts));
@@ -369,7 +349,7 @@ export function completionsAt(
   text: string,
   line: number,
   character: number,
-  answers: EngineAnswers = defaultAnswers(uri),
+  theme: ThemeVariables = defaultThemeVariables(uri),
 ): LspCompletion[] {
   if (!isUsablePosition(line, character)) return [];
   const path = filePathOf(uri);
@@ -382,7 +362,7 @@ export function completionsAt(
     const varMatch = /var\(\s*(--[a-zA-Z0-9-_]*)$/.exec(before);
     if (varMatch !== null) {
       const prefix = varMatch[1] ?? "--";
-      return [...answers.cssVars]
+      return [...theme.cssVars]
         .filter((v) => v.startsWith(prefix))
         .sort()
         .slice(0, MAX_COMPLETIONS)
@@ -390,7 +370,7 @@ export function completionsAt(
     }
     const applyMatch = /@apply\s+([^;]*)$/.exec(before);
     if (applyMatch !== null) {
-      const facts = factsForFile(path, answers);
+      const facts = factsForFile(path);
       if (!facts.readable) return [];
       const tail = applyMatch[1] ?? "";
       const space = tail.search(/\S+$/);
@@ -399,14 +379,7 @@ export function completionsAt(
         .filter((name) => name.startsWith(prefix))
         .sort()
         .slice(0, MAX_COMPLETIONS)
-        .map((label) => {
-          const paint = facts.paints.get(label);
-          return {
-            label,
-            ...(paint === undefined ? {} : { detail: paint }),
-            insertText: label,
-          };
-        });
+        .map((label) => ({ label, insertText: label }));
     }
     return [];
   }
@@ -424,42 +397,21 @@ export function completionsAt(
   const site = classSiteAt(text, line, character);
   if (site === undefined) return [];
   const attribute = { text: site.text, start: site.start - lineStartOffset(lines, line) };
-  const facts = factsForFile(path, answers);
+  const facts = factsForFile(path);
   if (!facts.readable) return [];
   const names = vocabularyOf(facts);
-  const root = rootOf(path);
-  const policy = projectUtilitiesPolicy(root);
-  if (policy !== "*" && resolveFileZone(root, path) === "host") {
-    const vocab = zoneVocabularyFromFacts(facts);
-    for (const name of names) {
-      if (zoneDenies(policy, zoneKindOf(name, vocab))) names.delete(name);
-    }
-  }
   const spent = new Set<string>();
-  try {
-    const run = { rules: RULE_NAMES, semantic: DEFAULT_SEMANTIC_OPTIONS, answers };
-    if (!path.endsWith(".html") && !path.endsWith(".spin") && !path.endsWith(".css")) {
-      void lintTree(path, parseFile(text, path), run);
-    }
-    for (const token of text.split(/[^a-zA-Z0-9:_\-./[\]()]+/)) {
-      if (names.has(token)) spent.add(token);
-    }
-  } catch {
-    // The completion is a vocabulary list, not a parse result: a file the
-    // parser cannot read still completes from the theme.
+  for (const token of text.split(/[^a-zA-Z0-9:_\-./[\]()]+/)) {
+    if (names.has(token)) spent.add(token);
   }
   // The partial class before the cursor is the filter; nothing after it filters.
   const offset = character - attribute.start;
   const prefix = attribute.text.slice(wordStartBefore(attribute.text, offset), offset);
   const candidates = [...names].filter((name) => name.startsWith(prefix));
-  return rankedByUse(candidates, spent).map((label) => {
-    const paint = facts.paints.get(label);
-    return {
-      label,
-      ...(paint === undefined ? {} : { detail: paint }),
-      insertText: label,
-    };
-  });
+  return rankedByUse(candidates, spent).map((label) => ({
+    label,
+    insertText: label,
+  }));
 }
 
 function inCssContext(path: string, _text: string, _line: number, _character: number): boolean {
@@ -505,13 +457,11 @@ export async function actionsFor(
     readonly start: { readonly line: number; readonly character: number };
     readonly end: { readonly line: number; readonly character: number };
   },
-  answers: EngineAnswers = defaultAnswers(uri),
 ): Promise<LspAction[]> {
   const path = filePathOf(uri);
   const report = await lintFiles(
     [path],
     { kind: "staged", documents: [{ path, text: document.text }] },
-    { answers },
   );
   const iconRoot = rootOf(path);
   const findings = [
@@ -605,8 +555,8 @@ export function filePathOf(uri: string): string {
 }
 
 /** The project vocabulary one name away, for tests. */
-export function suggestionFor(uri: string, cls: string, answers: EngineAnswers = defaultAnswers(uri)): string | undefined {
-  const facts = factsForFile(filePathOf(uri), answers);
+export function suggestionFor(uri: string, cls: string): string | undefined {
+  const facts = factsForFile(filePathOf(uri));
   return nearestSuggestion(cls, vocabularyOf(facts));
 }
 
@@ -737,7 +687,15 @@ function hoverThemes(path: string): LoadedTheme[] {
   const root = rootOf(path);
   if (root !== undefined) {
     try {
-      docs.push(...Object.values(readProjectThemes(root)));
+      const loaded = cachedIntegration(root);
+      const disk = readProjectThemesAt(themesRootOf(path));
+      const themes =
+        loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit")
+          ? mergeIntegrationThemes(loaded.integration, disk, {
+              preserveLocal: !isExternalIntegrationRoot(root, loaded.integration),
+            })
+          : disk;
+      docs.push(...Object.values(themes));
     } catch {
       // Disk unreadable: the languages answer alone.
     }

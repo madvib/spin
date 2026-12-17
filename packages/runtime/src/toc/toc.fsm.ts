@@ -34,6 +34,7 @@ export function tocMachine(
     states: {
       idle: {
         on: {
+          "LIST.FOCUS": { target: "focused" },
           "ITEMS.SET": { target: "idle", assign: setItems },
           "ACTIVE.SET": { target: "idle", assign: setActiveIds },
           "ITEM.SELECT": { target: "idle", assign: selectItem },
@@ -41,6 +42,7 @@ export function tocMachine(
       },
       focused: {
         on: {
+          "LIST.BLUR": { target: "idle" },
           "ITEMS.SET": { target: "focused", assign: setItems },
           "ACTIVE.SET": { target: "focused", assign: setActiveIds },
           "ITEM.SELECT": { target: "focused", assign: selectItem },

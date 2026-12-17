@@ -37,13 +37,14 @@ export default function Lints(): JSX.Element {
     <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Build checks & lints"
-        lede="Find the line that broke the build and catch similar mistakes as you type."
+        lede="Know which mistakes stop a build and which rules your team can set for code review."
       />
       <Markdown text={lintsMd} />
 
-      <Section id="specimens" title="Flagged and fixed, side by side">
+      <Section id="specimens" title="Replace hardcoded styles with tokens">
         <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Each pair below shows a lint finding alongside its remedy:
+          These template examples use <code>ui</code> from <code>@spinjs/spin</code> and{" "}
+          <code>tokens</code> from your design system’s <code>/tokens</code> export.
         </p>
         <For each={PAIRS}>
           {(pair) => <Pair rule={pair.rule} bad={pair.bad} good={pair.good} note={pair.note} />}

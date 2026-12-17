@@ -6,7 +6,7 @@ Ask a coding agent to add a checkout page. It can make a convincing button in a 
 
 Spin turns the choices you make in a visual editor or in code into functions you and your agent can use. Your editor offers the options. Your build catches mistakes like a made-up button variant. Your linter can also flag hardcoded colors. You still decide whether the checkout makes sense.
 
-[Try the playground](https://spinjs.pages.dev/playground) · [Build your first form](https://spinjs.pages.dev/docs/getting-started/quickstart) · [Browse components](https://spinjs.pages.dev/components) · [Upgrade from 0.3](https://spinjs.pages.dev/docs/getting-started/paths#upgrade-0-3)
+[Try the playground](https://spinjs.pages.dev/playground) · [Build your first form](https://spinjs.pages.dev/docs/getting-started/quickstart) · [Browse components](https://spinjs.pages.dev/components) · [Work with me](https://micahcotton.com)
 
 ## Try it in a Vite app
 
@@ -15,23 +15,23 @@ From the directory with your `package.json`:
 ```sh
 npm install -D @spinjs/dev
 npm install @spinjs/spin
-npx spin init --name acme --prefix acme --bundler vite --linter none --yes
+npx spin init --name your-brand --prefix your-brand --bundler vite --linter none --yes
 ```
 
-This example calls your brand `acme`. Spin adds its plugin and creates `spin.ts` and a `spin/acme/` folder. Import the stylesheet once in your app entry:
+This example uses `your-brand` for the brand name. Spin adds its plugin and creates `spin.ts` and a `spin/your-brand/` folder. Import the stylesheet once in your app entry:
 
 ```ts
-import "acme-ui/styles.css";
+import "your-brand-ui/styles.css";
 ```
 
-`acme-ui` comes from your project, not npm. If you picked a different name, use that name followed by `-ui`.
+`your-brand-ui` comes from your project, not npm. Use the brand name you chose followed by `-ui`.
 
 Here’s a React example. The button is still a native submit button. `button()` supplies its appearance, and `ui()` arranges the form.
 
 ```tsx
 import { ui } from "@spinjs/spin";
-import { button, field } from "acme-ui/primitives";
-import { tokens } from "acme-ui/tokens";
+import { button, field } from "your-brand-ui/primitives";
+import { tokens } from "your-brand-ui/tokens";
 
 export default function Invite() {
   return (

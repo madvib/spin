@@ -24,11 +24,13 @@ import {
   saveThemeToDisk,
   project,
   projectRole,
+  projectWritable,
   activeThemeWritable,
   undo,
 } from "../lib/store.ts";
 import { pendingAgentDrafts } from "../lib/overlay-sync.ts";
 import { problemText } from "../lib/themes.ts";
+import { themeOwnerOnlyMessage } from "../lib/write-policy.ts";
 import { refetchProjectThemes } from "./Settings.tsx";
 import SeatPill from "./SeatPill.tsx";
 import StudioNav from "./StudioNav.tsx";
@@ -505,6 +507,14 @@ export default function TopBar() {
                 Close
               </button>
             </div>
+            <Show
+              when={projectWritable()}
+              fallback={
+                <p class={MUTED} role="alert">
+                  {themeOwnerOnlyMessage(project()?.topology?.designSystem?.name)}
+                </p>
+              }
+            >
             <p class={MUTED}>
               This theme is read-only here. Save your edits as a project theme in{" "}
               <code class={ui({ textStyle: "code" })}>spin/</code>.
@@ -562,6 +572,7 @@ export default function TopBar() {
                 Save copy
               </button>
             </div>
+            </Show>
           </dialog>
         </div>
       </Show>

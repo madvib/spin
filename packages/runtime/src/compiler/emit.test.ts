@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parse } from "@spinjs/spin/syntax";
+import { parse } from "@spinjs/spin";
 import { emit } from "./emit.ts";
 
 test("emit spread produces bindSpread with scopeExpr rewrite", () => {
@@ -107,4 +107,39 @@ test("emit keeps a static slot name a literal lookup", () => {
   const ir = parse(`<slot name="primary"></slot>`);
   const { js } = emit(ir);
   assert(js.includes('.get("primary")'));
+});
+
+test("emit reports unknown template names while preserving imports and arrow parameters", () => {
+  const ir = parse(
+    `<template for={items} as={row}><span>{formatDate(row.date)} {items.filter((item) => item.ok)} {docment.title} {document.title} {globalThis.document.title} {Promise.resolve(1)} {Reflect.get({}, "x")} {new Proxy({}, {})}</span></template>`,
+  );
+  const { js, diagnostics } = emit(ir, ["items", "formatDate"]);
+  deepStrictEqual(
+    diagnostics.map((entry) => entry.name),
+    ["docment", "document", "globalThis", "Promise", "Reflect", "Proxy"],
+  );
+  assert(js.includes("values.formatDate(row.date)"));
+  assert(js.includes("values.items.filter((item) => item.ok)"));
+});
+
+test("typed and destructured arrow params, as assertions, and regex literals stay valid", () => {
+  const ir = parse(
+    `<p>{value as string} {items.map((item: Row) => item.label).join(",")} {items.map(({ label }: Row) => label).join(",")} {items.filter((item) => /a(b|c)/.test(item)).length}</p>`,
+  );
+  const { js, diagnostics } = emit(ir, ["value", "items"]);
+  deepStrictEqual(diagnostics, []);
+  assert(js.includes("values.value as string"), js);
+  assert(js.includes("(item: Row) => item.label"), js);
+  assert(js.includes("({ label }: Row) => label"), js);
+  assert(js.includes("/a(b|c)/.test(item)"), js);
+  assert(!js.includes("values.Row"), js);
+  assert(!js.includes("values.label"), js);
+});
+
+test("real unknown names remain diagnosed beside typed formulas and regex literals", () => {
+  const ir = parse(
+    `<p>{value as string} {items.map((item: Row) => item.label + missing).join(",")} {items.filter((item) => /a(b|c)/.test(item) && typo).length}</p>`,
+  );
+  const { diagnostics } = emit(ir, ["value", "items"]);
+  deepStrictEqual(diagnostics.map((entry) => entry.name).sort(), ["missing", "typo"]);
 });

@@ -9,7 +9,6 @@ import {
 import type { JSX } from "solid-js";
 import { A } from "@solidjs/router";
 import { toHex } from "@spinjs/theme";
-import { refetchProjectThemes } from "../components/Settings.tsx";
 import {
   activeBrand,
   activeMode,
@@ -18,16 +17,12 @@ import {
   library,
   project,
   projectFailure,
-  refetchBrand,
-  refetchProject,
   projectRole,
   activeThemeWritable,
-  refetchThemes,
-  setActiveName,
   themeSummaries,
   themeText,
 } from "../lib/store.ts";
-import { initProject, listFacets, problemText } from "../lib/themes.ts";
+import { listFacets, problemText } from "../lib/themes.ts";
 import { PolicyCard } from "../components/PolicyCard.tsx";
 import { Badge } from "../components/Concern.tsx";
 import { groupTokens, styleGroups, toPx } from "../lib/tokens.ts";
@@ -64,7 +59,7 @@ function tableRoutePath(label: string): string {
 }
 
 const BRAND_PATH = tableRoutePath("Brand");
-const INIT_PATH = tableRoutePath("Create your brand");
+const INIT_PATH = tableRoutePath("Set up your design system");
 const COMPONENTS_PATH = tableRoutePath("Components");
 const DIAGNOSTICS_PATH = tableRoutePath("Diagnostics");
 const TOKENS_PATH = tableRoutePath("Tokens");
@@ -208,27 +203,6 @@ export default function OverviewPage() {
   const primitiveCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "css").length);
   const machineCount = createMemo(() => (library() ?? []).filter((c) => c.kind === "spin").length);
 
-  const [projectProblem, setProjectProblem] = createSignal<string | null>(null);
-  async function init(): Promise<void> {
-    const report = project();
-    if (report === undefined) return;
-    setProjectProblem(null);
-    try {
-      const made = await initProject(report.root, "default", "minimal");
-      if (made.error !== null) {
-        setProjectProblem(made.error);
-        return;
-      }
-      refetchProject();
-      refetchThemes();
-      refetchProjectThemes();
-      refetchBrand();
-      setActiveName("default");
-    } catch (err) {
-      setProjectProblem(problemText(err));
-    }
-  }
-
   return (
     <div
       class={ui({
@@ -268,7 +242,7 @@ export default function OverviewPage() {
             <A href={BRAND_PATH} role="button" class={button({ tone: "secondary", size: "sm" })}>
               Manage brand
             </A>
-            <Show when={activeThemeWritable()}>
+            <Show when={activeThemeWritable() && firstRun() === undefined}>
               <A href={INIT_PATH} role="button" class={button({ tone: "primary", size: "sm" })}>
                 New brand
               </A>
@@ -310,22 +284,13 @@ export default function OverviewPage() {
                 <code class={ui({ wordBreak: "break-all" })}>{report().root}</code>.
               </p>
               <div class={ROW_2}>
-                <A href={INIT_PATH} role="button" class={button({ tone: "primary" })}>
-                  Create your brand
-                </A>
-                <button
-                  type="button"
-                  class={button({ tone: "secondary" })}
-                  onClick={() => void init()}
-                >
-                  Scaffold default brand
-                </button>
-              </div>
-              <Show when={projectProblem() !== null}>
-                <p class={ui({ color: tokens.color.semantic.error })} role="alert">
-                  {projectProblem()}
+                <p class={MUTED}>
+                  Run{" "}
+                  <code class={ui({ textStyle: "code" })}>npx @spinjs/dev init</code> in this
+                  directory to open a local Studio setup session. Nothing is written until you
+                  review and apply the plan there.
                 </p>
-              </Show>
+              </div>
             </section>
           )}
         </Show>

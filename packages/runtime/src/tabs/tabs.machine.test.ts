@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { interpret, type Service } from "@spinjs/spin/fsm";
 import { tabsMachine } from "./tabs.fsm.ts";
 import { tabs as tabsComponent, type TabsApi } from "./tabs.machine.ts";
@@ -27,6 +27,16 @@ test("tabs starts idle with seeded value", () => {
   const svc = tabs({ value: "tab1" });
   deepStrictEqual(svc.state.value, "idle");
   deepStrictEqual(contextOf(svc).value, "tab1");
+});
+
+test("tabs retain the selected panel when focus leaves the list", () => {
+  const svc = tabs({ value: "overview" });
+  svc.send({ type: "LIST.FOCUS" });
+  svc.send({ type: "TAB.SELECT", value: "metrics" });
+  deepStrictEqual(svc.state.value, "focused");
+  svc.send({ type: "LIST.BLUR" });
+  deepStrictEqual(svc.state.value, "idle");
+  deepStrictEqual(contextOf(svc).value, "metrics");
 });
 
 test("tabs select changes value, ignores same value", () => {

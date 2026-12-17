@@ -6,7 +6,7 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 
 const SCOPE = "switch";
 

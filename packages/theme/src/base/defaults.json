@@ -1,0 +1,262 @@
+{
+  "color": {
+    "$type": "color",
+    "neutral": {
+      "50": {
+        "$value": "#fafafa"
+      },
+      "100": {
+        "$value": "#f4f4f5"
+      },
+      "200": {
+        "$value": "#e4e4e7"
+      },
+      "300": {
+        "$value": "#d4d4d8"
+      },
+      "400": {
+        "$value": "#a1a1aa"
+      },
+      "500": {
+        "$value": "#71717a"
+      },
+      "600": {
+        "$value": "#52525b"
+      },
+      "700": {
+        "$value": "#3f3f46"
+      },
+      "800": {
+        "$value": "#27272a"
+      },
+      "900": {
+        "$value": "#18181b"
+      }
+    },
+    "on-danger": {
+      "$type": "color",
+      "$value": "{color.on-semantic-error}",
+      "$description": "The legacy name for the ink on the error fill."
+    },
+    "surface-sunken": {
+      "$value": "{color.neutral.100}",
+      "$modes": {
+        "dark": "{color.neutral.200}"
+      }
+    },
+    "scrim": {
+      "$value": "rgb(15 19 30 / 45%)",
+      "$modes": {
+        "dark": "rgb(15 19 30 / 60%)"
+      }
+    },
+    "field": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "{color.surface}"
+      }
+    },
+    "border-strong": {
+      "$type": "color",
+      "$value": "{color.neutral.400}",
+      "$modes": {
+        "dark": "{color.neutral.600}"
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": "{font.family.sans}"
+      },
+      "body": {
+        "$value": "{font.family.sans}"
+      },
+      "serif": {
+        "$value": "ui-serif, Georgia, Cambria, serif"
+      },
+      "mono": {
+        "$value": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      },
+      "brand": {
+        "$value": "{font.family.sans}"
+      }
+    },
+    "style": {
+      "display": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.heading}",
+          "size": "{font.size.3xl}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.tight}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "title": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.heading}",
+          "size": "{font.size.2xl}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.tight}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "heading": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.heading}",
+          "size": "{font.size.xl}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.tight}"
+        }
+      },
+      "subtitle": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.body}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "subtitle-emphasized": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.style.subtitle.family}",
+          "size": "{font.style.subtitle.size}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.style.subtitle.tracking}",
+          "leading": "{font.style.subtitle.leading}"
+        }
+      },
+      "lead": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.body}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "body": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.body}",
+          "size": "{font.size.md}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "body-sm": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.size.sm}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
+        }
+      },
+      "quote": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.serif}",
+          "size": "{font.size.lg}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.relaxed}"
+        }
+      },
+      "code": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.mono}",
+          "size": "{font.size.sm}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.normal}"
+        }
+      },
+      "label": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.sm}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.wide}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "label-regular": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.style.label.family}",
+          "size": "{font.style.label.size}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.label.tracking}",
+          "leading": "{font.style.label.leading}"
+        }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.xs}",
+          "weight": "{font.weight.regular}",
+          "tracking": "{font.tracking.normal}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "overline": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.family.sans}",
+          "size": "{font.size.xs}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.tracking.wider}",
+          "leading": "{font.leading.snug}"
+        }
+      },
+      "body-emphasized": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.style.body.size}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
+        }
+      },
+      "caption-emphasized": {
+        "$type": "typography",
+        "$value": {
+          "family": "{font.style.caption.family}",
+          "size": "{font.style.caption.size}",
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.style.caption.tracking}",
+          "leading": "{font.style.caption.leading}"
+        }
+      }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "sm": {
+      "$value": "0 1px 2px -1px rgb(15 19 30 / 0.08), 0 1px 3px 0 rgb(15 19 30 / 0.06)"
+    },
+    "md": {
+      "$value": "0 4px 8px -2px rgb(15 19 30 / 0.10), 0 2px 4px -2px rgb(15 19 30 / 0.06)"
+    },
+    "lg": {
+      "$value": "0 16px 40px -8px rgb(15 19 30 / 0.16), 0 4px 12px -4px rgb(15 19 30 / 0.08)"
+    }
+  }
+}

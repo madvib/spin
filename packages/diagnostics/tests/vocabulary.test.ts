@@ -1,12 +1,9 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok } from "node:assert/strict";
 import type { ThemeDocument } from "@spinjs/theme";
 import {
-  cssVarName,
-  indexTree,
-  parseTokens,
-  resolveAliases,
   designLanguages,
+  parseTokens,
 } from "@spinjs/theme";
 import {
   checkClosedVocabulary,
@@ -15,17 +12,6 @@ import {
 } from "../src/core.ts";
 import { factsFor, projectFacts } from "../src/project-vocabulary.ts";
 import { deriveVocabulary } from "../src/vocabulary.ts";
-import { recipeAnswers } from "../src/recipe-answers.ts";
-import { deadClasses } from "@spinjs/build";
-
-/**
- * The vocabulary is the project's own theme, catalogued.
- *
-  * The classes these tests use are the ones the themes declare: `text-xs` is
-  * a scale step the languages carry, `p-72` is a step only a project that
- * declares it can produce. A test here that had to spell its own utility
- * table would prove the table, not the rule.
- */
 
 /** The classes of an element, as the core reads them. */
 function element(classes: string): ClassFacts {
@@ -55,109 +41,35 @@ function projectTheme(): ThemeDocument {
   };
 }
 
-test("a class only the project's theme produces reports as unknown", () => {
-  // The frozen vocabulary derives from the minimal language, so a project-added
-  // step is unknown here. The remedy is the migration itself (a typed call reads
-  // the project theme live) or a project shortcut declaring the name.
-  const facts = factsFor([projectTheme()], recipeAnswers([projectTheme()]));
-  deepStrictEqual(reported(facts, "p-72"), ["p-72"]);
-});
-
-test("a class no theme produces is reported", () => {
-  // The same class, against a vocabulary whose themes do not declare the
-  // step: nothing generates it, so the rule has to say so.
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
-  deepStrictEqual(reported(facts, "p-72"), ["p-72"]);
-});
-
-test("a class nothing produces carries no deletion edit and names the exclude remedy", () => {
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
-  const node: ClassFacts = {
-    tag: "div",
-    classes: ["p-72"],
-    tokens: [{
-      name: "p-72",
-      range: [0, 4],
-      spaceBefore: false,
-      spaceAfter: false,
-    }],
-    position: { line: 1, column: 1 },
-  };
-  const [finding] = checkClosedVocabulary(facts, node);
-  deepStrictEqual(finding?.fix, undefined);
-  deepStrictEqual(
-    finding?.remedy,
-    "Replace `p-72` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
-  );
-});
-
 test("literal utilities are unknown even when the theme declares the step", () => {
-  // The compiler emits only typed calls: a string class generates no CSS
-  // whatever step the theme declares, so the theme's scales no longer
-  // make strings known.
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages));
   deepStrictEqual(
     reported(facts, "type-body type-caption gap-2 rounded-md p-3"),
     ["type-body", "type-caption", "gap-2", "rounded-md", "p-3"],
   );
 });
 
-test("a name the vocabulary does not know is unknown", () => {
-  const facts = projectFacts({ acme: projectTheme() }, recipeAnswers([...Object.values(designLanguages), projectTheme()]), new Set());
-  deepStrictEqual(reported(facts, "stack row split cluster"), [
-    "stack",
-    "row",
-    "split",
-    "cluster",
-  ]);
-  deepStrictEqual(reported(facts, "overline"), ["overline"]);
-});
-
-test("with no project theme, literal strings are still unknown", () => {
-  const facts = projectFacts({}, recipeAnswers(Object.values(designLanguages)), new Set());
-  deepStrictEqual(reported(facts, "type-body gap-2 rounded-md"), [
-    "type-body",
-    "gap-2",
-    "rounded-md",
-  ]);
-  deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
-});
-
 test("a class the animation layer defines is part of the vocabulary", () => {
-  // `animate-spin` is a real class — the animation package defines it — and
-  // a lint that called it unknown would be wrong.
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
+  const facts = factsFor(Object.values(designLanguages));
   deepStrictEqual(reported(facts, "animate-spin animate-fade-in"), []);
 });
 
+test("state markers stay legal and project primitive classes are vocabulary", () => {
+  const facts = factsFor(
+    Object.values(designLanguages),
+    new Set(["callout", "callout--tone-quiet"]),
+  );
+  deepStrictEqual(reported(facts, "group peer callout callout--tone-quiet"), []);
+  deepStrictEqual(reported(facts, "callout--tone-loud"), ["callout--tone-loud"]);
+});
+
 test("when nothing can be read, the rule abstains", () => {
-  // No theme at all is not a theme with nothing in it: it is a vocabulary
-  // nobody could read, and the rule says nothing rather than flag every
-  // class in the file.
-  const facts = factsFor([], recipeAnswers([]));
+  const facts = factsFor([]);
   deepStrictEqual(reported(facts, "bg-primary p-72 stack-sm"), []);
 });
 
-test("project facts carry no string vocabulary of their own", () => {
-  const facts = projectFacts(
-    { acme: projectTheme() },
-    recipeAnswers([...Object.values(designLanguages), projectTheme()]),
-    new Set(),
-  );
-  deepStrictEqual(reported(facts, "type-body"), ["type-body"]);
-  deepStrictEqual(reported(facts, "p-72 type-body"), ["p-72", "type-body"]);
-  deepStrictEqual(reported(facts, "my-stack"), ["my-stack"]);
-});
-
-test("text-text is unknown and carries no deletion edit", () => {
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
-  deepStrictEqual(reported(facts, "text-text"), ["text-text"]);
-  deepStrictEqual(reported(facts, "text-text-muted"), ["text-text-muted"]);
-  deepStrictEqual(reported(facts, "border-border"), ["border-border"]);
-  deepStrictEqual(reported(facts, "text-muted border-strong"), [
-    "text-muted",
-    "border-strong",
-  ]);
+test("generic unknown classes carry no deletion edit", () => {
+  const facts = factsFor(Object.values(designLanguages));
   const node: ClassFacts = {
     tag: "div",
     classes: ["text-text"],
@@ -173,111 +85,27 @@ test("text-text is unknown and carries no deletion edit", () => {
   deepStrictEqual(finding?.messageId, "unknown");
   deepStrictEqual(finding?.fix, undefined);
 });
-test("raw sizes and literal type classes are all unknown", () => {
-  const facts = factsFor(Object.values(designLanguages), recipeAnswers(Object.values(designLanguages)));
-  deepStrictEqual(reported(facts, "text-[14px] text-[15px]"), [
-    "text-[14px]",
-    "text-[15px]",
-  ]);
-  deepStrictEqual(reported(facts, "text-xs text-lg text-2xs"), [
-    "text-xs",
-    "text-lg",
-    "text-2xs",
-  ]);
-  deepStrictEqual(reported(facts, "type-body type-caption"), [
-    "type-body",
-    "type-caption",
-  ]);
+
+test("project facts carry resolved theme values and token paths", () => {
+  const facts = projectFacts({ acme: projectTheme() });
+  ok(facts.readable, "project facts read");
+  ok(facts.values.has("--color-primary"), "resolved value exists");
+  ok(facts.paths.get("--color-primary") === "color.primary", "token path exists");
+  deepStrictEqual(reported(facts, "p-72 type-body"), ["p-72", "type-body"]);
 });
 
-test("the oracle derives what both surfaces used to derive by hand", async () => {
-  // The move-day parity: the oracle must answer exactly what `factsFor`
-  // derived (the family loop, the breakpoint prefix read, the values map)
-  // and what `deadClasses` derived (variant prefixes, the same breakpoint
-  // read, the same values map, catalog/primitive/animation membership) —
-  // if the sets differ on move day, the move is wrong, not the test.
+test("the oracle derives only generated classes, animation variants, theme values, and breakpoint prefixes", () => {
   const documents = Object.values(designLanguages);
-  const answers = recipeAnswers(documents);
   const trees = documents.flatMap((document) => {
     const parsed = parseTokens(document);
     return parsed.ok ? [parsed.tree] : [];
   });
-  const oracle = deriveVocabulary({
-    trees,
-    answers,
-    generated: new Set(),
-  });
+  const generated = new Set(["callout"]);
+  const oracle = deriveVocabulary({ trees, generated });
 
-  // The reference, the way `factsFor` built it before the move: every
-  // family member is a utility, whatever group names it.
-  const refUtilities = new Set<string>();
-  for (const family of answers.families) {
-    for (const utility of family.utilities) refUtilities.add(utility);
-  }
-  // The reference: the variants family's prefixes plus the theme's own
-  // breakpoint steps.
-  const refPrefixes = new Set<string>();
-  for (const family of answers.families) {
-    if (family.id !== "variants") continue;
-    for (const utility of family.utilities) refPrefixes.add(utility);
-  }
-  for (const tree of trees) {
-    for (const leaf of Object.values(indexTree(tree).leaves)) {
-      if (leaf.path[0] !== "breakpoint") continue;
-      const name = leaf.path[1];
-      if (name === undefined) continue;
-      refPrefixes.add(`${name}:`);
-      refPrefixes.add(`max-${name}:`);
-    }
-  }
-  // The reference values, the way both built them: aliases followed, the
-  // last document winning.
-  const refValues = new Map<string, string>();
-  for (const tree of trees) {
-    const resolved = resolveAliases(tree);
-    for (const leaf of Object.values(indexTree(resolved.tree).leaves)) {
-      const value = leaf.value;
-      if (value === undefined || value === null) continue;
-      refValues.set(cssVarName(leaf.path), String(value));
-    }
-  }
-  deepStrictEqual([...oracle.utilities].sort(), [...refUtilities].sort());
-  deepStrictEqual([...oracle.prefixes].sort(), [...refPrefixes].sort());
-  deepStrictEqual(
-    [...oracle.values.entries()].sort(),
-    [...refValues.entries()].sort(),
-  );
-  // The animation layer's shipped author subset, as the oracle pins it.
-  const animate = new Set([
-    "animate-fade-in",
-    "animate-none",
-    "animate-ping",
-    "animate-pulse",
-    "animate-slide-up",
-    "animate-spin",
-  ]);
-  deepStrictEqual(
-    [...oracle.variants].sort(),
-    [...new Set([...answers.primitives.variants, ...animate])].sort(),
-  );
-
-  // The lint reads the same oracle: its sets are the oracle's own.
-  const facts = factsFor(documents, answers);
-  deepStrictEqual([...facts.utilities].sort(), [...oracle.utilities].sort());
-  deepStrictEqual([...facts.prefixes].sort(), [...oracle.prefixes].sort());
-  deepStrictEqual([...facts.variants].sort(), [...oracle.variants].sort());
-  deepStrictEqual(
-    [...facts.values.entries()].sort(),
-    [...oracle.values.entries()].sort(),
-  );
-
-  // The build reads the same oracle: literal strings are dead, catalog or not.
-  const dead = await deadClasses({
-    files: new Map([
-      ["src/a.tsx", '<div className="bg-primary zzz-nope-123"></div>'],
-    ]),
-    themes: Object.fromEntries(documents.map((document, index) => [`t${index}`, document])),
-    root: "/",
-  });
-  deepStrictEqual(dead.map((entry) => entry.cls), ["bg-primary", "zzz-nope-123"]);
+  deepStrictEqual([...oracle.utilities].sort(), ["callout"]);
+  ok(oracle.variants.has("animate-spin"), "animation variant derived");
+  ok(!oracle.utilities.has("bg-primary"), "themes do not create literal utility names");
+  ok(oracle.prefixes.has("md:"), "breakpoint prefixes derive from the theme");
+  ok(oracle.values.has("--color-primary"), "resolved theme values derive");
 });

@@ -6,7 +6,7 @@
  * variants and slots read live from the definitions beside them, so
  * documentation cannot drift from the calls it documents.
  */
-import { variantSelections } from "@spinjs/spinnaret/catalog";
+import { describeRecipeCatalog, variantSelections } from "@spinjs/spinnaret/catalog";
 import type { Primitive, SlotPrimitiveDef } from "@spinjs/spinnaret/runtime";
 import { CATALOG_ENTRIES } from "./catalog-data.ts";
 import { primitiveDefinitions } from "./definitions.ts";
@@ -27,6 +27,9 @@ export interface CatalogPrimitive {
 }
 
 const DEFS = new Map(primitiveDefinitions().map((entry) => [entry.name, entry]));
+const RECIPE = new Map(
+  describeRecipeCatalog({}).primitives.map((primitive) => [primitive.name, primitive]),
+);
 
 function slotsOf(def: Primitive | SlotPrimitiveDef): readonly string[] | undefined {
   if (!("slots" in def)) return undefined;
@@ -46,7 +49,7 @@ export function primitivesCatalog(): readonly CatalogPrimitive[] {
         : { slots: slotsOf(found.def) as readonly string[] }),
       ...(entry.category === undefined ? {} : { category: entry.category }),
       ...(entry.icon === undefined ? {} : { icon: entry.icon }),
-      component: entry.component,
+      component: RECIPE.get(entry.name)?.component ?? [],
       ...(entry.note === undefined ? {} : { note: entry.note }),
       ...(entry.onLoad === undefined ? {} : { onLoad: entry.onLoad }),
     };

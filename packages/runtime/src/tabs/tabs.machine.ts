@@ -10,8 +10,8 @@ import {
   isComposing,
   optionRow,
   type ViewFor,
-} from "@spinjs/spin/syntax";
-import { ROVING_KEYS } from "../shared/keyboard.ts";
+} from "../runtime/index.ts";
+import { listFocus, ROVING_KEYS } from "../shared/keyboard.ts";
 import { tabsMachine } from "./tabs.fsm.ts";
 
 export { tabsMachine } from "./tabs.fsm.ts";
@@ -89,6 +89,7 @@ export const def = {
       variants: orientationVariants,
       attrs: (scope: ViewFor<TabsContext, TabsEvents, TabsState>) => ({
         role: "tablist",
+        ...listFocus(scope.send),
         ...ariaOrientation(
           scope.context.orientation === "vertical" ? "vertical" : undefined,
         ),

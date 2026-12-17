@@ -80,4 +80,4 @@ export function angleSliderMachine(
 // Re-export helpers for tests/import compatibility
 export * from "./angle-slider.state.ts";
 export type { AngleSliderValueChange } from "./angle-slider.events.ts";
-export { defaultTwin } from "@spinjs/spin/syntax";
+export { defaultTwin } from "../runtime/index.ts";

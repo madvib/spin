@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { themePicker } from "./theme-picker.machine.ts";
 const createThemePickerBridge = themePicker.createBridge;
 import type { ThemePickerApi } from "./theme-picker.machine.ts";

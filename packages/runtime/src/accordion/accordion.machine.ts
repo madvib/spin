@@ -7,7 +7,7 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 
 /** No machine: `attach` owns the open set; panels animate the 0fr/1fr grid-row, so height is never measured. */
 

@@ -9,6 +9,7 @@ import {
   primitiveBindings,
   scanFile,
   scopeOf,
+  type CallOrigin,
   type CallValue,
   type ExpandedArg,
   type FileLocals,
@@ -18,19 +19,39 @@ import {
 } from "./usage.ts";
 import { compilePattern, resolveProps } from "./patterns.ts";
 import { primitiveDefinitions } from "@spinjs/primitives/definitions";
-import { compileUtilities, flattenUiProps, type UtilityDecl } from "./utilities.ts";
-import { breakpointOrder, compilePrimitive } from "./compiler.ts";
+import { compileUtilities, flattenUiProps, utilityClassName, type UtilityDecl } from "./utilities.ts";
+import { breakpointOrder, compilePrimitive, cssPropertyName } from "./compiler.ts";
+import { tokenRefsOf } from "./catalog.ts";
 import { compileIcon, type IconResolver } from "./icons.ts";
 import { compileSlotPrimitive, slotVariantAxes } from "./slots.ts";
 import { gate, scanSource, type FenceMode, type Violation } from "./fence.ts";
-import type { Primitive, StyleDecls, StyleValue, TransitionStep } from "./schema.ts";
+import type { CssProp, Primitive, StyleDecls, StyleValue, TransitionStep } from "./schema.ts";
 import { isValueObject } from "./values.ts";
 import { type Diagnostic, closest } from "./diagnostics.ts";
+import { typedZoneViolationsForCalls, type TypedUtilitiesPolicy } from "./zone.ts";
 import type { SlotPrimitiveDef } from "./slots.ts";
-import { accessorMap, generateThemeCss, indexTree, themeModes } from "@spinjs/theme";
+import {
+  accessorMap,
+  generateThemeCss,
+  indexTree,
+  themeModes,
+  type ThemeDocument,
+} from "@spinjs/theme";
 import { cssVarName } from "@spinjs/theme/resolve";
 import { loadTheme, pruneTokens } from "./theme.ts";
-import { documentDefaults, fontFaces, readFonts } from "@spinjs/theme/base";
+import {
+  documentDefaults,
+  fontFaces,
+  readFonts,
+  type FontDeclaration,
+  type ManagedFontDeclaration,
+} from "@spinjs/theme/base";
+import {
+  fontFaceSignature,
+  fontSourceSignature,
+  reachabilityFor,
+  uniqueManagedFonts,
+} from "./fonts.ts";
 export const LAYER_ORDER = "reset,theme,primitives,patterns,utilities";
 
 // Reset floor: box model, UA fixes, and unlayered [hidden]. Everything else proves its use.
@@ -49,6 +70,8 @@ export interface ProjectOut {
   readonly fail: boolean;
   /** Keyframe names that survived to emission, sorted — the `@keyframes` to ship. */
   readonly keyframes: readonly string[];
+  /** Reachable managed faces the host must resolve to served asset URLs. */
+  readonly managedFonts: readonly ManagedFontDeclaration[];
 }
 /** A parsed call value to the compiler's style value, or null when unshaped. */
 export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => {
@@ -82,9 +105,20 @@ export const toStyleValue = (value: CallValue | MixValue): StyleValue | null => 
     const [a, b, percent] = record["mix"] as unknown as MixValue["mix"];
     const endpoint = (
       side: { token: string } | { varRef: string } | "transparent" | "currentColor" | undefined,
-    ): { token: string } | { varRef: string; fallback?: unknown } | "transparent" | "currentColor" | null => {
+    ):
+      | { token: string }
+      | { varRef: string; fallback?: unknown }
+      | "transparent"
+      | "currentColor"
+      | null => {
       if (side === "transparent" || side === "currentColor") return side;
-      if (side !== undefined && typeof side === "object" && side !== null && "token" in side && typeof side.token === "string") {
+      if (
+        side !== undefined &&
+        typeof side === "object" &&
+        side !== null &&
+        "token" in side &&
+        typeof side.token === "string"
+      ) {
         return { token: side.token };
       }
       if (side !== undefined && typeof side === "object" && side !== null && "varRef" in side) {
@@ -261,9 +295,21 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   const variants: Record<string, Record<string, StyleDecls>> = {};
   const rawVariants = parsed["variants"];
   if (rawVariants !== undefined) {
-    if (typeof rawVariants !== "object" || rawVariants === null || Array.isArray(rawVariants) || "token" in (rawVariants as object)) return null;
+    if (
+      typeof rawVariants !== "object" ||
+      rawVariants === null ||
+      Array.isArray(rawVariants) ||
+      "token" in (rawVariants as object)
+    )
+      return null;
     for (const [axis, values] of Object.entries(rawVariants as Record<string, CallValue>)) {
-      if (typeof values !== "object" || values === null || Array.isArray(values) || "token" in values) return null;
+      if (
+        typeof values !== "object" ||
+        values === null ||
+        Array.isArray(values) ||
+        "token" in values
+      )
+        return null;
       variants[axis] = {};
       for (const [value, decls] of Object.entries(values as Record<string, CallValue>)) {
         const converted = toDecls(decls);
@@ -316,7 +362,13 @@ const parsePrimitiveShape = (parsed: Record<string, CallValue>): Primitive | nul
   }
   const states = parsed["states"];
   if (states !== undefined) {
-    if (typeof states !== "object" || states === null || Array.isArray(states) || "token" in (states as object)) return null;
+    if (
+      typeof states !== "object" ||
+      states === null ||
+      Array.isArray(states) ||
+      "token" in (states as object)
+    )
+      return null;
     const convertedStates: Record<string, StyleDecls> = {};
     for (const [state, decls] of Object.entries(states as Record<string, CallValue>)) {
       const body = toDecls(decls);
@@ -367,7 +419,12 @@ export function parseDefinitions(
       return;
     }
     const parsed = readValue(defNode as Oxc, scope, new Set(), tokens);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed) || "token" in parsed) {
+    if (
+      parsed === null ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      "token" in parsed
+    ) {
       dynamic = true;
       return;
     }
@@ -413,9 +470,19 @@ export function parseDefinitions(
   walk((ast as Oxc).program);
   return { defs, dynamic };
 }
-/** Project build options: keyframe manifest, theme emission. */
+
+export interface TokenRead extends CallOrigin {
+  readonly file: string;
+  readonly token: string;
+  readonly variable: string;
+  readonly property: string;
+  readonly utility: string;
+  readonly state?: string;
+  readonly breakpoint?: string;
+}
 
 export interface ProjectOptions {
+  readonly onTokenRead?: (read: TokenRead) => void;
   /** Keyframe manifest check. Absent: names pass unchecked. */
   readonly animationExists?: (name: string) => boolean;
   /** Emit every theme's custom properties under `@layer theme`. */
@@ -428,6 +495,10 @@ export interface ProjectOptions {
   readonly icons?: IconResolver;
   /** The design-system specifier prefix(es) imports resolve against. Absent: none accepted. */
   readonly specifierPrefix?: string | readonly string[];
+  /** Host-file utilities policy. `"*"` or absent leaves host styling unrestricted. */
+  readonly utilities?: TypedUtilitiesPolicy;
+  /** Whether a project-relative source path is a host file rather than component/DS code. */
+  readonly hostFile?: (file: string) => boolean;
 }
 
 /** cyrb53 content hash (hex). */
@@ -533,11 +604,16 @@ export function compileProject(
     }
   }
   const usedKeyframes = new Set<string>();
+  let usesMotion = false;
   const compileOptions = {
     composites,
     ...(options.animationExists === undefined ? {} : { animationExists: options.animationExists }),
     onKeyframe: (name: string): void => {
       usedKeyframes.add(name);
+      usesMotion = true;
+    },
+    onMotion: (): void => {
+      usesMotion = true;
     },
   };
   const diagnostics: Diagnostic[] = [];
@@ -593,7 +669,8 @@ export function compileProject(
     const camel = name.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
     if (camel !== name) bindingAliases.set(camel, name);
   }
-  if (names.includes("switch") && !names.includes("switchInput")) bindingAliases.set("switchInput", "switch");
+  if (names.includes("switch") && !names.includes("switchInput"))
+    bindingAliases.set("switchInput", "switch");
   const scanNames = [...names, ...bindingAliases.keys()];
   const definitionFor = (fn: string): string => bindingAliases.get(fn) ?? fn;
   // Resolved scans also depend on the module graph, primitive names, and token accessors.
@@ -609,6 +686,7 @@ export function compileProject(
         fileKeys,
         scanNames,
         specifierPrefixes,
+        options.onTokenRead !== undefined,
         [...bindings].map(([file, entries]) => [file, [...entries]]),
         accessors.map((map) => [...map]),
       ]));
@@ -657,7 +735,7 @@ export function compileProject(
           aliases: locals.aliases,
           sources: locals.sources,
           tokens: resolveTokens,
-        });
+        }, options.onTokenRead !== undefined && !file.startsWith("../") && !file.includes("node_modules/"));
     cache?.scans.set(file, { hash, context: scanContext, locals, scanned });
     states.push({ file, locals, scanned });
   }
@@ -705,11 +783,7 @@ export function compileProject(
       );
     }
   }
-  const reportBareHelpers = (
-    file: string,
-    fn: string,
-    bare: ExpandedArg["bare"],
-  ): void => {
+  const reportBareHelpers = (file: string, fn: string, bare: ExpandedArg["bare"]): void => {
     for (const hit of bare) {
       diagnostics.push({
         code: "unknown-helper",
@@ -834,9 +908,24 @@ export function compileProject(
   let utilityCss = "";
   {
     const uiDecls: UtilityDecl[] = [];
+    const reads = options.onTokenRead && new Set<string>();
     for (const entry of states) {
       const file = entry.file;
       for (const call of entry.scanned.uiCalls) {
+        if (
+          options.utilities !== undefined &&
+          options.utilities !== "*" &&
+          options.hostFile?.(file) === true
+        ) {
+          for (const violation of typedZoneViolationsForCalls(file, [call], options.utilities)) {
+            diagnostics.push({
+              code: "zone",
+              severity: "error",
+              message: `${file}:${violation.line}:${violation.column}: ${violation.message}`,
+              fix: violation.fix,
+            });
+          }
+        }
         const { outcomes, dynamic, bare } = expandArg(call.arg);
         reportBareHelpers(file, call.fn, bare);
         reportDynamicValues(file, call.fn, dynamic);
@@ -852,11 +941,31 @@ export function compileProject(
               fix: `Utilities take flat declarations, responsive maps, and states — nest and vars belong in primitives.`,
             });
           }
+          if (reads && call.origin) {
+            for (const decl of decls) {
+              reads.clear();
+              tokenRefsOf(decl.value, reads);
+              for (const token of reads) {
+                if (!loaded.some(({ theme }) => theme.exists(token))) continue;
+                options.onTokenRead!({
+                  file, ...call.origin, token, variable: cssVarName(token.split(".")),
+                  property: cssPropertyName(decl.prop as CssProp),
+                  utility: utilityClassName(decl), state: decl.state, breakpoint: decl.breakpoint,
+                });
+              }
+            }
+          }
           uiDecls.push(...decls);
         }
       }
       for (const dynamic of entry.scanned.uiDynamics) {
-        reportDynamicCall(file, dynamic, "argument", "utilities", "Call ui() with a literal object so every declaration is proven.");
+        reportDynamicCall(
+          file,
+          dynamic,
+          "argument",
+          "utilities",
+          "Call ui() with a literal object so every declaration is proven.",
+        );
       }
     }
     utilityCss = compileUtilities(
@@ -900,16 +1009,32 @@ export function compileProject(
         }
       }
       for (const dynamic of entry.scanned.iconDynamics) {
-        reportDynamicCall(file, dynamic, "argument", "glyph", "Call icon() with a literal name so the glyph is proven.");
+        reportDynamicCall(
+          file,
+          dynamic,
+          "argument",
+          "glyph",
+          "Call icon() with a literal name so the glyph is proven.",
+        );
       }
     }
   }
+  const reachabilityCss = pageDefaults + primitiveCss + patternCss + iconCss + utilityCss;
   const fontResults =
     options.emitTheme === true
-      ? Object.entries(themes).map(([name, doc]) => ({
-          name,
-          result: readFonts(doc as Record<string, unknown>),
-        }))
+      ? Object.entries(themes).map(([name, doc]) => {
+          const result = readFonts(doc as Record<string, unknown>);
+          const reachable = reachabilityFor({
+            document: doc as ThemeDocument,
+            usedPaths: usedTokens,
+            emittedCss: reachabilityCss,
+          });
+          return {
+            name,
+            result,
+            fonts: result.fonts.filter((font) => reachable.declarationAllowed(font)),
+          };
+        })
       : [];
   for (const { result } of fontResults) {
     for (const issue of result.issues) {
@@ -917,14 +1042,41 @@ export function compileProject(
         code: "bad-font",
         severity: "error",
         message: `theme: ${issue.path}: ${issue.message}`,
-        fix: `Declare fonts as { family, src } entries under $extensions.spin.fonts.`,
+        fix: `Declare fonts as { family, src } or { family, source } entries under $extensions.spin.fonts.`,
       });
     }
   }
-  const fontsCss =
-    options.emitTheme === true
-      ? fontFaces({ fonts: fontResults.flatMap(({ result }) => result.fonts), issues: [] })
-      : "";
+  const describeFontSource = (font: FontDeclaration): string =>
+    "source" in font
+      ? `fontsource/${font.source.id}@${font.source.release}/${font.source.file}`
+      : font.src;
+  const faceOwners = new Map<string, { theme: string; source: string; sourceLabel: string }>();
+  for (const { name, fonts } of fontResults) {
+    for (const font of fonts) {
+      const face = fontFaceSignature(font);
+      const source = fontSourceSignature(font);
+      const sourceLabel = describeFontSource(font);
+      const existing = faceOwners.get(face);
+      if (existing === undefined) {
+        faceOwners.set(face, { theme: name, source, sourceLabel });
+        continue;
+      }
+      if (existing.source === source) continue;
+      diagnostics.push({
+        code: "font-collision",
+        severity: "error",
+        message: `font: "${font.family}" face (weight ${font.weight ?? "400"}, style ${
+          font.style ?? "normal"
+        }${font.unicodeRange === undefined ? "" : ", unicode-range set"}) is claimed by theme "${
+          existing.theme
+        }" (${existing.sourceLabel}) and theme "${name}" (${sourceLabel}).`,
+        fix: `Use one source for that CSS face, or distinguish the faces by weight, style, subset or unicode-range.`,
+      });
+    }
+  }
+  const allFonts = fontResults.flatMap(({ fonts }) => fonts);
+  const fontsCss = options.emitTheme === true ? fontFaces({ fonts: allFonts, issues: [] }) : "";
+  const managedFonts = options.emitTheme === true ? uniqueManagedFonts(allFonts) : [];
   const themeCss =
     options.emitTheme === true && loaded.length > 0
       ? `@layer theme{${pageDefaults}${generateThemeCss(
@@ -949,7 +1101,7 @@ export function compileProject(
     violations.push(...scanSource(source, file));
   }
   const result = gate(diagnostics, violations, mode);
-  const motionCss = usedKeyframes.size > 0 ? REDUCED_MOTION_CSS : "";
+  const motionCss = usesMotion ? REDUCED_MOTION_CSS : "";
   const floor = options.emitReset === false ? "" : RESET_CSS;
   const hidden = options.emitReset === false ? "" : HIDDEN_CSS;
   return {
@@ -968,5 +1120,6 @@ export function compileProject(
     violations: result.violations,
     fail: result.fail,
     keyframes: [...usedKeyframes].sort(),
+    managedFonts,
   };
 }

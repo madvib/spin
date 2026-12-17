@@ -1,5 +1,6 @@
 /** @spinjs/api — transport only: mounts module-owned routers, builds clients. */
 
+import { randomUUID } from "node:crypto";
 import { RPCLink } from "@orpc/client/fetch";
 import { createORPCClient } from "@orpc/client";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -14,7 +15,7 @@ import {
   projectRouter,
   setProjectRoot,
 } from "@spinjs/server/procedures";
-import { OVERLAY_SCRIPT } from "@spinjs/server";
+import { OVERLAY_SCRIPT, STUDIO_SESSION_PROTOCOL, canonicalProjectRoot } from "@spinjs/server";
 import { themeRouter } from "@spinjs/theme";
 import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { presetRouter } from "./preset-contract.ts";
@@ -123,12 +124,16 @@ interface ServerResponse {
   statusCode: number;
   setHeader: (name: string, value: string) => void;
   end: (chunk?: Uint8Array) => void;
+  write?: (chunk: Uint8Array) => void;
+  on?: (event: string, listener: () => void) => void;
+  destroyed?: boolean;
+  writableEnded?: boolean;
 }
 
 /** Mount on a dev server (`mountSpinApp(root)`); same origin, so no CORS. */
 export function mountSpinApp(
   root: string,
-  options?: { studioDir?: string; base?: `/${string}` },
+  options?: { studioDir?: string; base?: `/${string}`; sessionId?: string },
 ): (host: { server: unknown; root: string }) => void {
   const resolveRoot = (fallback: string): string => root || fallback;
   return ({ server, root: fallback }) => {
@@ -137,6 +142,7 @@ export function mountSpinApp(
     const app = createSpinApp({
       root: resolveRoot(fallback),
       base,
+      ...(options?.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(options?.studioDir === undefined ? {} : { studioDir: options.studioDir }),
     });
     const middlewares = (server as MiddlewareHost).middlewares;
@@ -147,9 +153,12 @@ export function mountSpinApp(
       void (async () => {
         const parts: BlobPart[] = [];
         for await (const chunk of req) parts.push(chunk as BlobPart);
+        const abort = new AbortController();
+        res.on?.("close", () => abort.abort());
         const request = new Request(new URL(url, "http://localhost"), {
           method: req.method ?? "GET",
           headers: req.headers as unknown as HeadersInit,
+          signal: abort.signal,
           ...(req.method !== "GET" && req.method !== "HEAD" && parts.length > 0
             ? { body: new Blob(parts) }
             : {}),
@@ -157,7 +166,29 @@ export function mountSpinApp(
         const response = await app.fetch(request);
         res.statusCode = response.status;
         response.headers.forEach((value: string, name: string) => res.setHeader(name, value));
-        res.end(new Uint8Array(await response.arrayBuffer()));
+        if (response.body === null || typeof res.write !== "function") {
+          res.end(new Uint8Array(await response.arrayBuffer()));
+          return;
+        }
+        const reader = response.body.getReader();
+        let closed = false;
+        const finish = (): void => {
+          if (closed) return;
+          closed = true;
+          abort.abort();
+          void reader.cancel().catch(() => {});
+        };
+        res.on?.("close", finish);
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done || closed) break;
+            if (value !== undefined) res.write(value);
+          }
+        } finally {
+          closed = true;
+          if (!res.writableEnded && !res.destroyed) res.end();
+        }
       })().catch((error: unknown) => {
         // Swallowed errors must still leave a cause in the dev log.
         console.error(`[spin] ${url} failed:`, error instanceof Error ? error.message : error);
@@ -191,6 +222,8 @@ export interface SpinAppOptions {
   readonly base?: `/${string}`;
   /** Studio bundle dir; absent bundle skips serving rather than failing. */
   readonly studioDir?: string;
+  /** Identity of the serving Studio session, when discovery should expose it. */
+  readonly sessionId?: string;
 }
 
 /** The bundled studio (`dist/studio`, or this checkout's `apps/studio/dist`), when built. */
@@ -230,6 +263,9 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   // Invariant: `base` is the sole RPC mount string; no `basePath` (the
   // outer app routes at `base`, so composing would prefix twice).
   const base = options.base ?? DEFAULT_BASE;
+  const studioSessionId = options.sessionId ?? randomUUID();
+  const identityRoot = canonicalProjectRoot(options.root);
+  let activeStudioPages = 0;
   setProjectRoot(options.root);
   const app = new Hono();
   // Invariant: cross-origin only from loopback — a wildcard would let any
@@ -258,6 +294,11 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   app.all("/*", async (c) => {
     const { matched, response } = await rpcHandler.handle(c.req.raw, {
       prefix: base,
+      context: {
+        request: c.req.raw,
+        studioActive: () => activeStudioPages > 0,
+        studioSessionId,
+      },
     });
     return matched ? response : c.notFound();
   });
@@ -265,11 +306,104 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   // `basePath` prefixes every route of the inner one: the badge and the
   // studio bundle sit next to the RPC mount, not under it.
   const outer = new Hono();
+  outer.use("/*", async (c, next) => {
+    await next();
+    const origin = c.req.header("origin") ?? "";
+    if (origin === "") return;
+    try {
+      const { hostname } = new URL(origin);
+      if (
+        hostname === "localhost" ||
+        hostname === "127.0.0.1" ||
+        hostname === "::1" ||
+        hostname === "[::1]"
+      ) {
+        c.res.headers.set("access-control-allow-origin", origin);
+        c.res.headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+        c.res.headers.set("access-control-allow-headers", "content-type");
+      }
+    } catch {
+      // Not a URL, not our caller.
+    }
+  });
   outer.route(base, app);
   const sideRoot = base.replace(/\/rpc$/, "");
+  outer.get(`${sideRoot}/session`, (c) => {
+    c.header("cache-control", "no-store");
+    return c.json({
+      protocol: STUDIO_SESSION_PROTOCOL,
+      sessionId: studioSessionId,
+      projectRoot: identityRoot,
+    });
+  });
+  outer.get(`${sideRoot}/presence`, (c) => {
+    const encoder = new TextEncoder();
+    let cleanup: (() => void) | undefined;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        activeStudioPages += 1;
+        let closed = false;
+        let timer: ReturnType<typeof setInterval> | undefined;
+        const close = (): void => {
+          if (closed) return;
+          closed = true;
+          if (timer !== undefined) clearInterval(timer);
+          activeStudioPages = Math.max(0, activeStudioPages - 1);
+          c.req.raw.signal?.removeEventListener("abort", onAbort);
+          try {
+            controller.close();
+          } catch {
+            // Already closed by the consumer.
+          }
+        };
+        const onAbort = (): void => close();
+        cleanup = close;
+        if (c.req.raw.signal?.aborted) {
+          close();
+          return;
+        }
+        c.req.raw.signal?.addEventListener("abort", onAbort, { once: true });
+        timer = setInterval(() => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(": ping\n\n"));
+          } catch {
+            close();
+          }
+        }, 10_000);
+        timer.unref?.();
+        controller.enqueue(encoder.encode("event: ready\ndata: {}\n\n"));
+      },
+      cancel() {
+        cleanup?.();
+      },
+    });
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        connection: "keep-alive",
+        "x-accel-buffering": "no",
+      },
+    });
+  });
   outer.get(`${sideRoot}/overlay.js`, (c) =>
     c.body(OVERLAY_SCRIPT, 200, { "content-type": "text/javascript" }),
   );
+  outer.get("/spin-fonts/:file", async (c) => {
+    const { readFontAssetBytes } = await import("@spinjs/server/project");
+    const bytes = await readFontAssetBytes(c.req.param("file"));
+    if (bytes === null) return c.notFound();
+    return new Response(bytes as unknown as BodyInit, {
+      status: 200,
+      headers: {
+        "content-type": "font/woff2",
+        "cache-control": "public, max-age=31536000, immutable",
+        "access-control-allow-origin": "*",
+      },
+    });
+  });
   const studioDir = options.studioDir ?? defaultStudioDir();
   if (studioDir !== undefined) {
     const dir = studioDir;

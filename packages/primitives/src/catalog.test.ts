@@ -1,6 +1,8 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
+import { describeRecipeCatalog } from "@spinjs/spinnaret/catalog";
 import { primitivesCatalog, primitiveElements } from "./catalog.ts";
+import { primitiveContracts } from "./contracts.ts";
 
 test("the catalog joins curated metadata with live definitions", () => {
   const catalog = primitivesCatalog();
@@ -20,3 +22,31 @@ test("the catalog joins curated metadata with live definitions", () => {
 function deepStrictEqualSlots(slots: readonly string[] | undefined): void {
   deepStrictEqual(slots, ["root", "row", "title", "value", "delta", "desc"]);
 }
+
+test("every primitive contract exposes its definition component tokens", () => {
+  const recipe = new Map(
+    describeRecipeCatalog({}).primitives.map((primitive) => [primitive.name, primitive]),
+  );
+  const catalog = new Map(primitivesCatalog().map((entry) => [entry.name, entry]));
+  for (const contract of Object.values(primitiveContracts)) {
+    const expected = recipe.get(contract.name)?.component ?? [];
+    deepStrictEqual(contract.component, expected, `${contract.name} contract tokens`);
+    deepStrictEqual(
+      catalog.get(contract.name)?.component,
+      expected,
+      `${contract.name} catalog tokens`,
+    );
+  }
+  for (const [name, path] of [
+    ["badge", "badge.edge"],
+    ["card", "card.padding"],
+    ["checkbox", "checkbox.depth"],
+  ] as const) {
+    const token = primitiveContracts[name]?.component.find((entry) => entry.path === path);
+    assert.ok(token !== undefined, `${name} exposes ${path}`);
+    deepStrictEqual(
+      token,
+      recipe.get(name)?.component.find((entry) => entry.path === path),
+    );
+  }
+});

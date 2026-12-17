@@ -1,9 +1,9 @@
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { writeProjectComponentsDts } from "./components.ts";
+import { writeNewProjectComponent, writeProjectComponentsDts } from "./components.ts";
 
 /**
  * The component types a project is written in: the frameworks its manifest
@@ -41,6 +41,108 @@ async function project(
 function declaredModules(dts: string): string[] {
   return [...dts.matchAll(/^declare module "([^"]+)"/gm)].map((m) => m[1]!);
 }
+
+async function componentProject(): Promise<string> {
+  return project({ name: "probe" }, { theme: true });
+}
+
+const MODE_PICKER = `<script lang="ts">
+import { icon } from "@spinjs/spinnaret/runtime";
+</script>
+<span class={icon("monitor")}></span>
+<span class={icon("sun")}></span>
+<span class={icon("moon")}></span>
+`;
+
+test("a copied component maps the icons it uses that the brand does not serve", async () => {
+  const root = await componentProject();
+  try {
+    await writeNewProjectComponent(root, "spin/components/mode-picker/basic.spin", MODE_PICKER);
+    const icons = JSON.parse(await readFile(join(root, "spin", "probe", "icons.json"), "utf8"));
+    deepStrictEqual(icons, { icons: { monitor: "lucide:monitor" } });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("an existing brand mapping wins and every other entry is kept", async () => {
+  const root = await componentProject();
+  try {
+    const file = join(root, "spin", "probe", "icons.json");
+    await writeFile(file, JSON.stringify({
+      $extends: "minimal",
+      library: "ph",
+      icons: { monitor: "ph:desktop", keep: "lucide:star" },
+    }));
+    await writeNewProjectComponent(
+      root,
+      "spin/components/color-picker/basic.spin",
+      `<span class={icon("monitor")}></span><span class={icon("pipette")}></span>`,
+    );
+    const document = JSON.parse(await readFile(file, "utf8"));
+    deepStrictEqual(document.icons, {
+      monitor: "ph:desktop",
+      keep: "lucide:star",
+      pipette: "lucide:pipette",
+    });
+    strictEqual(document.library, "ph");
+    strictEqual(document.$extends, "minimal");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("an icon a parent brand maps is not re-owned by the child", async () => {
+  const root = await componentProject();
+  try {
+    const child = join(root, "spin", "probe", "icons.json");
+    await writeFile(child, JSON.stringify({ $extends: "base" }));
+    await mkdir(join(root, "spin", "base"), { recursive: true });
+    await writeFile(join(root, "spin", "base", "icons.json"), JSON.stringify({ icons: { monitor: "lucide:monitor" } }));
+    await writeNewProjectComponent(root, "spin/components/mode-picker/basic.spin", MODE_PICKER);
+    deepStrictEqual(JSON.parse(await readFile(child, "utf8")), { $extends: "base" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a copy can be retried after correcting a malformed brand map", async () => {
+  const root = await componentProject();
+  try {
+    const file = join(root, "spin", "probe", "icons.json");
+    await writeFile(file, "null");
+    await rejects(
+      writeNewProjectComponent(root, "spin/components/mode-picker/basic.spin", MODE_PICKER),
+      /expected a JSON object/,
+    );
+    strictEqual(await readFile(file, "utf8"), "null");
+    await writeFile(file, "{}");
+    await writeNewProjectComponent(root, "spin/components/mode-picker/basic.spin", MODE_PICKER);
+    strictEqual(JSON.parse(await readFile(file, "utf8")).icons.monitor, "lucide:monitor");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the declared brand owns the added icons", async () => {
+  const root = await componentProject();
+  try {
+    await writeFile(
+      join(root, "spin.ts"),
+      'export default { themes: { alpha: { $extends: "minimal" }, zeta: { $extends: "minimal" } }, brand: "zeta" };\n',
+    );
+    await mkdir(join(root, "spin", "zeta"), { recursive: true });
+    const zeta = join(root, "spin", "zeta", "icons.json");
+    await writeFile(zeta, JSON.stringify({ icons: { keep: "lucide:star" } }));
+    await writeNewProjectComponent(root, "spin/components/mode-picker/basic.spin", MODE_PICKER);
+    deepStrictEqual(JSON.parse(await readFile(zeta, "utf8")).icons, {
+      keep: "lucide:star",
+      monitor: "lucide:monitor",
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("a React project is typed for React, not Solid", async () => {
   const root = await project({

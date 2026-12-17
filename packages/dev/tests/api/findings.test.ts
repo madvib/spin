@@ -140,3 +140,51 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
     await rm(root, { recursive: true });
   }
 });
+
+test("a typed host-zone finding crosses findings list and has no mechanical fix", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-zone-findings-"));
+  await mkdir(`${root}/spin/brand`, { recursive: true });
+  await writeFile(`${root}/spin/brand/tokens.json`, JSON.stringify(shippedLanguage));
+  await writeFile(
+    `${root}/spin.ts`,
+    `export default ${JSON.stringify({
+      themes: { brand: shippedLanguage },
+      utilities: ["layout", "spacing"],
+    })};\n`,
+  );
+  await mkdir(`${root}/src`, { recursive: true });
+  const source = [
+    'import { ui } from "@spinjs/spinnaret";',
+    'export const Page = () => ui({ display: "flex", color: "red" });',
+    "",
+  ].join("\n");
+  await writeFile(`${root}/src/page.tsx`, source);
+  const { server, client } = serve(root);
+  try {
+    const report = await client.findings.list({});
+    const finding = report.groups
+      .flatMap((group) => group.findings)
+      .find((candidate) =>
+        candidate.file === "src/page.tsx" &&
+        candidate.message.includes('ui() property "color"')
+      );
+    assert(finding !== undefined, "the typed zone finding crosses the wire");
+    deepStrictEqual(finding.ruleId, "spin/closed-vocabulary");
+    deepStrictEqual(finding.line, 2);
+    deepStrictEqual(finding.column, source.split("\n")[1]!.indexOf("color:") + 1);
+    deepStrictEqual(finding.fixable, false);
+
+    const fixed = await client.findings.fix({
+      file: finding.file,
+      ruleId: finding.ruleId,
+      line: finding.line,
+      column: finding.column,
+    });
+    deepStrictEqual(fixed.applied, false);
+    deepStrictEqual(fixed.error, "This finding has no mechanical fix.");
+    deepStrictEqual(await readFile(`${root}/src/page.tsx`, "utf8"), source);
+  } finally {
+    await server.stop();
+    await rm(root, { recursive: true, force: true });
+  }
+});

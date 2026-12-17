@@ -11,7 +11,7 @@ import {
   extractStyle,
   matchBrace,
   spreadStyleEntries,
-} from "../packages/runtime/src/runtime/syntax/index.ts";
+} from "@spinjs/spinnaret/markup";
 import * as components from "../packages/runtime/src/index.ts";
 
 const ROOT = "packages/runtime/src";

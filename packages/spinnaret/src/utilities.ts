@@ -29,14 +29,24 @@ type UiDecls = {
   readonly [K in CssProp]?: StyleValue | ResponsiveMap;
 };
 
-export type UiProps = Omit<UiDecls, "content"> & {
+const PSEUDO_ELEMENT_STATE_NAMES = ["before", "after", "marker", "selection"] as const;
+type PseudoElementState = (typeof PSEUDO_ELEMENT_STATE_NAMES)[number];
+
+type UiCallDecls = {
   readonly textStyle?: string | ResponsiveMap;
-  readonly states?: {
-    readonly [S in StateKey]?: Omit<UiDecls, "content"> & {
-      readonly textStyle?: string | ResponsiveMap;
+};
+
+type UiStateDecls<S extends StateKey> = (S extends PseudoElementState
+  ? UiDecls
+  : Omit<UiDecls, "content">) &
+  UiCallDecls;
+
+export type UiProps = Omit<UiDecls, "content"> &
+  UiCallDecls & {
+    readonly states?: {
+      readonly [S in StateKey]?: UiStateDecls<S>;
     };
   };
-};
 
 /** One utility declaration: a property, a value, optional conditions. */
 export interface UtilityDecl {
@@ -316,12 +326,7 @@ const STATE_ORDER: readonly string[] = [
   "motionReduce",
 ];
 
-const PSEUDO_ELEMENT_STATES: ReadonlySet<string> = new Set([
-  "before",
-  "after",
-  "marker",
-  "selection",
-]);
+const PSEUDO_ELEMENT_STATES: ReadonlySet<string> = new Set(PSEUDO_ELEMENT_STATE_NAMES);
 
 export interface UtilitiesOut {
   readonly css: string;

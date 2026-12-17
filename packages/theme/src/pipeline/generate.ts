@@ -137,7 +137,7 @@ export function generateCss(tree: TokenTree, opts: CssOptions = {}): string {
     generic ? `${selector}[data-mode="light"], :where([data-mode="light"])` : `${selector}[data-mode="light"]`,
   );
   const base = blocks[0];
-  if (base !== undefined) {
+  if (base !== undefined && !opts.omitModeList) {
     base.declarations.unshift([SPIN_MODES_VAR, modesValue(undefined, blocks[2])]);
   }
   const tokenCss = blocks

@@ -5,6 +5,7 @@
  */
 
 import type { ProjectConfiguration } from "./types.ts";
+import { authoringWriteError } from "./ownership.ts";
 import { configScaffoldText, wireConfigText } from "./config-text.ts";
 import { writeProjectComponentsDts } from "./components.ts";
 import { defaultStylesCss, seedPrimitiveReexports, shippedPrimitiveNames } from "./primitives.ts";
@@ -42,8 +43,8 @@ import type {
 
 const TOKENS_FILENAME = "tokens.json";
 const PACKAGE_JSON = "package.json";
-const OXLINT_CONFIG = ".oxlintrc.json";
-const ESLINT_CONFIG_FILES = [
+export const OXLINT_CONFIG = ".oxlintrc.json";
+export const ESLINT_CONFIG_FILES = [
   "eslint.config.js",
   "eslint.config.mjs",
   "eslint.config.cjs",
@@ -69,7 +70,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Directory entries, or undefined when unreadable. */
-async function readEntries(path: string): Promise<string[] | undefined> {
+export async function readEntries(path: string): Promise<string[] | undefined> {
   const { readdir } = await import("node:fs/promises");
   try {
     return await readdir(path);
@@ -79,7 +80,7 @@ async function readEntries(path: string): Promise<string[] | undefined> {
 }
 
 /** File text, or undefined when unreadable. */
-async function readTextFile(path: string): Promise<string | undefined> {
+export async function readTextFile(path: string): Promise<string | undefined> {
   const { readFile } = await import("node:fs/promises");
   try {
     return await readFile(path, "utf8");
@@ -89,7 +90,7 @@ async function readTextFile(path: string): Promise<string | undefined> {
 }
 
 /** Parsed manifest object, or undefined when unreadable, malformed, or not an object. */
-async function readManifestAt(dir: string): Promise<Record<string, unknown> | undefined> {
+export async function readManifestAt(dir: string): Promise<Record<string, unknown> | undefined> {
   const { join } = await import("node:path");
   const text = await readTextFile(join(dir, PACKAGE_JSON));
   if (text === undefined) return undefined;
@@ -101,7 +102,7 @@ async function readManifestAt(dir: string): Promise<Record<string, unknown> | un
   }
 }
 
-function manifestDeps(
+export function manifestDeps(
   manifest: Record<string, unknown> | undefined,
 ): Record<string, unknown> {
   return {
@@ -110,7 +111,7 @@ function manifestDeps(
   };
 }
 
-function manifestName(manifest: Record<string, unknown> | undefined): string | undefined {
+export function manifestName(manifest: Record<string, unknown> | undefined): string | undefined {
   const name = manifest?.name;
   return typeof name === "string" && name.length > 0 ? name : undefined;
 }
@@ -146,7 +147,7 @@ function byName(a: { readonly name: string }, b: { readonly name: string }): num
  * The rules an oxlint scaffold carries, all on error.
  * `closed-vocabulary` is an editor-speed echo of the build's hard gate.
  */
-const SPIN_OXLINT_RULES: Record<string, string> = {
+export const SPIN_OXLINT_RULES: Record<string, string> = {
   "spin/closed-vocabulary": "error",
   "spin/no-handwritten-tokens": "error",
 };
@@ -164,7 +165,7 @@ export async function detectLinter(root: string): Promise<"oxlint" | "eslint" | 
 }
 
 /** Existing oxlint config keys survive; only missing spin plugin/rules are added. */
-function withSpinOxlint(existing: unknown): Record<string, unknown> {
+export function withSpinOxlint(existing: unknown): Record<string, unknown> {
   const config =
     typeof existing === "object" && existing !== null && !Array.isArray(existing)
       ? { ...(existing as Record<string, unknown>) }
@@ -191,7 +192,7 @@ function withSpinOxlint(existing: unknown): Record<string, unknown> {
 }
 
 /** The `eslint.config.mjs` a fresh project keeps: the spin preset. */
-const SPIN_ESLINT_CONFIG = `import spin from "@spinjs/dev/eslint";
+export const SPIN_ESLINT_CONFIG = `import spin from "@spinjs/dev/eslint";
 
 export default [...spin.configs.recommended];
 `;
@@ -309,9 +310,11 @@ async function refreshDesignSystemManifest(root: string): Promise<void> {
     !existsSync(join(spinDir, MANIFEST_GEN_FILENAME))
   )
     return;
-  // Disk-bound module: a static import would pull node: into the browser bundle.
+  // Disk-bound modules: static imports would pull node: into the browser bundle.
   const { writeDesignSystemManifest } = await import("./design-system.ts");
   await writeDesignSystemManifest(spinDir);
+  const { writeProjectBrandTypes } = await import("./brand-types.ts");
+  await writeProjectBrandTypes(root);
 }
 
 /** Invariant: a name is served only when `<dir>/<name>/tokens.json` is there. */
@@ -402,12 +405,22 @@ export async function detectProject(root: string): Promise<ProjectReport> {
     dsRoot !== undefined &&
     (() => {
       const rel = relative(absRoot, dsRoot).replace(/\\/g, "/");
-      return rel === ".." || rel.startsWith("../") || isAbsolute(rel);
+      return (
+        rel === ".." ||
+        rel.startsWith("../") ||
+        isAbsolute(rel) ||
+        `/${rel}/`.includes("/node_modules/")
+      );
     })();
-  const isConsumer = loaded?.source === "module" && dsOutsideRoot;
+  const isConsumer = loaded !== undefined && loaded.source !== "embedded" && dsOutsideRoot;
   const role: "design-system" | "consumer" = isConsumer ? "consumer" : "design-system";
   const integrationFile =
-    integrationPath === null ? null : relative(absRoot, integrationPath).replace(/\\/g, "/");
+    loaded?.file !== null && loaded?.file !== undefined
+      ? (() => {
+          const rel = relative(absRoot, loaded.file).replace(/\\/g, "/");
+          return rel === ".." || rel.startsWith("../") || isAbsolute(rel) ? null : rel;
+        })()
+      : null;
 
   let designSystem: ProjectDesignSystem | undefined;
   if (isConsumer && dsRoot !== undefined) {
@@ -488,7 +501,8 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
     if (unsafeName(options.name)) {
       return { error: `invalid brand name '${options.name}'` };
     }
-    const bundler = options.bundler ?? "vite";
+    const bundler = options.bundler ?? (await detectBundler(options.root));
+    const manual: string[] = [];
     const linter = options.linter ?? (await detectLinter(options.root)) ?? "none";
     if (linter === "oxlint") await readOxlintConfig(options.root);
     if (options.skill === true) {
@@ -505,7 +519,7 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       const derived = defaultPrefix(manifestName(await readManifestAt(options.root)));
       if (derived !== "app") prefix = derived;
     }
-    const existing = await findExistingConfigFile(options.root, bundler);
+    const existing = bundler === undefined ? null : await findExistingConfigFile(options.root, bundler);
     const existingText = existing === null ? null : await readFile(existing, "utf8");
     if (
       existingText !== null &&
@@ -613,7 +627,11 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
         }),
       );
     }
-    if (existing !== null) {
+    if (bundler === undefined) {
+      manual.push(
+        "No supported build config was found. Add the Spin plugin to your build configuration and import the project stylesheet; no bundler config was invented.",
+      );
+    } else if (existing !== null) {
       if (!isWired(existingText!)) {
         await writeTextAtomic(existing, wireConfigText(existingText!, bundler));
       }
@@ -623,10 +641,33 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
     }
     const mcpPath = join(options.root, ".mcp.json");
     if (!(await exists(mcpPath))) {
-      await writeTextAtomic(
-        mcpPath,
-        jsonText({ mcpServers: { spin: { command: "npx", args: ["spin", "mcp"] } } }),
-      );
+      const { constants, accessSync } = await import("node:fs");
+      const { dirname, resolve } = await import("node:path");
+      let binaryRoot = resolve(options.root);
+      let binary: string | null = null;
+      for (let depth = 0; depth < 6; depth++) {
+        const candidate = join(binaryRoot, "node_modules", ".bin", "spin");
+        try {
+          accessSync(candidate, constants.X_OK);
+          binary = candidate;
+          break;
+        } catch {
+          // Not an executable here; inspect the enclosing workspace.
+        }
+        const parent = dirname(binaryRoot);
+        if (parent === binaryRoot) break;
+        binaryRoot = parent;
+      }
+      if (binary !== null) {
+        await writeTextAtomic(
+          mcpPath,
+          jsonText({ mcpServers: { spin: { command: binary, args: ["mcp"] } } }),
+        );
+      } else {
+        manual.push(
+          "No local spin executable was found for .mcp.json; after installing @spinjs/dev, add {\"mcpServers\":{\"spin\":{\"command\":\"<path-to-spin>\",\"args\":[\"mcp\"]}}} manually.",
+        );
+      }
     }
     await scaffoldLinterAndSkill(options.root, {
       linter,
@@ -654,14 +695,14 @@ export async function initProject(options: InitProjectOptions): Promise<WriteRes
       },
       { onlyIfSrcExists: true },
     );
-    return { error: null };
+    return { error: null, ...(manual.length > 0 ? { manual } : {}) };
   } catch (err) {
     return { error: errorMessage(err) };
   }
 }
 
-/** The bundler a project builds with, by its config files then its deps; nothing found is `"vite"`. */
-export async function detectBundler(root: string): Promise<string> {
+/** The bundler a project builds with, by its config files, scripts, then its deps; nothing found is `undefined`. */
+export async function detectBundler(root: string): Promise<string | undefined> {
   const names = await readEntries(root);
   if (names !== undefined) {
     for (const [file, bundler] of [
@@ -673,33 +714,62 @@ export async function detectBundler(root: string): Promise<string> {
     ] as const) {
       if (names.some((name) => name.startsWith(file))) return bundler;
     }
+    if (names.some((name) => name.startsWith("spin.config."))) {
+      const { join } = await import("node:path");
+      for (const name of names.filter((entry) => entry.startsWith("spin.config."))) {
+        const text = (await readTextFile(join(root, name))) ?? "";
+        if (/spin\.bun\s*\(/.test(text) || /"bun"|'bun'/.test(text)) return "bun";
+        if (/spin\.esbuild\s*\(/.test(text) || /esbuild/.test(text)) return "esbuild";
+      }
+    }
   }
-  const deps = manifestDeps(await readManifestAt(root));
+  const manifest = await readManifestAt(root);
+  const scripts = manifest?.["scripts"];
+  if (typeof scripts === "object" && scripts !== null && !Array.isArray(scripts)) {
+    for (const value of Object.values(scripts)) {
+      if (typeof value !== "string") continue;
+      if (/\bvite\b/.test(value)) return "vite";
+      if (/\brspack\b/.test(value)) return "rspack";
+      if (/\bwebpack\b/.test(value)) return "webpack";
+      if (/\brollup\b/.test(value)) return "rollup";
+      if (/\brolldown\b/.test(value)) return "rolldown";
+      if (/\bbun\s+build\b/.test(value)) return "bun";
+      if (/\besbuild\b/.test(value)) return "esbuild";
+    }
+  }
+  const deps = manifestDeps(manifest);
   if ("vite" in deps) return "vite";
   if ("@rspack/core" in deps) return "rspack";
   if ("webpack" in deps) return "webpack";
   if ("rolldown" in deps) return "rolldown";
   if ("rollup" in deps) return "rollup";
   if ("esbuild" in deps) return "esbuild";
-  return "vite";
+  return undefined;
 }
 
 /** Invariant: never loads a build config module; answers from the declared integration only. */
 export async function readConfiguration(root: string): Promise<ProjectConfiguration> {
-  const { isAbsolute, relative } = await import("node:path");
+  const { isAbsolute, relative, resolve } = await import("node:path");
   const { loadSpinIntegration } = await import("./integration.ts");
+  const absRoot = resolve(root);
   const loaded = await loadSpinIntegration(root);
-  const declared = loaded.integration.componentsDir ?? COMPONENTS_DIR;
-  // An embedded integration resolves its directory against the root; every
-  // consumer joins this value to the root, so keep it project-relative.
-  const componentsDir = (isAbsolute(declared) ? relative(root, declared) : declared).replace(
-    /\\/g,
-    "/",
-  );
+  const integration = loaded.integration;
+  const inside = (value: string | undefined): string | undefined => {
+    if (value === undefined || value === "") return undefined;
+    const abs = isAbsolute(value) ? value : resolve(absRoot, value);
+    const rel = relative(absRoot, abs).replace(/\\/g, "/");
+    if (rel === "" || rel === ".." || rel.startsWith("../") || isAbsolute(rel)) return undefined;
+    if (`/${abs.replace(/\\/g, "/")}/`.includes("/node_modules/")) return undefined;
+    return rel;
+  };
+  const themesDir = inside(integration.dsRoot) ?? PROJECT_DIR;
+  const declared = integration.componentsDir ?? COMPONENTS_DIR;
+  const componentsDir =
+    inside(declared) ?? (isAbsolute(declared) ? COMPONENTS_DIR : declared.replace(/\\/g, "/"));
   return {
-    themesDir: PROJECT_DIR,
+    themesDir,
     componentsDir,
-    prefix: loaded.integration.prefix ?? null,
+    prefix: integration.prefix ?? null,
   };
 }
 
@@ -788,6 +858,8 @@ export async function writeTheme(root: string, name: string, text: string): Prom
   const { mkdir } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (unsafeName(name)) return { error: `invalid theme name '${name}'` };
+  const blocked = await authoringWriteError(root).catch((error) => errorMessage(error));
+  if (blocked !== null) return { error: blocked };
   if (file) {
     return { error: `cannot write into '${display}': it names one file` };
   }
@@ -819,38 +891,33 @@ export async function createFacet(
   const { mkdir } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (unsafeName(name)) return { error: `invalid facet name '${name}'` };
+  const blocked = await authoringWriteError(root).catch((error) => errorMessage(error));
+  if (blocked !== null) return { error: blocked };
   if (file) {
     return { error: `cannot write into '${display}': it names one file` };
   }
+  if (unsafeName(base)) return { error: `invalid brand name '${base}'` };
   const { validatePaletteFacet, validateSpacingFacet } = await import("@spinjs/theme");
-  const baseDoc = await (async () => {
-    try {
-      const { loadProjectBrand } = await import("./brand.ts");
-      const facets = await loadProjectBrand(root);
-      return facets.themes[base];
-    } catch {
-      return undefined;
-    }
-  })();
-  const report =
-    kind === "palette"
-      ? validatePaletteFacet(
-          tokens as Parameters<typeof validatePaletteFacet>[0],
-          ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validatePaletteFacet>[1]]),
-        )
-      : validateSpacingFacet(
-          tokens as Parameters<typeof validateSpacingFacet>[0],
-          ...(baseDoc === undefined ? [] : [baseDoc as Parameters<typeof validateSpacingFacet>[1]]),
-        );
-  if (!report.valid) {
-    const details =
-      report.error ?? report.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
-    return { error: `spin: facet "${name}.${kind}.json" is invalid: ${details}` };
-  }
+  const { composeBrand } = await import("./brand.ts");
   try {
-    await mkdir(dir, { recursive: true });
-    const resolved = join(dir, `${name}.${kind}.json`);
-    await writeTextAtomic(resolved, jsonText(tokens));
+    const local = await themeFile(dir, base);
+    if (local === null) {
+      return { error: brandOnlyError(base, await brandLayer(root)) ?? `Unknown brand '${base}'.` };
+    }
+    const baseDoc = await composeBrand(join(dir, base), dir);
+    if (baseDoc === undefined) return { error: `Cannot read brand '${base}'.` };
+    const report = kind === "palette"
+      ? validatePaletteFacet(tokens, baseDoc)
+      : validateSpacingFacet(tokens, baseDoc);
+    if (!report.valid) {
+      const details =
+        report.error ?? report.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
+      return { error: `spin: facet "${name}.${kind}.json" is invalid: ${details}` };
+    }
+    const target = join(dir, base, "themes");
+    await mkdir(target, { recursive: true });
+    await writeTextAtomic(join(target, `${name}.${kind}.json`), jsonText(tokens));
+    await refreshDesignSystemManifest(root);
     return { error: null };
   } catch (err) {
     return { error: errorMessage(err) };
@@ -863,6 +930,8 @@ export async function removeTheme(root: string, name: string): Promise<WriteResu
   const { rm } = await import("node:fs/promises");
   const { join } = await import("node:path");
   if (unsafeName(name)) return { error: `invalid theme name '${name}'` };
+  const blocked = await authoringWriteError(root).catch((error) => errorMessage(error));
+  if (blocked !== null) return { error: blocked };
   if (file) {
     return { error: `cannot remove from '${display}': it names one file` };
   }
@@ -870,8 +939,17 @@ export async function removeTheme(root: string, name: string): Promise<WriteResu
     const refused = brandOnlyError(name, await brandLayer(root));
     if (refused !== null) return { error: refused };
   }
+  const themeDir = join(dir, name);
   try {
-    await rm(join(dir, name), { recursive: true });
+    const { readdir } = await import("node:fs/promises");
+    const entries = await readdir(themeDir);
+    const foreign = entries.filter((entry) => entry !== TOKENS_FILENAME).sort();
+    if (foreign.length > 0) {
+      return {
+        error: `theme '${name}' contains files Studio does not own (${foreign.join(", ")}); remove or move them before deleting the theme.`,
+      };
+    }
+    await rm(themeDir, { recursive: true });
     await refreshDesignSystemManifest(root);
     return { error: null };
   } catch (err) {
@@ -886,6 +964,8 @@ export async function copyTheme(root: string, from: string, to: string): Promise
   const { join } = await import("node:path");
   if (unsafeName(from)) return { error: `invalid theme name '${from}'` };
   if (unsafeName(to)) return { error: `invalid theme name '${to}'` };
+  const blocked = await authoringWriteError(root).catch((error) => errorMessage(error));
+  if (blocked !== null) return { error: blocked };
   if (file) {
     return { error: `cannot copy into '${display}': it names one file` };
   }

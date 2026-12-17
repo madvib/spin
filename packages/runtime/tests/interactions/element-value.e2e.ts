@@ -57,8 +57,7 @@ const s = select({ get items() { return props.rows; } });
       join(root, "src/main.ts"),
       `import "brand-ui/styles.css";
 import "brand-ui/components";
-import type { SpinElementCommands, SpinElementProps } from "@spinjs/spin/syntax";
-import { select } from "@spinjs/spin";
+import { select, type SpinElementCommands, type SpinElementProps } from "@spinjs/spin";
 
 const good: SpinElementProps<typeof select> = { items: [], disabled: false };
 void good;

@@ -16,7 +16,7 @@ import {
   mergeThemeDocuments,
   resolveTheme,
 } from "@spinjs/theme";
-import type { Subject } from "../../examples/subjects.ts";
+import type { PlaygroundFramework, Subject } from "../../examples/subjects.ts";
 import solidMainSource from "../../examples/solid/main.tsx?raw";
 import reactMainSource from "../../examples/react/main.tsx?raw";
 import vueMainSource from "../../examples/vue/main.ts?raw";
@@ -46,7 +46,6 @@ import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
-export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
 
 interface FrameworkWiring {
   readonly ext: "ts" | "tsx";
@@ -235,6 +234,8 @@ export function subjectFilePath(framework: PlaygroundFramework, subject: Subject
   }
 }
 
+export const DIALOG_FILE = "spin/components/dialog.spin";
+
 export function workspaceFiles(
   framework: PlaygroundFramework,
   subject: Subject,
@@ -247,7 +248,7 @@ export function workspaceFiles(
   const common = {
     "spin/primitives/capacity.primitive.ts": capacityPrimitiveSource,
     "spin/components/capacity-meter.spin": capacityMeterSource,
-    "spin/components/dialog.spin": dialogComponentSource,
+    [DIALOG_FILE]: dialogComponentSource,
     "spin/components/select.spin": selectComponentSource,
     "package.json": `${JSON.stringify(
       {
@@ -464,12 +465,12 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     const fw = props.framework ?? "solid";
-    const defaultActive = subjectFilePath(fw, props.subject ?? "styles");
+    const activeFile = props.activeFile ?? subjectFilePath(fw, props.subject ?? "styles");
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
       files: withHidden({ ...files, ...seed }),
       theme: resolveSpinJibeTheme(theme(), mode(), palette(), spacing()),
-      activeFile: props.activeFile ?? defaultActive,
+      activeFile,
       visibleFiles: props.visibleFiles ?? Object.keys(files).filter((path) => !HOST_ONLY.test(path)),
       chrome: props.chrome ?? "studio",
       pluginModules:
@@ -508,7 +509,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       try {
         await activeHandle.reset({
           files: withHidden(full),
-          activeFile: subjectFilePath(props.framework ?? "solid", props.subject ?? "styles"),
+          activeFile: props.activeFile ?? subjectFilePath(props.framework ?? "solid", props.subject ?? "styles"),
         });
         appliedFiles = full;
         appliedSignature = signature;
@@ -583,17 +584,24 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     const h = liveHandle();
     const view = props.view ?? "split";
     const chrome = props.chrome ?? "studio";
-    const activeFile = props.activeFile;
     const nextTheme = resolveSpinJibeTheme(theme(), mode(), palette(), spacing());
     const configure = h === undefined ? undefined : h.configure;
     if (typeof configure !== "function") return;
     void configure({
       view,
       chrome,
-      ...(activeFile === undefined ? {} : { activeFile }),
       theme: nextTheme,
     }).catch((error: unknown) => {
       console.error("jibe embed configure failed", error);
+    });
+  });
+
+  createEffect(() => {
+    const handle = liveHandle();
+    const file = props.activeFile;
+    if (handle === undefined || file === undefined) return;
+    void handle.setActiveFile(file).catch((error: unknown) => {
+      console.error("jibe embed file selection failed", error);
     });
   });
 

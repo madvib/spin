@@ -1,49 +1,32 @@
+import * as markup from "@spinjs/spinnaret/markup";
+
 type RuntimeSyntax = Pick<
-  typeof import("@spinjs/spin/syntax"),
+  typeof markup,
   "classTokensOf" | "expandVariantGroups" | "parse" | "spreadStyleTokens"
 >;
 
-let syntaxCache: RuntimeSyntax | undefined | null;
-async function syntax(): Promise<RuntimeSyntax | undefined> {
-  if (syntaxCache === undefined) {
-    syntaxCache =
-      (await import("@spinjs/spin/syntax").catch(() => null)) ?? null;
-  }
-  return syntaxCache ?? undefined;
-}
-
-function splitTokens(
-  text: string,
-  runtime: RuntimeSyntax | undefined,
-): string[] {
-  const expanded =
-    runtime === undefined ? text : runtime.expandVariantGroups(text);
+function splitTokens(text: string, runtime: RuntimeSyntax | undefined): string[] {
+  const expanded = runtime === undefined ? text : runtime.expandVariantGroups(text);
   return expanded.split(/\s+/).filter((token) => token.length > 0);
 }
-import type { AttrValue, Node } from "@spinjs/spin/syntax";
+import type { AttrValue, Node } from "@spinjs/spinnaret/markup";
 import { relative } from "node:path";
 
 import {
-  fallbackAnswers,
-  recipeAnswers,
   classifyStrictToken,
   coreName,
   deriveVocabulary,
-  projectUtilitiesPolicy,
-  resolveFileZone,
   suggestTypeStyle,
-  tiersForFamilies,
-  type ZoneVocabulary,
 } from "@spinjs/diagnostics/strict";
-import { THEME_STYLE_PROPERTIES } from "@spinjs/diagnostics";
+import { parseFile, THEME_STYLE_PROPERTIES } from "@spinjs/diagnostics";
 import type { ContentMap } from "./content-map.ts";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
 /**
  * The build's unknown-class error (`strictClasses`).
  *
- * The sources say which classes the author wrote. One pass classifies every
- * worn token against both the closed vocabulary and the project's zone policy.
+ * The sources say which literal classes the author wrote. One pass classifies
+ * every worn token against the closed vocabulary.
  */
 
 export interface StrictClassesInput {
@@ -76,32 +59,21 @@ export interface DeadClass {
  * `strict === false` restores silence. Otherwise a production build (or an
  * explicit `true`) throws with every dead class; the dev server reports the
  */
-export interface ZoneViolation {
-  readonly file: string;
-  readonly cls: string;
-}
-
 export interface StrictAnalysis {
   readonly dead: DeadClass[];
-  readonly zoned: ZoneViolation[];
   /** Files wearing `style=` attributes, which bypass the typed calls. */
   readonly inlineStyles: readonly string[];
 }
 
 /**
- * Fail the build on dead classes or host-zone paint violations, or warn in dev.
- *
- * Runs one vocabulary + file-scan pass producing both findings together so
- * dead-class warnings/errors never hide zone violations.
+ * Fail the build on dead literal classes or inline-style bypasses, or warn in
+ * dev. Typed host-zone violations are reported by the recipes compiler.
  */
-export async function checkStrictClasses(
-  input: StrictClassesInput,
-): Promise<void> {
+export async function checkStrictClasses(input: StrictClassesInput): Promise<void> {
   if (input.strict === false) return;
-  const { dead, zoned, inlineStyles } = await analyzeStrictClasses(input);
+  const { dead, inlineStyles } = await analyzeStrictClasses(input);
   const messages: string[] = [];
   if (dead.length > 0) messages.push(formatStrictClassesError(dead));
-  if (zoned.length > 0) messages.push(formatZoneError(zoned));
   if (inlineStyles.length > 0) messages.push(formatInlineStyleError(inlineStyles));
   if (messages.length === 0) return;
   const combined = messages.join("\n");
@@ -111,7 +83,7 @@ export async function checkStrictClasses(
   input.report(combined);
 }
 
-/** Every dead class and zone violation in one pass over the project's sources. */
+/** Every dead literal class in one pass over the project's sources. */
 export async function analyzeStrictClasses(
   input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
 ): Promise<StrictAnalysis> {
@@ -119,58 +91,23 @@ export async function analyzeStrictClasses(
     const parsed = parseTokens(document as Parameters<typeof parseTokens>[0]);
     return parsed.ok ? [parsed.tree] : [];
   });
-  // No readable themes, no vocabulary: with nothing served even `flex`
-  // generates nothing, so every class is dead. The frozen vocabulary
-  // assumes the minimal language underneath; with no themes there is none.
-  const answers = trees.length === 0
-    ? fallbackAnswers()
-    : recipeAnswers(Object.values(input.themes));
-  const oracle = deriveVocabulary({
-    trees,
-    answers,
-    generated: new Set(),
-  });
+  const oracle = deriveVocabulary({ trees, generated: new Set() });
   const prefixes = oracle.prefixes;
   const values = oracle.values;
   const vocabulary = new Set<string>([...oracle.utilities, ...oracle.variants]);
-  const utilitiesPolicy = projectUtilitiesPolicy(input.root);
-  const zoneVocab: ZoneVocabulary = {
-    variants: oracle.variants,
-    tiers: tiersForFamilies(answers.families),
-    coreOf: (cls) => coreName(cls, prefixes),
-  };
   const seenDead = new Map<string, { cls: string; tag?: string; files: Set<string> }>();
-  const seenZone = new Set<string>();
-  const zoned: ZoneViolation[] = [];
   const seenInlineStyles = new Set<string>();
-  const runtime = await syntax();
   for (const [path, text] of input.files) {
     const file = relative(input.root, path).replace(/\\/g, "/");
     if (file.startsWith("..")) continue;
-    const hostZoned =
-      utilitiesPolicy !== "*" && resolveFileZone(input.root, path) === "host";
-    if (hasInlineStyleAttribute(text)) seenInlineStyles.add(file);
-    for (const { cls, tag } of taggedCandidatesInFile(path, text, runtime)) {
-      const { dead, zoneDenied } = classifyStrictToken({
-        cls,
-        prefixes,
-        vocabulary,
-        hostZoned,
-        zoneVocab,
-        utilitiesPolicy,
-      });
+    if (hasInlineStyleAttribute(path, text)) seenInlineStyles.add(file);
+    for (const { cls, tag } of taggedCandidatesInFile(path, text, markup)) {
+      const { dead } = classifyStrictToken({ cls, prefixes, vocabulary });
       if (dead) {
         const key = `${cls}\u0000${tag ?? ""}`;
         const entry = seenDead.get(key) ?? { cls, tag, files: new Set<string>() };
         entry.files.add(file);
         seenDead.set(key, entry);
-      }
-      if (zoneDenied) {
-        const key = `${file}\u0000${cls}`;
-        if (!seenZone.has(key)) {
-          seenZone.add(key);
-          zoned.push({ file, cls });
-        }
       }
     }
   }
@@ -190,10 +127,7 @@ export async function analyzeStrictClasses(
       );
     }
   }
-  zoned.sort((a, b) =>
-    a.file < b.file ? -1 : a.file > b.file ? 1 : a.cls < b.cls ? -1 : 1,
-  );
-  return { dead, zoned, inlineStyles: [...seenInlineStyles].sort() };
+  return { dead, inlineStyles: [...seenInlineStyles].sort() };
 }
 
 /**
@@ -202,15 +136,204 @@ export async function analyzeStrictClasses(
  * spends a literal value on a theme property (the linter's rule). Dynamic
  * values (measured geometry, computed strings) stay silent here.
  */
-function hasInlineStyleAttribute(text: string): boolean {
-  const blanked = blankUiSpans(text);
-  if (/<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=\s*["']/.test(blanked)) return true;
-  for (const match of blanked.matchAll(/<[A-Za-z][\w-]*[^<>]*?\sstyle\s*=\s*\{\{([\s\S]*?)\}\}/g)) {
-    for (const prop of (match[1] ?? "").matchAll(/(?:^|[,{])\s*([A-Za-z][\w]*)\s*:\s*(?:"[^"]*"|'[^']*'|\d)/g)) {
-      const kebab = (prop[1] ?? "").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      if (THEME_STYLE_PROPERTIES.has(kebab)) return true;
+const SOURCE_CODE = /\.(?:tsx?|jsx?|mjs|cjs)$/i;
+const TEMPLATE_MARKUP = /\.(?:html?|spin|vue|svelte|astro|md|mdx|svg)$/i;
+
+type AstRecord = Record<string, unknown>;
+
+function asAstRecord(value: unknown): AstRecord | undefined {
+  return typeof value === "object" && value !== null ? (value as AstRecord) : undefined;
+}
+
+function walkAst(value: unknown, visit: (node: AstRecord) => void): void {
+  if (Array.isArray(value)) {
+    for (const item of value) walkAst(item, visit);
+    return;
+  }
+  const node = asAstRecord(value);
+  if (node === undefined) return;
+  if (typeof node["type"] === "string") visit(node);
+  for (const [key, child] of Object.entries(node)) {
+    if (key === "parent" || key === "loc" || key === "range") continue;
+    walkAst(child, visit);
+  }
+}
+
+function kebabProperty(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function objectPropertyName(node: AstRecord): string | undefined {
+  const key = asAstRecord(node["key"]);
+  if (key === undefined) return undefined;
+  if (node["computed"] === true) {
+    return key["type"] === "Literal" && typeof key["value"] === "string" ? key["value"] : undefined;
+  }
+  if (key["type"] === "Identifier" && typeof key["name"] === "string") {
+    return key["name"];
+  }
+  if (key["type"] === "Literal" && typeof key["value"] === "string") {
+    return key["value"];
+  }
+  return undefined;
+}
+
+function objectSpendsThemeLiteral(object: AstRecord): boolean {
+  if (object["type"] !== "ObjectExpression") return false;
+  const properties = Array.isArray(object["properties"]) ? object["properties"] : [];
+  for (const property of properties) {
+    const prop = asAstRecord(property);
+    if (prop === undefined || prop["type"] !== "Property") continue;
+    const name = objectPropertyName(prop);
+    if (name === undefined || !THEME_STYLE_PROPERTIES.has(kebabProperty(name))) continue;
+    const value = asAstRecord(prop["value"]);
+    if (
+      value !== undefined &&
+      value["type"] === "Literal" &&
+      (typeof value["value"] === "string" || typeof value["value"] === "number")
+    ) {
+      return true;
     }
   }
+  return false;
+}
+
+function unwrapExpression(node: unknown): AstRecord | undefined {
+  let current = asAstRecord(node);
+  while (
+    current !== undefined &&
+    (current["type"] === "TSAsExpression" ||
+      current["type"] === "TSSatisfiesExpression" ||
+      current["type"] === "TSNonNullExpression" ||
+      current["type"] === "ParenthesizedExpression")
+  ) {
+    current = asAstRecord(current["expression"]);
+  }
+  return current;
+}
+
+function expressionSpendsThemeProperty(expr: string): boolean {
+  const trimmed = expr.trim();
+  if (!trimmed.startsWith("{")) return false;
+  try {
+    const ast = parseFile(`const __spinStyle = (${trimmed});`, "__spinStyle.ts");
+    const program = asAstRecord(ast);
+    const body = Array.isArray(program?.["body"]) ? (program["body"] as unknown[]) : [];
+    const declaration = asAstRecord(body[0]);
+    const declarations = Array.isArray(declaration?.["declarations"])
+      ? (declaration["declarations"] as unknown[])
+      : [];
+    const declarator = asAstRecord(declarations[0]);
+    const object = unwrapExpression(declarator?.["init"]);
+    return object !== undefined && objectSpendsThemeLiteral(object);
+  } catch {
+    return false;
+  }
+}
+
+function jsxAttributeName(value: unknown): string | undefined {
+  const name = asAstRecord(value);
+  if (name === undefined) return undefined;
+  if (name["type"] === "JSXIdentifier" && typeof name["name"] === "string") {
+    return name["name"];
+  }
+  return undefined;
+}
+
+function sourceHasInlineStyle(text: string, path: string): boolean {
+  let ast;
+  try {
+    ast = parseFile(text, path);
+  } catch {
+    return false;
+  }
+  let found = false;
+  walkAst(ast, (node) => {
+    if (found || node["type"] !== "JSXAttribute") return;
+    if (jsxAttributeName(node["name"]) !== "style") return;
+    const value = asAstRecord(node["value"]);
+    if (value === undefined) return;
+    if (value["type"] === "Literal" && typeof value["value"] === "string") {
+      found = true;
+      return;
+    }
+    if (value["type"] === "JSXExpressionContainer") {
+      const expr = unwrapExpression(value["expression"]);
+      if (expr !== undefined && objectSpendsThemeLiteral(expr)) found = true;
+    }
+  });
+  return found;
+}
+
+function templateHasInlineStyle(text: string, path: string): boolean {
+  const lower = path.toLowerCase();
+  const blank = (match: string): string => match.replace(/[^\n]/g, " ");
+  let prepared = text;
+  if (lower.endsWith(".astro")) {
+    prepared = prepared.replace(/^---[\s\S]*?---/, blank);
+  }
+  prepared = prepared
+    .replace(/<!doctype[^>]*>/gi, blank)
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>/g, blank)
+    .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, blank)
+    .replace(/<scope>[\s\S]*?<\/scope>/g, blank);
+  if (!lower.endsWith(".spin")) {
+    prepared = prepared.replace(/<\/?template(\s[^>]*)?>/g, blank);
+  }
+  if (lower.endsWith(".svelte")) {
+    prepared = prepared.replace(/\{[#/:@][a-zA-Z][^}]*\}/g, blank);
+  }
+  let ir;
+  try {
+    ir = markup.parse(prepared);
+  } catch {
+    return false;
+  }
+  let found = false;
+  const visit = (nodes: readonly Node[]): void => {
+    for (const node of nodes) {
+      if (found) return;
+      if (node.kind === "for") {
+        visit(node.body);
+        continue;
+      }
+      if (node.kind !== "element") continue;
+      for (const attr of node.attrs) {
+        const name = attr.name.toLowerCase();
+        if (name === "style") {
+          if (attr.value.kind === "static") {
+            found = true;
+            return;
+          }
+          if (attr.value.kind === "expr" && expressionSpendsThemeProperty(attr.value.expr)) {
+            found = true;
+            return;
+          }
+        }
+        if (name === ":style" || name === "v-bind:style") {
+          const expression =
+            attr.value.kind === "expr"
+              ? attr.value.expr.trim().startsWith("{")
+                ? attr.value.expr
+                : `{${attr.value.expr}}`
+              : attr.value.value;
+          if (expressionSpendsThemeProperty(expression)) {
+            found = true;
+            return;
+          }
+        }
+      }
+      visit(node.children);
+    }
+  };
+  visit(ir.nodes);
+  return found;
+}
+
+function hasInlineStyleAttribute(path: string, text: string): boolean {
+  if (SOURCE_CODE.test(path)) return sourceHasInlineStyle(text, path);
+  if (TEMPLATE_MARKUP.test(path)) return templateHasInlineStyle(text, path);
   return false;
 }
 
@@ -232,26 +355,6 @@ export async function deadClasses(
   input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
 ): Promise<DeadClass[]> {
   return (await analyzeStrictClasses(input)).dead;
-}
-
-/** Every skin utility a host template wears under `utilities: "layout"`. */
-export async function zoneViolations(
-  input: Omit<StrictClassesInput, "strict" | "envMode" | "report">,
-): Promise<ZoneViolation[]> {
-  return (await analyzeStrictClasses(input)).zoned;
-}
-
-/** The error a zone violation fails the build with. */
-export function formatZoneError(violations: readonly ZoneViolation[]): string {
-  const shown = violations.slice(0, 20);
-  const lines = shown.map(
-    (entry) =>
-      `[spin] \`${entry.cls}\` in ${entry.file} paints in a host template — utilities: "layout" allows layout utilities, primitives, and \`.spin\` components there. Move visual styling into a \`.spin\` component or \`spin/primitives/\`.`,
-  );
-  if (violations.length > shown.length) {
-    lines.push(`…and ${violations.length - shown.length} more.`);
-  }
-  return lines.join("\n");
 }
 
 /** What to write instead, by edit distance over what the theme produces. */
@@ -336,11 +439,7 @@ function looksComposed(cls: string): boolean {
 }
 
 /** Every class a file means, in the file's own order. */
-export function candidatesInFile(
-  path: string,
-  text: string,
-  runtime?: RuntimeSyntax,
-): string[] {
+export function candidatesInFile(path: string, text: string, runtime?: RuntimeSyntax): string[] {
   return taggedCandidatesInFile(path, text, runtime).map((entry) => entry.cls);
 }
 
@@ -404,7 +503,7 @@ function blankUiSpans(text: string): string {
         if (escaped) escaped = false;
         else if (ch === "\\") escaped = true;
         else if (ch === quote) quote = null;
-      } else if (ch === "\"" || ch === "'" || ch === "`") {
+      } else if (ch === '"' || ch === "'" || ch === "`") {
         quote = ch;
       } else if (ch === "(") {
         depth++;
@@ -429,10 +528,7 @@ function taggedCandidatesInFile(
   text: string,
   runtime?: RuntimeSyntax,
 ): Array<{ cls: string; tag?: string }> {
-  if (
-    (path.endsWith(".spin") || path.endsWith(".html")) &&
-    runtime !== undefined
-  ) {
+  if ((path.endsWith(".spin") || path.endsWith(".html")) && runtime !== undefined) {
     try {
       const stripped = blankUiSpans(text)
         .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>/g, "")
@@ -456,8 +552,7 @@ function taggedCandidatesInFile(
             ) {
               continue;
             }
-            for (const cls of runtime.classTokensOf(attr.value))
-              out.push({ cls, tag: node.tag });
+            for (const cls of runtime.classTokensOf(attr.value)) out.push({ cls, tag: node.tag });
           }
           for (const spread of node.spreads) {
             for (const cls of runtime.spreadStyleTokens(spread.expr)) {
@@ -473,6 +568,17 @@ function taggedCandidatesInFile(
       // Not a component: fall through to the text scan below.
     }
   }
+  if (SOURCE_CODE.test(path)) {
+    const parsed = sourceCandidatesInFile(path, text, runtime);
+    if (parsed !== undefined) return parsed;
+  }
+  return textCandidates(text, runtime);
+}
+
+function textCandidates(
+  text: string,
+  runtime?: RuntimeSyntax,
+): Array<{ cls: string; tag?: string }> {
   const out: Array<{ cls: string; tag?: string }> = [];
   const code = blankUiSpans(text);
   const prose = code.replace(/`[^`\n]*<[^`\n]*`/g, (m) => " ".repeat(m.length));
@@ -491,16 +597,13 @@ function taggedCandidatesInFile(
     const list = quoted !== undefined ? staticText(quoted) : staticText(match[3] ?? "");
     for (const cls of splitTokens(list, runtime)) out.push({ cls, tag });
   }
-  for (const match of code.matchAll(
-    /(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g,
-  )) {
+  for (const match of code.matchAll(/(?:class|className)\s*=\s*\{\s*\[([\s\S]*?)\]\s*\}/g)) {
     const tag = tagBefore(match.index ?? 0);
     const expr = `[${match[1] ?? ""}]`;
     const tokens =
       runtime === undefined
-        ? Array.from(expr.matchAll(/"([^"]*)"|'([^']*)'/g)).flatMap(
-            (literal) =>
-              splitTokens(literal[1] ?? literal[2] ?? "", runtime),
+        ? Array.from(expr.matchAll(/"([^"]*)"|'([^']*)'/g)).flatMap((literal) =>
+            splitTokens(literal[1] ?? literal[2] ?? "", runtime),
           )
         : runtime.classTokensOf({
             kind: "expr",
@@ -512,19 +615,125 @@ function taggedCandidatesInFile(
   // `variant=` is a class site on bare lowercase tags (spin elements wear
   // their variant as a class). A member expression (`<form.Root>`) is always
   // a framework component, so its `variant` prop is not one.
-  for (const match of text.matchAll(
-    /<([a-z][a-z0-9-]*)(?![\w.])[^>]*\svariant\s*=\s*"([^"]*)"/g,
-  )) {
+  for (const match of text.matchAll(/<([a-z][a-z0-9-]*)(?![\w.])[^>]*\svariant\s*=\s*"([^"]*)"/g)) {
     const tag = match[1];
-    for (const cls of splitTokens(match[2] ?? "", runtime))
-      out.push({ cls, tag });
+    for (const cls of splitTokens(match[2] ?? "", runtime)) out.push({ cls, tag });
   }
   return out;
 }
 
+function jsxTagName(value: unknown): string | undefined {
+  const name = asAstRecord(value);
+  if (name === undefined) return undefined;
+  if (name["type"] === "JSXIdentifier" && typeof name["name"] === "string") {
+    return name["name"];
+  }
+  if (name["type"] === "JSXMemberExpression") {
+    return jsxTagName(name["object"]);
+  }
+  return undefined;
+}
+
+function sourceCandidatesInFile(
+  path: string,
+  text: string,
+  runtime?: RuntimeSyntax,
+): Array<{ cls: string; tag?: string }> | undefined {
+  let ast;
+  try {
+    ast = parseFile(text, path);
+  } catch {
+    return undefined;
+  }
+  const out: Array<{ cls: string; tag?: string }> = [];
+  const handledTemplates = new WeakSet<object>();
+  const attributeRanges: Array<{ start: number; end: number }> = [];
+  const addText = (tag: string | undefined, raw: string): void => {
+    for (const cls of splitTokens(staticText(raw), runtime)) out.push({ cls, tag });
+  };
+  const addTokens = (tag: string | undefined, tokens: readonly string[]): void => {
+    for (const cls of tokens) out.push({ cls, tag });
+  };
+  walkAst(ast, (node) => {
+    if (node["type"] !== "JSXOpeningElement") return;
+    const tagNode = asAstRecord(node["name"]);
+    const tag = jsxTagName(tagNode);
+    const bareLower =
+      tagNode?.["type"] === "JSXIdentifier" &&
+      typeof tagNode["name"] === "string" &&
+      /^[a-z][a-z0-9-]*$/.test(tagNode["name"]);
+    const attributes = Array.isArray(node["attributes"]) ? node["attributes"] : [];
+    for (const rawAttribute of attributes) {
+      const attribute = asAstRecord(rawAttribute);
+      if (attribute === undefined || attribute["type"] !== "JSXAttribute") continue;
+      const attributeStart = attribute["start"];
+      const attributeEnd = attribute["end"];
+      if (typeof attributeStart === "number" && typeof attributeEnd === "number") {
+        attributeRanges.push({ start: attributeStart, end: attributeEnd });
+      }
+      const name = jsxAttributeName(attribute["name"]);
+      if (name !== "class" && name !== "className" && !(name === "variant" && bareLower)) {
+        continue;
+      }
+      const value = asAstRecord(attribute["value"]);
+      if (value === undefined) continue;
+      if (value["type"] === "Literal" && typeof value["value"] === "string") {
+        addText(tag, value["value"]);
+        continue;
+      }
+      if (value["type"] !== "JSXExpressionContainer") continue;
+      const expression = unwrapExpression(value["expression"]);
+      if (expression === undefined) continue;
+      if (expression["type"] === "Literal" && typeof expression["value"] === "string") {
+        addText(tag, expression["value"]);
+        continue;
+      }
+      if (expression["type"] === "TemplateLiteral") {
+        const start = expression["start"];
+        const end = expression["end"];
+        if (typeof start === "number" && typeof end === "number") {
+          const raw = text.slice(start, end);
+          addText(tag, raw.startsWith("`") && raw.endsWith("`") ? raw.slice(1, -1) : raw);
+        }
+        handledTemplates.add(expression);
+        continue;
+      }
+      if (expression["type"] === "ArrayExpression") {
+        const start = expression["start"];
+        const end = expression["end"];
+        if (typeof start !== "number" || typeof end !== "number") continue;
+        const expr = text.slice(start, end);
+        const tokens =
+          runtime === undefined
+            ? Array.from(expr.matchAll(/"([^"]*)"|'([^']*)'/g)).flatMap((literal) =>
+                splitTokens(literal[1] ?? literal[2] ?? "", runtime),
+              )
+            : runtime.classTokensOf({
+                kind: "expr",
+                expr,
+                span: { start: 0, end: 0 },
+              } satisfies AttrValue);
+        addTokens(tag, tokens);
+      }
+    }
+  });
+  walkAst(ast, (node) => {
+    if (node["type"] !== "TemplateLiteral" || handledTemplates.has(node)) return;
+    const start = node["start"];
+    const end = node["end"];
+    if (typeof start !== "number" || typeof end !== "number") return;
+    const raw = text.slice(start, end);
+    if (!raw.includes("<") || !raw.includes("\n")) return;
+    if (attributeRanges.some((range) => start >= range.start && end <= range.end)) {
+      return;
+    }
+    for (const candidate of textCandidates(raw, runtime)) out.push(candidate);
+  });
+  return out;
+}
+
 /** The classes a file's markup declares (see `candidatesInFile`). */
-const CLASS_ATTRIBUTE =
-  /(?:class|className)\s*=\s*\{?\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g;
+const CLASS_ATTRIBUTE = /(?:class|className)\s*=\s*\{?\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g;
 
 /** A template literal apart from its expressions. */
 function staticText(text: string): string {

@@ -218,6 +218,26 @@ test("a brand face override reaches material's heading and reading styles", () =
   deepStrictEqual(values["font.style.code.family"], values["font.family.mono"]);
 });
 
+test("font style descriptions carry em dashes, not escaped sequences", () => {
+  const styles = ["subtitle-emphasized", "body-sm", "label-regular"];
+  for (const [theme, doc] of Object.entries(designLanguages)) {
+    const font = doc["font"] as Record<string, unknown>;
+    const style = font["style"] as Record<string, Record<string, unknown>>;
+    for (const name of styles) {
+      const description = style[name]?.["$description"];
+      if (typeof description !== "string") {
+        throw new Error(`${theme}: ${name} description exists`);
+      }
+      assert.ok(description.includes("—"), `${theme}: ${name} renders an em dash`);
+      assert.equal(
+        description.includes("\\u2014"),
+        false,
+        `${theme}: ${name} has no literal escape`,
+      );
+    }
+  }
+});
+
 test("a brand body face reaches minimal's reading styles", () => {
   const layer = {
     $extends: "minimal",

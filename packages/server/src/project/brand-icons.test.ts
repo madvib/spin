@@ -28,6 +28,21 @@ test("a brand map merges over its chain with later keys winning", async () => {
   }
 });
 
+test("a local brand named minimal can extend the starter with its own icons", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
+  try {
+    await mkdir(join(root, "minimal"));
+    await writeFile(
+      join(root, "minimal", "icons.json"),
+      JSON.stringify({ $extends: "minimal", icons: { monitor: "lucide:monitor" } }),
+    );
+    const map = await loadBrandMap(root, "minimal", STARTER);
+    deepStrictEqual(map.icons, { ...STARTER.icons, monitor: "lucide:monitor" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a malformed map falls back at the top and fails in a chain", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-brand-icons-"));
   try {

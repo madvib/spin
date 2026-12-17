@@ -6,6 +6,8 @@ import type { EventUnion } from "@spinjs/spin/fsm";
  * receives — an assign reads its payload with no guard and no cast.
  */
 export interface TabsEvents {
+  "LIST.FOCUS": {};
+  "LIST.BLUR": {};
   "VALUE.SET": { value: string };
   "TAB.SELECT": { value: string };
 }

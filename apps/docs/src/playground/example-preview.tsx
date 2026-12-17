@@ -1,7 +1,7 @@
 /**
  * A prebuilt example in one persistent iframe.
  */
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
@@ -24,6 +24,7 @@ function themeCss(): string {
 
 export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
   const [ready, setReady] = createSignal(false);
+  const css = createMemo(themeCss);
   const [heightPx, setHeightPx] = createSignal<number | undefined>(undefined);
   let frame: HTMLIFrameElement | undefined;
 
@@ -37,7 +38,7 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
         kind: props.kind,
         ...(props.html === undefined ? {} : { html: props.html }),
         ...(props.url === undefined ? {} : { url: props.url }),
-        themeCss: themeCss(),
+        themeCss: css(),
         mode: mode(),
       },
       window.location.origin,
@@ -64,16 +65,7 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
   window.addEventListener("message", onMessage);
   onCleanup(() => window.removeEventListener("message", onMessage));
 
-  createEffect(() => {
-    setHeightPx(undefined);
-    void props.kind;
-    void props.html;
-    void props.url;
-    void theme();
-    void mode();
-    void ready();
-    send();
-  });
+  createEffect(send);
 
   return (
     <div

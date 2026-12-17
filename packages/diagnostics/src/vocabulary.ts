@@ -3,54 +3,37 @@
 import { AUTHOR_ANIMATIONS } from "@spinjs/spinnaret";
 import type { TokenTree } from "@spinjs/theme";
 import { cssVarName, indexTree, resolveAliases } from "@spinjs/theme";
-import type { EngineAnswers } from "./engine-types.ts";
 
 /** The `animate-*` classes an author may write: the shipped author subset of the keyframes. */
 const ANIMATION_VARIANTS: ReadonlySet<string> = new Set(
   AUTHOR_ANIMATIONS.map((name) => `animate-${name}`),
 );
 
-/** What `deriveVocabulary` reads: the themes, the engine, the probe, the project. */
+/** What `deriveVocabulary` reads: the themes and project-generated classes. */
 export interface OracleInput {
   /** The parsed theme documents, in precedence order (later wins for values). */
   readonly trees: readonly TokenTree[];
-  /** The engine's families and primitive variants. */
-  readonly answers: EngineAnswers;
-  /** The classes the generator produces beyond the families. */
+  /** The classes the project's primitives/generator produce. */
   readonly generated: ReadonlySet<string>;
 }
 
-/** What the themes can produce, derived once. */
+/** What the themes and generated declarations can produce, derived once. */
 export interface OracleVocabulary {
-  /** Every utility the catalog names, plus `generated`. */
+  /** Generated literal classes plus project-declared classes. */
   readonly utilities: ReadonlySet<string>;
-  /** The primitives' own variants plus the animation layer's. */
+  /** The animation layer's shipped author variants. */
   readonly variants: ReadonlySet<string>;
-  /** The catalog's variant prefixes plus the theme's own breakpoint steps. */
+  /** The theme's own breakpoint prefixes. */
   readonly prefixes: ReadonlySet<string>;
   /** The theme's own values, by custom property name (aliases followed). */
   readonly values: ReadonlyMap<string, string>;
 }
 
-/** The catalog group that holds the variant prefixes. */
-const VARIANTS_GROUP = "variants";
-
-/** The theme token group holding breakpoint steps. */
 const BREAKPOINT_GROUP = "breakpoint";
 
-/** What the themes can produce, derived once. */
 export function deriveVocabulary(input: OracleInput): OracleVocabulary {
   const utilities = new Set<string>(input.generated);
   const prefixes = new Set<string>();
-  for (const family of input.answers.families) {
-    for (const utility of family.utilities) {
-      utilities.add(utility);
-      if (family.id === VARIANTS_GROUP) {
-        prefixes.add(utility);
-        continue;
-      }
-    }
-  }
 
   // Breakpoint prefixes come from the theme's own scale.
   for (const tree of input.trees) {
@@ -77,7 +60,7 @@ export function deriveVocabulary(input: OracleInput): OracleVocabulary {
 
   return {
     utilities,
-    variants: new Set([...input.answers.primitives.variants, ...ANIMATION_VARIANTS]),
+    variants: new Set(ANIMATION_VARIANTS),
     prefixes,
     values,
   };

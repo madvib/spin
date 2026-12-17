@@ -72,7 +72,7 @@ export function PrimitivePage(props: { id: string; onLoad?: string }) {
                 source={e.source}
                 onLoad={e.onLoad ?? f().onLoad ?? props.onLoad}
                 overlay={f().overlay}
-                brandPrefix="acme-ui"
+                brandPrefix="lantern-ui"
               />
             )}
           </For>

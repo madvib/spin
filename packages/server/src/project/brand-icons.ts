@@ -27,7 +27,7 @@ export async function loadBrandMap(
   let current: string | undefined = brand;
   const seen = new Set<string>();
   let top = true;
-  while (current !== undefined && current !== MINIMAL) {
+  while (current !== undefined && (top || current !== MINIMAL)) {
     if (seen.has(current)) {
       throw new Error(`[spin] icons.json $extends cycle at "${current}".`);
     }

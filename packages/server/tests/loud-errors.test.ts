@@ -79,3 +79,26 @@ test("a syntax error in spin.ts rejects loudly through every surface", async () 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("a broken recognized local design-system entry rejects loudly with its source", async () => {
+  const { root, file } = await project("spin-loud-entry-");
+  await mkdir(join(root, "spin/acme"), { recursive: true });
+  await writeFile(
+    join(root, "spin/acme/tokens.json"),
+    JSON.stringify({ $extends: "minimal", modes: ["light", "dark"] }),
+  );
+  await writeFile(
+    join(root, "spin/manifest.gen.ts"),
+    `export default { root: import.meta.dirname, brands: {} } as const;\n`,
+  );
+  await writeFile(
+    join(root, "spin/index.ts"),
+    `import { createDesignSystem } from "@spinjs/dev/design-system";\nimport manifest from "./manifest.gen.ts";\nexport default {\n`,
+  );
+  try {
+    await rejectsLoudly(root, file, /spin[\\/]index\.ts/);
+  } finally {
+    clearIntegrationCache(root);
+    await rm(root, { recursive: true, force: true });
+  }
+});

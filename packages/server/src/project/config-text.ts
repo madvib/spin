@@ -13,7 +13,7 @@ const WIRED_PATTERN = new RegExp(
 );
 
 export function configScaffoldText(
-  bundler: string = "vite",
+  bundler: string,
   _options?: {
     readonly themesDir?: string;
     readonly componentsDir?: string;
@@ -80,7 +80,6 @@ export const plugins = [spin.bun()];
 `,
       };
     case "vite":
-    default:
       return {
         filename: "vite.config.ts",
         text: `import { defineConfig } from "vite";
@@ -91,6 +90,8 @@ export default defineConfig({
 });
 `,
       };
+    default:
+      throw new Error(`unknown bundler "${bundler}" — expected one of ${BUNDLERS.join(", ")}`);
   }
 }
 

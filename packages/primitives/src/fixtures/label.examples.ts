@@ -11,7 +11,7 @@ ${inner}
         </div>`;
 
 export const labelFixtureNote =
-  "A working label with no class: the caption above the control it names.";
+  "Use `label()` on a native label. Wrap the control or match the label’s `for` to the control’s `id` so clicking the text activates it.";
 
 export const LABEL_CLASSES: readonly ClassDoc[] = [
   {

@@ -9,10 +9,12 @@ import { test } from "bun:test";
  */
 
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
+  clearIntegrationCache,
+  copyProjectPrimitive,
   copyTheme,
   currentProject,
   detectProject,
@@ -20,12 +22,20 @@ import {
   isWired,
   listThemes,
   loadProjectBrand,
+  loadSpinIntegration,
+  prefixOf,
+  projectService,
   readConfiguration,
+  readIcon,
   readTheme,
+  removeIcon,
   removeTheme,
+  resolveProjectComponents,
+  resolveProjectPrimitiveDirs,
+  writeIcon,
   writeTheme,
 } from "@spinjs/server/project";
-import { parseTokens } from "@spinjs/theme";
+import { demoPalettes, demoSpacings, parseTokens } from "@spinjs/theme";
 
 /** A root nothing has been written to. */
 async function root(): Promise<string> {
@@ -95,11 +105,17 @@ test("a config that does not name spin is not wired", async () => {
 
 test("init makes a project: themes, a theme, and a wired config", async () => {
   const dir = await root();
+  const binDir = join(dir, "node_modules", ".bin");
+  await mkdir(binDir, { recursive: true });
+  const bin = join(binDir, "spin");
+  await writeFile(bin, "#!/bin/sh\n", "utf8");
+  await (await import("node:fs/promises")).chmod(bin, 0o755);
 
   const made = await initProject({
     root: dir,
     name: "acme",
     language: "minimal",
+    bundler: "vite",
   });
   deepStrictEqual(made.error, null);
 
@@ -128,8 +144,8 @@ test("init makes a project: themes, a theme, and a wired config", async () => {
     mcpServers?: { spin?: { command?: string; args?: readonly string[] } };
   };
   deepStrictEqual(mcpConfig.mcpServers?.spin, {
-    command: "npx",
-    args: ["spin", "mcp"],
+    command: join(dir, "node_modules", ".bin", "spin"),
+    args: ["mcp"],
   });
 });
 
@@ -273,6 +289,19 @@ test("a remove takes the theme away", async () => {
 
   const read = await readTheme(dir, "acme");
   deepStrictEqual(read.text, null);
+});
+
+test("a remove preserves a theme directory with foreign files", async () => {
+  const dir = await projectWith("acme", '{"own":true}');
+  const foreign = join(dir, "spin", "acme", "notes.txt");
+  await writeFile(foreign, "author notes\n", "utf8");
+  const removed = await removeTheme(dir, "acme");
+  assert(
+    removed.error !== null && removed.error.includes("notes.txt"),
+    `the refusal names the foreign file: ${removed.error}`,
+  );
+  deepStrictEqual(await readFile(foreign, "utf8"), "author notes\n");
+  deepStrictEqual(await readFile(join(dir, "spin", "acme", "tokens.json"), "utf8"), '{"own":true}');
 });
 
 test("a remove of a theme that is not there is refused", async () => {
@@ -422,6 +451,7 @@ test("init writes the directories it was asked for", async () => {
     root: dir,
     name: "acme",
     language: "minimal",
+    bundler: "vite",
     themesDir: "design/themes",
     componentsDir: "src/ui",
     prefix: "coffee",
@@ -541,6 +571,167 @@ test("a stray file the shape does not name is not served", async () => {
   deepStrictEqual(listed.map((theme) => theme.name), ["acme"]);
 });
 
+test("a palette inherits the owning brand's foreground in each mode, on save and reload", async () => {
+  const dir = await projectWith("first", JSON.stringify({ $extends: "minimal" }));
+  try {
+    const owner = join(dir, "spin", "festival");
+    await mkdir(owner);
+    await writeFile(join(owner, "tokens.json"), JSON.stringify({
+      $extends: "minimal",
+      modes: ["light", "dark"],
+      color: {
+        primary: { $type: "color", $value: "#301008" },
+        "on-primary": { $type: "color", $value: "#ffffff" },
+      },
+    }));
+    const darkFill = { color: { $type: "color", primary: { $value: "#782d15" } } };
+    const paleAtNight = {
+      color: { $type: "color", primary: { $value: "#782d15", $modes: { dark: "#ffd6c9" } } },
+    };
+    const save = (tokens: Record<string, unknown>) =>
+      projectService.themes.createFacet(dir, "ticket", "festival", "palette", tokens);
+    deepStrictEqual(await save(darkFill), { error: null });
+    deepStrictEqual((await loadProjectBrand(dir)).palettes["ticket"], darkFill);
+    assert.match((await save(paleAtNight)).error ?? "", /color\.on-primary: dark:/);
+    deepStrictEqual((await loadProjectBrand(dir)).palettes["ticket"], darkFill);
+    await writeFile(join(owner, "themes", "ticket.palette.json"), JSON.stringify(paleAtNight));
+    await assert.rejects(loadProjectBrand(dir), /ticket\.palette\.json.*color\.on-primary: dark:/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a shared palette checks every brand, including overrides from reference.json", async () => {
+  const dir = await projectWith("alpha", JSON.stringify({
+    $extends: "minimal",
+    color: { primary: { $value: "#ffffff" }, "on-primary": { $value: "#000000" } },
+  }));
+  try {
+    const spin = join(dir, "spin");
+    await writeFile(join(spin, "reference.json"), JSON.stringify({
+      color: { "on-primary": { $type: "color", $value: "#ffffff" } },
+    }));
+    await mkdir(join(spin, "beta"));
+    await writeFile(join(spin, "beta", "tokens.json"), JSON.stringify({ $extends: "minimal" }));
+    await writeFile(join(spin, "shared.palette.json"), JSON.stringify({
+      color: { $type: "color", primary: { $value: "#ffefde" } },
+    }));
+    await assert.rejects(loadProjectBrand(dir), /shared\.palette\.json.*beta.*color\.on-primary/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a brand spacing facet is judged against its owning brand", async () => {
+  const dir = await projectWith("acme", JSON.stringify({
+    $extends: "minimal",
+    spacing: { $type: "dimension", 5: { $value: "1.1rem" } },
+  }));
+  try {
+    const owner = join(dir, "spin", "acme");
+    await mkdir(join(owner, "themes"), { recursive: true });
+    const facet = { spacing: { $type: "dimension", 4: { $value: "1.2rem" } } };
+    await writeFile(join(owner, "themes", "roomy.spacing.json"), JSON.stringify(facet));
+    // 1.2rem sits between Minimal's 1rem and 1.25rem, but descends from the brand's 1.1rem step.
+    await assert.rejects(loadProjectBrand(dir), /roomy\.spacing\.json.*acme.*spacing\.4/);
+
+    await writeFile(join(owner, "tokens.json"), JSON.stringify({
+      $extends: "minimal",
+      spacing: { $type: "dimension", 5: { $value: "1.3rem" } },
+    }));
+    deepStrictEqual((await loadProjectBrand(dir)).spacings["roomy"], facet);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a shared spacing facet checks every brand", async () => {
+  const dir = await projectWith("alpha", JSON.stringify({ $extends: "minimal" }));
+  try {
+    const spin = join(dir, "spin");
+    await mkdir(join(spin, "beta"));
+    await writeFile(join(spin, "beta", "tokens.json"), JSON.stringify({
+      $extends: "minimal",
+      spacing: { $type: "dimension", 5: { $value: "1.1rem" } },
+    }));
+    const facet = { spacing: { $type: "dimension", 4: { $value: "1.2rem" } } };
+    await writeFile(join(spin, "shared.spacing.json"), JSON.stringify(facet));
+    await assert.rejects(loadProjectBrand(dir), /shared\.spacing\.json.*beta.*spacing\.4/);
+
+    await writeFile(join(spin, "beta", "tokens.json"), JSON.stringify({ $extends: "minimal" }));
+    deepStrictEqual((await loadProjectBrand(dir)).spacings["shared"], facet);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("createFacet writes facets under their brand and refreshes the manifest", async () => {
+  const dir = await projectWith("acme", JSON.stringify({
+    $extends: "minimal",
+    modes: ["light", "dark"],
+    color: {
+      primary: { $type: "color", $value: "#301008" },
+      "on-primary": { $type: "color", $value: "#ffffff" },
+    },
+    spacing: { $type: "dimension", 5: { $value: "1.3rem" } },
+  }));
+  try {
+    const spin = join(dir, "spin");
+    await writeFile(join(spin, "index.ts"), "export default {};\n");
+    const spacing = { spacing: { $type: "dimension", 4: { $value: "1.2rem" } } };
+    const palette = { color: { $type: "color", primary: { $value: "#782d15" } } };
+
+    deepStrictEqual(
+      await projectService.themes.createFacet(dir, "roomy", "acme", "spacing", spacing),
+      { error: null },
+    );
+    deepStrictEqual(
+      JSON.parse(await readFile(join(spin, "acme", "themes", "roomy.spacing.json"), "utf8")),
+      spacing,
+    );
+    await assert.rejects(readFile(join(spin, "roomy.spacing.json")), { code: "ENOENT" });
+    deepStrictEqual(
+      await projectService.themes.createFacet(dir, "tint", "acme", "palette", palette),
+      { error: null },
+    );
+
+    const manifest = await readFile(join(spin, "manifest.gen.ts"), "utf8");
+    assert.match(manifest, /acme\/themes\/roomy\.spacing\.json/);
+    assert.match(manifest, /acme\/themes\/tint\.palette\.json/);
+    deepStrictEqual(
+      Object.keys((await loadProjectBrand(dir)).spacings),
+      ["roomy"],
+    );
+
+    // The owning brand's scale decides: 1.2rem would descend from its 1.1rem step.
+    await writeFile(join(spin, "acme", "tokens.json"), JSON.stringify({
+      $extends: "minimal",
+      spacing: { $type: "dimension", 5: { $value: "1.1rem" } },
+    }));
+    const refused = await projectService.themes.createFacet(dir, "tight", "acme", "spacing", spacing);
+    assert.match(refused.error ?? "", /tight\.spacing\.json.*spacing\.4/);
+    await assert.rejects(readFile(join(spin, "acme", "themes", "tight.spacing.json")), { code: "ENOENT" });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a spacing facet for a brand-only theme is refused like a palette", async () => {
+  const dir = await projectWithBrand();
+  try {
+    const result = await projectService.themes.createFacet(
+      dir,
+      "roomy",
+      "halide",
+      "spacing",
+      { spacing: { $type: "dimension", 4: { $value: "1rem" } } },
+    );
+    assert.match(result.error ?? "", /read-only/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("a brand facet carrying the wrong tokens is refused with its file", async () => {
   const dir = await root();
   const brand = join(dir, "spin", "acme");
@@ -618,4 +809,372 @@ test("detectProject classifies embedded design systems vs external and built-in 
   deepStrictEqual(builtinReport.topology?.writable, true);
   deepStrictEqual(builtinReport.topology?.designSystem?.name, "@spinjs/dev/design-system");
   deepStrictEqual(builtinReport.topology?.designSystem?.external, false);
+});
+
+interface DiscoveryWorkspace {
+  readonly workspace: string;
+  readonly pkg: string;
+  readonly app: string;
+}
+
+async function discoveryWorkspace(): Promise<DiscoveryWorkspace> {
+  const workspace = await mkdtemp(join(import.meta.dir, ".tmp-service-discovery-"));
+  const pkg = join(workspace, "packages/orbit");
+  const app = join(workspace, "apps/site");
+  await mkdir(join(pkg, "spin/amber/themes"), { recursive: true });
+  await mkdir(join(pkg, "spin/zebra"), { recursive: true });
+  await mkdir(join(pkg, "spin/components/notice"), { recursive: true });
+  await mkdir(join(pkg, "spin/primitives"), { recursive: true });
+  await mkdir(join(app, "src"), { recursive: true });
+  await writeFile(
+    join(workspace, "package.json"),
+    JSON.stringify({ name: "workspace", private: true, workspaces: ["packages/*", "apps/*"] }),
+  );
+  await mkdir(join(workspace, "node_modules/@acme"), { recursive: true });
+  await symlink(pkg, join(workspace, "node_modules/@acme/orbit"), "dir");
+  await symlink(
+    resolve(import.meta.dir, "../../../node_modules/@spinjs"),
+    join(workspace, "node_modules/@spinjs"),
+    "dir",
+  );
+  await writeFile(
+    join(pkg, "package.json"),
+    JSON.stringify({
+      name: "@acme/orbit",
+      version: "0.1.0",
+      type: "module",
+      exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
+    }),
+  );
+  await writeFile(
+    join(pkg, "spin/amber/tokens.json"),
+    JSON.stringify({
+      $extends: "minimal",
+      modes: ["light", "dark"],
+      color: { primary: { $value: "#0f766e" } },
+    }),
+  );
+  await writeFile(
+    join(pkg, "spin/amber/brand.json"),
+    JSON.stringify({ name: "amber", icons: { collection: "lucide" } }),
+  );
+  await writeFile(
+    join(pkg, "spin/amber/themes/ocean.palette.json"),
+    JSON.stringify(demoPalettes["aurora"]),
+  );
+  await writeFile(
+    join(pkg, "spin/amber/themes/tight.spacing.json"),
+    JSON.stringify(demoSpacings["compact"]),
+  );
+  await writeFile(
+    join(pkg, "spin/zebra/tokens.json"),
+    JSON.stringify({
+      $extends: "minimal",
+      modes: ["light", "dark"],
+      color: { primary: { $value: "#7c3aed" } },
+    }),
+  );
+  await writeFile(
+    join(pkg, "spin/zebra/brand.json"),
+    JSON.stringify({ name: "zebra" }),
+  );
+  await writeFile(join(pkg, "spin/styles.css"), "/* orbit styles */\n");
+  await writeFile(
+    join(pkg, "spin/components/notice/note.spin"),
+    '<button type="button">Orbit note</button>\n',
+  );
+  await writeFile(
+    join(pkg, "spin/primitives/index.ts"),
+    'export { button } from "@spinjs/spin/primitives";\n',
+  );
+  await writeFile(
+    join(pkg, "spin/manifest.gen.ts"),
+    `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import amber_ocean_palette from "./amber/themes/ocean.palette.json" with { type: "json" };
+import amber_tight_spacing from "./amber/themes/tight.spacing.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: {
+    "amber": amber_tokens,
+    "zebra": zebra_tokens,
+  } as const,
+  palettes: {
+    "ocean": amber_ocean_palette,
+  } as const,
+  spacings: {
+    "tight": amber_tight_spacing,
+  } as const,
+  icons: { collection: "lucide" } as const,
+  specifierPrefix: "@acme/orbit",
+  stylesFile: "./styles.css",
+  componentsDirs: ["./components"] as const,
+  primitivesDirs: ["./primitives"] as const,
+} as const;
+`,
+  );
+  await writeFile(
+    join(pkg, "spin/manifest.gen.js"),
+    `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import amber_ocean_palette from "./amber/themes/ocean.palette.json" with { type: "json" };
+import amber_tight_spacing from "./amber/themes/tight.spacing.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: {
+    "amber": amber_tokens,
+    "zebra": zebra_tokens,
+  },
+  palettes: {
+    "ocean": amber_ocean_palette,
+  },
+  spacings: {
+    "tight": amber_tight_spacing,
+  },
+  icons: { collection: "lucide" },
+  specifierPrefix: "@acme/orbit",
+  stylesFile: "./styles.css",
+  componentsDirs: ["./components"],
+  primitivesDirs: ["./primitives"],
+};
+`,
+  );
+  await writeFile(
+    join(pkg, "spin/index.ts"),
+    `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+  );
+  await writeFile(
+    join(pkg, "index.js"),
+    `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./spin/manifest.gen.js";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+  );
+  await writeFile(
+    join(app, "package.json"),
+    JSON.stringify({ name: "@acme/site", private: true, type: "module" }),
+  );
+  await writeFile(
+    join(app, "spin.ts"),
+    `import designSystem from "@acme/orbit";
+
+export default designSystem({
+  brand: "zebra",
+  utilities: ["layout", "spacing"],
+  include: ["src/**"],
+});
+`,
+  );
+  return { workspace, pkg, app };
+}
+
+test("a local design-system entry is an authoring topology with owned writes and all brands", async () => {
+  const { workspace, pkg } = await discoveryWorkspace();
+  try {
+    const report = await detectProject(pkg);
+    deepStrictEqual(report.topology?.role, "design-system");
+    deepStrictEqual(report.topology?.writable, true);
+    deepStrictEqual(report.topology?.integrationFile, "spin/index.ts");
+    deepStrictEqual(report.topology?.designSystem, {
+      name: "@acme/orbit",
+      root: join(pkg, "spin"),
+      external: false,
+    });
+    deepStrictEqual(report.topology?.policy, { prefix: "nebula" });
+    deepStrictEqual(report.themes, ["amber", "zebra"]);
+
+    const loaded = await loadSpinIntegration(pkg);
+    deepStrictEqual(loaded.integration.brand, undefined);
+    deepStrictEqual(Object.keys(loaded.integration.themes).sort(), ["amber", "zebra"]);
+    deepStrictEqual(await prefixOf(pkg), "nebula");
+    const components = await resolveProjectComponents(pkg);
+    deepStrictEqual(components.map((entry) => entry.tag), ["nebula-notice-note"]);
+    const facets = await projectService.themes.facets(pkg);
+    deepStrictEqual(
+      facets.map((entry) => [entry.name, entry.kind]),
+      [["ocean", "palette"], ["tight", "spacing"]],
+    );
+
+    const edited = await writeTheme(
+      pkg,
+      "zebra",
+      JSON.stringify({
+        $extends: "minimal",
+        modes: ["light", "dark"],
+        color: { primary: { $value: "#b91c1c" } },
+      }),
+    );
+    deepStrictEqual(edited.error, null);
+    const reread = await loadSpinIntegration(pkg);
+    deepStrictEqual(
+      (
+        (reread.integration.themes.zebra?.["color"] as
+          | Record<string, unknown>
+          | undefined)?.["primary"] as { $value?: unknown } | undefined
+      )?.["$value"],
+      "#b91c1c",
+    );
+  } finally {
+    clearIntegrationCache(pkg);
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("a consumer selecting one brand respects selection and cannot write back into the package", async () => {
+  const { workspace, pkg, app } = await discoveryWorkspace();
+  try {
+    const loaded = await loadSpinIntegration(app);
+    deepStrictEqual(loaded.file, join(app, "spin.ts"));
+    deepStrictEqual(loaded.integration.brand, "zebra");
+    deepStrictEqual(Object.keys(loaded.integration.themes), ["zebra"]);
+    deepStrictEqual(loaded.integration.prefix, "nebula");
+    deepStrictEqual(loaded.integration.specifierPrefix, "@acme/orbit");
+    deepStrictEqual(loaded.integration.dsRoot, join(pkg, "spin"));
+    deepStrictEqual(loaded.integration.stylesFile, join(pkg, "spin/styles.css"));
+    deepStrictEqual(loaded.integration.componentsDirs, [join(pkg, "spin/components")]);
+    deepStrictEqual(loaded.integration.primitivesDirs, [join(pkg, "spin/primitives")]);
+    deepStrictEqual(loaded.integration.icons, { collection: "lucide" });
+
+    const report = await detectProject(app);
+    deepStrictEqual(report.topology?.role, "consumer");
+    deepStrictEqual(report.topology?.writable, false);
+    deepStrictEqual(report.topology?.integrationFile, "spin.ts");
+    deepStrictEqual(report.topology?.designSystem, {
+      name: "@acme/orbit",
+      root: join(pkg, "spin"),
+      external: true,
+    });
+    deepStrictEqual(report.topology?.policy, {
+      brand: "zebra",
+      utilities: ["layout", "spacing"],
+      include: ["src/**"],
+      prefix: "nebula",
+    });
+
+    const listed = await listThemes(app);
+    deepStrictEqual(listed.map((entry) => [entry.name, entry.origin, entry.file]), [
+      ["zebra", "brand", null],
+    ]);
+    const facets = await projectService.themes.facets(app);
+    deepStrictEqual(facets.map((entry) => [entry.name, entry.kind]), [
+      ["ocean", "palette"],
+      ["tight", "spacing"],
+    ]);
+    deepStrictEqual(await prefixOf(app), "nebula");
+    const components = await resolveProjectComponents(app);
+    deepStrictEqual(components.map((entry) => entry.tag), ["nebula-notice-note"]);
+    const brand = await projectService.brand.get(app, "zebra");
+    assert(brand.valid, JSON.stringify(brand.issues));
+    deepStrictEqual(brand.name, "zebra");
+    const created = await projectService.brand.create({ root: app, name: "fork" });
+    assert.match(created.error ?? "", /@acme\/orbit/);
+
+    const zebraFile = join(pkg, "spin/zebra/tokens.json");
+    const before = await readFile(zebraFile, "utf8");
+    const write = await writeTheme(app, "zebra", '{"color":{"primary":{"$value":"#000000"}}}');
+    assert.match(write.error ?? "", /@acme\/orbit|\.\.\/\.\.\/|packages[\\/]orbit/);
+    const copy = await copyTheme(app, "zebra", "fork");
+    assert.match(copy.error ?? "", /@acme\/orbit|\.\.\/\.\.\/|packages[\\/]orbit/);
+    const remove = await removeTheme(app, "zebra");
+    assert.match(remove.error ?? "", /@acme\/orbit|\.\.\/\.\.\/|packages[\\/]orbit/);
+    deepStrictEqual(await readFile(zebraFile, "utf8"), before);
+    const owner = await loadSpinIntegration(pkg);
+    deepStrictEqual(
+      (
+        (owner.integration.themes.zebra?.["color"] as
+          | Record<string, unknown>
+          | undefined)?.["primary"] as { $value?: unknown } | undefined
+      )?.["$value"],
+      "#7c3aed",
+    );
+
+    const iconMarkup =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
+    const ownerIcon = await writeIcon(pkg, "check", {
+      markup: iconMarkup,
+      attribution: { collection: "lucide", author: null, license: null },
+    });
+    deepStrictEqual(ownerIcon.error, null);
+    const ownerIconRead = await readIcon(pkg, "check");
+    assert(ownerIconRead.icon?.markup.includes("M5 12h14"));
+    const consumerIconWrite = await writeIcon(app, "check", {
+      markup: "<svg>consumer</svg>",
+      attribution: { collection: "lucide", author: null, license: null },
+    });
+    assert.match(consumerIconWrite.error ?? "", /@acme\/orbit|packages[\\/]orbit/);
+    const consumerIconRemove = await removeIcon(app, "check");
+    assert.match(consumerIconRemove.error ?? "", /@acme\/orbit|packages[\\/]orbit/);
+    const ownerIconPath = join(pkg, "spin/icons/check.json");
+    const ownerIconBytes = await readFile(ownerIconPath, "utf8");
+    assert(ownerIconBytes.includes("M5 12h14"));
+
+    const primitiveSource =
+      'export const button = { base: { display: "inline-flex" } };\n';
+    const copied = await copyProjectPrimitive(app, "button", primitiveSource, {
+      themesDir: "spin",
+    });
+    deepStrictEqual(copied.file, "spin/primitives/button.primitive.ts");
+    const appPrimitivePath = join(app, copied.file);
+    const appPrimitive = await readFile(appPrimitivePath, "utf8");
+    assert(appPrimitive.includes('display: "inline-flex"'));
+    const primitiveDirs = await resolveProjectPrimitiveDirs(app, "spin");
+    deepStrictEqual(primitiveDirs, [
+      join(pkg, "spin/primitives"),
+      join(app, "spin/primitives"),
+    ]);
+    await assert.rejects(
+      copyProjectPrimitive(app, "button", primitiveSource, { themesDir: "spin" }),
+      /already exists at spin\/primitives\/button\.primitive\.ts/,
+    );
+    deepStrictEqual(await readFile(appPrimitivePath, "utf8"), appPrimitive);
+
+    await writeFile(
+      join(app, "spin.ts"),
+      `import designSystem from "@acme/orbit";
+
+export default designSystem({
+  brand: "*",
+  utilities: ["layout", "spacing"],
+  include: ["src/**"],
+});
+`,
+    );
+    const all = await loadSpinIntegration(app);
+    deepStrictEqual(all.integration.brand, undefined);
+    deepStrictEqual(Object.keys(all.integration.themes).sort(), ["amber", "zebra"]);
+    const allReport = await detectProject(app);
+    deepStrictEqual(allReport.topology?.policy.brand, undefined);
+    const allThemes = await listThemes(app);
+    deepStrictEqual(
+      allThemes.map((entry) => [entry.name, entry.origin]).sort(),
+      [["amber", "brand"], ["zebra", "brand"]],
+    );
+  } finally {
+    clearIntegrationCache(pkg);
+    clearIntegrationCache(app);
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("init reports a manual .mcp.json step when no local spin executable exists", async () => {
+  const dir = await root();
+  const made = await initProject({
+    root: dir,
+    name: "acme",
+    language: "minimal",
+    bundler: "vite",
+  });
+  deepStrictEqual(made.error, null);
+  await assert.rejects(readFile(join(dir, ".mcp.json"), "utf8"));
+  assert(
+    made.manual?.some((step) => step.includes(".mcp.json") && step.includes("spin")),
+    `manual guidance names .mcp.json: ${JSON.stringify(made.manual)}`,
+  );
 });

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Exact release tag to publish (e.g. v0.3.0)"
+        description: "Exact release tag to publish (e.g. v0.4.0)"
         required: true
 
 permissions:
@@ -116,19 +116,6 @@ jobs:
       - run: bun run pack
       - name: Installed tarball starter
         run: bun run test:tarballs
-      - name: Upgrade a 0.2 project
-        run: |
-          mkdir -p "$RUNNER_TEMP/spin-0.2" "$RUNNER_TEMP/spin-0.2-tarballs"
-          git archive v0.2.0-alpha.2 | tar -x -C "$RUNNER_TEMP/spin-0.2"
-          (
-            cd "$RUNNER_TEMP/spin-0.2"
-            bun install --frozen-lockfile
-            bun run build:studio
-            bun run build:dist
-            bun run scripts/pack.ts "$RUNNER_TEMP/spin-0.2-tarballs"
-          )
-          SPIN_02_TARBALL_DIR="$RUNNER_TEMP/spin-0.2-tarballs" bun test packages/dev/tests/e2e/upgrade-02.test.ts
-
       - name: Determine npm dist-tag
         id: dist_tag
         env:

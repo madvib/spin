@@ -1,19 +1,19 @@
 /** One catalog entry's detail page; the id is the docs route param. */
-import { icon } from "minimal-ui/icons";
-import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import * as library from "@spinjs/spin";
 import { A, Navigate, useParams } from "@solidjs/router";
-import { Specimen, type CatalogEntry } from "@spinjs/kit";
+import { EXAMPLE_DESIGN_SYSTEM, primitiveExampleSource, Specimen, type CatalogEntry } from "@spinjs/kit";
 import { CATALOG } from "../../shell/catalog.ts";
 import { Chip, Section } from "@docs/ui/page-header.tsx";
-import { ExampleRow } from "../../playground/example-row.tsx";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { Markdown } from "../../markdown/markdown.tsx";
 
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { button, table } from "minimal-ui/primitives";
+import { table } from "minimal-ui/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;
@@ -69,59 +69,11 @@ const BODY_ROW_CLASS = ui({
   states: { last: { borderBottomWidth: 0 } },
 });
 const TABLE_CLASS = cx(table({ wrap: "true" }), ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }));
-const COPY_RESET_MS = 1200;
 const NAV_LINK_CLASS = ui({
   color: tokens.color.text_muted,
   textDecorationLine: "none",
   states: { hover: { color: tokens.color.primary } },
 });
-
-function CopyCliButton(props: {
-  readonly command: () => string;
-  readonly ariaLabel: string;
-}): JSX.Element {
-  const [copied, setCopied] = createSignal(false);
-  let timer: number | undefined;
-  onCleanup(() => clearTimeout(timer));
-  const copy = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(props.command());
-    }
-    setCopied(true);
-    clearTimeout(timer);
-    timer = window.setTimeout(() => setCopied(false), COPY_RESET_MS);
-  };
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={props.ariaLabel}
-      class={cx(
-        button({ tone: "subtle", size: "xs" }),
-        ui({
-          display: "inline-flex",
-          height: tokens.spacing[8],
-          alignItems: "center",
-          gap: tokens.spacing[2],
-          textStyle: "code",
-          color: tokens.color.text_muted,
-          transitionProperty: "colors",
-        }),
-      )}
-    >
-      <span class={ui({ color: tokens.color.primary })}>$</span>
-      <span>{props.command()}</span>
-      <span
-        class={
-          copied()
-            ? cx(icon("check", { size: "sm" }), ui({ color: tokens.color.semantic.success }))
-            : icon("copy", { size: "sm" })
-        }
-        aria-hidden="true"
-      />
-    </button>
-  );
-}
 
 function TableBox(props: { readonly children: JSX.Element; readonly marginTop?: boolean }): JSX.Element {
   return (
@@ -208,7 +160,7 @@ export default function ComponentPage(): JSX.Element {
             <h1 class={ui({ textStyle: "display" })}>{entry()!.title}</h1>
           </div>
           <Show when={entry()!.note.trim() !== ""}>
-            <p class={ui({ maxWidth: tokens.prose.measure, textStyle: "body", color: tokens.color.text_muted, marginTop: tokens.spacing[3] })}>{entry()!.note}</p>
+            <Markdown text={entry()!.note} class={ui({ marginTop: tokens.spacing[3], marginBottom: 0 })} />
           </Show>
           <Show when={(entry()!.tags ?? []).length > 0}>
             <p class={ui({ textStyle: "caption", color: tokens.color.text_muted, marginTop: tokens.spacing[2] })}>
@@ -218,36 +170,29 @@ export default function ComponentPage(): JSX.Element {
           </Show>
 
           <Section title="In your app">
-          <Show when={entry()!.id !== "icon"}>
-            <div class={ui({ display: "flex", justifyContent: "end", marginBottom: tokens.spacing[3] })}>
-              <CopyCliButton
-                command={() => `npx spin primitive copy ${entry()?.id ?? params.id}`}
-                ariaLabel="Copy CLI primitive command"
-              />
-            </div>
-          </Show>
-          <div
-            class={ui({
-              display: "flex",
-              flexDirection: "column",
-              gap: tokens.spacing[2],
-            })}
-          >
+            <Markdown text={`Open **Code** for the imports and markup. Replace \`${EXAMPLE_DESIGN_SYSTEM}\` with [your design system’s import name](/docs/getting-started/design-systems). ${entry()!.id === "icon" ? "Choose an icon name available in your brand." : "The examples use .spin syntax. In React, use the same calls with `className`."}`} />
             <For each={entry()!.examples}>
-              {(row) => (
-                <Specimen
-                  name={row.name}
-                  html={row.html}
-                  source={row.source}
-                  onLoad={row.onLoad ?? entry()!.onLoad}
-                  overlay={entry()!.overlay}
-                  brandPrefix="acme-ui"
-                />
-              )}
+              {(row) => {
+                const source = row.source === undefined ? undefined : primitiveExampleSource(row.source);
+                return (
+                  <Specimen
+                    name={row.name}
+                    html={row.html}
+                    source={source}
+                    onLoad={row.onLoad ?? entry()!.onLoad}
+                    overlay={entry()!.overlay}
+                  />
+                );
+              }}
             </For>
-          </div>
           </Section>
 
+          <Show when={entry()!.id !== "icon"}>
+            <Section title="Customize the definition">
+              <Markdown text="To change how this primitive looks everywhere, [copy its definition](/docs/primitives/custom-css#copy) into your local design system. Your copy replaces the built-in definition for every use. The imports stay the same." />
+              <Code lang="bash" code={`npx spin primitive copy ${entry()!.id}`} />
+            </Section>
+          </Show>
 
           <Show when={(entry()!.classes ?? []).length > 0}>
             <Section title="Style reference">
@@ -372,23 +317,24 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
 
 
       <Section title="In your app">
-      <div class={ui({ display: "flex", justifyContent: "end", marginBottom: tokens.spacing[3] })}>
-        <CopyCliButton command={cliCommand} ariaLabel="Copy CLI scaffold command" />
-      </div>
-      <div class={ui({ marginTop: tokens.spacing[3] })}>
+        <Markdown text="Copy the first example into your design system. The command prints the element’s tag." />
+        <Code lang="bash" code={cliCommand()} />
+        <Markdown
+          class={ui({ marginTop: tokens.spacing[3] })}
+          text={`[Register your components](/docs/components/overview#how-the-app-gets-a-custom-element) once before using the tag. In the examples, replace \`${EXAMPLE_DESIGN_SYSTEM}\` with your design system’s import name.`}
+        />
         <For each={props.entry.examples}>
           {(row) => (
-            <ExampleRow
+            <Specimen
               name={row.name}
               overlay={props.entry.overlay}
               html={row.html}
               source={row.source}
               onLoad={row.onLoad}
-              brandPrefix="acme-ui"
+              brandPrefix={EXAMPLE_DESIGN_SYSTEM}
             />
           )}
         </For>
-      </div>
       </Section>
 
       <Show when={handle() !== undefined}>

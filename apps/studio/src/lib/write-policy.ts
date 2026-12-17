@@ -6,3 +6,7 @@ export function canEditTheme(
 ): boolean {
   return projectWritable || theme?.origin === "local";
 }
+
+export function themeOwnerOnlyMessage(designSystemName?: string): string {
+  return `This app consumes the design system from ${designSystemName ?? "its owning package"}; edit or fork themes there instead.`;
+}

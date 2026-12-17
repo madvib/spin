@@ -7,7 +7,7 @@
 import { PRIMITIVE_REGISTRY } from "./primitives/registry.gen.ts";
 import type { PrimitiveCategory } from "./taxonomy.ts";
 
-type CatalogSeed = Omit<CatalogEntry, "name" | "component">;
+type CatalogSeed = Omit<CatalogEntry, "name">;
 
 const MIXED_ONLOAD =
   "document.querySelectorAll('[data-mixed]').forEach((el) => { el.indeterminate = true; });";
@@ -17,7 +17,6 @@ export interface CatalogEntry {
   readonly tags: readonly string[];
   readonly category?: PrimitiveCategory;
   readonly icon?: string;
-  readonly component: readonly { path: string; type: string; value: string }[];
   readonly note?: string;
   readonly onLoad?: string;
 }
@@ -331,7 +330,7 @@ const CURATED: Readonly<Record<string, CatalogSeed>> = {
 };
 
 function catalogEntry(name: string): CatalogEntry {
-  return { name, ...CURATED[name]!, component: [] };
+  return { name, ...CURATED[name]! };
 }
 
 // `a11y` and `icon` are docs-only pseudo-entries with no primitive

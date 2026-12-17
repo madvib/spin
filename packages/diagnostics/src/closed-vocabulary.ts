@@ -14,7 +14,7 @@ export function checkClosedVocabulary(
   const out: Finding[] = [];
   const iconCollections = [...(facts.iconCollections ?? [])].sort();
   const iconCollectionNames = iconCollections.map((name) => `\`${name}\``).join(", ");
-  for (const [index, cls] of (node.classes ?? []).entries()) {
+  for (const cls of node.classes ?? []) {
     if (isStateMarker(cls)) continue;
     if (facts.variants.has(cls)) continue;
     if (facts.utilities.has(cls)) continue;

@@ -6,16 +6,19 @@ import {
   createProjectCache,
   type ProjectCache,
   type ProjectOut,
+  type ProjectOptions,
 } from "@spinjs/spinnaret";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import { resolveIncludesSync } from "@spinjs/spin/compiler";
-import { extractScript, parse, type Node } from "@spinjs/spin/syntax";
+import { extractScript, parse, type Node } from "@spinjs/spinnaret/markup";
 import { expandExtends, type ThemeDocument } from "@spinjs/theme";
+import type { ManagedFontDeclaration } from "@spinjs/theme/base";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export interface RecipesSheetInput {
+  readonly onTokenRead?: ProjectOptions["onTokenRead"];
   /** Source texts by path. Only .ts/.tsx compile; tests never do. */
   readonly files: Readonly<Record<string, string>>;
   readonly themes: Record<string, ThemeDocument>;
@@ -29,11 +32,16 @@ export interface RecipesSheetInput {
   readonly icons?: IconResolver;
   /** The design-system specifier prefix(es) primitive imports resolve against. */
   readonly specifierPrefix?: string | readonly string[];
+  /** Host-file utilities policy; absent leaves every file unrestricted. */
+  readonly utilities?: "*" | readonly string[];
+  /** Whether a project-relative file is host code. */
+  readonly hostFile?: (file: string) => boolean;
 }
 
 export interface RecipesSheetOut {
   readonly css: string;
   readonly diagnostics: ProjectOut["diagnostics"];
+  readonly managedFonts: readonly ManagedFontDeclaration[];
 }
 
 /** Test/spec/`.d.ts` files never compile: fixtures spell invalid calls on purpose. */
@@ -239,6 +247,9 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
   const out = compileProject(files, themes, "migration", {
     ...(input?.icons === undefined ? {} : { icons: input.icons }),
     ...(input?.specifierPrefix === undefined ? {} : { specifierPrefix: input.specifierPrefix }),
+    onTokenRead: input?.onTokenRead,
+    ...(input?.utilities === undefined ? {} : { utilities: input.utilities }),
+    ...(input?.hostFile === undefined ? {} : { hostFile: input.hostFile }),
     emitTheme: true,
     emitReset: input?.emitReset ?? false,
     ...(input?.emitRootTheme === undefined ? {} : { emitRootTheme: input.emitRootTheme }),
@@ -249,7 +260,11 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
     if (KEYFRAME_NAMES.has(name)) keyframes += keyframesBlock(name);
   }
   const css = typeof out.css === "string" ? out.css : "";
-  return { css: css + keyframes, diagnostics: out.diagnostics ?? [] };
+  return {
+    css: css + keyframes,
+    diagnostics: out.diagnostics ?? [],
+    managedFonts: out.managedFonts ?? [],
+  };
 }
 
 export interface RecipesReportInput {

@@ -10,16 +10,35 @@ export const hostApp = typeof location === "undefined"
   : new URLSearchParams(location.search).get(HOST_APP_PARAM);
 
 /** RPC URL: the host app's mount when `?app=` named one, else this origin. */
-function rpcUrl(): string {
+export function rpcUrl(): string {
+  const origin = location.origin === "null" ? new URL(location.href).origin : location.origin;
   if (hostApp !== null) {
-    return new URL(studioRpc("/"), new URL(hostApp)).toString();
+    const app = new URL(hostApp);
+    if (app.origin === origin) {
+      return new URL(studioRpc(location.pathname), origin).toString();
+    }
+    return new URL(studioRpc("/"), app).toString();
   }
   // An opaque origin reports "null"; fall back to the page URL.
-  const origin = location.origin === "null" ? location.href : location.origin;
   return new URL(studioRpc(location.pathname), origin).toString();
 }
 
+/** Persistent Studio presence stream beside the RPC mount. */
+export function presenceUrl(): string {
+  return rpcUrl().replace(/\/rpc$/, "/presence");
+}
+
 let instance: SpinClient | undefined;
+
+/** Absolute base URL where the host's content-hashed assets (spin-fonts) live. */
+export function assetBaseUrl(): string {
+  if (hostApp !== null) {
+    const app = new URL(hostApp.endsWith("/") ? hostApp : `${hostApp}/`);
+    return new URL(app.pathname, app.origin).href;
+  }
+  const origin = location.origin === "null" ? new URL(location.href).origin : location.origin;
+  return `${origin}/`;
+}
 
 /** The typed client, built once and shared. */
 export async function spinClient(): Promise<SpinClient> {

@@ -20,7 +20,6 @@ import {
   lintFiles,
 } from "@spinjs/diagnostics";
 import { analyzeStrictClasses } from "../../build/src/strict-classes.ts";
-import { recipeAnswers } from "../src/recipe-answers.ts";
 import { designLanguages } from "@spinjs/theme";
 
 const UNKNOWN = "zzz-parity-missing";
@@ -34,7 +33,7 @@ const FILES = new Map([
 ]);
 
 const documents = Object.values(designLanguages);
-const facts = factsFor(documents, recipeAnswers(documents));
+const facts = factsFor(documents);
 
 /** The element facts a rule reads for one authored site. */
 function worn(site: ClassSite): ClassFacts {

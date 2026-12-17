@@ -9,7 +9,7 @@ import { lint } from "../src/service.ts";
 import { createState, handleMessage, type LspState } from "../../dev/src/lsp/server.ts";
 import { completionsAt, hoverAt } from "../../dev/src/lsp/features.ts";
 import { encodeFrame, isRequest, readFrames } from "../../dev/src/lsp/protocol.ts";
-import { recipeAnswers } from "../src/recipe-answers.ts";
+import { themeVariables } from "../src/theme-vars.ts";
 import { readProjectThemes } from "../src/project.ts";
 import { factsForFile, rootOf } from "../src/provider.ts";
 
@@ -60,8 +60,8 @@ async function fixture(): Promise<{ directory: string; uri: string }> {
 }
 
 /** What the style engine answers for a fixture project. */
-function fixtureAnswers(directory: string) {
-  return recipeAnswers([...Object.values(designLanguages), ...Object.values(readProjectThemes(directory))]);
+function fixtureVariables(directory: string) {
+  return themeVariables([...Object.values(designLanguages), ...Object.values(readProjectThemes(directory))]);
 }
 
 /** The published diagnostics a message flow ends with. */
@@ -188,14 +188,14 @@ test("unsaved classes are resolved before the editor reports unknown classes", a
 test("hover resolves a class and suggests for an unknown one", async () => {
   const { directory, uri } = await fixture();
   try {
-    const known = hoverAt(uri, TEXT, 0, TEXT.indexOf("animate-spin") + 1, fixtureAnswers(directory));
+    const known = hoverAt(uri, TEXT, 0, TEXT.indexOf("animate-spin") + 1, fixtureVariables(directory));
     assert(known !== undefined, "a known class hovers");
     assert(
       known.contents.value.includes("animate-spin") &&
         !known.contents.value.includes("not in the spin vocabulary"),
       `hover resolves the class: ${known.contents.value}`,
     );
-    const unknown = hoverAt(uri, TEXT, 0, TEXT.indexOf("not-a-class") + 1, fixtureAnswers(directory));
+    const unknown = hoverAt(uri, TEXT, 0, TEXT.indexOf("not-a-class") + 1, fixtureVariables(directory));
     assert(unknown !== undefined, "an unknown class hovers too");
     assert(
       unknown.contents.value.includes("not in the spin vocabulary"),
@@ -211,14 +211,14 @@ test("completion names the project vocabulary", async () => {
   try {
     const file = new URL(uri).pathname;
     const root = rootOf(file) ?? "";
-    const facts = factsForFile(file, recipeAnswers(Object.values(readProjectThemes(root))));
+    const facts = factsForFile(file);
     assert(facts.readable, "the fixture project reads");
     // The cursor is mid-token: `animate-s|` filters the vocabulary to what
     // starts with `animate-s`. An empty start offers the vocabulary
     // (capped); a typed start narrows it. Literal utilities are not
     // vocabulary anymore, so `bg-s|` completes to nothing.
     const nLine = `export const App = () => <span className="animate-s" />;\n`;
-    const nItems = completionsAt(uri, nLine, 0, nLine.indexOf('s" />') + 1, fixtureAnswers(directory));
+    const nItems = completionsAt(uri, nLine, 0, nLine.indexOf('s" />') + 1, fixtureVariables(directory));
     assert(nItems.length > 0, "a typed start narrows the vocabulary");
     assert(
       nItems.every((item) => item.label.startsWith("animate-s")),
@@ -229,9 +229,9 @@ test("completion names the project vocabulary", async () => {
       "the narrowed list names vocabulary the theme produces",
     );
     const bgLine = `export const App = () => <span className="bg-s" />;\n`;
-    const bgItems = completionsAt(uri, bgLine, 0, bgLine.indexOf('s" />') + 1, fixtureAnswers(directory));
+    const bgItems = completionsAt(uri, bgLine, 0, bgLine.indexOf('s" />') + 1, fixtureVariables(directory));
     deepStrictEqual(bgItems, []);
-    const empty = completionsAt(uri, TEXT, 0, TEXT.indexOf("not-a-class"), fixtureAnswers(directory));
+    const empty = completionsAt(uri, TEXT, 0, TEXT.indexOf("not-a-class"), fixtureVariables(directory));
     const labels = new Set(empty.map((item) => item.label));
     assert(labels.has("animate-spin"), "an empty start offers animate-spin");
     assert(!labels.has("not-a-class"), "an unknown class is not offered");

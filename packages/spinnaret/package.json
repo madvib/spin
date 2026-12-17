@@ -19,6 +19,10 @@
       "default": "./src/runtime.ts",
       "types": "./src/runtime.ts"
     },
+    "./markup": {
+      "default": "./src/markup/index.ts",
+      "types": "./src/markup/index.ts"
+    },
     "./catalog": {
       "default": "./src/catalog.ts",
       "types": "./src/catalog.ts"

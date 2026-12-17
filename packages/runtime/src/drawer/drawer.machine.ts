@@ -4,7 +4,7 @@ import {
   resolvePartStyle,
   signal,
   type PartStyleConfig,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 
 /** No machine: native `<dialog>` owns modality and Escape; a click on the dialog itself (the backdrop) closes. */
 

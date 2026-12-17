@@ -1,5 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import { rewriteExampleImports, tokenizeCode } from "./code.ts";
+import { annotateTokenPaths, rewriteExampleImports, tokenizeCode } from "./code.ts";
+
+describe("annotateTokenPaths", () => {
+  const source = "tokens.color.on_primary";
+  const values = { "color.on-primary": "currentColor" };
+
+  test("a generated spelling resolves through the accessor map", () => {
+    const accessors = new Map([["color.on_primary", "color.on-primary"]]);
+    const titled = annotateTokenPaths(tokenizeCode(source, "ts"), values, accessors)
+      .filter((token) => token.title !== undefined);
+    expect(titled).toEqual([
+      { type: "property", value: source, title: "color.on-primary = currentColor" },
+    ]);
+  });
+
+  test("the literal DTCG path resolves without a map", () => {
+    const titled = annotateTokenPaths(tokenizeCode("tokens.color['on-primary']", "ts"), values)
+      .filter((token) => token.title !== undefined);
+    expect(titled).toEqual([
+      { type: "property", value: "tokens.color['on-primary']", title: "color.on-primary = currentColor" },
+    ]);
+  });
+});
 
 const tok = (source: string, lang: string) =>
   tokenizeCode(source, lang).map(({ type, value }) => ({ type, value }));
@@ -106,6 +128,13 @@ describe("spin sources", () => {
   test("rewriteExampleImports maps repo-relative machine imports to subpaths", () => {
     const source = 'import { slider } from "../slider.machine.ts";\nimport { popover } from "../popover.controller-def.ts";\nimport { tokens } from "@spinjs/theme/tokens";';
     expect(rewriteExampleImports(source)).toBe('import { slider } from "@spinjs/spin/slider";\nimport { popover } from "@spinjs/spin/popover";\nimport { tokens } from "@spinjs/theme/tokens";');
+  });
+
+  test("the brand supplies the icon when an example also imports a style helper", () => {
+    const source = 'import { icon, linearGradient } from "@spinjs/spinnaret/runtime";';
+    const displayed = rewriteExampleImports(source, "@store/ui");
+    expect(displayed).toContain('import { icon } from "@store/ui/icons"');
+    expect(displayed).toContain('import { linearGradient } from "@spinjs/spin"');
   });
 
   test("copied Cascade Select and Tags Input resolve by component ID", () => {

@@ -39,6 +39,7 @@ import { measure } from "../../lib/scale.ts";
 import { formatSpecimenSource, Specimen, type HoverRange } from "@spinjs/kit";
 import { spinClient } from "../../lib/client.ts";
 import TokenRow from "../../components/demos/TokenRow.tsx";
+import { SpinFile } from "../../components/SpinFile.tsx";
 import { Badge } from "../../components/Concern.tsx";
 import { WorkbenchShell, type WorkbenchTab } from "../../components/WorkbenchShell.tsx";
 import { ComponentNav } from "../components.tsx";
@@ -635,13 +636,15 @@ export default function ComponentPage() {
                 </div>
               </div>
             </Show>
-            <Show when={component.file !== undefined}>
-              <div class={COLUMN_SM}>
-                <span class={CAPTION_MUTED}>
-                  File
-                </span>
-                <code class={ui({ wordBreak: "break-all" })}>{component.file}</code>
-              </div>
+            <Show when={component.file} keyed>
+              {(path) => (
+                <div class={COLUMN_SM}>
+                  <span class={CAPTION_MUTED}>File</span>
+                  <code class={ui({ wordBreak: "break-all" })}>
+                    <SpinFile path={path} />
+                  </code>
+                </div>
+              )}
             </Show>
           </div>
           <Show when={!projectWritable()}>

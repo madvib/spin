@@ -231,6 +231,11 @@ function createAttachBridge(
   };
 }
 
+interface BindingObservation {
+  start(name: string, id: string, config: Machine<object, EventMap>["config"], read: () => string): void;
+  transition?(event: string, from: string, to: string): void;
+}
+
 export function defineComponent<const D extends ComponentDef<any, any, any, any, any, any, any>>(
   def: D,
 ): D extends ComponentDef<infer _C, infer _E, infer _P, infer A, infer _S, any, any>
@@ -260,6 +265,7 @@ export function defineComponent(
       throw new Error("[spin] bridge needs a root element");
     },
     id: string,
+    observation?: BindingObservation,
   ): { readonly api: object; dispose(): void } => {
     if (def.attach !== undefined) return createAttachBridge(def.attach.attach, root);
     if (def.machine === undefined) {
@@ -272,8 +278,8 @@ export function defineComponent(
     const names = ids(def.name, id);
     const resolveId = (part: string, slot?: unknown): string =>
       names(segments.get(part) ?? part, slot);
-    const focusPart = focuser(names);
-    const measurePart = measurer(names);
+    const focusPart = focuser(names, root);
+    const measurePart = measurer(names, root);
     let machine: Machine<object, EventMap, string> | undefined;
     const machineOf = (): Machine<object, EventMap, string> => {
       if (machine !== undefined) return machine;
@@ -375,6 +381,7 @@ export function defineComponent(
         state: svc.state.value,
       };
       svc.send(event as never);
+      observation?.transition?.(event.type, before.state, svc.state.value);
       def.settled?.({
         event: event as AnyEvent,
         before,
@@ -409,6 +416,7 @@ export function defineComponent(
       const startState = typeof def.start === "function" ? def.start(props(), authored) : def.start;
       service = owner.run(() => {
         const svc = interpret(machineOf()).start(startState);
+        observation?.start(def.name, resolveId(""), machineOf().config, () => untrack(() => svc.state.value));
         refresh(svc);
         return svc;
       });

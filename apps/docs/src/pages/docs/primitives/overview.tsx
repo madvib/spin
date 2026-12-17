@@ -1,179 +1,50 @@
-/**
- * Primitives: semantic HTML with a designed baseline.
- */
-import type { JSX } from "solid-js";
-import { A } from "@solidjs/router";
-import { primitiveContracts } from "@spinjs/primitives/contracts";
-import { Code } from "@docs/ui/code-frame.tsx";
+import { For, Show, type JSX } from "solid-js";
+import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
-import { Specimen } from "@docs/ui/specimen.tsx";
-import { PRIMITIVES_SNIPPETS as SNIPS } from "./primitives.snippets.ts";
 import { ui } from "@spinjs/spinnaret/runtime";
-import { tokens } from "minimal-ui/tokens";
-import { button, field } from "minimal-ui/primitives";
+import { button, card, field } from "minimal-ui/primitives";
+import { primitiveGuide } from "./primitive-guide.ts";
+import { TYPED_PRIMITIVE_COUNT } from "../../../shell/nav.ts";
 
-const PRIMITIVE_COUNT = Object.keys(primitiveContracts).length;
+function Showtime(): JSX.Element {
+  const frame = card({ padding: "compact" });
+
+  return (
+    <form class={frame.root}>
+      <label>
+        <span class={frame.title}>Showtime</span>
+        <select name="showtime" class={field()}>
+          <option>6:00 pm</option>
+          <option>8:00 pm</option>
+          <option>10:00 pm</option>
+        </select>
+      </label>
+      <div class={frame.footer}>
+        <button type="reset" class={button({ tone: "secondary" })}>
+          Reset
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export default function PrimitivesOverview(): JSX.Element {
   return (
     <main class={ui({ display: "flex", flexDirection: "column" })}>
-      <PageHeader title="Primitives" lede="Style native controls without replacing them. The browser keeps handling input, focus and form submission." />
-
-      <Section id="model" title="Give an HTML element your theme’s styles">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A primitive is Spin&apos;s CSS for one HTML element. The <code class={ui({ textStyle: "code" })}>button</code> primitive
-          styles <code class={ui({ textStyle: "code" })}>&lt;button&gt;</code> with the theme&apos;s height, padding, rounded corners,
-          focus ring, and colors; the <code class={ui({ textStyle: "code" })}>field</code> primitive gives <code class={ui({ textStyle: "code" })}>&lt;input&gt;</code>,{" "}
-          <code class={ui({ textStyle: "code" })}>&lt;select&gt;</code>, and <code class={ui({ textStyle: "code" })}>&lt;textarea&gt;</code> their box, typography, and
-          validity states. The browser keeps its native behavior and accessibility; Spin only
-          decides how the element looks.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A primitive is a typed call that returns its classes:{" "}
-          <code class={ui({ textStyle: "code" })}>button({"{"} tone: "primary" {"}"})</code>. The build compiles the definitions
-          behind these calls. Import the generated stylesheet once in your app entry.
-          Calls such as <code class={ui({ textStyle: "code" })}>ui({"{"} display: "flex" {"}"})</code> handle layout
-          around the element; tokens in the brand handle colors, type, and spacing.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[4] })}>
-          <Specimen
-            title="A default button and a primary button"
-            code={`<button type="button" class={button({ tone: "primary" })}>Save change</button>
-<button type="button" class={button({})}>Cancel</button>`}
-            preview={
-              <div
-                class={ui({
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: tokens.spacing[3],
-                })}
-              >
-                <button type="button" class={button({ tone: "primary" })}>
-                  Save change
-                </button>
-                <button type="button" class={button({})}>Cancel</button>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="form" title="A form built from plain tags">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Each label wraps its control, so clicking the text focuses the field. Fields render their
-          own box and show validity through <code class={ui({ textStyle: "code" })}>aria-invalid</code>; buttons submit the form. The
-          form uses <code>flexDirection</code> to stack the fields. A second container keeps the
-          buttons side by side until there’s too little room, then wraps them onto two lines.
-        </p>
-        <div class={ui({ marginBlock: tokens.spacing[4] })}>
-          <Specimen
-            title="Labels wrap each field; flex and gap stack the rows"
-            code={SNIPS.form}
-            preview={
-              <form
-                class={ui({
-                  display: "flex",
-                  maxWidth: tokens.prose.measure,
-                  flexDirection: "column",
-                  gap: tokens.spacing[4],
-                })}
-              >
-                <label class={ui({ textStyle: "label" })}>
-                  <span>Service name</span>
-                  <input type="text" value="checkout-api" class={field({})} />
-                </label>
-                <label class={ui({ textStyle: "label" })}>
-                  <span>Target</span>
-                  <select aria-label="Target" class={field({})}>
-                    <option>production</option>
-                    <option>staging</option>
-                  </select>
-                </label>
-                <label class={ui({ textStyle: "label" })}>
-                  <span>Reason</span>
-                  <textarea class={field()} rows={2} placeholder="Why are you rolling back?" />
-                </label>
-                <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
-                  <button type="submit" class={button({ tone: "primary" })}>
-                    Deploy
-                  </button>
-                  <button type="button" class={button({ tone: "secondary" })}>
-                    Save draft
-                  </button>
-                </div>
-              </form>
-            }
-          />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          <A href="/docs/primitives/using">Using primitives</A> shows how to pick variants, mark
-          validity, and keep element styles separate from page layout.
-        </p>
-      </Section>
-
-      <Section id="ship" title={`Choose from ${PRIMITIVE_COUNT} primitives`}>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Spin includes styles for controls, tables, dialogs, badges, alerts and text.
-          Import the functions you need from your brand. For the quickstart project:
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            minWidth: 0,
-            gap: tokens.spacing[3],
-          })}
-        >
-          <Code code={SNIPS.appImport} lang="ts" title="Your app entry" />
-          <Code code={SNIPS.typed} lang="ts" title="Calling a primitive" />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Stop calling a primitive and its styles leave the build. The design system decides which
-          recipes exist; your app decides which ones it uses.
-        </p>
-      </Section>
-
-      <Section id="adoption" title="Adopt primitives without taking over the app">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          A new project calls primitives everywhere. An existing product picks its pace: utilities
-          only while old CSS still rules, then call primitives element by element as old CSS
-          retires.
-        </p>
-        <div
-          class={ui({
-            marginBlock: tokens.spacing[3],
-            display: "grid",
-            minWidth: 0,
-            gap: tokens.spacing[3],
-          })}
-        >
-          <Code code={SNIPS.typed} lang="ts" title="Call a primitive" />
-          <Code code={SNIPS.copyCmd} lang="bash" title="Customize the button" />
-        </div>
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Adding a button style to one form doesn’t automatically apply it to every other button.
-          To change all buttons that use the function, edit your theme or copy the definition.
-          Your copy takes precedence over the built-in version.
-        </p>
-        <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
-          Scope build checks and lints to migrated folders with <code class={ui({ textStyle: "code" })}>include</code> in{" "}
-          <code class={ui({ textStyle: "code" })}>spin.ts</code>. The <A href="/docs/getting-started/paths">Adopting Spin</A> guide
-          walks through the sequence.
-        </p>
-      </Section>
-
-      <Section id="next" title="Use, vary, or replace">
-        <p class={ui({ maxWidth: tokens.prose.measure })}>
-          Primitives read their values from the shared theme instead of defining separate colors or
-          sizes. Start with <A href="/docs/getting-started/design-systems">Design systems</A> for
-          the model. <A href="/docs/primitives/using">Using primitives</A> covers variants,
-          discovery, and layout. <A href="/docs/primitives/custom-css">Custom primitives</A> covers
-          copying or authoring a definition. <A href="/docs/theme/long-form">Long-form content</A>{" "}
-          covers readable document typography. The generated primitive list lives in{" "}
-          <A href="/components?kind=primitives">the component catalog</A>.
-        </p>
-      </Section>
+      <PageHeader
+        title="Primitives"
+        lede={`How ${TYPED_PRIMITIVE_COUNT} typed primitives style native HTML elements.`}
+      />
+      <For each={primitiveGuide}>
+        {(step) => (
+          <Section id={step.id} title={step.title}>
+            <Markdown text={step.text} />
+            <Show when={step.id === "model"}>
+              <Showtime />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

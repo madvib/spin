@@ -8,9 +8,9 @@
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { cachedIntegration, loadSpinIntegration } from "@spinjs/server/project";
+import { loadSpinIntegration } from "@spinjs/server/project";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
-import { forgetFacts, isFileInScope, judgedRoot, themesRootOf } from "./provider.ts";
+import { forgetFacts, isFileInScope, judgedRoot } from "./provider.ts";
 import {
   type Diagnostic,
   lintMarkup,
@@ -20,10 +20,8 @@ import {
 } from "./engine.ts";
 import type { RenderedFinding, RenderedHarness } from "./check.ts";
 import { RULE_NAMES, type RuleName } from "./rules.ts";
-import type { EngineAnswers } from "./engine-types.ts";
-import { designLanguages, themeGates } from "@spinjs/theme";
-import { recipeAnswers } from "./recipe-answers.ts";
-import { readProjectThemesAt } from "./project.ts";
+import { themeGates } from "@spinjs/theme";
+import { typedZoneFindings } from "./typed-zone.ts";
 
 /* -------------------------------------------------------------- the view -- */
 
@@ -65,8 +63,6 @@ export interface LintOptions {
   readonly rules?: readonly RuleName[];
   /** The dials the semantic rules read. */
   readonly semantic?: SemanticOptions;
-  /** What the style engine answers. Defaults to the fallback: the checks abstain. */
-  readonly answers?: EngineAnswers;
 }
 
 /* ------------------------------------------------------------- the report -- */
@@ -222,30 +218,6 @@ export async function lint(
 }
 
 /**
- * What the style engine answers for the files being linted.
- *
- * The service is orchestration: it knows the files, so it fills the
- * engine's answers from the project they belong to. The checks consume
- * them; they never ask for them.
- */
-async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> {
-  const first = files[0];
-  const root = first === undefined ? "" : judgedRoot(first);
-  const loaded = root === "" ? undefined : cachedIntegration(root);
-  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
-  const diskThemes = first === undefined ? {} : readProjectThemesAt(themesRootOf(first));
-  const themes = usesModule
-    ? { ...loaded.integration.themes, ...diskThemes }
-    : first === undefined
-    ? {}
-    : diskThemes;
-  return recipeAnswers([
-    ...Object.values(designLanguages),
-    ...Object.values(themes),
-  ]);
-}
-
-/**
  * The vocabulary of the files' own projects, before they are judged.
  */
 async function warmFiles(files: readonly string[]): Promise<void> {
@@ -282,7 +254,6 @@ export async function lintFiles(
   const run: RuleRun = {
     rules: options.rules ?? RULE_NAMES,
     semantic: options.semantic ?? DEFAULT_SEMANTIC_OPTIONS,
-    answers: options.answers ?? (await serviceAnswers(files)),
   };
   const findings: Diagnostic[] = [];
   const unreadable: string[] = [];
@@ -326,6 +297,9 @@ export async function lintFiles(
       continue;
     }
     findings.push(...lintTree(file, ast, run, code));
+    if (run.rules.includes("closed-vocabulary")) {
+      findings.push(...typedZoneFindings(file, code));
+    }
   }
   return { findings, unreadable, missing };
 }

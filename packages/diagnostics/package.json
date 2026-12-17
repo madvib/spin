@@ -2,7 +2,6 @@
   "description": "The checks: rules, linters, and the service that runs them.",
   "dependencies": {
     "oxc-parser": "^0.126.0",
-    "@spinjs/spin": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@spinjs/primitives": "workspace:*",

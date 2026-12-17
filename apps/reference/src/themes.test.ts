@@ -38,5 +38,5 @@ test("a rendering is named by the mode the reader sees", () => {
 });
 
 test("a theme that is not one of ours renders nothing", () => {
-  deepStrictEqual(renderingsFor("acme"), [], "an unknown theme");
+  deepStrictEqual(renderingsFor("lantern"), [], "an unknown theme");
 });

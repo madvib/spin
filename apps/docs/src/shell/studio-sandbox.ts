@@ -34,9 +34,9 @@ export function attachStudioSandbox(
 ): { readonly onLoad: () => void; readonly dispose: () => void } {
   const initialLang = isDesignLanguage(getInitialLanguage()) ? getInitialLanguage() : "minimal";
   const themes = new Map<string, string>([
-    ["acme", JSON.stringify(designLanguages[initialLang as keyof typeof designLanguages], null, 2)],
+    ["lantern", JSON.stringify(designLanguages[initialLang as keyof typeof designLanguages], null, 2)],
   ]);
-  let activeTheme = "acme";
+  let activeTheme = "lantern";
   let connected = false;
 
   const listThemes = () =>

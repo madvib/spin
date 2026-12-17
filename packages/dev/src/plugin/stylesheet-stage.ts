@@ -1,19 +1,24 @@
 import { type UnpluginOptions } from "unplugin";
+import { randomUUID } from "node:crypto";
 import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
-import { createProjectCache } from "@spinjs/spinnaret";
+import { createProjectCache, type TokenRead } from "@spinjs/spinnaret";
 import { spinAliases, spinWorkspaceRoot } from "./workspace-aliases.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
-import { extractStyle } from "@spinjs/spin/syntax";
+import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/strict";
+import { extractStyle } from "@spinjs/spinnaret/markup";
 import {
   COMPONENTS_DIR,
+  acquireFontAssets,
+  brandSourceThemesDir,
   brandThemesDir,
   brandTokenModule,
   cachedIntegration,
   clearIntegrationCache,
   designSystemPrefixes,
+  fontAssetFilePath,
   PROJECT_DIR,
   expandBraces,
   globToRegExp,
@@ -23,12 +28,15 @@ import {
   noteDiskDocuments,
   onOverlayChange,
   projectPrimitiveExports,
+  readFontAssetBytes,
   resolveProjectPrimitiveDirs,
   resolveThemes,
   splitIncludeGlobs,
+  type AcquiredFontAsset,
   type SpinIntegration,
 } from "@spinjs/server/project";
 import { stripTokenTypes, type ThemeDocument, type TokenTree } from "@spinjs/theme";
+import { managedFontKey, replaceManagedFontUrls } from "@spinjs/theme/base";
 import type { BrandIconMap } from "@spinjs/server/project";
 import type { LibraryMapping } from "./brand-icons.ts";
 import { type SpinPluginOptions, projectThemes, warnForeignFiles } from "./project-sources.ts";
@@ -44,7 +52,11 @@ export interface DevServer {
     invalidateModule: (mod: object) => void;
   };
   ws: { send: (payload: object) => void };
-  httpServer?: { once: (event: string, fn: () => void) => void } | null;
+  httpServer?: {
+    once: (event: string, fn: () => void) => void;
+    address?: () => string | { readonly address?: string; readonly port?: number } | null;
+  } | null;
+  config?: { server?: { https?: unknown } };
   middlewares?: {
     use: (
       handler: (
@@ -53,6 +65,9 @@ export interface DevServer {
           statusCode: number;
           setHeader: (name: string, value: string) => void;
           end: (chunk?: unknown) => void;
+          write?: (chunk: unknown) => void;
+          on?: (event: string, listener: () => void) => void;
+          disabled?: boolean;
         },
         next: () => void,
       ) => void,
@@ -104,16 +119,6 @@ export function mergePackageExports(
 }
 const relPosix = (root: string, path: string): string => toPosix(relative(root, path));
 
-/**
- * The ids the brand modules answer to: nul-prefixed virtuals, so the
- * pre-bundler leaves them to the load hook instead of reading them as
- * files. The `.ts` tail still tells vite to serve the result as a script.
- */
-const VIRTUAL_TOKENS = "\0/__spin_tokens.ts";
-const VIRTUAL_ICONS = "\0/__spin_icons.ts";
-const VIRTUAL_PRIMITIVES = "\0/__spin_primitives.ts";
-const VIRTUAL_PREVIEW = "\0/__spin_preview_entry.ts";
-
 // Served at `/__spin/preview`: renders posted specimens through the host pipeline.
 const PREVIEW_HTML = `<!doctype html>
 <html lang="en">
@@ -131,11 +136,15 @@ const PREVIEW_HTML = `<!doctype html>
 `;
 
 /** The stage entry: real project modules in, posted specimens rendered. */
-function previewEntrySource(withComponents: boolean, specifierPrefix: string): string {
+function previewEntrySource(withComponents: boolean, specifierPrefix: string, inspectionModule?: string): string {
   return [
     ...(withComponents ? [`import "${specifierPrefix}/components";`] : []),
     `import "${specifierPrefix}/styles.css";`,
     `const stage = document.getElementById("stage");`,
+    ...(inspectionModule ? [
+      `import { inspectStage } from ${JSON.stringify(inspectionModule)};`,
+      `inspectStage(stage);`,
+    ] : []),
     `const root = document.documentElement;`,
     `const params = new URLSearchParams(location.search);`,
     `const seat = ({ theme, mode }) => {`,
@@ -173,15 +182,59 @@ type StylesheetStage = UnpluginOptions & {
   configureServer?: (server: DevServer) => void | Promise<void>;
 };
 
-export function spinStylesheetStage(options: SpinPluginOptions = {}): StylesheetStage {
-  let root = process.cwd(); // `configResolved` overwrites; default covers non-vite hosts.
+export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?: string): StylesheetStage {
+  let root = process.cwd();
+  // esbuild resolves a virtual module's imports from dirname(id), which must be a real directory.
+  const virtual = (file: string) => framework === "esbuild" ? join(root, `\0${file}`) : `\0/${file}`;
+  const VIRTUAL_TOKENS = virtual("__spin_tokens.ts");
+  const VIRTUAL_ICONS = virtual("__spin_icons.ts");
+  const VIRTUAL_PRIMITIVES = virtual("__spin_primitives.ts");
+  const VIRTUAL_PREVIEW = virtual("__spin_preview_entry.ts");
   let envMode: "dev" | "build" = "build";
+  let inspection = options.inspection;
+  let assetBase = "/";
+  let assetsDir = "assets";
   // Whether the overlay's iframe has a studio bundle to load; set in `configureServer`.
   let studioServable = false;
   // Scan cache: cleared by watched disk edits; overlay changes regenerate from it.
   let cachedFiles: ContentMap | null = null;
   const recipesCache = createProjectCache();
+  const fontAssets = new Map<string, Uint8Array>();
+  const emittedFontNames = new Set<string>();
   let watchedDsRoot: string | undefined;
+
+  function fontAssetLocation(name: string): { readonly fileName: string; readonly url: string } {
+    if (assetBase === "" || assetBase === "/") {
+      return { fileName: `spin-fonts/${name}`, url: `/spin-fonts/${name}` };
+    }
+    if (assetBase.startsWith("/")) {
+      const prefix = assetBase.endsWith("/") ? assetBase : `${assetBase}/`;
+      return { fileName: `spin-fonts/${name}`, url: `${prefix}spin-fonts/${name}` };
+    }
+    // Non-root bases emit under assetsDir; the CSS file also lives there, so
+    // its URL is relative to the stylesheet rather than the document root.
+    return {
+      fileName: `${assetsDir}/spin-fonts/${name}`,
+      url: `./spin-fonts/${name}`,
+    };
+  }
+
+  function collectFontAssets(
+    assets: readonly AcquiredFontAsset[],
+    emitFile: ((asset: { type: "asset"; fileName: string; source: Uint8Array }) => void) | undefined,
+  ): Map<string, string> {
+    const urls = new Map<string, string>();
+    for (const asset of assets) {
+      const location = fontAssetLocation(asset.fileName);
+      fontAssets.set(asset.fileName, asset.bytes);
+      if (envMode === "build" && emitFile !== undefined && !emittedFontNames.has(location.fileName)) {
+        emittedFontNames.add(location.fileName);
+        emitFile({ type: "asset", fileName: location.fileName, source: asset.bytes });
+      }
+      urls.set(asset.key, location.url);
+    }
+    return urls;
+  }
 
   /**
    * The import prefixes of this project's generated DS modules: an explicit
@@ -369,6 +422,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       return;
     }
     const themesDirAbs = brandThemesDir(root, moduleIntegration?.dsRoot);
+    const sourceThemesDir = brandSourceThemesDir(root, moduleIntegration?.dsRoot);
     cachedBrandTokens = { js: stripTokenTypes(tokens.source), dts: tokens.dts };
     await writeBrandFile(themesDirAbs, "tokens.d.ts", tokens.dts);
     const starter = starterDoc as BrandIconMap;
@@ -381,7 +435,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const icons = await resolveBrandIcons({
       // Brand maps live with the design system (its `<brand>/` dirs under
       // the themes dir); a package DS has no brand dir under the app root.
-      themesDir: themesDirAbs,
+      themesDir: sourceThemesDir,
       brands: Object.keys(themes),
       starter,
       mappings,
@@ -408,6 +462,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const dsRootRaw = cachedIntegration(root)?.integration.dsRoot;
     if (dsRootRaw === undefined) return undefined;
     const dsRootAbs = isAbsolute(dsRootRaw) ? dsRootRaw : resolve(root, dsRootRaw);
+    const relRoot = relative(resolve(root), dsRootAbs).replace(/\\/g, "/");
+    if (
+      relRoot === ".." ||
+      relRoot.startsWith("../") ||
+      isAbsolute(relRoot) ||
+      dsRootAbs.replace(/\\/g, "/").includes("/node_modules/")
+    ) {
+      return undefined;
+    }
     const manifestPath = join(dsRootAbs, "package.json");
     if (!existsSync(manifestPath)) return undefined;
     try {
@@ -506,7 +569,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     }
   }
 
-  async function generate(): Promise<string> {
+  async function generate(
+    emitFile?: (asset: { type: "asset"; fileName: string; source: Uint8Array }) => void,
+  ): Promise<string> {
     const { themes: diskThemes, palettes, spacings, moduleIntegration } = await loadThemes();
     noteDiskDocuments(diskThemes);
     // The studio's overlay edits land in the generated sheet; disk stays as
@@ -514,7 +579,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     const themes = resolveThemes(diskThemes);
     const include = moduleIntegration?.include;
     const scopeConfig = { include };
-    const declaredComponentsDir = moduleIntegration?.componentsDir ?? COMPONENTS_DIR;
+    const declaredComponentsDir =
+      moduleIntegration?.componentsDir ??
+      (moduleIntegration?.dsRoot !== undefined
+        ? join(moduleIntegration.dsRoot, "components")
+        : COMPONENTS_DIR);
     const componentsDir = (
       isAbsolute(declaredComponentsDir)
         ? relative(root, declaredComponentsDir)
@@ -706,11 +775,16 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     );
     for (const { file, source } of definitions) recipesFiles[file] = source;
     if (cachedBrandIcons === undefined) await refreshBrandTokens();
+    const reads: TokenRead[] | undefined = inspection && [];
+    const utilities = projectUtilitiesPolicy(root);
     const recipes = compileRecipesSheet({
       files: recipesFiles,
+      onTokenRead: reads && ((read) => reads.push(read)),
       themes,
       emitReset: true,
       specifierPrefix: dsPrefixes(),
+      utilities,
+      hostFile: (file) => resolveFileZone(root, resolve(root, file)) === "host",
       cache: recipesCache,
       ...(cachedBrandIcons === null || cachedBrandIcons === undefined
         ? {}
@@ -751,7 +825,16 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       );
       if (facetBody.length > 0) facetCss = `@layer theme{${facetBody}}`;
     }
-    return recipes.css + facetCss;
+    if (reads) inspection?.publish({ reads, themes, palettes, spacings });
+    let fontCss = recipes.css;
+    if (recipes.managedFonts.length > 0) {
+      const acquired = await acquireFontAssets(recipes.managedFonts);
+      const urls = collectFontAssets(acquired, emitFile);
+      fontCss = replaceManagedFontUrls(recipes.css, recipes.managedFonts, (font) =>
+        urls.get(managedFontKey(font))
+      );
+    }
+    return fontCss + facetCss;
   }
 
   /** The JSON the generator reads: the configured themes tree. */
@@ -795,6 +878,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       cachedFiles = null;
       cachedBrandTokens = undefined;
       cachedBrandIcons = undefined;
+      emittedFontNames.clear();
       await refreshBrandTokens();
     },
     watchChange(id: string) {
@@ -853,7 +937,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
       // tokens), never Spin's authoring entries directly — a direct
       // import is a design-ownership error, caught at build with the
       // remedy in the message, never silently bundled.
-      if (importer !== undefined && !importer.startsWith("\0")) {
+      if (importer !== undefined && !importer.includes("\0")) {
         const importerPath = importer.split("?")[0]!.replace(/\\/g, "/");
         const isPrimitivesId =
           id === "@spinjs/spin/primitives" ||
@@ -916,7 +1000,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
     async load(id: string) {
       const cleanId =
         (id.startsWith("\0") ? id.slice(1) : id).replace(/^\/@id\/__x00__/, "").split("?")[0] ?? id;
-      if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
+      if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) {
+        const context = this as unknown as {
+          emitFile?: (asset: { type: "asset"; fileName: string; source: Uint8Array }) => void;
+          getNativeBuildContext?: () => { framework?: string } | undefined;
+        };
+        const framework = context?.getNativeBuildContext?.()?.framework;
+        const emit = typeof context?.emitFile === "function" && framework !== "esbuild"
+          ? (asset: { type: "asset"; fileName: string; source: Uint8Array }) =>
+            context.emitFile!(asset)
+          : undefined;
+        return await generate(emit);
+      }
       if (id === VIRTUAL_TOKENS || cleanId === "/__spin_tokens.ts") {
         if (cachedBrandTokens === undefined) await refreshBrandTokens();
         return cachedBrandTokens?.js ?? null;
@@ -925,7 +1020,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         return primitivesVirtualModule();
       }
       if (id === VIRTUAL_PREVIEW || cleanId === "/__spin_preview_entry.ts") {
-        return previewEntrySource(options.componentsStage === true, primaryPrefix());
+        return previewEntrySource(options.componentsStage === true, primaryPrefix(), inspection?.module);
       }
       if (id === VIRTUAL_ICONS || cleanId === "/__spin_icons.ts") {
         if (cachedBrandIcons === undefined) await refreshBrandTokens();
@@ -948,6 +1043,28 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
         }
       }
       return null;
+    },
+    bun: {
+      setup(build) {
+        build.onResolve({ filter: /\/spin-fonts\/[0-9a-f]{64}\.woff2$/ }, (args) => ({
+          path: args.path,
+          external: true,
+        }));
+      },
+    },
+    esbuild: {
+      config(options) {
+        const loader = (options.loader ??= {}) as Record<string, unknown>;
+        if (loader[".woff2"] === undefined) loader[".woff2"] = "file";
+      },
+      setup(build) {
+        build.onResolve({ filter: /\/spin-fonts\/[0-9a-f]{64}\.woff2$/ }, (args) => {
+          const at = args.path.lastIndexOf("/spin-fonts/");
+          const name = args.path.slice(at + "/spin-fonts/".length);
+          const path = fontAssetFilePath(name);
+          return path === null ? null : { path };
+        });
+      },
     },
     vite: {
       // The toolchain carries its own specifier table: the app graph is
@@ -980,9 +1097,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}): Stylesheet
           },
         };
       },
-      configResolved(config: { root: string; command: string }) {
+      configResolved(config: {
+        root: string;
+        command: string;
+        base?: string;
+        build?: { assetsDir?: string };
+      }) {
         root = config.root;
         envMode = config.command === "serve" ? "dev" : "build";
+        if (envMode === "build") inspection = undefined;
+        assetBase = typeof config.base === "string" && config.base !== "" ? config.base : "/";
+        const dir = config.build?.assetsDir;
+        assetsDir = typeof dir === "string" && dir !== "" ? dir.replace(/^\/+|\/+$/g, "") : "assets";
       },
       // Invariant: dev only — `transformIndexHtml` also runs in build.
       transformIndexHtml(html) {
@@ -1007,9 +1133,40 @@ spinOverlay("${rpcBase}"${
     // Root hook: unplugin forwards it to vite untouched (the `vite:` conversion drops it).
     async configureServer(server: DevServer) {
       devServer = server;
-      // Invariant: preview middleware registered before the API mount claims `/__spin/*`.
       const { sideRoot, rpcBase } = studioPaths(options.apiBase);
-      if (options.studio !== false)
+      const studioSessionId = randomUUID();
+      let studioRegistration: { remove(): Promise<void> } | undefined;
+      let studioServerClosed = false;
+      server.middlewares?.use((req, res, next) => {
+        const pathname = (req.url ?? "").split("?")[0] ?? "";
+        const fontAt = pathname.lastIndexOf("/spin-fonts/");
+        if (fontAt >= 0) {
+          const name = pathname.slice(fontAt + "/spin-fonts/".length);
+          const serve = (bytes: Uint8Array): void => {
+            res.statusCode = 200;
+            res.setHeader("content-type", "font/woff2");
+            res.setHeader("cache-control", "public, max-age=31536000, immutable");
+            res.setHeader("access-control-allow-origin", "*");
+            res.end(bytes);
+          };
+          const bytes = fontAssets.get(name);
+          if (bytes !== undefined) {
+            serve(bytes);
+            return;
+          }
+          if (/^[0-9a-f]{64}\.woff2$/.test(name)) {
+            void readFontAssetBytes(name)
+              .then((cached) => {
+                if (cached === null) next();
+                else serve(cached);
+              })
+              .catch(() => next());
+            return;
+          }
+        }
+        next();
+      });
+      if (options.studio !== false) {
         server.middlewares?.use((req, res, next) => {
           const pathname = (req.url ?? "").split("?")[0];
           if (pathname !== `${sideRoot}/preview` && pathname !== `${sideRoot}/preview/`)
@@ -1018,16 +1175,92 @@ spinOverlay("${rpcBase}"${
           res.setHeader("content-type", "text/html; charset=utf-8");
           res.end(PREVIEW_HTML);
         });
+      }
       const stop = onOverlayChange(invalidateStylesheet);
       server.httpServer?.once("close", () => {
+        studioServerClosed = true;
         stop();
         devServer = undefined;
+        const registration = studioRegistration;
+        studioRegistration = undefined;
+        if (registration !== undefined) void registration.remove();
       });
       // `options.mount` overrides the automatic mount at the resolved root.
       if (options.studio !== false) {
         const { defaultStudioDir, mountSpinApp } = await import("@spinjs/dev/api");
         studioServable = options.studioUrl !== undefined || defaultStudioDir() !== undefined;
-        (options.mount ?? mountSpinApp(root, { base: rpcBase }))({ server, root });
+        (options.mount ?? mountSpinApp(root, { base: rpcBase, sessionId: studioSessionId }))({
+          server,
+          root,
+        });
+        if (studioServable) {
+          const publish = async (): Promise<void> => {
+            if (studioServerClosed || studioRegistration !== undefined) return;
+            const http = server.httpServer;
+            if (http === null || http === undefined || typeof http.address !== "function") return;
+            const address = http.address();
+            if (
+              address === null ||
+              address === undefined ||
+              typeof address === "string" ||
+              typeof address.port !== "number" ||
+              typeof address.address !== "string"
+            ) {
+              return;
+            }
+            const { canonicalProjectRoot, isLoopbackHost, registerStudioSession } =
+              await import("@spinjs/server");
+            if (!isLoopbackHost(address.address)) {
+              console.warn(
+                `[spin] Studio discovery disabled: dev server is not bound to loopback (${address.address}).`,
+              );
+              return;
+            }
+            const https = server.config?.server?.https;
+            if (https !== undefined && https !== false) {
+              console.warn("[spin] Studio discovery disabled: HTTPS dev servers are not published.");
+              return;
+            }
+            const host = address.address.includes(":")
+              ? `[${address.address}]`
+              : address.address;
+            const rpcUrl = `http://${host}:${address.port}${rpcBase}`;
+            const registration = await registerStudioSession({
+              sessionId: studioSessionId,
+              projectRoot: canonicalProjectRoot(root),
+              rpcUrl,
+            });
+            if (!registration.published) {
+              console.warn(
+                `[spin] Studio discovery disabled: ${registration.reason ?? "session was not published"}.`,
+              );
+              return;
+            }
+            if (studioServerClosed) {
+              await registration.remove();
+              return;
+            }
+            studioRegistration = registration;
+          };
+          const http = server.httpServer;
+          const alreadyListening =
+            http !== null &&
+            http !== undefined &&
+            typeof http.address === "function" &&
+            typeof http.address() === "object" &&
+            http.address() !== null;
+          const startPublish = (): void => {
+            void publish().catch((error) => {
+              console.warn(
+                `[spin] Studio discovery disabled: ${
+                  error instanceof Error ? error.message : String(error)
+                }.`,
+              );
+            });
+          };
+          if (alreadyListening) startPublish();
+          else server.httpServer?.once("listening", startPublish);
+        }
       }
     },
   };

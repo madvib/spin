@@ -24,6 +24,28 @@ const directory = (file: string): string => file.slice(0, file.lastIndexOf("/") 
 const importsOf = (script: string): string[] =>
   (script.match(/^import[ \t]+[\s\S]*?from\s*["'][^"']+["'];?[ \t]*$/gm) ?? []).map((line) => line.trim());
 
+function relativeSpecifier(fromDir: string, target: string): string {
+  const from = fromDir.split("/").filter((part) => part !== "");
+  const to = target.split("/").filter((part) => part !== "");
+  let common = 0;
+  while (common < from.length && common < to.length && from[common] === to[common]) common++;
+  const up = from.slice(common).map(() => "..");
+  const down = to.slice(common);
+  const joined = [...up, ...down].join("/");
+  if (joined === "") return "./";
+  return joined.startsWith(".") ? joined : `./${joined}`;
+}
+
+function rewriteRelativeImport(line: string, file: string, rootDir: string): string {
+  return line.replace(
+    /(\bfrom\s*["'])(\.[^"']*)(["'])/,
+    (_match, prefix: string, specifier: string, quote: string) => {
+      const target = normalize(directory(file) + specifier);
+      return `${prefix}${relativeSpecifier(rootDir, target)}${quote}`;
+    },
+  );
+}
+
 function* expand(source: string, id: string): Generator<string, string, string | undefined> {
   const root = normalize(id.split("?")[0]!);
   const rootDir = directory(root);
@@ -49,10 +71,12 @@ function* expand(source: string, id: string): Generator<string, string, string |
       if (setup !== null) {
         for (const line of importsOf(setup[2]!)) {
           // Moving a relative import out of its directory changes its target.
-          if (/from\s*["']\./.test(line) && directory(path) !== rootDir) continue;
-          if (imports.has(line)) continue;
-          imports.add(line);
-          hoisted.push(line);
+          const rewritten = /from\s*["']\./.test(line)
+            ? rewriteRelativeImport(line, path, rootDir)
+            : line;
+          if (imports.has(rewritten)) continue;
+          imports.add(rewritten);
+          hoisted.push(rewritten);
         }
       }
       active.add(path);

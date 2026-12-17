@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { tags } from "./tags.machine.ts";
 const createTagsBridge = tags.createBridge;
 import type { TagsApi, TagsRow } from "./tags.machine.ts";

@@ -3,7 +3,7 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { BundlerKind } from "@spinjs/server/project";
+import type { BundlerKind, SkillStatusEntry } from "@spinjs/server/project";
 import {
   analyzeContract,
   contractInsertions,
@@ -28,7 +28,7 @@ const RPC_BASE = "/rpc";
 const BRAND_ACTIONS = ["list", "analyze", "rename"] as const;
 const COMPONENT_ACTIONS = ["list", "contract", "copy"] as const;
 const PRIMITIVE_ACTIONS = ["list", "copy"] as const;
-const SKILL_ACTIONS = ["install"] as const;
+const SKILL_ACTIONS = ["install", "status"] as const;
 const ICONS_ACTIONS = ["audit"] as const;
 const LINTERS = ["oxlint", "eslint", "none"] as const;
 
@@ -85,17 +85,17 @@ export interface InitCommand {
   /** The root to make the project in. */
   readonly root: string;
   /** The name of the first theme — the file stem it is written under. */
-  readonly name: string;
+  readonly name?: string;
   /** The design language to seed the theme from. */
-  readonly language: string;
+  readonly language?: string;
   /** The bundler the generated build config wires. Defaults to `"vite"`. */
   readonly bundler?: string;
   readonly prefix?: string;
-  /** Package-mode DS: import prefix of the generated modules (e.g. `@acme/ds`). */
+  /** Package-mode DS: import prefix of the generated modules (e.g. `@<your-design-system>`). */
   readonly specifierPrefix?: string;
   /** Vendor the full design language text instead of a sparse `$extends` document. */
   readonly vendor?: boolean;
-  /** The linter the generated config wires. Defaults to detected, else `"oxlint"` when prompting. */
+  /** The linter the generated config wires. Defaults to detected, else `"none"`. */
   readonly linter?: Linter;
   readonly skill?: boolean;
   /** Target directory (relative to root) for project agent skills. */
@@ -202,7 +202,6 @@ export interface IconsCommand {
   readonly kind: "icons";
   readonly action: (typeof ICONS_ACTIONS)[number];
   readonly root?: string;
-  readonly url?: string;
   readonly format: Format;
 }
 
@@ -233,7 +232,7 @@ Usage:
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
   spin primitive <list|copy> [name] [options]
-  spin skill install [options]
+  spin skill <install|status> [options]
   spin icons audit [options]
 Commands:
   init        scaffold a project, its first brand, and its bundler wiring
@@ -243,17 +242,17 @@ Commands:
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
   primitive   manage typed primitives: list, copy locally
-  skill       install or refresh the project agent skill
+  skill       install, refresh, or inspect the project agent skill
   icons       read the brand icons: usage, dead aliases, style coverage
 Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
   --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic | cyberpunk (default: minimal)
-  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected)
+  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected; manual when none)
   --prefix <prefix>      custom-element prefix for project components
-  --specifier-prefix <pkg>  package-mode DS import prefix (e.g. @acme/ds)
+  --specifier-prefix <pkg>  package-mode DS import prefix (e.g. @<your-design-system>)
   --vendor               vendor the full design language text instead of a sparse document
-  --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
+  --linter <linter>      oxlint | eslint | none (default: detected, else none)
   --primitives <set>     all | none | comma-separated names (default: all)
   --skill                write the project agent skill (default: .agents/skills/spin)
   --skill-dir <dir>      skill folder (.agents/skills | .claude/skills | .cursor/skills | custom)
@@ -299,11 +298,16 @@ Options for primitive:
   --format <text|json>   how the answer is printed (default: text)
   -h, --help             this text
 
-Options for skill install:
+Options for icons:
+  --root <dir>           the project root (default: the current directory)
+  --format <text|json>   how the answer is printed (default: text)
+  -h, --help             this text
+
+Options for skill:
   --root <dir>           the project root (default: the current directory)
   --url <url>            the daemon to dial (default: in-process)
   --skill-dir <dir>      skill folder (default: .agents/skills)
-  --brand-skill          also generate the project-specific brand skill
+  --brand-skill          also generate the project-specific brand skill (install only)
   -h, --help             this text
 
 Exit codes:
@@ -424,8 +428,8 @@ function parseInit(argv: readonly string[]): Command {
   return {
     kind: "init",
     root,
-    name: name ?? "default",
-    language: language ?? "minimal",
+    ...(name === undefined ? {} : { name }),
+    ...(language === undefined ? {} : { language }),
     ...(bundler === undefined ? {} : { bundler }),
     ...(prefix === undefined ? {} : { prefix }),
     ...(specifierPrefix === undefined ? {} : { specifierPrefix }),
@@ -674,7 +678,7 @@ function parseSkill(argv: readonly string[]): Command {
       default:
         if (argument.option) unknownArgument(argument);
         if (action !== undefined) {
-          throw new CliUsageError(`skill takes install — not "${argument.raw}".`);
+          throw new CliUsageError(`skill takes install or status — not "${argument.raw}".`);
         }
         action = parseAction(argument.name, SKILL_ACTIONS, "skill");
     }
@@ -735,7 +739,6 @@ function parsePrimitive(argv: readonly string[]): Command {
 function parseIcons(argv: readonly string[]): Command {
   let action: IconsCommand["action"] | undefined;
   let root: string | undefined;
-  let url: string | undefined;
   let format: Format = "text";
   for (const argument of read(argv)) {
     switch (argument.name) {
@@ -745,8 +748,7 @@ function parseIcons(argv: readonly string[]): Command {
         root = argument.value;
         break;
       case "url":
-        url = argument.value;
-        break;
+        throw new CliUsageError("icons audit reads the local project and does not accept --url.");
       case "format":
         format = parseFormat(argument.value);
         break;
@@ -764,7 +766,6 @@ function parseIcons(argv: readonly string[]): Command {
     action,
     format,
     ...(root === undefined ? {} : { root }),
-    ...(url === undefined ? {} : { url }),
   };
 }
 
@@ -949,6 +950,33 @@ async function runIcons(
   }
 }
 
+function skillDifferenceSummary(entry: SkillStatusEntry): string {
+  const differences = entry.files
+    .filter((file) => file.state !== "current")
+    .map((file) => `${file.path} (${file.state})`);
+  return differences.length > 0 ? differences.join(", ") : "metadata";
+}
+
+function formatSkillStatus(entry: SkillStatusEntry): string {
+  const supplied = entry.installedSource ?? entry.source;
+  switch (entry.state) {
+    case "missing": {
+      const files = entry.files.map((file) => file.path).join(", ");
+      return `${entry.dir}: spin skill not installed — running ${entry.availableVersion} (${entry.source}); would write: ${files}; ${entry.nextStep ?? ""}`.trim();
+    }
+    case "current":
+      return `${entry.dir}: spin skill current at ${entry.installedVersion} (supplied by ${supplied}); running ${entry.availableVersion}`;
+    case "update-available":
+      return `${entry.dir}: spin skill update available — installed ${entry.installedVersion} (supplied by ${supplied}), running ${entry.availableVersion} (${entry.source}); differs: ${skillDifferenceSummary(entry)}; ${entry.nextStep ?? ""}`.trim();
+    case "modified":
+      return `${entry.dir}: spin skill modified — installed ${entry.installedVersion} (supplied by ${supplied}); differs: ${skillDifferenceSummary(entry)}; ${entry.nextStep ?? ""}`.trim();
+    case "unrecognized":
+      return `${entry.dir}: spin skill unrecognized legacy install — no Spin ownership metadata; ${entry.nextStep ?? ""}`.trim();
+    case "newer":
+      return `${entry.dir}: spin skill newer than running ${entry.availableVersion} — installed ${entry.installedVersion} (supplied by ${supplied}); ${entry.nextStep ?? ""}`.trim();
+  }
+}
+
 async function runSkill(
   command: SkillCommand,
   write: (line: string) => void,
@@ -957,6 +985,14 @@ async function runSkill(
   const { KNOWN_SKILL_DIRS } = await import("@spinjs/server/project");
   const client = await clientFor(command);
   try {
+    if (command.action === "status") {
+      const result = await client.project.skills.status({
+        ...rootArg(command),
+        ...(command.skillDir === undefined ? {} : { customDir: command.skillDir }),
+      });
+      for (const entry of result.dirs) write(formatSkillStatus(entry));
+      return 0;
+    }
     const result = await client.project.skills.install({
       ...rootArg(command),
       skillDir: command.skillDir ?? KNOWN_SKILL_DIRS[0],
@@ -966,6 +1002,7 @@ async function runSkill(
       warn(result.error);
       return 2;
     }
+    if (result.written.length === 0) write("Spin skill is current.");
     for (const file of result.written) write(file);
     if (command.brandSkill && !result.written.some((file) => file.endsWith("-brand/SKILL.md"))) {
       warn("Cannot generate the brand skill: no project brand with readable tokens was found.");
@@ -977,22 +1014,89 @@ async function runSkill(
   }
 }
 
+/** Open the local Studio setup session and keep serving until apply, open, cancel, or interrupt. */
+async function runInteractiveInit(
+  command: InitCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  const { startDaemon } = await import("@spinjs/server/daemon");
+  const { createSpinApp } = await import("../api/index.ts");
+  const { endSetupSession, onSetupCancel, startSetupSession } = await import(
+    "@spinjs/server/project"
+  );
+  const { resolve } = await import("node:path");
+  const root = resolve(rootOf(command));
+  try {
+    const session = await startSetupSession(root);
+    const daemon = await startDaemon({
+      root,
+      app: createSpinApp({ root, base: RPC_BASE }),
+      port: 0,
+    });
+    const studioUrl = new URL(
+      `/studio/init?cap=${encodeURIComponent(session.capability)}`,
+      daemon.url,
+    ).toString();
+    write(`${studioUrl} — open Spin Studio to configure this project`);
+    const { spawn } = await import("node:child_process");
+    const opener: readonly [string, readonly string[]] =
+      process.platform === "darwin"
+        ? ["open", [studioUrl]]
+        : process.platform === "win32"
+          ? ["cmd", ["/c", "start", "", studioUrl]]
+          : ["xdg-open", [studioUrl]];
+    try {
+      const child = spawn(opener[0], [...opener[1]], { detached: true, stdio: "ignore" });
+      child.on("error", () => {
+        write(`Open this link in your browser: ${studioUrl}`);
+      });
+      child.unref();
+    } catch {
+      write(`Open this link in your browser: ${studioUrl}`);
+    }
+    return await new Promise<number>((resolvePromise) => {
+      let finished = false;
+      const finish = (code: number): void => {
+        if (finished) return;
+        finished = true;
+        onSetupCancel(undefined);
+        process.off("SIGINT", onSigint);
+        process.off("SIGTERM", onSigterm);
+        endSetupSession();
+        daemon.close();
+        resolvePromise(code);
+      };
+      const onSigint = (): void => finish(130);
+      const onSigterm = (): void => finish(130);
+      process.on("SIGINT", onSigint);
+      process.on("SIGTERM", onSigterm);
+      onSetupCancel(() => finish(0));
+    });
+  } catch (error) {
+    return warnError(warn, error);
+  }
+}
+
 /** Make a project: a brand, and a build config that wires spin. */
 async function runInit(
   command: InitCommand,
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
+  const interactive = process.stdin.isTTY === true && !command.yes && command.url === undefined;
+  if (interactive) return await runInteractiveInit(command, write, warn);
   const { detectBundler, PROJECT_DIR } = await import("@spinjs/server/project");
-  const { name, language, linter, skill, skillDir, brandSkill } = command;
-  // Interactive init scaffolds, then opens Studio's init wizard to pick.
-  const interactive = process.stdin.isTTY && !command.yes;
+  const name = command.name ?? "default";
+  const language = command.language ?? "minimal";
+  const { linter, skill, skillDir, brandSkill } = command;
   const bundler = command.bundler ?? (await detectBundler(command.root));
   const client = await clientFor(command);
   const fail = (error: string): number => {
     warn(error);
     return 2;
   };
+  let manual: readonly string[] = [];
   try {
     const inited = await client.project.init({
       root: command.root,
@@ -1023,35 +1127,12 @@ async function runInit(
           }),
     });
     if (inited.error !== null) return fail(inited.error);
+    manual = inited.manual ?? [];
   } catch (error) {
     return warnError(warn, error);
   }
-  write(`Initialized ${PROJECT_DIR}/${name}/tokens.json (${language}, ${bundler})`);
-  if (interactive) {
-    const { startDaemon } = await import("@spinjs/server/daemon");
-    const { createSpinApp } = await import("../api/index.ts");
-    const root = rootOf(command);
-    const daemon = await startDaemon({
-      root,
-      app: createSpinApp({ root, base: RPC_BASE }),
-    });
-    const studioUrl = new URL("/studio/#/init", daemon.url).toString();
-    write(`${studioUrl} — create your brand`);
-    try {
-      const { spawn } = await import("node:child_process");
-      const opener: readonly [string, readonly string[]] =
-        process.platform === "darwin"
-          ? ["open", [studioUrl]]
-          : process.platform === "win32"
-            ? ["cmd", ["/c", "start", "", studioUrl]]
-            : ["xdg-open", [studioUrl]];
-      spawn(opener[0], [...opener[1]], { detached: true, stdio: "ignore" }).unref();
-    } catch {
-      // No browser opener on this host; the URL above is the way in.
-    }
-    // The process stays up serving: the wizard drives the daemon.
-    return await new Promise<never>(() => {});
-  }
+  write(`Initialized ${PROJECT_DIR}/${name}/tokens.json (${language}, ${bundler ?? "manual"})`);
+  for (const line of manual) write(line);
   return 0;
 }
 
@@ -1059,20 +1140,62 @@ async function runInit(
 async function runStudio(
   command: StudioCommand,
   write: (line: string) => void,
-  _warn: (line: string) => void,
+  warn: (line: string) => void,
 ): Promise<number> {
   const { startDaemon } = await import("@spinjs/server/daemon");
   const { createSpinApp } = await import("../api/index.ts");
+  const { randomUUID } = await import("node:crypto");
+  const {
+    canonicalProjectRoot,
+    isLoopbackHost,
+    registerStudioSession,
+  } = await import("@spinjs/server");
+  const root = canonicalProjectRoot(command.root);
+  const sessionId = randomUUID();
   const daemon = await startDaemon({
-    root: command.root,
-    app: createSpinApp({ root: command.root, base: RPC_BASE }),
+    root,
+    app: createSpinApp({ root, base: RPC_BASE, sessionId }),
     ...(command.port === undefined ? {} : { port: command.port }),
     ...(command.host === undefined ? {} : { hostname: command.host }),
   });
+  const host = command.host ?? "127.0.0.1";
+  const registration = isLoopbackHost(host)
+    ? await registerStudioSession({
+        sessionId,
+        projectRoot: root,
+        rpcUrl: daemon.url,
+      })
+    : {
+        sessionId,
+        published: false,
+        reason: `Studio is bound to non-loopback host ${host}`,
+        remove: async (): Promise<void> => {},
+      };
+
   write(`${daemon.url} — rpc`);
   write(`${new URL("/studio/", daemon.url)} — studio`);
-  // The process stays up serving: never resolve while the daemon lives.
-  return await new Promise<never>(() => {});
+  if (!registration.published) {
+    warn(
+      `Studio discovery disabled: ${registration.reason}. Use --url ${daemon.url} to connect explicitly.`,
+    );
+  }
+  return await new Promise<number>((resolvePromise) => {
+    let finished = false;
+    const finish = (code: number): void => {
+      if (finished) return;
+      finished = true;
+      process.off("SIGINT", onSigint);
+      process.off("SIGTERM", onSigterm);
+      void registration.remove().finally(() => {
+        daemon.close();
+        resolvePromise(code);
+      });
+    };
+    const onSigint = (): void => finish(130);
+    const onSigterm = (): void => finish(130);
+    process.on("SIGINT", onSigint);
+    process.on("SIGTERM", onSigterm);
+  });
 }
 
 /** Run the language server over stdio. */
@@ -1101,8 +1224,14 @@ async function runMcp(
   _warn: (line: string) => void,
 ): Promise<number> {
   const { createSpinMcpServer } = await import("../mcp/index.ts");
+  const { resolveMcpClient } = await import("../mcp/resolve.ts");
   const { StdioServerTransport } = await import("@modelcontextprotocol/server/stdio");
-  const server = await createSpinMcpServer(await clientFor(command));
+  const server = await createSpinMcpServer(() =>
+    resolveMcpClient({
+      ...(command.root === undefined ? {} : { root: command.root }),
+      ...(command.url === undefined ? {} : { url: command.url }),
+    }),
+  );
   const transport = new StdioServerTransport();
   await server.connect(transport);
   await new Promise<void>((resolve) => {

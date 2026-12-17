@@ -181,7 +181,6 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
-    "alien-signals": "^3.2.1",
     "hono": "^4.13.13",
     "oxc-parser": "^0.126.0",
     "unplugin": "^3.4.0",

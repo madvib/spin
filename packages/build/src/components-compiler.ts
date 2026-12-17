@@ -22,8 +22,6 @@ import {
 import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
   COMPONENTS_DIR,
-  PROJECT_DIR,
-  cachedIntegration,
   designSystemPrefixes,
   collectComponentDtsEntries,
   loadSpinIntegration,
@@ -60,6 +58,8 @@ export interface SpinComponentsOptions {
    */
   readonly specifierPrefix?: string;
   readonly stylesheetStage?: boolean;
+  /** @internal Only supplied by the development workbench. */
+  readonly inspectionModule?: string;
 }
 
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
@@ -96,12 +96,13 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
   const actionsDir = "actions";
   const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
   let projectRoot = process.cwd();
+  let inspectionModule = options.inspectionModule;
   let cachedPrefix: string | undefined;
   let loadedIntegration: LoadedSpinIntegration | undefined;
   let integration: SpinIntegration | undefined;
   const integrationOf = async (): Promise<SpinIntegration | undefined> => {
     if (options.prefix !== undefined && options.componentsDir !== undefined) return undefined;
-    const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
+    const loaded = await loadSpinIntegration(projectRoot);
     if (loaded !== loadedIntegration) {
       loadedIntegration = loaded;
       integration = loaded.integration;
@@ -227,8 +228,9 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     name: "spin-components",
     enforce: "pre",
     vite: {
-      configResolved(config: { root: string }): void {
+      configResolved(config: { root: string; command: string }): void {
         projectRoot = config.root;
+        if (config.command !== "serve") inspectionModule = undefined;
       },
     },
     async buildStart() {
@@ -323,7 +325,8 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     },
     async transform(source, id) {
       const file = id.split("?")[0]!;
-      if (await underDirOf(file)) await writeDts();
+      const projectFile = await underDirOf(file);
+      if (projectFile) await writeDts();
       const fs = await import("node:fs/promises");
       const path = await import("node:path");
       const readFile = (file: string): Promise<string> => fs.readFile(file, "utf8");
@@ -369,7 +372,10 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         // No actions directory: markup wires no actions.
       }
       const actions: ActionImports = { imports: actionImports, entries: actionNames };
-      return { code: transformMarkup(code, { id, tag, actions }), map: null };
+      const inspection = inspectionModule && projectFile
+        ? { module: inspectionModule, source: path.relative(projectRoot, file).replaceAll("\\", "/") }
+        : undefined;
+      return { code: transformMarkup(code, { id, tag, actions, inspection }), map: null };
     },
   };
 }

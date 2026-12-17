@@ -26,19 +26,6 @@ import {
   TOKEN_TYPES,
 } from "@spinjs/theme";
 import type { TokenIndex, TokenTree } from "@spinjs/theme";
-import { primitiveContracts } from "@spinjs/primitives/contracts";
-
-/** A theme's color role, read from the document. */
-export interface Swatch {
-  /** The DTCG path of the role, e.g. `color.semantic.success`. */
-  readonly path: string;
-  /** The utility that paints it, e.g. `bg-semantic-success`. */
-  readonly utility: string;
-  /** The value the document states, with aliases followed. */
-  readonly value: string;
-  /** The value the document states for the dark mode, when it states one. */
-  readonly dark: string | undefined;
-}
 
 /** One decision a theme makes, and the token it is read from. */
 export interface Axis {
@@ -57,10 +44,6 @@ export interface ThemeSummary {
   readonly thesis: string | undefined;
   /** The modes the document declares at its root. */
   readonly modes: readonly string[];
-  /** Whether the document states a second rendering of any token. */
-  readonly carriesDark: boolean;
-  /** The color roles, in document order. */
-  readonly palette: readonly Swatch[];
   /** The type, shape, depth and motion decisions. */
   readonly signature: readonly Axis[];
 }
@@ -113,20 +96,6 @@ function valueInMode(
   return valueInMode(index, override, mode, depth + 1);
 }
 
-/**
- * The value a document states for the dark mode, with an alias followed.
- *
- * The alias is resolved against the same index as the base value, so a dark
- * step that names a ramp step shows the color that step is in the dark.
- */
-function darkText(
-  index: TokenIndex,
-  value: unknown,
-): string | undefined {
-  if (value === undefined || value === null) return undefined;
-  return valueInMode(index, value, "dark");
-}
-
 /** The parsed, alias-resolved index of a document. */
 function indexOf(doc: Record<string, unknown>): TokenIndex {
   const parsed = parseTokens(doc);
@@ -146,15 +115,6 @@ function leavesUnder(index: TokenIndex, group: string): TokenIndex["leaves"] {
 /** One language, read. */
 function summarize(name: string, doc: Record<string, unknown>): ThemeSummary {
   const index = indexOf(doc);
-  const palette: Swatch[] = [];
-  for (const [path, leaf] of Object.entries(leavesUnder(index, "color"))) {
-    palette.push({
-      path,
-      utility: `bg-${path.split(".").slice(1).join("-")}`,
-      value: text(leaf.value),
-      dark: darkText(index, leaf.modes?.["dark"]),
-    });
-  }
   const signature: Axis[] = SIGNATURE.map((entry) => ({
     axis: entry.axis,
     path: entry.path,
@@ -167,10 +127,6 @@ function summarize(name: string, doc: Record<string, unknown>): ThemeSummary {
     name,
     thesis: typeof description === "string" ? description : undefined,
     modes: themeModes(doc),
-    carriesDark: Object.values(index.leaves).some((leaf) =>
-      leaf.modes?.["dark"] !== undefined
-    ),
-    palette,
     signature,
   };
 }
@@ -234,40 +190,120 @@ export function thesisOf(doc: Record<string, unknown>): string | undefined {
  */
 export function groupTypes(group: string): readonly string[] {
   const types = new Set<string>();
-  for (const doc of Object.values(designLanguages)) {
-    const index = indexOf(doc as Record<string, unknown>);
-    for (const [path, leaf] of Object.entries(leavesUnder(index, group))) {
-      if (path === group) continue;
-      types.add(leaf.type);
+  const visit = (node: unknown, inherited?: string): void => {
+    if (node === null || typeof node !== "object" || Array.isArray(node)) return;
+    const record = node as Record<string, unknown>;
+    const type = typeof record["$type"] === "string" ? record["$type"] : inherited;
+    if (Object.hasOwn(record, "$value")) {
+      if (type !== undefined) types.add(type);
+      return;
     }
+    for (const [key, value] of Object.entries(record)) {
+      if (key.startsWith("$") || key === "modes") continue;
+      visit(value, type);
+    }
+  };
+  for (const doc of Object.values(designLanguages)) {
+    const record = doc as Record<string, unknown>;
+    if (record[group] !== undefined) visit(record[group]);
   }
   return [...types].sort();
 }
 
-/** The per-element groups, read from the preset's manifest. */
-export function elementGroups(): readonly string[] {
-  return [
-    ...new Set(
-      Object.values(primitiveContracts).flatMap((contract) =>
-        contract.component.map((token) => token.path.split(".")[0] as string)
-      ),
-    ),
-  ].sort();
+const CORE_GROUPS: ReadonlySet<string> = new Set([
+  "color",
+  "font",
+  "focus",
+  "spacing",
+  "radius",
+  "shadow",
+  "surface",
+  "border",
+  "opacity",
+  "motion",
+  "breakpoint",
+  "z-index",
+]);
+
+/** Top-level token groups in the shipped themes and schema, in document order. */
+export function tokenGroups(): readonly string[] {
+  const groups: string[] = [];
+  const seen = new Set<string>();
+  const add = (group: string): void => {
+    if (group.startsWith("$") || group === "modes" || seen.has(group)) return;
+    seen.add(group);
+    groups.push(group);
+  };
+  const base = languageDocument("minimal");
+  for (const key of Object.keys(base ?? {})) add(key);
+  for (const group of schemaFacts().groups) add(group);
+  return groups;
 }
 
-/** The component tokens one element group owns, with their types. */
-export function elementTokens(
+function rawTokens(
   group: string,
+  doc: Record<string, unknown>,
 ): readonly { path: string; type: string }[] {
   const out: { path: string; type: string }[] = [];
-  for (const contract of Object.values(primitiveContracts)) {
-    for (const token of contract.component) {
-      if (token.path.split(".")[0] !== group) continue;
-      if (out.some((entry) => entry.path === token.path)) continue;
-      out.push({ path: token.path, type: token.type });
+  const visit = (node: unknown, path: string, inherited?: string): void => {
+    if (node === null || typeof node !== "object" || Array.isArray(node)) return;
+    const record = node as Record<string, unknown>;
+    const type = typeof record["$type"] === "string" ? record["$type"] : inherited;
+    if (Object.hasOwn(record, "$value")) {
+      out.push({ path, type: type ?? "unknown" });
+      return;
     }
-  }
-  return out.sort((a, b) => a.path.localeCompare(b.path));
+    for (const [key, value] of Object.entries(record)) {
+      if (key.startsWith("$") || key === "modes") continue;
+      visit(value, path === "" ? key : `${path}.${key}`, type);
+    }
+  };
+  if (doc[group] !== undefined) visit(doc[group], group);
+  return out;
+}
+
+/** The per-element groups in a design language, below the shared scales. */
+export function elementGroups(
+  doc: Record<string, unknown> = languageDocument("minimal") ?? {},
+): readonly string[] {
+  return Object.keys(doc).filter(
+    (key) => !key.startsWith("$") && key !== "modes" && !CORE_GROUPS.has(key),
+  );
+}
+
+/** The tokens one per-element group owns in a design language. */
+export function elementTokens(
+  group: string,
+  doc: Record<string, unknown> = languageDocument("minimal") ?? {},
+): readonly { path: string; type: string }[] {
+  return [...rawTokens(group, doc)].sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** Literal escape sequences in a theme description, rendered as text. */
+export function readableText(value: string): string {
+  return value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16))
+  );
+}
+
+/** Named type styles declared by a design language. */
+export function namedTypeStyles(
+  doc: Record<string, unknown> = languageDocument("minimal") ?? {},
+): readonly { name: string; path: string; description: string }[] {
+  const font = doc["font"] as Record<string, unknown> | undefined;
+  const style = font?.["style"] as Record<string, unknown> | undefined;
+  if (style === undefined) return [];
+  return Object.keys(style)
+    .filter((key) => !key.startsWith("$"))
+    .sort()
+    .map((name) => {
+      const node = style[name] as Record<string, unknown> | undefined;
+      const description =
+        typeof node?.["$description"] === "string"
+          ? readableText(node["$description"] as string)
+          : `The ${name} style.`;
+      return { name, path: `font.style.${name}`, description };
+    });
 }
 
 /** What the JSON Schema says about the document. */
@@ -324,7 +360,9 @@ export function schemaFacts(): SchemaFacts {
     requiredRoles.set(group, paths);
   }
   return {
-    groups: Object.keys(properties).filter((key) => key !== "modes"),
+    groups: Object.keys(properties).filter(
+      (key) => key !== "modes" && !key.startsWith("$"),
+    ),
     requiredGroups: required,
     requiredRoles,
   };

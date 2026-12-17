@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { parseHTML } from "@spinjs/spin/testing";
-import { signal } from "@spinjs/spin/syntax";
+import { signal } from "@spinjs/spin";
 import { modePicker } from "./mode-picker.machine.ts";
 const createModePickerBridge = modePicker.createBridge;
 import type { ModePickerApi } from "./mode-picker.machine.ts";

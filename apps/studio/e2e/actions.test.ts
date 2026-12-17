@@ -1101,7 +1101,7 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
       "/diagnostics": "Diagnostics",
       "/inbox": "Agent Inbox",
       "/preferences": "Preferences",
-      "/init": "Create your brand",
+      "/init": "Set up your design system",
     };
     for (const route of [...ROUTE_PATHS, ...CHILD_PATHS.filter((path) => !path.includes(":"))]) {
       const h1 = await page.goto(`${studioUrl()}${route}`);
@@ -1126,10 +1126,10 @@ test("compact: every route renders, navigates, seats, acts, and fits", async () 
 
     await page.goto(`${studioUrl()}/`);
     assert((await clickText(page, "New brand")) === "clicked", "compact New brand link never clicked");
-    for (let i = 0; i < 50 && (await heading(page)) !== "Create your brand"; i++) {
+    for (let i = 0; i < 50 && (await heading(page)) !== "Set up your design system"; i++) {
       await page.settle(100);
     }
-    assert((await heading(page)) === "Create your brand", "compact never navigated to /init");
+    assert((await heading(page)) === "Set up your design system", "compact never navigated to /init");
 
     await page.goto(`${studioUrl()}/tokens/colors`);
     const colorCommitted = await page.eval<string>(

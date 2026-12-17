@@ -49,7 +49,7 @@ function announce(): void {
   // Snapshot: a listener may unsubscribe itself. One throwing must not
   // starve the rest, so collect the first error and rethrow after all run.
   let firstError: unknown;
-  for (const listener of [...cell().listeners]) {
+  for (const listener of new Set(cell().listeners)) {
     try {
       listener();
     } catch (error) {
@@ -141,6 +141,11 @@ export function resolveThemes(
 
 export function noteStudioHeartbeat(): void {
   cell().studioLastPing = Date.now();
+}
+
+/** Clear Studio presence, e.g. on a deliberate reset in tests or lifecycle code. */
+export function clearStudioPresence(): void {
+  delete cell().studioLastPing;
 }
 
 export function isStudioActive(ttlMs = 15_000): boolean {

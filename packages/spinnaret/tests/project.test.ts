@@ -1,11 +1,16 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { compileProject, createProjectCache, parseDefinitions, toStyleValue } from "../src/project.ts";
+import {
+  compileProject,
+  createProjectCache,
+  parseDefinitions,
+  toStyleValue,
+} from "../src/project.ts";
 import { installNativeOxcParser } from "../src/node-parser.ts";
 
 installNativeOxcParser();
 import { ui as runUi } from "../src/utilities.ts";
-import { minimalLanguage } from "@spinjs/theme";
+import { minimalLanguage, materialLanguage } from "@spinjs/theme";
 
 const badgeDef = `
 import { tokens } from "@spinjs/theme/tokens";
@@ -398,15 +403,28 @@ test("same export name resolves through the importer's module", () => {
   );
 });
 
-test("theme emission ships fonts and document defaults", () => {
+test("theme emission ships reachable managed fonts and document defaults", () => {
   const out = compileProject(
-    { "badge.primitive.ts": badgeDef, "src/app.ts": `badge({ tone: "primary" });` },
-    { minimal: minimalLanguage as never },
+    {
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ textStyle: "display" });`,
+    },
+    { material: materialLanguage as never },
     "migration",
     { emitTheme: true },
   );
-  assert.ok(out.css.includes("@font-face"), "faces emit");
-  assert.ok(out.css.includes("body {") && out.css.includes("[data-theme] {"), "document defaults emit");
+  assert.ok(out.css.includes('font-family: "Outfit"'), "reachable face emits");
+  assert.ok(
+    out.css.includes("spin-font:fontsource/outfit@5.3.1/latin-wght-normal.woff2"),
+    "managed face carries its source placeholder",
+  );
+  assert.deepEqual(
+    out.managedFonts.map((font) => font.family),
+    ["Outfit"],
+  );
+  assert.ok(
+    out.css.includes("body {") && out.css.includes("[data-theme] {"),
+    "document defaults emit",
+  );
 });
 
 test("malformed font declarations diagnose", () => {
@@ -484,20 +502,81 @@ test("project compiles Grid patterns", () => {
   assert.ok(out.css.includes("display:grid"), "grid emits");
 });
 
-test("reduced motion ships iff animations emit", () => {
-  const def = `export const box = definePrimitive("box", { base: { animation: animate("spin", tokens.motion.duration.fast, tokens.motion.easing.standard) } });`;
-  const out = compileProject(
-    { "box.primitive.ts": def, "src/app.ts": `box({});` },
-    { minimal: minimalLanguage as never },
+const motionFloorCount = (css: string): number =>
+  [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\{/g)].length;
+
+test("project emits one reduced-motion floor for transitions and animations", () => {
+  const primitiveLonghand = `export const box = definePrimitive("box", { base: { transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard } });`;
+  const primitiveShorthand = `export const box = definePrimitive("box", { base: { transition: { property: "opacity", duration: tokens.motion.duration.fast, easing: tokens.motion.easing.standard } } });`;
+  const animation = `export const box = definePrimitive("box", { base: { animation: animate("spin", tokens.motion.duration.fast, tokens.motion.easing.standard) } });`;
+  const both = `export const box = definePrimitive("box", { base: { transitionProperty: "opacity", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard, animation: animate("spin", tokens.motion.duration.fast, tokens.motion.easing.standard) } });`;
+  const themes = { minimal: minimalLanguage as never };
+  const primitive = (def: string, expected: string, keyframes: string[] = []): void => {
+    const out = compileProject(
+      { "box.primitive.ts": def, "src/app.ts": `box({});` },
+      themes,
+      "migration",
+    );
+    deepStrictEqual(out.diagnostics, []);
+    assert.equal(motionFloorCount(out.css), 1, "floor once");
+    assert.ok(out.css.includes(expected), "motion rule survives");
+    deepStrictEqual(out.keyframes, keyframes);
+  };
+  primitive(
+    primitiveLonghand,
+    "transition-property:color,background-color,border-color,text-decoration-color,fill,stroke",
+  );
+  primitive(
+    primitiveShorthand,
+    "transition:opacity var(--motion-duration-fast) var(--motion-easing-standard)",
+  );
+  primitive(
+    animation,
+    "animation:spin var(--motion-duration-fast) var(--motion-easing-standard) infinite",
+    ["spin"],
+  );
+  primitive(
+    both,
+    "animation:spin var(--motion-duration-fast) var(--motion-easing-standard) infinite",
+    ["spin"],
+  );
+
+  const utilityLonghand = compileProject(
+    {
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret/runtime";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard });`,
+    },
+    themes,
     "migration",
   );
-  assert.ok(out.css.includes("prefers-reduced-motion"), "motion floor ships with animations");
+  deepStrictEqual(utilityLonghand.diagnostics, []);
+  assert.equal(motionFloorCount(utilityLonghand.css), 1, "utility floor once");
+  assert.ok(
+    utilityLonghand.css.includes(
+      "transition-property:color,background-color,border-color,text-decoration-color,fill,stroke",
+    ),
+  );
+  const utilityShorthand = compileProject(
+    {
+      "src/app.ts": `import { ui } from "@spinjs/spinnaret/runtime";\nimport { tokens } from "@spinjs/theme/tokens";\nexport const a = ui({ transition: [{ property: "opacity", duration: tokens.motion.duration.fast, easing: tokens.motion.easing.standard }] });`,
+    },
+    themes,
+    "migration",
+  );
+  deepStrictEqual(utilityShorthand.diagnostics, []);
+  assert.equal(motionFloorCount(utilityShorthand.css), 1, "utility shorthand floor once");
+  assert.ok(
+    utilityShorthand.css.includes(
+      "transition:opacity var(--motion-duration-fast) var(--motion-easing-standard)",
+    ),
+  );
+
   const bare = compileProject(
     { "badge.primitive.ts": badgeDef, "src/app.ts": `badge({ tone: "primary" });` },
-    { minimal: minimalLanguage as never },
+    themes,
     "migration",
   );
   deepStrictEqual(bare.keyframes, []);
+  assert.equal(motionFloorCount(bare.css), 0, "motionless project adds no floor");
   assert.ok(bare.css.includes(".badge--tone-primary{"), "bare build healthy");
 });
 
@@ -705,6 +784,19 @@ test("emitReset false drops the floor but keeps utilities", () => {
   assert.ok(full.css.includes("box-sizing:border-box"), "floor present by default");
   assert.ok(full.css.length > slim.css.length, "flag drops bytes");
   assert.ok(slim.css.includes("display:flex"), "utilities survive");
+});
+
+test("emitReset false keeps motion protection for motion users", () => {
+  const files = {
+    "box.primitive.ts": `export const box = definePrimitive("box", { base: { transitionProperty: "opacity", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard } });`,
+    "src/app.ts": `box({});`,
+  };
+  const themes = { minimal: minimalLanguage as never };
+  const full = compileProject(files, themes, "migration", {});
+  const slim = compileProject(files, themes, "migration", { emitReset: false });
+  assert.ok(full.css.length > slim.css.length, "reset and hidden drop");
+  assert.equal(motionFloorCount(slim.css), 1, "motion floor remains");
+  assert.ok(slim.css.includes("transition-property:opacity"), "transition rule remains");
 });
 
 test("shipped definitions compile without definition files", () => {

@@ -26,6 +26,7 @@ type Block =
   | {
       readonly kind: "code";
       readonly lang: string;
+      readonly title: string | undefined;
       readonly code: string;
     }
   | {
@@ -95,7 +96,7 @@ function blocks(text: string): Block[] {
       continue;
     }
 
-    const fence = /^```(\S*)\s*$/.exec(trimmed);
+    const fence = /^```(\S*)(?:\s+title="([^"]+)")?/.exec(trimmed);
     if (fence !== null) {
       const lang = fence[1] ?? "";
       index++;
@@ -105,7 +106,7 @@ function blocks(text: string): Block[] {
         index++;
       }
       if (index < lines.length) index++;
-      out.push({ kind: "code", lang, code: body.join("\n") });
+      out.push({ kind: "code", lang, title: fence[2], code: body.join("\n") });
       continue;
     }
 
@@ -241,6 +242,7 @@ function inline(text: string): JSX.Element[] {
       } else {
         out.push(
           <a
+            href={href}
             class={LINK_CLASS}
             target={href.startsWith("http") ? "_blank" : undefined}
             rel={href.startsWith("http") ? "noreferrer" : undefined}
@@ -280,7 +282,7 @@ export function Markdown(props: { text: string; class?: string }): JSX.Element {
           if (block.kind === "code") {
             return (
               <div class={ui({ marginBlock: tokens.spacing[4] })}>
-                <CodeFrame code={block.code} lang={block.lang === "" ? undefined : block.lang} />
+                <CodeFrame code={block.code} lang={block.lang || undefined} title={block.title} />
               </div>
             );
           }

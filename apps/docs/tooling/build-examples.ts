@@ -22,16 +22,10 @@ const docs = resolve(import.meta.dirname, "..");
 const repo = resolve(docs, "../..");
 const out = resolve(docs, "public/examples");
 
-const runtimeAlias = {
-  find: /^@spinjs\/spin\/syntax$/,
-  replacement: resolve(repo, "packages/runtime/src/runtime/index.ts"),
-};
-
 // The subjects import the docs brand's generated modules; standalone lib
 // builds have no spin plugin to alias them, so they resolve to the runtime
 // entries directly (token refs are var names, identical across brands).
 const brandAliases = [
-  runtimeAlias,
   {
     find: /^playground-ui\/tokens$/,
     replacement: resolve(repo, "packages/theme/src/tokens.ts"),
@@ -139,7 +133,9 @@ async function generateExamplesCss(): Promise<void> {
   const { installNativeOxcParser } = await import("@spinjs/spinnaret/node-parser");
   installNativeOxcParser();
   const { createProjectCache } = await import("@spinjs/spinnaret");
-  const { compileRecipesSheet } = await import("../../../packages/dev/src/plugin/recipes-sheet.ts");
+  const { compileRecipesSheet, throwOrReportRecipes } = await import(
+    "../../../packages/dev/src/plugin/recipes-sheet.ts"
+  );
   const { designLanguages, MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } = await import("@spinjs/theme");
   const { parseTokens } = await import("@spinjs/theme");
   const { resolveBrandIcons, parseLibraryMapping } = await import(
@@ -168,7 +164,7 @@ async function generateExamplesCss(): Promise<void> {
     starter: MINIMAL_ICONS,
     mappings,
     sizes,
-    specifierPrefixes: ["minimal-ui"],
+    specifierPrefixes: ["playground-ui"],
   });
   const subjectFiles = [
     "solid/subjects/Styles.tsx",
@@ -195,10 +191,11 @@ async function generateExamplesCss(): Promise<void> {
     files,
     themes: designLanguages,
     emitReset: true,
-    specifierPrefix: ["minimal-ui"],
+    specifierPrefix: ["playground-ui"],
     cache: createProjectCache(),
     icons: brandIcons.resolver,
   });
+  throwOrReportRecipes(sheet.diagnostics, { strict: true, envMode: "build", report: console.warn });
   await mkdir(out, { recursive: true });
   await writeFile(join(out, "examples.css"), sheet.css, "utf8");
   const { transformMarkup, tagForComponentSource } = await import(

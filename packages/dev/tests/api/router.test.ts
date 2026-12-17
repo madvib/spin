@@ -6,7 +6,7 @@ import {
   treeToJson,
   designLanguages,
 } from "@spinjs/theme";
-import { describeRecipeCatalog } from "@spinjs/spinnaret";
+import { CSS_PROPS, RECIPE_CALL_CONTROLS, describeRecipeCatalog } from "@spinjs/spinnaret";
 import {
   createSpinClient,
   componentsContract,
@@ -258,13 +258,22 @@ test("the organization lists the recipe props under reader intent", async () => 
     // exactly one section, so a reader can always find what they saw.
     deepStrictEqual(
       organization.sections.flatMap((s) => s.utilities).sort(),
-      catalog.families.flatMap((f) => [...f.props]).sort(),
+      [...CSS_PROPS].sort(),
     );
+    deepStrictEqual(organization.controls, [...RECIPE_CALL_CONTROLS]);
+    deepStrictEqual(organization.states, catalog.states);
+    const exposed = new Set([
+      ...organization.sections.flatMap((s) => [...s.utilities, ...s.controls]),
+      ...organization.controls,
+    ]);
+    deepStrictEqual([...exposed].sort(), [...CSS_PROPS, ...RECIPE_CALL_CONTROLS].sort());
     const colors = organization.sections.find((s) => s.id === "colors");
     assert(
       (colors?.utilities.includes("backgroundColor") ?? false),
       "the palette answers as one section",
     );
+    const typography = organization.sections.find((s) => s.id === "typography");
+    deepStrictEqual(typography?.controls, ["textStyle"]);
     assert(
       organization.sections.every((s) => s.blurb.length > 0),
       "every section explains itself",
@@ -315,6 +324,12 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "project.skills.status",
   "project.skills.install",
   "project.seedPrimitives",
+  "project.setup.inspect",
+  "project.setup.preview",
+  "project.setup.plan",
+  "project.setup.apply",
+  "project.setup.open",
+  "project.setup.cancel",
   "components.tokens",
   "components.specimen",
   "preview.css",
@@ -323,6 +338,7 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "overlay.get",
   "overlay.studioPing",
   "fonts.catalog",
+  "fonts.face",
   "icons.collections",
   "icons.saved.list",
   "icons.saved.read",

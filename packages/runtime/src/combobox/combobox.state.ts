@@ -1,4 +1,4 @@
-import { defaultTwin } from "@spinjs/spin/syntax";
+import { defaultTwin } from "../runtime/index.ts";
 
 /** Canonical combobox row fields: the shape a host item must satisfy.
  * Application fields ride along without being declared here, so a plain

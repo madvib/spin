@@ -13,7 +13,7 @@ import {
   optionRow,
   type ViewFor,
   type SlotViewFor,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import { ratingGroupMachine } from "./rating-group.fsm.ts";
 
 export { ratingGroupMachine } from "./rating-group.fsm.ts";

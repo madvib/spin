@@ -6,7 +6,6 @@ import { deepStrictEqual, equal, match } from "node:assert/strict";
 import { Linter } from "eslint";
 import eslintPlugin from "../src/eslint.ts";
 import { checkClosedVocabulary, type ClassFacts, type Facts } from "../src/core.ts";
-import { fallbackAnswers } from "../src/engine-types.ts";
 import { factsForFile } from "../src/provider.ts";
 
 /**
@@ -53,7 +52,7 @@ function reported(facts: Facts, classes: string): string[] {
 /** The facts for a project's page. */
 async function factsOf(root: string): Promise<Facts> {
   const file = join(root, "src", "page.tsx");
-  return factsForFile(file, fallbackAnswers());
+  return factsForFile(file);
 }
 
 test("a glyph outside the declared set is reported, a glyph inside passes", async () => {

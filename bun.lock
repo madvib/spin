@@ -127,6 +127,7 @@
         "@spinjs/primitives": "workspace:*",
         "@spinjs/server": "workspace:*",
         "@spinjs/spin": "workspace:*",
+        "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "unplugin": "^3.4.0",
       },
@@ -147,7 +148,6 @@
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",
-        "alien-signals": "^3.2.1",
         "hono": "^4.13.13",
         "oxc-parser": "^0.126.0",
         "unplugin": "^3.4.0",
@@ -181,7 +181,6 @@
       "dependencies": {
         "@spinjs/primitives": "workspace:*",
         "@spinjs/server": "workspace:*",
-        "@spinjs/spin": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "oxc-parser": "^0.126.0",
@@ -228,25 +227,6 @@
         "linkedom",
       ],
     },
-    "packages/runtime": {
-      "name": "@spinjs/runtime",
-      "dependencies": {
-        "alien-signals": "^3.2.1",
-        "perfect-freehand": "^1.2.3",
-      },
-      "devDependencies": {
-        "@spinjs/dev": "workspace:*",
-        "@spinjs/primitives": "workspace:*",
-        "@spinjs/spinnaret": "workspace:*",
-        "linkedom": "^0.18.0",
-      },
-      "peerDependencies": {
-        "linkedom": "^0.18.0",
-      },
-      "optionalPeers": [
-        "linkedom",
-      ],
-    },
     "packages/server": {
       "name": "@spinjs/server",
       "version": "0.3.0",
@@ -260,6 +240,7 @@
         "@orpc/server": "catalog:",
         "@spinjs/primitives": "workspace:*",
         "@spinjs/spin": "workspace:*",
+        "@spinjs/spinnaret": "workspace:*",
         "@spinjs/theme": "workspace:*",
         "oxc-parser": "^0.126.0",
         "typescript": "^7.0.2",
@@ -672,8 +653,6 @@
     "@spinjs/primitives": ["@spinjs/primitives@workspace:packages/primitives"],
 
     "@spinjs/reference": ["@spinjs/reference@workspace:apps/reference"],
-
-    "@spinjs/runtime": ["@spinjs/runtime@workspace:packages/runtime"],
 
     "@spinjs/server": ["@spinjs/server@workspace:packages/server"],
 

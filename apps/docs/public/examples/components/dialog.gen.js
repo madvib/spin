@@ -1,11 +1,11 @@
-import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/spin/syntax";
+import { ACTIONS, define, uniqueId, projectSlots, attrParsers, resolveSfcProps } from "@spinjs/spin";
 
 import { icon } from "playground-ui/icons";
 import { button, dialog as dialogPrimitive } from "playground-ui/primitives";
 import { dialog } from "@spinjs/spin/dialog";
 const actions = { ...ACTIONS };
 const bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
-import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin/syntax";
+import { runAction, on, bindAttr, classOf, bindFor, bindIf, bindSpread, placeSlot, signal, effect } from "@spinjs/spin";
 export function create(actions, values, _host) {
   const parts = [];
   const frag = document.createDocumentFragment();

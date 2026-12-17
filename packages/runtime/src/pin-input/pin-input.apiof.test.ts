@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import type { PartStyleConfig } from "@spinjs/spin/syntax";
+import type { PartStyleConfig } from "@spinjs/spin";
 import type { PinInputApi } from "./pin-input.machine.ts";
 
 test("PinInputApi promises the component's surface", () => {

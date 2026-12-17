@@ -76,3 +76,22 @@ test("copy writes plain owned source; list reports shipped, copied, and custom",
   deepStrictEqual(byName.get("alert")?.origin, "shipped");
   deepStrictEqual(byName.get("callout")?.origin, "custom");
 });
+
+test("copy is create-only and preserves an edited primitive on repeat", async () => {
+  const dir = await tempProject();
+  await initProject({ root: dir, name: "acme", language: "minimal" });
+  const first = await copyProjectPrimitive(dir, "button", SHIPPED.button);
+  deepStrictEqual(first.file, "spin/primitives/button.primitive.ts");
+  const edited = 'export const button = definePrimitive("button", { base: { display: "grid" } });\n';
+  await writeFile(join(dir, first.file), edited, "utf8");
+  await assert.rejects(
+    () => copyProjectPrimitive(dir, "button", SHIPPED.button),
+    (error: unknown) => {
+      assert(error instanceof Error);
+      assert(error.message.includes("spin/primitives/button.primitive.ts"));
+      assert(error.message.includes("already exists"));
+      return true;
+    },
+  );
+  deepStrictEqual(await readFile(join(dir, first.file), "utf8"), edited);
+});

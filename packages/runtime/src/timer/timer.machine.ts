@@ -9,7 +9,7 @@ import {
   liveRegion,
   type SlotViewFor,
   type ViewFor,
-} from "@spinjs/spin/syntax";
+} from "../runtime/index.ts";
 import {
   formatTime,
   msToTime,
