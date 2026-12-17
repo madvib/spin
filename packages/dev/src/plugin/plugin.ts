@@ -25,7 +25,9 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
           prefix: opts.prefix,
           specifierPrefix: opts.specifierPrefix,
           stylesheetStage: true,
-          inspectionModule: opts.inspection?.module,
+          ...(opts.inspection?.module === undefined
+            ? {}
+            : { inspectionModule: opts.inspection.module }),
           physicalComponents: meta?.framework === "webpack" || meta?.framework === "rspack",
         }),
       );

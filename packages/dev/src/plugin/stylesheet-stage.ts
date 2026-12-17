@@ -40,6 +40,7 @@ import { managedFontKey, replaceManagedFontUrls } from "@spinjs/theme/base";
 import type { BrandIconMap } from "@spinjs/server/project";
 import type { LibraryMapping } from "./brand-icons.ts";
 import { type SpinPluginOptions, projectThemes, warnForeignFiles } from "./project-sources.ts";
+import { createWorkbenchSnapshotStore } from "../workbench/snapshot.ts";
 
 /**
  * The slice of a dev server the overlay lifecycle touches. Structural, so
@@ -191,7 +192,9 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
   const VIRTUAL_PRIMITIVES = virtual("__spin_primitives.ts");
   const VIRTUAL_PREVIEW = virtual("__spin_preview_entry.ts");
   let envMode: "dev" | "build" = "build";
-  let inspection = options.inspection;
+  const workbenchStore = createWorkbenchSnapshotStore();
+  let inspection: SpinPluginOptions["inspection"] =
+    options.inspection ?? workbenchStore.inspection;
   let assetBase = "/";
   let assetsDir = "assets";
   // Whether the overlay's iframe has a studio bundle to load; set in `configureServer`.
@@ -826,7 +829,11 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
       );
       if (facetBody.length > 0) facetCss = `@layer theme{${facetBody}}`;
     }
-    if (reads) inspection?.publish({ reads, themes, palettes, spacings });
+    if (reads) {
+      const snapshot = { reads, themes, palettes, spacings };
+      inspection?.publish(snapshot);
+      if (inspection !== workbenchStore.inspection) workbenchStore.publish(snapshot);
+    }
     let fontCss = recipes.css;
     if (recipes.managedFonts.length > 0) {
       const acquired = await acquireFontAssets(recipes.managedFonts);
@@ -1118,15 +1125,10 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
         // No studio bundle to load means no launcher: an injected overlay
         // would only frame a 404. configureServer decides before any request.
         if (!studioServable) return html;
-        const { sideRoot, rpcBase } = studioPaths(options.apiBase);
+        const { sideRoot } = studioPaths(options.apiBase);
         return html.replace(
           "</body>",
-          `<script type="module">
-import { spinOverlay } from "${sideRoot}/overlay.js";
-spinOverlay("${rpcBase}"${
-            options.studioUrl === undefined ? "" : `, ${JSON.stringify(options.studioUrl)}`
-          });
-</script>
+          `<script type="module" src="${sideRoot}/workbench/workbench.js"></script>
 </body>`,
         );
       },
@@ -1189,11 +1191,17 @@ spinOverlay("${rpcBase}"${
       // `options.mount` overrides the automatic mount at the resolved root.
       if (options.studio !== false) {
         const { defaultStudioDir, mountSpinApp } = await import("@spinjs/dev/api");
-        studioServable = options.studioUrl !== undefined || defaultStudioDir() !== undefined;
-        (options.mount ?? mountSpinApp(root, { base: rpcBase, sessionId: studioSessionId }))({
-          server,
-          root,
-        });
+        const studioDir = defaultStudioDir();
+        studioServable =
+          studioDir !== undefined && existsSync(join(studioDir, "workbench", "workbench.js"));
+        const mountDefault = (): void => {
+          const mountOptions: NonNullable<Parameters<typeof mountSpinApp>[1]> & {
+            workbench: typeof workbenchStore;
+          } = { base: rpcBase, sessionId: studioSessionId, workbench: workbenchStore };
+          mountSpinApp(root, mountOptions);
+        };
+        if (options.mount === undefined) mountDefault();
+        else options.mount({ server, root, mountDefault });
         if (studioServable) {
           const publish = async (): Promise<void> => {
             if (studioServerClosed || studioRegistration !== undefined) return;

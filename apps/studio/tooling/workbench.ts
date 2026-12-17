@@ -95,7 +95,8 @@ export async function workbench(root: string, inbox = root) {
   return {
     inspection: assets.inspection,
     host,
-    mount({ server }: { server: unknown }) {
+    mount({ server, mountDefault }: { server: unknown; mountDefault(): void }) {
+      mountDefault();
       (server as ViteDevServer).middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith(base)) return next();
         if (req.url === WORKBENCH_ISSUE_PATH) {

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { RPCLink } from "@orpc/client/fetch";
 import { createORPCClient } from "@orpc/client";
 import { RPCHandler } from "@orpc/server/fetch";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createSpinClient, type SpinClient } from "./client.ts";
 import {
   fontsRouter,
@@ -22,6 +22,13 @@ import { presetRouter } from "./preset-contract.ts";
 import { previewRouter } from "./preview-procedures.ts";
 import { findingsRouter } from "./findings-procedures.ts";
 import { componentsRouter } from "./components-procedures.ts";
+import { resolveProjectComponents, workbenchIssue } from "@spinjs/server/project";
+import { compileProjectSnapshot } from "../workbench/compile.ts";
+import { workbenchHost } from "../workbench/host.ts";
+import {
+  createWorkbenchSnapshotStore,
+  type WorkbenchSnapshotStore,
+} from "../workbench/snapshot.ts";
 
 installNativeOxcParser();
 
@@ -133,7 +140,12 @@ interface ServerResponse {
 /** Mount on a dev server (`mountSpinApp(root)`); same origin, so no CORS. */
 export function mountSpinApp(
   root: string,
-  options?: { studioDir?: string; base?: `/${string}`; sessionId?: string },
+  options?: {
+    studioDir?: string;
+    base?: `/${string}`;
+    sessionId?: string;
+    workbench?: WorkbenchSnapshotStore;
+  },
 ): (host: { server: unknown; root: string }) => void {
   const resolveRoot = (fallback: string): string => root || fallback;
   return ({ server, root: fallback }) => {
@@ -144,6 +156,7 @@ export function mountSpinApp(
       base,
       ...(options?.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(options?.studioDir === undefined ? {} : { studioDir: options.studioDir }),
+      ...(options?.workbench === undefined ? {} : { workbench: options.workbench }),
     });
     const middlewares = (server as MiddlewareHost).middlewares;
     middlewares.use((req, res, next) => {
@@ -205,7 +218,39 @@ const STUDIO_MIME: Record<string, string> = {
   ".html": "text/html",
   ".json": "application/json",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
+
+async function readStudioFile(
+  dir: string,
+  rel: string,
+): Promise<{ body: Uint8Array<ArrayBuffer>; type: string } | undefined> {
+  const parts = rel.split("/").filter((part) => part !== "");
+  if (parts.length === 0 || parts.some((part) => part === "." || part === "..")) return undefined;
+  const { readFile, stat } = process.getBuiltinModule("node:fs/promises");
+  const { join } = process.getBuiltinModule("node:path");
+  const path = join(dir, ...parts);
+  try {
+    if (!(await stat(path)).isFile()) return undefined;
+    return {
+      body: (await readFile(path)) as Uint8Array<ArrayBuffer>,
+      type: STUDIO_MIME[path.slice(path.lastIndexOf("."))] ?? "application/octet-stream",
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+async function readStudioIndex(dir: string, assets: string): Promise<string | undefined> {
+  const { readFile } = process.getBuiltinModule("node:fs/promises");
+  const { join } = process.getBuiltinModule("node:path");
+  try {
+    const html = await readFile(join(dir, "index.html"), "utf8");
+    return html.replaceAll("./assets/", `${assets}/assets/`);
+  } catch {
+    return undefined;
+  }
+}
 
 const EMBEDDABLE_STUDIO_HEADERS = {
   "access-control-allow-origin": "*",
@@ -224,6 +269,8 @@ export interface SpinAppOptions {
   readonly studioDir?: string;
   /** Identity of the serving Studio session, when discovery should expose it. */
   readonly sessionId?: string;
+  /** Snapshot store shared with the plugin's inspection publisher. */
+  readonly workbench?: WorkbenchSnapshotStore;
 }
 
 /** The bundled studio (`dist/studio`, or this checkout's `apps/studio/dist`), when built. */
@@ -391,10 +438,17 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   outer.get(`${sideRoot}/overlay.js`, (c) =>
     c.body(OVERLAY_SCRIPT, 200, { "content-type": "text/javascript" }),
   );
+  const studioDir = options.studioDir ?? defaultStudioDir();
+  const workbenchDir = studioDir === undefined ? undefined : `${studioDir}/workbench`;
+  const bundledFont = async (file: string): Promise<Uint8Array | undefined> => {
+    if (workbenchDir === undefined) return undefined;
+    return (await readStudioFile(`${workbenchDir}/spin-fonts`, file))?.body;
+  };
   outer.get("/spin-fonts/:file", async (c) => {
+    const file = c.req.param("file");
     const { readFontAssetBytes } = await import("@spinjs/server/project");
-    const bytes = await readFontAssetBytes(c.req.param("file"));
-    if (bytes === null) return c.notFound();
+    const bytes = (await bundledFont(file)) ?? (await readFontAssetBytes(file));
+    if (bytes === null || bytes === undefined) return c.notFound();
     return new Response(bytes as unknown as BodyInit, {
       status: 200,
       headers: {
@@ -404,52 +458,115 @@ export function createSpinApp(options: SpinAppOptions): Hono {
       },
     });
   });
-  const studioDir = options.studioDir ?? defaultStudioDir();
+  if (sideRoot !== "") {
+    outer.get(`${sideRoot}/spin-fonts/:file`, async (c) => {
+      const bytes = await bundledFont(c.req.param("file"));
+      if (bytes === undefined) return c.notFound();
+      return new Response(bytes as unknown as BodyInit, {
+        status: 200,
+        headers: {
+          "content-type": "font/woff2",
+          "cache-control": "public, max-age=31536000, immutable",
+          "access-control-allow-origin": "*",
+        },
+      });
+    });
+  }
+  const studioPrefix = `${sideRoot}/studio`;
+  const editorPrefix = `${sideRoot}/editor`;
   if (studioDir !== undefined) {
     const dir = studioDir;
-    const prefix = `${sideRoot}/studio`;
+    const host = (c: Context) =>
+      c.html(
+        workbenchHost(`${sideRoot}/workbench/workbench.js${sideRoot === "" ? "?library" : ""}`),
+      );
     // Relative assets in the bundle resolve against the index URL. Without
     // the trailing slash they resolve one level too high.
-    outer.get(prefix, (c) => c.redirect(`${prefix}/`));
-    outer.use(`${prefix}/*`, async (c, next) => {
+    outer.get(studioPrefix, (c) => c.redirect(`${studioPrefix}/`));
+    outer.get(`${studioPrefix}/`, host);
+    outer.get(`${studioPrefix}/index.html`, host);
+    const init = async (c: Context) => {
+      const html = await readStudioIndex(dir, editorPrefix);
+      return html === undefined ? c.notFound() : c.html(html, 200, EMBEDDABLE_STUDIO_HEADERS);
+    };
+    outer.get(`${studioPrefix}/init`, init);
+    outer.get(`${studioPrefix}/init/`, init);
+    outer.get(`${studioPrefix}/*`, (c) => {
+      const tail = c.req.path.slice(studioPrefix.length);
+      if (tail === "" || tail === "/") return host(c);
+      return c.redirect(`${editorPrefix}${tail}${new URL(c.req.url).search}`, 302);
+    });
+    outer.get(editorPrefix, (c) => c.redirect(`${editorPrefix}/`));
+    outer.use(`${editorPrefix}/*`, async (c, next) => {
       // Workaround: hono's serveStatic hangs on directories/misses; read
       // directly and fall through to the index fallback instead.
-      const tail = c.req.path.split("/").pop() ?? "";
-      if (tail === "" || !tail.includes(".")) return next();
-      // Lazy node imports: static ones would pull builtins into every bundle of this entry.
-      const { readFile, stat } = await import("node:fs/promises");
-      const { join } = await import("node:path");
-      const rel = c.req.path.replace(prefix, "");
-      try {
-        const probe = await stat(join(dir, rel));
-        if (!probe.isFile()) return next();
-        const body = await readFile(join(dir, rel));
-        const mime = STUDIO_MIME[rel.slice(rel.lastIndexOf("."))] ?? "application/octet-stream";
-        return c.body(body, 200, {
-          "content-type": mime,
-          ...EMBEDDABLE_STUDIO_HEADERS,
-        });
-      } catch {
-        return next();
-      }
+      const rel = c.req.path.slice(editorPrefix.length);
+      const tail = rel.split("/").pop() ?? "";
+      if (tail === "" || tail === "index.html" || !tail.includes(".")) return next();
+      const file = await readStudioFile(dir, rel);
+      if (file === undefined) return next();
+      return c.body(file.body, 200, {
+        "content-type": file.type,
+        ...EMBEDDABLE_STUDIO_HEADERS,
+      });
     });
     // Workaround: the middleware form never finalizes; read directly.
     // Invariant: relative `./assets/` refs must become mount-absolute or
     // nested routes resolve them against themselves.
-    outer.get(`${prefix}/*`, async (c) => {
-      const { readFile } = await import("node:fs/promises");
-      const { join } = await import("node:path");
-      try {
-        const html = await readFile(join(dir, "index.html"), "utf8");
-        return c.html(
-          html.replaceAll("./assets/", `${prefix}/assets/`),
-          200,
-          EMBEDDABLE_STUDIO_HEADERS,
-        );
-      } catch {
-        return c.notFound();
-      }
+    outer.get(`${editorPrefix}/*`, async (c) => {
+      const html = await readStudioIndex(dir, editorPrefix);
+      return html === undefined ? c.notFound() : c.html(html, 200, EMBEDDABLE_STUDIO_HEADERS);
     });
   }
+  const workbenchPrefix = `${sideRoot}/workbench`;
+  const store = options.workbench ?? createWorkbenchSnapshotStore();
+  let compiling: Promise<void> | undefined;
+  const ensureSnapshot = async (): Promise<void> => {
+    if (!store.empty()) return;
+    compiling ??= (async () => {
+      store.publish(await compileProjectSnapshot(options.root));
+    })().catch((error: unknown) => {
+      compiling = undefined;
+      throw error;
+    });
+    return compiling;
+  };
+  outer.all(`${workbenchPrefix}/issue`, (c) =>
+    workbenchIssue(options.root, c.req.raw, `${workbenchPrefix}/issue`),
+  );
+  outer.get(`${workbenchPrefix}/*`, async (c) => {
+    const name = c.req.path.slice(workbenchPrefix.length + 1);
+    const query = new URL(c.req.url).searchParams;
+    if (name === "components.json") {
+      const inventory = (await resolveProjectComponents(options.root)).map(({ tag, file }) => ({
+        tag,
+        file,
+      }));
+      return c.json(inventory, 200, { "cache-control": "no-store" });
+    }
+    if (workbenchDir !== undefined) {
+      const file = await readStudioFile(workbenchDir, name);
+      if (file !== undefined)
+        return c.body(file.body, 200, {
+          "content-type": file.type,
+          "cache-control": "no-store",
+        });
+    }
+    if (name.endsWith(".json") || name === "preview.css") {
+      try {
+        await ensureSnapshot();
+      } catch (error) {
+        return c.text(error instanceof Error ? error.message : String(error), 500, {
+          "cache-control": "no-store",
+        });
+      }
+    }
+    const asset = store.get(name, query);
+    if (asset === undefined) return c.notFound();
+    return c.body(asset.body, 200, {
+      "content-type": asset.type,
+      "cache-control": "no-store",
+    });
+  });
   return outer;
 }

@@ -384,37 +384,55 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(res.status, 200, "the daemon answers its own procedures");
   });
 
-  it("serves the studio entry with mount-absolute assets on a nested route", async () => {
-    // The bundle's asset references are relative (`./assets/…`): served
-    // verbatim on `/studio/themes/type`, the browser resolves them against
-    // the nested route and the page loads no script. The fallback rewrites
-    // them to the mount, so a nested studio route boots from anywhere.
-    // The daemon's own bundle serves when one is built; absent, the mount
-    // skips it — so this builds the smallest bundle that proves the rule.
+  it("serves the studio host, the editor bundle, and the workbench under one mount", async () => {
+    // `/studio/` is the workbench host; the old editor bundle stays at
+    // `/editor/` for init and deep links. Relative `./assets/` refs are
+    // rewritten to the editor mount so nested routes boot from anywhere.
     const studio = join(dir, "studio-fixture");
     mkdirSync(join(studio, "assets"), { recursive: true });
+    mkdirSync(join(studio, "workbench"), { recursive: true });
     writeFileSync(
       join(studio, "index.html"),
       '<script src="./assets/app.js"></script><link href="./assets/app.css">',
     );
     writeFileSync(join(studio, "assets", "app.js"), "ok");
+    writeFileSync(join(studio, "workbench", "workbench.js"), "console.log('workbench')");
+    writeFileSync(join(studio, "workbench", "workbench.css"), "body{}");
     const { createSpinApp } = await import("../../src/api/index.ts");
     const app = createSpinApp({ root: dir, base: "/rpc", studioDir: studio });
-    const res = await app.request("/studio/themes/type");
-    deepStrictEqual(res.status, 200);
+
+    const host = await app.request("/studio/");
+    deepStrictEqual(host.status, 200);
+    deepStrictEqual((await host.text()).includes("/workbench/workbench.js?library"), true);
+    const hostIndex = await app.request("/studio/index.html");
+    deepStrictEqual((await hostIndex.text()).includes("/workbench/workbench.js?library"), true);
+
+    const editor = await app.request("/editor/themes/type");
+    deepStrictEqual(editor.status, 200);
     deepStrictEqual(
-      await res.text(),
-      '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
+      await editor.text(),
+      '<script src="/editor/assets/app.js"></script><link href="/editor/assets/app.css">',
     );
-    const root = await app.request("/studio/");
-    deepStrictEqual(root.status, 200);
+    const init = await app.request("/studio/init?cap=x");
+    deepStrictEqual(init.status, 200);
     deepStrictEqual(
-      await root.text(),
-      '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
+      await init.text(),
+      '<script src="/editor/assets/app.js"></script><link href="/editor/assets/app.css">',
     );
-    const asset = await app.request("/studio/assets/app.js");
+
+    const moved = await app.request("/studio/themes/type?tab=color");
+    deepStrictEqual(moved.status, 302);
+    deepStrictEqual(moved.headers.get("location"), "/editor/themes/type?tab=color");
+
+    const script = await app.request("/workbench/workbench.js");
+    deepStrictEqual(script.status, 200);
+    deepStrictEqual(await script.text(), "console.log('workbench')");
+    const style = await app.request("/workbench/workbench.css");
+    deepStrictEqual(await style.text(), "body{}");
+
+    const asset = await app.request("/editor/assets/app.js");
     deepStrictEqual(await asset.text(), "ok");
-    for (const response of [res, root, asset]) {
+    for (const response of [editor, init, asset]) {
       deepStrictEqual(
         response.headers.get("cross-origin-resource-policy"),
         "cross-origin",

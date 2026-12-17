@@ -287,6 +287,9 @@ function Workbench(props: { host: HTMLElement }) {
               }}
             />
             <span class={rule} />
+            <a class={quiet} href={new URL("../editor/", import.meta.url).href}>
+              Advanced editor
+            </a>
             <button
               type="button"
               class={quiet}

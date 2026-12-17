@@ -123,6 +123,7 @@ export {
   writeProjectComponentsDts,
 } from "./components.ts";
 export type { ResolvedDir } from "./resolve-dir.ts";
+export { WORKBENCH_ISSUE_PATH, workbenchIssue } from "./workbench-issue.ts";
 
 export {
   DEFAULT_FONT_METADATA_BASE,

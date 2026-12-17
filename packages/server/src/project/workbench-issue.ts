@@ -46,9 +46,13 @@ async function readBody(request: Request) {
   return chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, size);
 }
 
-export async function workbenchIssue(root: string, request: Request): Promise<Response> {
+export async function workbenchIssue(
+  root: string,
+  request: Request,
+  expectedPath = WORKBENCH_ISSUE_PATH,
+): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname !== WORKBENCH_ISSUE_PATH) return fail(404, "Not found.");
+  if (url.pathname !== expectedPath) return fail(404, "Not found.");
   if (request.method !== "POST") return fail(405, "Use POST.");
   if (
     !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||

@@ -43,7 +43,7 @@ export async function docsConfig({ command, mode }: ConfigEnv, inbox = here): Pr
             resolve(here, "src/**/*.{tsx,ts}"),
             resolve(here, "spin/components/**/*.spin"),
             resolve(here, "../../internal/kit/src/**/*.{tsx,ts}"),
-            ...(local ? [local.inspection.module] : []),
+            ...(local?.inspection.module ? [local.inspection.module] : []),
           ],
           pipeline: {
             include: [/\.(tsx?|spin|html)($|\?)/],

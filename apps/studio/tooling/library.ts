@@ -13,7 +13,7 @@ const { outputFiles } = await build({
   plugins: [
     spin.esbuild({
       inspection: assets.inspection,
-      content: { filesystem: [assets.inspection.module] },
+      content: { filesystem: assets.inspection.module ? [assets.inspection.module] : [] },
     }),
   ],
   format: "esm",

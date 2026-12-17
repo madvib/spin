@@ -1173,7 +1173,7 @@ async function runStudio(
       };
 
   write(`${daemon.url} — rpc`);
-  write(`${new URL("/studio/", daemon.url)} — studio`);
+  write(`${new URL("/studio/?library", daemon.url)} — studio`);
   if (!registration.published) {
     warn(
       `Studio discovery disabled: ${registration.reason}. Use --url ${daemon.url} to connect explicitly.`,

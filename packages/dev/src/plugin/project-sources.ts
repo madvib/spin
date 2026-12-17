@@ -57,7 +57,7 @@ export interface SpinPluginOptions {
   readonly componentsStage?: boolean;
   /** @internal Private workbench: publish evidence only from the actual project build. */
   readonly inspection?: {
-    module: string;
+    module?: string;
     publish(snapshot: {
       reads: readonly TokenRead[];
       themes: Record<string, ThemeDocument>;
@@ -73,27 +73,31 @@ export interface SpinPluginOptions {
   /**
    * Override the Studio mount — a custom root or studio directory.
    * Omitted, the plugin mounts its own API at the resolved project root.
-   * Receives the server and the project root the plugin resolved, so the
-   * mount can point filesystem procedures at the project.
+   * Receives the server, the project root the plugin resolved, and the
+   * default mount, so a host can serve its own assets beside the API.
+   * Returning `false` explicitly skips the default; otherwise the custom
+   * mount owns the decision.
    */
-  readonly mount?: (
-    host: { server: unknown; root: string },
-  ) => void;
+  readonly mount?: (host: {
+    server: unknown;
+    root: string;
+    mountDefault(): void;
+  }) => boolean | void;
   /**
-   * Where the mounted app lives. The overlay script the plugin injects has
-   * to dial it, so the two halves cannot disagree about the address.
+   * Where the mounted app lives. The workbench script and its assets are
+   * served under it, so the launcher and the mount cannot disagree about
+   * the address.
    */
   readonly apiBase?: string;
   /**
-   * A studio running on its own dev server, loaded by the overlay instead of
-   * the bundle mounted beside the API.
+   * Address of a studio running on its own dev server, for the workbench's
+   * advanced-editor hand-off.
    *
    * A built bundle has no hot reload, so working on the studio itself
    * against a host app is a rebuild, a restart and a cache clear per edit.
-   * Pointing this at a studio dev server lets that server keep its modules,
-   * and the iframe loads it across origins — the same `?app=` arrangement the
-   * two-server studio already uses. Absent, the mounted bundle is used, which
-   * is what a consumer without a studio checkout wants.
+   * Pointing this at a studio dev server lets that server keep its modules.
+   * The launcher itself always loads the bundle mounted beside the API; it
+   * never loads workbench modules from this origin.
    */
   readonly studioUrl?: string;
   /**

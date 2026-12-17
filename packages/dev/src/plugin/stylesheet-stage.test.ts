@@ -13,41 +13,43 @@ import {
 import { spin } from "./plugin.ts";
 import { spinStylesheetStage } from "./stylesheet-stage.ts";
 import type { SpinPluginOptions } from "./project-sources.ts";
+import { createWorkbenchSnapshotStore } from "../workbench/snapshot.ts";
 
-test("apiBase configures both the launcher and the mounted Studio app", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-api-base-"));
-  await writeFile(
-    join(root, "index.html"),
-    '<!doctype html><html><body><div id="app"></div></body></html>',
-  );
-  const server = await createServer({
-    root,
-    configFile: false,
-    logLevel: "silent",
-    plugins: [
-      spin.vite({
-        apiBase: "/custom",
-        themes: { minimal: designLanguages.minimal },
-      }),
-    ],
-    server: { host: "127.0.0.1", port: 0 },
-  });
-  try {
-    await server.listen();
-    const address = server.httpServer?.address();
-    if (address === null || address === undefined || typeof address === "string") {
-      throw new Error("Vite did not bind a TCP port");
+test("apiBase configures the injected workbench launcher", async () => {
+  const cases: { options: SpinPluginOptions; expected?: string }[] = [
+    { options: {}, expected: "/__spin/workbench/workbench.js" },
+    { options: { apiBase: "/custom" }, expected: "/custom/workbench/workbench.js" },
+    { options: { studio: false } },
+  ];
+  for (const { options, expected } of cases) {
+    const root = await mkdtemp(join(tmpdir(), "spin-api-base-"));
+    await writeFile(
+      join(root, "index.html"),
+      '<!doctype html><html><body><div id="app"></div></body></html>',
+    );
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [spin.vite({ ...options, themes: { minimal: designLanguages.minimal } })],
+      server: { host: "127.0.0.1", port: 0 },
+    });
+    try {
+      await server.listen();
+      const address = server.httpServer?.address();
+      if (address === null || address === undefined || typeof address === "string") {
+        throw new Error("Vite did not bind a TCP port");
+      }
+      const origin = `http://127.0.0.1:${address.port}`;
+      const html = await (await fetch(origin)).text();
+      deepStrictEqual(
+        html.includes(expected ?? "/__spin/workbench/workbench.js"),
+        expected !== undefined,
+      );
+    } finally {
+      await server.close();
+      await rm(root, { recursive: true, force: true });
     }
-    const origin = `http://127.0.0.1:${address.port}`;
-    const html = await (await fetch(origin)).text();
-    deepStrictEqual(html.includes("/custom/overlay.js"), true);
-    deepStrictEqual(html.includes('spinOverlay("/custom/rpc"'), true);
-    const overlay = await fetch(`${origin}/custom/overlay.js`);
-    deepStrictEqual(overlay.status, 200);
-    deepStrictEqual(overlay.headers.get("content-type"), "text/javascript");
-  } finally {
-    await server.close();
-    await rm(root, { recursive: true, force: true });
   }
 });
 
@@ -135,6 +137,53 @@ async function sheetFor(root: string, html: string, options: SpinPluginOptions):
   assert.equal(typeof css, "string");
   return css as string;
 }
+
+test("the workbench store receives the published snapshot", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-workbench-store-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "index.html"),
+      '<!doctype html><script type="module" src="/src/main.ts"></script>',
+    );
+    await writeFile(
+      join(root, "src/card.spin"),
+      [
+        `<script lang="ts">`,
+        `import { ui } from "@spinjs/spinnaret/runtime";`,
+        `import { tokens } from "minimal-ui/tokens";`,
+        `</script>`,
+        `<div class={ui({ color: tokens.color.primary })}></div>`,
+        ``,
+      ].join("\n"),
+    );
+    const store = createWorkbenchSnapshotStore();
+    const stage = spinStylesheetStage({
+      strictClasses: false,
+      themes: { minimal: designLanguages.minimal },
+      inspection: store.inspection,
+    }) as unknown as {
+      vite: { configResolved: (config: { root: string; command: string }) => void };
+      resolveId: (id: string) => Promise<string | null> | string | null;
+      load: (id: string) => Promise<string | null> | string | null;
+    };
+    stage.vite.configResolved({ root, command: "serve" });
+    const id = await stage.resolveId("minimal-ui/styles.css");
+    assert.equal(id, "/__spin.css");
+    await stage.load(id!);
+    assert.equal(store.empty(), false, "generation published a snapshot");
+    const asset = store.get("reads.json", new URLSearchParams({ file: "src/card.spin" }));
+    assert.ok(asset, "the snapshot serves the component's reads");
+    const read = (JSON.parse(asset.body) as { file: string; token: string; variable: string }[]).find(
+      (entry) => entry.token === "color.primary",
+    );
+    assert.ok(read, "the ui() token call is published");
+    assert.equal(read.file, "src/card.spin");
+    assert.equal(read.variable, "--color-primary");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("an overlay edit lands in the generated sheet without touching disk notes", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-emission-overlay-"));
