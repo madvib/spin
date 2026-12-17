@@ -957,6 +957,18 @@ describe("components world", () => {
       const panel = specimen.locator("[data-part='content']");
       const grip = specimen.locator("[data-edge='se']");
       await grip.scrollIntoViewIfNeeded();
+      await grip.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      await page.waitForFunction(
+        () => {
+          const spec = document.querySelector("floating-panel-basic");
+          const content = spec?.querySelector("[data-part='content']")?.getBoundingClientRect();
+          const grip = spec?.querySelector("[data-edge='se']")?.getBoundingClientRect();
+          return !!content && !!grip && Math.abs(grip.bottom - content.bottom) < 2 &&
+            Math.abs(grip.right - content.right) < 2;
+        },
+        undefined,
+        { timeout: 5000 },
+      );
       const handle = (await grip.boundingBox())!;
       const before = (await panel.boundingBox())!;
       const x = handle.x + handle.width / 2;
@@ -1058,13 +1070,11 @@ describe("components world", () => {
       await digit.press("2");
       expect(await digit.inputValue()).toBe("2");
       expect((await digit.boundingBox())!.width).toBeLessThanOrEqual(48);
-      const section = page.locator("main section").filter({
-        has: page.getByRole("button", { name: "Copy the Basic example", exact: true }),
-      });
-      const code = section.getByRole("button", { name: "Code", exact: true });
+      const region = page.getByRole("region", { name: "Basic" });
+      const code = region.getByRole("button", { name: "Code", exact: true });
       await code.click();
       expect(await code.getAttribute("aria-pressed")).toBe("true");
-      expect(await section.locator("pre").innerText()).toContain("s.Input(");
+      expect(await region.locator("pre").innerText()).toContain("s.Input(");
       expect(await code.evaluate((node) => node === document.activeElement)).toBe(true);
     } finally {
       await page.close();
