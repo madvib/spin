@@ -27,6 +27,12 @@ export interface SpinPluginOptions {
   /** What to scan. See `ContentOptions`. */
   readonly content?: ContentOptions;
   /**
+   * Source converters keyed by extension including the dot (e.g. `.mdx`):
+   * each returns line-faithful JS for `ui()` scanning, so keep the source's
+   * line breaks. A converter overrides the built-in for its extension.
+   */
+  readonly converters?: Readonly<Record<string, (source: string, path: string) => string>>;
+  /**
    * Fail the build on classes the theme cannot produce. Default: a
    * production build throws and lists every unknown class with the file
    * that names it; the dev server logs the same payload and keeps

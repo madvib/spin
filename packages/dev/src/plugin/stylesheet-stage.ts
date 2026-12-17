@@ -786,6 +786,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
       utilities,
       hostFile: (file) => resolveFileZone(root, resolve(root, file)) === "host",
       cache: recipesCache,
+      ...(options.converters === undefined ? {} : { converters: options.converters }),
       ...(cachedBrandIcons === null || cachedBrandIcons === undefined
         ? {}
         : { icons: cachedBrandIcons.resolver }),

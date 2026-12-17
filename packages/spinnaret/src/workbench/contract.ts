@@ -1,4 +1,4 @@
-import type { TokenRead } from "@spinjs/spinnaret";
+import type { TokenRead } from "../project.ts";
 
 export const axes = ["theme", "mode", "palette", "spacing"] as const;
 

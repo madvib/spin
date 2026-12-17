@@ -25,7 +25,7 @@ import {
   type PrimitiveEntry,
   type TokenCatalog,
   type TokenDetails,
-} from "../src/workbench/token-contract.ts";
+} from "@spinjs/spinnaret/workbench/contract";
 
 type Inspection = NonNullable<SpinPluginOptions["inspection"]>;
 type Snapshot = Parameters<Inspection["publish"]>[0];

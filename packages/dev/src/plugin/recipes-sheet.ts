@@ -19,8 +19,13 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 export interface RecipesSheetInput {
   readonly onTokenRead?: ProjectOptions["onTokenRead"];
-  /** Source texts by path. Only .ts/.tsx compile; tests never do. */
+  /** Source texts by path. Only compilable extensions scan; tests never do. */
   readonly files: Readonly<Record<string, string>>;
+  /**
+   * Source converters keyed by extension including the dot (e.g. `.mdx`).
+   * A converter overrides the built-in conversion for its extension.
+   */
+  readonly converters?: Readonly<Record<string, (source: string, path: string) => string>>;
   readonly themes: Record<string, ThemeDocument>;
   /** False when the styles manifest omits reset. */
   readonly emitReset: boolean;
@@ -44,17 +49,39 @@ export interface RecipesSheetOut {
   readonly managedFonts: readonly ManagedFontDeclaration[];
 }
 
+/** Extensions the sheet converts or scans without a user converter. */
+const BUILTIN_EXTENSIONS: readonly string[] = [
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".mts",
+  ".cts",
+  ".spin",
+  ".vue",
+  ".svelte",
+  ".astro",
+];
+
+/** The extension of a path, dot included, or undefined for a bare name. */
+function extensionOf(path: string): string | undefined {
+  const dot = path.lastIndexOf(".");
+  const slash = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return dot > slash ? path.slice(dot) : undefined;
+}
+
 /** Test/spec/`.d.ts` files never compile: fixtures spell invalid calls on purpose. */
-function compilable(path: string): boolean {
+function compilable(
+  path: string,
+  converters?: Readonly<Record<string, (source: string, path: string) => string>>,
+): boolean {
   if (path.endsWith(".d.ts")) return false;
   if (/(^|\.)(test|spec)\./.test(path)) return false;
-  return (
-    path.endsWith(".ts") ||
-    path.endsWith(".tsx") ||
-    path.endsWith(".spin") ||
-    path.endsWith(".vue") ||
-    path.endsWith(".svelte")
-  );
+  const extension = extensionOf(path);
+  if (extension === undefined) return false;
+  return BUILTIN_EXTENSIONS.includes(extension) || converters?.[extension] !== undefined;
 }
 
 /** A match blanked, newlines kept: downstream spans stay on their source lines. */
@@ -194,6 +221,45 @@ export function sfcToJs(source: string, kind: "vue" | "svelte"): string {
   return assembleJs(source, units);
 }
 
+/**
+ * `.astro` source to line-faithful JS: the leading `---` frontmatter block
+ * plus the template expressions that reach the DOM (`{expr}` attrs, spreads,
+ * text). Unparseable markup still yields the frontmatter.
+ */
+export function astroToJs(source: string): string {
+  if (typeof source !== "string") return "";
+  const units: SpinUnit[] = [];
+  const frontmatter = astroFrontmatter(source);
+  if (frontmatter !== null) units.push(frontmatter.unit);
+  const body = frontmatter === null
+    ? source
+    : blank(source.slice(0, frontmatter.end)) + source.slice(frontmatter.end);
+  const markup = body
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<!doctype[^>]*>/gi, blank)
+    .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script\s*>/g, blank)
+    .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style\s*>/g, blank);
+  try {
+    units.push(...markupUnits(markup));
+  } catch {
+    // Unparseable markup: the frontmatter's calls still compile.
+  }
+  return assembleJs(source, units);
+}
+
+/** The leading `---` fence block: its body as a script unit and where it ends. */
+function astroFrontmatter(source: string): { unit: SpinUnit; end: number } | null {
+  const open = /^---[ \t]*\r?\n/.exec(source);
+  if (open === null) return null;
+  const start = open[0].length;
+  const close = /^---[ \t]*(?:\r?\n|$)/m.exec(source.slice(start));
+  if (close === null) return null;
+  return {
+    unit: { start, js: source.slice(start, start + close.index), script: true },
+    end: start + close.index + close[0].length,
+  };
+}
+
 /** The @keyframes block one name owns, braces balanced. */
 function keyframesBlock(name: string): string {
   const at = KEYFRAMES_CSS.indexOf(`@keyframes ${name} {`);
@@ -220,8 +286,19 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
     if (!(key in inputFiles)) cache.spun.delete(key);
   }
   for (const [path, text] of Object.entries(inputFiles)) {
-    if (typeof text !== "string" || !compilable(path)) continue;
-    if (!path.endsWith(".spin") && !path.endsWith(".vue") && !path.endsWith(".svelte")) {
+    if (typeof text !== "string" || !compilable(path, input?.converters)) continue;
+    const extension = extensionOf(path)!;
+    const converter = input?.converters?.[extension];
+    const kind = path.endsWith(".spin")
+      ? "spin"
+      : path.endsWith(".vue")
+        ? "vue"
+        : path.endsWith(".svelte")
+          ? "svelte"
+          : path.endsWith(".astro")
+            ? "astro"
+            : undefined;
+    if (converter === undefined && kind === undefined) {
       files[path] = text;
       continue;
     }
@@ -233,9 +310,11 @@ export function compileRecipesSheet(input: RecipesSheetInput): RecipesSheetOut {
       files[path] = hit.js;
       continue;
     }
-    const js = path.endsWith(".spin")
-      ? spinToJs(source)
-      : sfcToJs(source, path.endsWith(".vue") ? "vue" : "svelte");
+    let js: string;
+    if (converter !== undefined) js = converter(source, path);
+    else if (kind === "spin") js = spinToJs(source);
+    else if (kind === "astro") js = astroToJs(source);
+    else js = sfcToJs(source, kind === "vue" ? "vue" : "svelte");
     cache.spun.set(path, { source, js });
     files[path] = js;
   }

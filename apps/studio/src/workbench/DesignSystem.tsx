@@ -20,7 +20,7 @@ import {
   type PrimitiveEntry,
   type TokenCatalog,
   type TokenDetails,
-} from "./token-contract.ts";
+} from "@spinjs/spinnaret/workbench/contract";
 import { asset, scopeOf, type Preview } from "./token-session.ts";
 
 const sections = ["Colors", "Typography", "Scales", "Primitives"] as const;

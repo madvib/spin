@@ -82,6 +82,100 @@ test("Svelte template calls compile into the sheet", () => {
   assert.ok(out.css.includes("display:grid"), "svelte template call emits");
 });
 
+test("Astro frontmatter calls compile into the sheet", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/Page.astro": [
+        `---`,
+        `import { ui } from "@spinjs/spinnaret";`,
+        `const box = ui({ display: "flex" });`,
+        `---`,
+        `<div class={box}>x</div>`,
+      ].join("\n"),
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), "frontmatter call emits");
+});
+
+test("Astro template expressions compile into the sheet", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/Card.astro": [
+        `---`,
+        `import { ui } from "@spinjs/spinnaret";`,
+        `---`,
+        `<div class={ui({ display: "grid" })}>x</div>`,
+      ].join("\n"),
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:grid"), "template call emits");
+});
+
+test("JS-family sources compile into the sheet", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/a.jsx": `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ display: "flex" });\n`,
+      "src/b.js": `import { ui } from "@spinjs/spinnaret";\nexport const b = ui({ position: "absolute" });\n`,
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("display:flex"), ".jsx call emits");
+  assert.ok(out.css.includes("position:absolute"), ".js call emits");
+});
+
+test("a converter turns its extension's source into scanned JS", () => {
+  const seen: { source: string; path: string }[] = [];
+  const out = compileRecipesSheet({
+    files: { "src/note.mdx": "# Title\n" },
+    converters: {
+      ".mdx": (source, path) => {
+        seen.push({ source, path });
+        return `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ gap: 4 });\n`;
+      },
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  deepStrictEqual(seen, [{ source: "# Title\n", path: "src/note.mdx" }]);
+  deepStrictEqual(out.diagnostics, []);
+  assert.ok(out.css.includes("gap:4px"), "converted call emits");
+});
+
+test("a converter overrides the built-in for its extension", () => {
+  const out = compileRecipesSheet({
+    files: {
+      "src/Page.astro": [
+        `---`,
+        `import { ui } from "@spinjs/spinnaret";`,
+        `const box = ui({ width: 7 });`,
+        `---`,
+        `<div class={ui({ height: 9 })}>x</div>`,
+      ].join("\n"),
+    },
+    converters: {
+      ".astro": () => `import { ui } from "@spinjs/spinnaret";\nexport const a = ui({ gap: 4 });\n`,
+    },
+    themes,
+    emitReset: false,
+    cache: createProjectCache(),
+  });
+  assert.ok(out.css.includes("gap:4px"), "the converter's output compiles");
+  assert.ok(!out.css.includes("width:7px"), "frontmatter conversion is suppressed");
+  assert.ok(!out.css.includes("height:9px"), "template conversion is suppressed");
+});
+
 test("layered themes resolve $extends before compiling", () => {
   const out = compileRecipesSheet({
     files: {

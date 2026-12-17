@@ -799,6 +799,11 @@ async function buildPackage(
       if (!(await exists(join(built, "index.html")))) {
         throw new Error("[spin] studio bundle missing: run bun run build:studio first");
       }
+      if (!(await exists(join(built, "workbench", "workbench.js")))) {
+        throw new Error(
+          "[spin] studio workbench bundle missing: run bun run build:workbench first",
+        );
+      }
       await rm(shipped, { recursive: true }).catch(() => {});
       await mkdir(shipped, { recursive: true });
       for (const file of await walk(built)) {

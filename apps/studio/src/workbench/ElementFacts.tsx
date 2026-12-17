@@ -3,7 +3,7 @@ import { cx, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { icon } from "studio-ui/icons";
 import { caption, mono, row, smallPanel, spread, stack, words } from "./chrome.ts";
-import type { ElementMatch } from "./token-contract.ts";
+import type { ElementMatch } from "@spinjs/spinnaret/workbench/contract";
 import { asset, type Preview } from "./token-session.ts";
 import type { Selection } from "./probe.ts";
 import { TokenPanel } from "./TokenPanel.tsx";

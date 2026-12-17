@@ -57,7 +57,7 @@ export function Isolation(props: {
   const [panel, setPanel] = createSignal<"system" | "note">();
   const [capturing, setCapturing] = createSignal(false);
   const url = createMemo(() => {
-    const url = new URL("/__spin/preview/", location.origin);
+    const url = new URL("../preview/", import.meta.url);
     url.search = scopeOf(document);
     url.searchParams.set("tag", props.subject.tag);
     return url;

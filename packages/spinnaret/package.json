@@ -38,6 +38,10 @@
     "./node-parser": {
       "default": "./src/node-parser.ts",
       "types": "./src/node-parser.ts"
+    },
+    "./workbench/contract": {
+      "default": "./src/workbench/contract.ts",
+      "types": "./src/workbench/contract.ts"
     }
   },
   "scripts": {

@@ -14,7 +14,7 @@ import { icon } from "studio-ui/icons";
 import { button } from "studio-ui/primitives";
 import { caption, mono, quiet, row, smallPanel, spread, stack, words } from "./chrome.ts";
 import type { Selection } from "./probe.ts";
-import { axes, type Declaration, type TokenDetails } from "./token-contract.ts";
+import { axes, type Declaration, type TokenDetails } from "@spinjs/spinnaret/workbench/contract";
 import { asset, scopeOf, type Preview } from "./token-session.ts";
 import { Chip, TokenEditor } from "./TokenEditor.tsx";
 

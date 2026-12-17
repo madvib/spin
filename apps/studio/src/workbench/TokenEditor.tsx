@@ -5,7 +5,7 @@ import { icon } from "studio-ui/icons";
 import { button, field, range } from "studio-ui/primitives";
 import "spin/components/color-picker-inline.spin";
 import { caption, mono, quiet, row, spread, stack } from "./chrome.ts";
-import { valueError, type TokenDetails } from "./token-contract.ts";
+import { valueError, type TokenDetails } from "@spinjs/spinnaret/workbench/contract";
 import type { Preview } from "./token-session.ts";
 
 export function Chip(props: { color: string }) {

@@ -4,9 +4,10 @@ import { tokens } from "studio-ui/tokens";
 import { icon } from "studio-ui/icons";
 import { button, field } from "studio-ui/primitives";
 import { caption, mono, quiet, row, spread, stack, surface } from "./chrome.ts";
+import { asset } from "./token-session.ts";
 import type { Selection } from "./probe.ts";
 
-const ENDPOINT = "/__spin/workbench/issue";
+const ENDPOINT = asset("issue");
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 const MAX_EDGE = 1280;
 

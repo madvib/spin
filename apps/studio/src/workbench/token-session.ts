@@ -1,5 +1,5 @@
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { axes } from "./token-contract.ts";
+import { axes } from "@spinjs/spinnaret/workbench/contract";
 
 export const asset = (file: string) => new URL(file, import.meta.url);
 
