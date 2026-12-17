@@ -36,8 +36,6 @@ export interface Tokens {
     readonly on_disabled: TokenRef;
     readonly focus_ring: TokenRef;
     readonly link: TokenRef;
-    readonly white: TokenRef;
-    readonly black: TokenRef;
     readonly neutral: {
       readonly 50: TokenRef;
       readonly 100: TokenRef;
@@ -50,11 +48,13 @@ export interface Tokens {
       readonly 800: TokenRef;
       readonly 900: TokenRef;
     };
+    readonly on_danger: TokenRef;
     readonly surface_sunken: TokenRef;
     readonly scrim: TokenRef;
     readonly field: TokenRef;
     readonly border_strong: TokenRef;
-    readonly on_danger: TokenRef;
+    readonly white: TokenRef;
+    readonly black: TokenRef;
   };
   readonly font: {
     readonly family: {
@@ -582,8 +582,6 @@ export const tokens: Tokens = {
     on_disabled: { token: "color.on-disabled" },
     focus_ring: { token: "color.focus-ring" },
     link: { token: "color.link" },
-    white: { token: "color.white" },
-    black: { token: "color.black" },
     neutral: {
       50: { token: "color.neutral.50" },
       100: { token: "color.neutral.100" },
@@ -596,11 +594,13 @@ export const tokens: Tokens = {
       800: { token: "color.neutral.800" },
       900: { token: "color.neutral.900" },
     },
+    on_danger: { token: "color.on-danger" },
     surface_sunken: { token: "color.surface-sunken" },
     scrim: { token: "color.scrim" },
     field: { token: "color.field" },
     border_strong: { token: "color.border-strong" },
-    on_danger: { token: "color.on-danger" },
+    white: { token: "color.white" },
+    black: { token: "color.black" },
   },
   font: {
     family: {

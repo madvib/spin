@@ -392,7 +392,7 @@
       },
       "subtitle-emphasized": {
         "$type": "typography",
-        "$description": "Subtitle, emphasized \\u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$description": "Subtitle, emphasized \u2014 card and dialog titles. Same tuple as subtitle except the bold step.",
         "$value": {
           "family": "{font.style.subtitle.family}",
           "size": "{font.style.subtitle.size}",
@@ -425,7 +425,7 @@
       },
       "body-sm": {
         "$type": "typography",
-        "$description": "Body, small \\u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$description": "Body, small \u2014 dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
         "$value": {
           "family": "{font.style.body.family}",
           "size": "{font.size.sm}",
@@ -469,7 +469,7 @@
       },
       "label-regular": {
         "$type": "typography",
-        "$description": "Label, regular \\u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$description": "Label, regular \u2014 named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
         "$value": {
           "family": "{font.style.label.family}",
           "size": "{font.style.label.size}",
