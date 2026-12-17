@@ -13,6 +13,8 @@ import { Feedback } from "./Feedback.tsx";
 
 import { Inbox, countOpenIssues } from "./Inbox.tsx";
 import { DesignSystem } from "./DesignSystem.tsx";
+import { SetupPanel } from "./Setup.tsx";
+import { BrandsPanel } from "./Brands.tsx";
 import { asset, createPreview } from "./token-session.ts";
 import { Isolation, type Subject } from "./Isolation.tsx";
 import { Thread } from "./Thread.tsx";
@@ -61,6 +63,9 @@ function Workbench(props: { host: HTMLElement }) {
     setTool("interact");
     setHover(undefined);
   };
+  const capability = new URLSearchParams(location.search).get("cap");
+  const [setup, setSetup] = createSignal(capability !== null && capability !== "");
+  const [brands, setBrands] = createSignal(false);
   const [inbox, setInbox] = createSignal<{ selected?: string }>();
   const [inboxCount, setInboxCount] = createSignal<number>();
   let inboxButton!: HTMLButtonElement;
@@ -72,7 +77,25 @@ function Workbench(props: { host: HTMLElement }) {
     cancel();
     setSystem(false);
     setBrowse(false);
+    setSetup(false);
+    setBrands(false);
     setInbox(selected === undefined ? {} : { selected });
+  };
+  const showSetup = () => {
+    cancel();
+    setSystem(false);
+    setBrowse(false);
+    setInbox(undefined);
+    setBrands(false);
+    setSetup((v) => !v);
+  };
+  const showBrands = () => {
+    cancel();
+    setSystem(false);
+    setBrowse(false);
+    setInbox(undefined);
+    setSetup(false);
+    setBrands((v) => !v);
   };
   const closeInbox = () => {
     setInbox(undefined);
@@ -82,6 +105,8 @@ function Workbench(props: { host: HTMLElement }) {
     setVisible(true);
     setBrowse(false);
     setSystem(false);
+    setSetup(false);
+    setBrands(false);
     setInbox(undefined);
     if (tool() === "annotate") setAnnotation(picked);
     else setSelection(picked);
@@ -154,6 +179,24 @@ function Workbench(props: { host: HTMLElement }) {
               <span class={icon("swatch-book", { size: "md" })} />
               Design system
             </button>
+            <button
+              type="button"
+              class={cx(quiet, ui({ pointerEvents: "auto" }))}
+              aria-expanded={brands()}
+              on:click={showBrands}
+            >
+              <span class={icon("layers", { size: "md" })} />
+              Brands
+            </button>
+            <button
+              type="button"
+              class={cx(quiet, ui({ pointerEvents: "auto" }))}
+              aria-expanded={setup()}
+              on:click={showSetup}
+            >
+              <span class={icon("package", { size: "md" })} />
+              Set up
+            </button>
             <Show when={preview.latest()}>
               <button
                 type="button"
@@ -165,6 +208,20 @@ function Workbench(props: { host: HTMLElement }) {
             </Show>
           </div>
         </div>
+      </Show>
+      <Show when={setup()}>
+        <SetupPanel
+          capability={capability ?? undefined}
+          close={() => setSetup(false)}
+          done={() => {
+            const url = new URL(location.href);
+            url.searchParams.delete("cap");
+            location.assign(url.href);
+          }}
+        />
+      </Show>
+      <Show when={brands()}>
+        <BrandsPanel close={() => setBrands(false)} />
       </Show>
       <Show when={!standalone && visible() && !subject()}>
         <Show when={!browse() && !system() && !annotation() && !armed() && selection()} keyed>
@@ -291,6 +348,26 @@ function Workbench(props: { host: HTMLElement }) {
               on:click={showSystem}
             >
               <span class={icon("swatch-book", { size: "md" })} />
+            </button>
+            <button
+              type="button"
+              class={cx(quiet, brands() && ui({ backgroundColor: tokens.color.neutral[200] }))}
+              aria-label="Brands"
+              title="Brands · Create and seat brands"
+              aria-expanded={brands()}
+              on:click={showBrands}
+            >
+              <span class={icon("layers", { size: "md" })} />
+            </button>
+            <button
+              type="button"
+              class={cx(quiet, setup() && ui({ backgroundColor: tokens.color.neutral[200] }))}
+              aria-label="Set up"
+              title="Set up · Create a design system"
+              aria-expanded={setup()}
+              on:click={showSetup}
+            >
+              <span class={icon("package", { size: "md" })} />
             </button>
             <button
               ref={inboxButton}
