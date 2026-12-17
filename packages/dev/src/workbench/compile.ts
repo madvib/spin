@@ -1,3 +1,4 @@
+import { readdir, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, scanContent } from "@spinjs/build";
 import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/strict";
@@ -30,6 +31,38 @@ import type { WorkbenchSnapshot } from "./snapshot.ts";
  * lifecycle untouched.
  */
 export async function compileProjectSnapshot(root: string): Promise<WorkbenchSnapshot> {
+  if (!(await hasDesignSystem(root))) {
+    const nested = await discoverNestedDesignSystem(root);
+    if (nested !== undefined) return compileAt(nested);
+  }
+  return compileAt(root);
+}
+
+async function exists(path: string): Promise<boolean> {
+  return stat(path).then(() => true).catch(() => false);
+}
+
+async function hasDesignSystem(root: string): Promise<boolean> {
+  return (await exists(join(root, "spin.ts"))) || (await exists(join(root, "spin")));
+}
+
+async function discoverNestedDesignSystem(root: string): Promise<string | undefined> {
+  const packages = join(root, "packages");
+  const entries = await readdir(packages, { withFileTypes: true }).catch(() => []);
+  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  for (const name of names) {
+    const candidate = join(packages, name);
+    if (
+      (await exists(join(candidate, "spin.ts"))) ||
+      (await exists(join(candidate, "spin")))
+    ) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+async function compileAt(root: string): Promise<WorkbenchSnapshot> {
   await loadSpinIntegration(root);
   const loaded = cachedIntegration(root);
   const integration =
