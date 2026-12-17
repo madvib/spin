@@ -114,6 +114,8 @@ export function Feedback(props: {
   selection: Selection;
   close: () => void;
   onCapture: (active: boolean) => void;
+  onSent?: (id: string) => void;
+  viewIssue?: (id: string) => void;
 }) {
   const selection = props.selection;
   const targetDocument = selection.element.ownerDocument;
@@ -153,6 +155,7 @@ export function Feedback(props: {
   const [status, setStatus] = createSignal<Status>();
   const [sending, setSending] = createSignal(false);
   const [sent, setSent] = createSignal(false);
+  const [saved, setSaved] = createSignal<string>();
   const [capturing, setCapturing] = createSignal(false);
   const [preparing, setPreparing] = createSignal(false);
   let fileInput!: HTMLInputElement;
@@ -173,6 +176,7 @@ export function Feedback(props: {
 
   function changed() {
     setSent(false);
+    setSaved(undefined);
     if (status()?.tone === "sent") setStatus(undefined);
   }
 
@@ -291,7 +295,9 @@ export function Feedback(props: {
         return;
       }
       setSent(true);
+      setSaved(body.issue.id);
       setStatus({ tone: "sent", text: `Saved to inbox as ${body.issue.id}.` });
+      props.onSent?.(body.issue.id);
     } catch {
       setStatus({ tone: "error", text: "The issue could not be saved. Your note is still here." });
     } finally {
@@ -499,6 +505,19 @@ export function Feedback(props: {
           >
             {message.text}
           </p>
+        )}
+      </Show>
+
+      <Show when={saved()}>
+        {(id) => (
+          <button
+            type="button"
+            class={cx(button({ tone: "secondary", size: "sm" }), row)}
+            on:click={() => props.viewIssue?.(id())}
+          >
+            <span class={icon("inbox", { size: "sm" })} />
+            View issue
+          </button>
         )}
       </Show>
 

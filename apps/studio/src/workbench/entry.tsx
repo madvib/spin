@@ -10,6 +10,8 @@ import { Inspector } from "./Inspector.tsx";
 import { caption, quiet, row } from "./chrome.ts";
 import { Library } from "./Library.tsx";
 import { Feedback } from "./Feedback.tsx";
+
+import { Inbox, countOpenIssues } from "./Inbox.tsx";
 import { DesignSystem } from "./DesignSystem.tsx";
 import { asset, createPreview } from "./token-session.ts";
 import { Isolation, type Subject } from "./Isolation.tsx";
@@ -59,10 +61,28 @@ function Workbench(props: { host: HTMLElement }) {
     setTool("interact");
     setHover(undefined);
   };
+  const [inbox, setInbox] = createSignal<{ selected?: string }>();
+  const [inboxCount, setInboxCount] = createSignal<number>();
+  let inboxButton!: HTMLButtonElement;
+  const refreshInbox = () => {
+    void countOpenIssues().then(setInboxCount, () => setInboxCount(undefined));
+  };
+  onMount(refreshInbox);
+  const openInbox = (selected?: string) => {
+    cancel();
+    setSystem(false);
+    setBrowse(false);
+    setInbox(selected === undefined ? {} : { selected });
+  };
+  const closeInbox = () => {
+    setInbox(undefined);
+    queueMicrotask(() => inboxButton?.focus());
+  };
   const select = (picked: Selection) => {
     setVisible(true);
     setBrowse(false);
     setSystem(false);
+    setInbox(undefined);
     if (tool() === "annotate") setAnnotation(picked);
     else setSelection(picked);
     cancel();
@@ -70,6 +90,7 @@ function Workbench(props: { host: HTMLElement }) {
   const showSystem = () => {
     cancel();
     setBrowse(false);
+    setInbox(undefined);
     setSystem((v) => !v);
   };
   const toggle = () => {
@@ -83,6 +104,7 @@ function Workbench(props: { host: HTMLElement }) {
     cancel();
     setSystem(false);
     setBrowse(false);
+    setInbox(undefined);
     setSubject(item);
   };
   if (!standalone)
@@ -193,6 +215,15 @@ function Workbench(props: { host: HTMLElement }) {
             gap: tokens.spacing[3],
           })}
         >
+          <Show when={inbox()}>
+            {(state) => (
+              <Inbox
+                selected={state().selected}
+                close={closeInbox}
+                onChanged={refreshInbox}
+              />
+            )}
+          </Show>
           <Show when={browse()}>
             <Library open={open} standalone={false} close={() => setBrowse(false)} />
           </Show>
@@ -244,6 +275,7 @@ function Workbench(props: { host: HTMLElement }) {
               on:click={() => {
                 cancel();
                 setSystem(false);
+                setInbox(undefined);
                 setBrowse((v) => !v);
               }}
             >
@@ -259,6 +291,38 @@ function Workbench(props: { host: HTMLElement }) {
               on:click={showSystem}
             >
               <span class={icon("swatch-book", { size: "md" })} />
+            </button>
+            <button
+              ref={inboxButton}
+              type="button"
+              class={cx(quiet, inbox() && ui({ backgroundColor: tokens.color.neutral[200] }))}
+              aria-label={
+                inboxCount() === undefined ? "Inbox" : `Inbox, ${inboxCount()} open`
+              }
+              title="Inbox · Annotated issues"
+              aria-expanded={inbox() !== undefined}
+              on:click={() => {
+                if (inbox()) closeInbox();
+                else openInbox();
+              }}
+            >
+              <span class={icon("inbox", { size: "md" })} />
+              <Show when={inboxCount() !== undefined}>
+                <span
+                  class={ui({
+                    textStyle: "code",
+                    fontSize: tokens.font.size.xs,
+                    minWidth: tokens.spacing[4],
+                    paddingInline: tokens.spacing[1],
+                    textAlign: "center",
+                    borderRadius: tokens.radius.full,
+                    backgroundColor: tokens.color.neutral[200],
+                    color: tokens.color.neutral[700],
+                  })}
+                >
+                  {inboxCount()}
+                </span>
+              </Show>
             </button>
             <Show when={preview.latest()}>
               <button
@@ -313,6 +377,12 @@ function Workbench(props: { host: HTMLElement }) {
               selection={picked}
               close={() => setAnnotation(undefined)}
               onCapture={setCapturing}
+              onSent={refreshInbox}
+              viewIssue={(id) => {
+                setAnnotation(undefined);
+                openInbox(id);
+                refreshInbox();
+              }}
             />
           </>
         )}

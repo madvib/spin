@@ -22,7 +22,7 @@ import { presetRouter } from "./preset-contract.ts";
 import { previewRouter } from "./preview-procedures.ts";
 import { findingsRouter } from "./findings-procedures.ts";
 import { componentsRouter } from "./components-procedures.ts";
-import { resolveProjectComponents, workbenchIssue } from "@spinjs/server/project";
+import { readIssues, resolveProjectComponents, workbenchIssue } from "@spinjs/server/project";
 import { compileProjectSnapshot } from "../workbench/compile.ts";
 import { workbenchHost } from "../workbench/host.ts";
 import {
@@ -534,6 +534,29 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   outer.all(`${workbenchPrefix}/issue`, (c) =>
     workbenchIssue(options.root, c.req.raw, `${workbenchPrefix}/issue`),
   );
+  // Evidence is addressed by issue id only: the stored path is schema-checked,
+  // and containment below keeps a hand-edited record from escaping the folder.
+  outer.get(`${workbenchPrefix}/issue-image`, async (c) => {
+    const id = c.req.query("id");
+    if (!id) return c.notFound();
+    const evidence = readIssues(options.root)
+      .find((issue) => issue.id === id)
+      ?.annotations.find((annotation) => annotation.evidence !== undefined)?.evidence;
+    if (!evidence) return c.notFound();
+    const { readFile } = process.getBuiltinModule("node:fs/promises");
+    const { resolve, sep } = process.getBuiltinModule("node:path");
+    const directory = resolve(options.root, ".spin", "evidence");
+    const path = resolve(options.root, evidence.path);
+    if (!path.startsWith(`${directory}${sep}`)) return c.notFound();
+    try {
+      return c.body((await readFile(path)) as Uint8Array<ArrayBuffer>, 200, {
+        "content-type": "image/png",
+        "cache-control": "no-store",
+      });
+    } catch {
+      return c.notFound();
+    }
+  });
   outer.get(`${workbenchPrefix}/*`, async (c) => {
     const name = c.req.path.slice(workbenchPrefix.length + 1);
     const query = new URL(c.req.url).searchParams;

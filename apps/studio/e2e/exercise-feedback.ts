@@ -23,7 +23,9 @@ export async function exerciseFeedback(page: Page, root: string) {
   await preview.waitFor();
   await panel.getByRole("button", { name: "Send issue" }).click();
   const confirmation = await panel.getByText(/Saved to inbox as iss_/).innerText();
-  const { issues } = await createInProcessSpinClient().issues.list({ root });
+  // Passing the root re-anchors the shared project root, so a preceding test
+  // that mounted another daemon root cannot make this lookup refuse it.
+  const { issues } = await createInProcessSpinClient(root).issues.list({ root });
   const item = issues.find((issue) => confirmation.includes(issue.id))!;
   const annotation = item.annotations[0]!;
   assert.equal(annotation.comment, note);

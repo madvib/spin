@@ -1,5 +1,5 @@
 import { deepStrictEqual } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -122,6 +122,76 @@ describe("workbench assets over HTTP", () => {
     deepStrictEqual(response.status, 201);
     const saved = (await response.json()) as { issue: { route: string } };
     deepStrictEqual(saved.issue.route, "/");
+  });
+});
+
+
+describe("issue evidence over HTTP", () => {
+  let dir: string;
+  let app: Hono;
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02]);
+
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), "spin-issues-"));
+    mkdirSync(join(dir, ".spin/evidence"), { recursive: true });
+    writeFileSync(join(dir, ".spin/evidence/shot_1.png"), png);
+    const stamp = "2026-01-01T00:00:00.000Z";
+    const annotation = {
+      selector: "#stage",
+      boundingBox: { x: 0, y: 0, width: 10, height: 10 },
+      route: "/",
+      tag: "main",
+      comment: "Align the stage",
+    };
+    const base = { route: "/", createdAt: stamp, updatedAt: stamp, annotations: [annotation] };
+    writeFileSync(
+      join(dir, ".spin/issues.json"),
+      JSON.stringify({
+        issues: [
+          {
+            ...base,
+            id: "iss_with_image",
+            title: "With image",
+            status: "open",
+            annotations: [
+              {
+                ...annotation,
+                evidence: {
+                  path: ".spin/evidence/shot_1.png",
+                  mediaType: "image/png",
+                  width: 1,
+                  height: 1,
+                  bytes: png.byteLength,
+                },
+              },
+            ],
+          },
+          { ...base, id: "iss_text_only", title: "Text only", status: "open" },
+        ],
+      }),
+    );
+    app = createSpinApp({ root: dir, base: "/rpc" });
+  });
+
+  after(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("serves a stored evidence image by issue id", async () => {
+    const response = await app.request("/workbench/issue-image?id=iss_with_image");
+    deepStrictEqual(response.status, 200);
+    deepStrictEqual(response.headers.get("content-type"), "image/png");
+    deepStrictEqual(response.headers.get("cache-control"), "no-store");
+    deepStrictEqual(
+      Buffer.from(await response.arrayBuffer()),
+      readFileSync(join(dir, ".spin/evidence/shot_1.png")),
+    );
+  });
+
+  it("404s for an unknown issue, an issue without evidence, or no id", async () => {
+    deepStrictEqual((await app.request("/workbench/issue-image?id=iss_missing")).status, 404);
+    deepStrictEqual((await app.request("/workbench/issue-image?id=iss_text_only")).status, 404);
+    deepStrictEqual((await app.request("/workbench/issue-image")).status, 404);
   });
 });
 
