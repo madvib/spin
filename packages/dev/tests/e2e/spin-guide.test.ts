@@ -18,7 +18,7 @@ async function tutorialComponent(): Promise<string> {
   const blocks = [...md.matchAll(/^```html(?:[ \t]+[^\n]*)?\n([\s\S]*?)^```/gm)].map((m) => m[1]!);
   const component = blocks.find((b) => b.includes("<script") && b.includes("on:click"));
   assert.ok(component, "tutorial must fence one .spin example with a script and an on:click handler");
-  return component;
+  return component.replaceAll("@<your-design-system>", "acme-ui");
 }
 
 test("the tutorial component compiles and switches tabs on click", async () => {
@@ -70,28 +70,28 @@ test("the tutorial component compiles and switches tabs on click", async () => {
     page.setDefaultTimeout(5000);
     await page.goto(`http://127.0.0.1:${server.port}/`);
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "true",
     );
-    assert.equal(await page.getByText("3 parties waiting.").isVisible(), true);
-    await page.getByRole("button", { name: "Show kitchen" }).click();
-    await page.getByText("Order #4821 is on the pass.").waitFor({ state: "visible" });
+    assert.equal(await page.getByText("7 tickets waiting.").isVisible(), true);
+    await page.getByRole("button", { name: "Show door list" }).click();
+    await page.getByText("12 tickets collected.").waitFor({ state: "visible" });
     assert.equal(
-      await page.getByRole("tab", { name: "Kitchen" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Door list" }).getAttribute("aria-selected"),
       "true",
     );
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "false",
     );
-    await page.getByRole("tab", { name: "Front desk" }).click();
-    await page.getByText("3 parties waiting.").waitFor({ state: "visible" });
+    await page.getByRole("tab", { name: "Will call" }).click();
+    await page.getByText("7 tickets waiting.").waitFor({ state: "visible" });
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "true",
     );
     assert.equal(
-      await page.getByRole("tab", { name: "Kitchen" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Door list" }).getAttribute("aria-selected"),
       "false",
     );
   } finally {
