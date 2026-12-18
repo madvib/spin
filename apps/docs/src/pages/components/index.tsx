@@ -6,6 +6,7 @@ import { A, useSearchParams } from "@solidjs/router";
 import { CATALOG } from "../../shell/catalog.ts";
 import { cx, em, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
+import { StageHost } from "@spinjs/kit";
 
 
 /** Literal icon() calls the compiler can prove; unmapped names fall back to `box` at use. */
@@ -328,7 +329,8 @@ export default function ComponentsIndex(): JSX.Element {
                           </span>
                         }
                       >
-                        <div
+                        <StageHost
+                          html={row.mountHtml}
                           class={ui({
                             display: "flex",
                             width: "full",
@@ -338,7 +340,6 @@ export default function ComponentsIndex(): JSX.Element {
                             justifyContent: "center",
                             overflow: "hidden",
                           })}
-                          innerHTML={row.mountHtml}
                         />
                       </Show>
                     </div>

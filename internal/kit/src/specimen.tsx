@@ -157,7 +157,7 @@ export interface SpecimenProps {
   readonly overlay?: boolean;
 }
 
-function StageHost(props: {
+export function StageHost(props: {
   readonly html: string;
   readonly onLoad?: string;
   readonly isolatedCss?: string;
@@ -170,12 +170,24 @@ function StageHost(props: {
     let root: HTMLElement | ShadowRoot = host;
     if (props.isolatedCss !== undefined) {
       root = host.attachShadow({ mode: "open" });
-      root.innerHTML = props.html;
       const css = host.ownerDocument.createElement("style");
       css.dataset.spinCompiledSpecimen = "";
       css.textContent = props.isolatedCss;
       root.prepend(css);
     }
+    // Mount via a detached holder: picker specimens must not sync the host
+    // document or storage (their machines read/write both at connect, which
+    // fights the embedding app's own theme state). Detached elements have
+    // not run connect reactions yet, so the attribute lands first.
+    const holder = host.ownerDocument.createElement("div");
+    holder.innerHTML = props.html;
+    for (const el of holder.querySelectorAll("*")) {
+      if (el.tagName.startsWith("MODE-PICKER") || el.tagName.startsWith("THEME-PICKER")) {
+        el.setAttribute("syncdocument", "false");
+        (el as unknown as Record<string, unknown>)["syncDocument"] = false;
+      }
+    }
+    while (holder.firstChild !== null) root.appendChild(holder.firstChild);
     const script = props.onLoad;
     if (script === undefined) return;
     const scopedDocument = new Proxy(root, {
@@ -194,7 +206,6 @@ function StageHost(props: {
       class={props.class}
       style={props.style}
       data-spin-preview={props.stagePreview === true ? "" : undefined}
-      innerHTML={props.isolatedCss === undefined ? props.html : undefined}
     />
   );
 }

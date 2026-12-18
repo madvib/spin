@@ -24,6 +24,7 @@ import {
   setTheme,
   spacing,
   languageList,
+  StageHost,
   theme,
 } from "@spinjs/kit";
 import { blur, cx, dvh, mix, rem, sub, ui, v } from "@spinjs/spinnaret/runtime";
@@ -711,7 +712,8 @@ export default function Home(): JSX.Element {
                   padding: tokens.spacing[4],
                 })}
               >
-                <div
+                <StageHost
+                  html={tile().mountHtml}
                   class={ui({
                     display: "flex",
                     width: "full",
@@ -720,7 +722,6 @@ export default function Home(): JSX.Element {
                     alignItems: "center",
                     textAlign: "left",
                   })}
-                  innerHTML={tile().mountHtml}
                 />
               </div>
               <div
