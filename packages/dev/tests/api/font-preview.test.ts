@@ -192,3 +192,71 @@ test("studio preview resolves a managed face to a served, verified asset URL", a
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("preview acquires extension-declared managed fonts without a prior face call", async () => {
+  const fixtureBytes = new Uint8Array(await readFile(fixturePath));
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/fontsource/space-grotesk:vf@5.3.1/latin-wght-normal.woff2") {
+        return new Response(fixtureBytes as unknown as BodyInit, {
+          headers: { "content-type": "font/woff2" },
+        });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  const cacheDir = await mkdtemp(join(tmpdir(), "spin-font-preview-ext-cache-"));
+  const root = await mkdtemp(join(tmpdir(), "spin-font-preview-ext-root-"));
+  const priorProvider = process.env["SPIN_FONT_PROVIDER_URL"];
+  const priorCache = process.env["SPIN_FONT_CACHE"];
+  try {
+    process.env["SPIN_FONT_PROVIDER_URL"] = `http://127.0.0.1:${server.port}/fontsource`;
+    process.env["SPIN_FONT_CACHE"] = cacheDir;
+    setProjectRoot(root);
+
+    const doc = structuredClone(designLanguages.minimal) as Record<string, unknown>;
+    doc["$extensions"] = {
+      spin: {
+        fonts: [
+          {
+            family: "Space Grotesk",
+            weight: "300 700",
+            style: "normal",
+            display: "swap",
+            source: {
+              provider: "fontsource",
+              id: "space-grotesk",
+              release: "5.3.1",
+              subset: "latin",
+              axes: ["wght"],
+              file: "latin-wght-normal.woff2",
+              integrity: INTEGRITY,
+              license: { spdx: "OFL-1.1", source: `http://127.0.0.1:${server.port}/metadata/space-grotesk` },
+            },
+          },
+        ],
+      },
+    };
+    const preview = await call<{ css: string; error: string | null }>("/preview/css", {
+      text: JSON.stringify(doc as unknown as ThemeDocument),
+      name: "probe",
+    });
+    assert.equal(preview.error, null);
+
+    const app = createSpinApp({ root, base: "/rpc" });
+    const asset = await app.request(`http://localhost/spin-fonts/${DIGEST}.woff2`);
+    assert.equal(asset.status, 200);
+    assert.deepEqual(new Uint8Array(await asset.arrayBuffer()), fixtureBytes);
+  } finally {
+    if (priorProvider === undefined) delete process.env["SPIN_FONT_PROVIDER_URL"];
+    else process.env["SPIN_FONT_PROVIDER_URL"] = priorProvider;
+    if (priorCache === undefined) delete process.env["SPIN_FONT_CACHE"];
+    else process.env["SPIN_FONT_CACHE"] = priorCache;
+    server.stop(true);
+    await rm(cacheDir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
+  }
+});

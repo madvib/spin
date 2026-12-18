@@ -20,6 +20,7 @@ import {
   fontIntegrityDigestHex,
   isManagedFont,
   readFonts,
+  type ManagedFontDeclaration,
 } from "@spinjs/theme/base";
 
 const PreviewInput = v.object({
@@ -69,7 +70,18 @@ async function generatePreview(
       };
     }
     const fonts = readFonts(document as Record<string, unknown>);
-    const managed = fonts.fonts.filter(isManagedFont);
+    const declared = (JSON.parse(input.text) as {
+      $extensions?: { spin?: { fonts?: unknown } };
+    }).$extensions?.spin?.fonts;
+    const extensionFonts = Array.isArray(declared)
+      ? declared.filter((entry): entry is ManagedFontDeclaration => {
+        if (typeof entry !== "object" || entry === null) return false;
+        const face = entry as { family?: unknown; source?: { integrity?: unknown } };
+        return typeof face.family === "string" &&
+          typeof face.source?.integrity === "string";
+      })
+      : [];
+    const managed = [...fonts.fonts.filter(isManagedFont), ...extensionFonts];
     if (managed.length > 0) await acquireFontAssets(managed);
     const fontCss = fontFaces(fonts, {
       url: (font) => {

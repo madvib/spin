@@ -66,12 +66,12 @@ jobs:
         run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
       - run: bun run check
       - run: bun run lint:ox
+      - run: bun run build:studio
       - run: bun run test:coverage
       - run: bun run scripts/class-check.ts
       - run: bun run scripts/recipe-check.ts
       - run: bun run scripts/script-check.ts
       - run: bun run test:interactions
-      - run: bun run build:studio
       - run: bun run build:docs
       - run: bun run build:dist
       - run: bun run check:dist

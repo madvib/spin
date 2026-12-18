@@ -5,6 +5,7 @@
  */
 
 import { fontIntegrityDigestHex } from "@spinjs/theme/base";
+import { spinRpc } from "./rpc.ts";
 
 /** Absolute base URL where the host's content-hashed font assets live. */
 export function assetBaseUrl(): string {
@@ -168,9 +169,34 @@ export function fontFaceCss(
 }
 
 const previewedDraftFonts = new Set<string>();
+const acquiredFaces = new Set<string>();
 
-export function injectFontFaces(faces: readonly SpinFontDeclaration[], scope?: string): void {
+async function acquireManagedFace(face: SpinFontDeclaration): Promise<void> {
+  if (!isManagedFontDeclaration(face)) return;
+  const key = `${face.source.id}|${face.source.file}|${face.source.integrity}`;
+  if (acquiredFaces.has(key)) return;
+  acquiredFaces.add(key);
+  const weight = face.weight !== undefined && /^\d+$/.test(face.weight.trim())
+    ? Number(face.weight.trim())
+    : undefined;
+  try {
+    await spinRpc("fonts/face", {
+      id: face.source.id,
+      ...(face.source.subset === undefined ? {} : { subset: face.source.subset }),
+      ...(face.style === undefined ? {} : { style: face.style }),
+      ...(weight === undefined ? {} : { weight }),
+    });
+  } catch {
+    acquiredFaces.delete(key);
+  }
+}
+
+export async function injectFontFaces(
+  faces: readonly SpinFontDeclaration[],
+  scope?: string,
+): Promise<void> {
   if (typeof document === "undefined" || faces.length === 0) return;
+  await Promise.all(faces.map(acquireManagedFace));
   const baseUrl = assetBaseUrl();
   for (const face of faces) {
     const css = fontFaceCss(face, {

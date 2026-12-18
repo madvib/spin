@@ -9,7 +9,7 @@ import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
 
 export function ensureDraftFontStyles(text: string, name: string): void {
-  injectFontFaces(facesOf(text), name);
+  void injectFontFaces(facesOf(text), name);
 }
 export { facesOf };
 
