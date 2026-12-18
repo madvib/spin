@@ -10,6 +10,8 @@ interface OverlayCell {
   listeners: Set<() => void>;
   /** The disk documents, noted by whoever generates from them. */
   disk: Record<string, ThemeDocument>;
+  /** Bridge file shared with other processes (daemon/Vite), when bound. */
+  overlayFile?: string;
   /** Epoch ms of the most recent Studio heartbeat ping. */
   studioLastPing?: number;
 }
@@ -59,14 +61,69 @@ function announce(): void {
   if (firstError !== undefined) throw firstError;
 }
 
+let pendingPersist: Promise<void> | undefined;
+
+/** Resolves when the latest bridge write has landed (tests, shutdown). */
+export async function flushOverlayBridge(): Promise<void> {
+  while (pendingPersist !== undefined) {
+    const current = pendingPersist;
+    await current;
+    if (pendingPersist === current) pendingPersist = undefined;
+  }
+}
+
+function persistOverlay(): void {
+  const file = cell().overlayFile;
+  if (file === undefined) return;
+  pendingPersist = (async () => {
+    try {
+      const { mkdir, rename, unlink, writeFile } = await import("node:fs/promises");
+      const { dirname } = await import("node:path");
+      if (Object.keys(cell().overlay).length === 0) {
+        await unlink(file).catch(() => {});
+        return;
+      }
+      await mkdir(dirname(file), { recursive: true });
+      const tmp = `${file}.tmp-${process.pid}`;
+      await writeFile(tmp, JSON.stringify(cell().overlay));
+      await rename(tmp, file);
+    } catch {
+      // The bridge is best-effort; in-process state stands without it.
+    }
+  })();
+}
+
+/**
+ * Bind the cross-process bridge file and adopt whatever another process
+ * (daemon, MCP) has published into it. Adoption never writes back.
+ */
+export async function bindOverlayFile(path: string): Promise<void> {
+  cell().overlayFile = path;
+  try {
+    const { readFile } = await import("node:fs/promises");
+    const text = await readFile(path, "utf8");
+    cell().overlay = cloneDocuments(JSON.parse(text) as Record<string, ThemeDocument>);
+  } catch {
+    // Absent or unreadable bridge file: start clean.
+  }
+}
+
+/** Replace the overlay from the bridge file (the holding process changed it). */
+export function adoptOverlay(themes: Record<string, ThemeDocument>): void {
+  cell().overlay = cloneDocuments(themes);
+  announce();
+}
+
 export function setOverlay(themes: Record<string, ThemeDocument>): void {
   cell().overlay = cloneDocuments(themes);
   announce();
+  void persistOverlay();
 }
 
 export function clearOverlay(): void {
   cell().overlay = {};
   announce();
+  void persistOverlay();
 }
 
 /** The overlay as it stands, or an empty object when nothing is open. */
@@ -141,6 +198,7 @@ export function evictCleanOverlay(name: string): boolean {
   if (stableStringify(over) !== stableStringify(onDisk)) return false;
   delete overlay[name];
   announce();
+  void persistOverlay();
   return true;
 }
 

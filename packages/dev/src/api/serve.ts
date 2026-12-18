@@ -1,9 +1,10 @@
 /** Local daemon entry (`spin studio`): one process, one port, one root. */
 
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { createSpinApp } from "./index.ts";
 import { startDaemon } from "@spinjs/server/daemon";
-import { canonicalProjectRoot, isLoopbackHost, registerStudioSession } from "@spinjs/server";
+import { bindOverlayFile, canonicalProjectRoot, isLoopbackHost, registerStudioSession } from "@spinjs/server";
 
 function flagValue(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -17,6 +18,7 @@ const root = canonicalProjectRoot(flagValue("--root") ?? process.cwd());
 const port = flagValue("--port");
 const hostname = flagValue("--host");
 const sessionId = randomUUID();
+await bindOverlayFile(join(root, ".spin", "overlay.json"));
 const daemon = await startDaemon({
   root,
   app: createSpinApp({ root, base: "/rpc", sessionId }),

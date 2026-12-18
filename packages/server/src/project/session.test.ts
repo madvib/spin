@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  adoptOverlay,
+  bindOverlayFile,
   clearOverlay,
   evictCleanOverlay,
+  flushOverlayBridge,
   forgetDiskDocument,
   noteDiskDocument,
   noteDiskDocuments,
@@ -108,5 +114,29 @@ describe("evictCleanOverlay", () => {
     setOverlay({ minimal: doc("#b91c1c") });
     expect(evictCleanOverlay("minimal")).toBe(false);
     clearOverlay();
+  });
+});
+
+describe("overlay bridge file", () => {
+  test("setOverlay persists and a later bind adopts it back", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "spin-overlay-"));
+    const file = join(dir, ".spin", "overlay.json");
+    try {
+      await bindOverlayFile(file);
+      setOverlay({ minimal: doc("#b91c1c") });
+      await flushOverlayBridge();
+      const written = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
+      expect(written).toEqual({ minimal: doc("#b91c1c") });
+      adoptOverlay({});
+      expect(overlayThemes()).toEqual({});
+      await bindOverlayFile(file);
+      expect(overlayThemes()).toEqual({ minimal: doc("#b91c1c") });
+      clearOverlay();
+      await flushOverlayBridge();
+      await expect(readFile(file, "utf8")).rejects.toThrow();
+    } finally {
+      clearOverlay();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

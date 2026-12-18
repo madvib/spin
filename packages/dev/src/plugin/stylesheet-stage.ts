@@ -18,6 +18,8 @@ import {
   cachedIntegration,
   clearIntegrationCache,
   designSystemPrefixes,
+  adoptOverlay,
+  bindOverlayFile,
   evictCleanOverlay,
   fontAssetFilePath,
   PROJECT_DIR,
@@ -884,6 +886,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
     name: "spin",
     enforce: "pre",
     async buildStart() {
+      await bindOverlayFile(join(root, ".spin", "overlay.json"));
       cachedFiles = null;
       cachedBrandTokens = undefined;
       cachedBrandIcons = undefined;
@@ -896,6 +899,18 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
       // Generated files never trigger: the brand-types write would
       // otherwise refresh itself in a loop.
       if (path.endsWith("/tokens.d.ts") || path.endsWith("/icons.d.ts")) return;
+      if (path === join(root, ".spin", "overlay.json").replace(/\\/g, "/")) {
+        void (async () => {
+          const { readFile } = await import("node:fs/promises");
+          try {
+            const text = await readFile(path, "utf8");
+            adoptOverlay(JSON.parse(text) as Record<string, ThemeDocument>);
+          } catch {
+            adoptOverlay({});
+          }
+        })();
+        return;
+      }
       const roots = [join(root, PROJECT_DIR).replace(/\\/g, "/")];
       const dsRoot = watchedDsRoot ?? cachedIntegration(root)?.integration.dsRoot;
       if (dsRoot !== undefined) {
