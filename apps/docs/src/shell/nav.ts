@@ -29,7 +29,7 @@ export const TOP_SECTIONS: readonly (NavLink & {
     href: "/components",
     active: ["/components"],
   },
-  ...(import.meta.env.DEV
+  ...(import.meta.env?.DEV
     ? [
         {
           title: "Playground",

@@ -69,7 +69,7 @@ export function PlaygroundEmbed(): JSX.Element {
           >
             {showCode() ? "Hide source" : "Show source"}
           </button>
-          <Show when={import.meta.env.DEV}>
+          <Show when={import.meta.env?.DEV}>
             <A href={`/playground?framework=${framework().id}`} class={PLAYGROUND_LINK_CLASS}>
               Open in Playground →
             </A>

@@ -31,7 +31,7 @@ function loadGuideBodies(): Promise<GuideBodies> {
 
 function buildIndex(): readonly SearchEntry[] {
   const out: SearchEntry[] = [];
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     out.push({
       title: "Playground",
       subtitle: "Edit an example and preview the result",
