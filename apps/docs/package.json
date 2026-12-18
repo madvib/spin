@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@jibe/embed": "file:./vendor/jibe-embed-local.tgz",
+    "@jibe/embed": "npm:@jibe.run/embed@0.1.0",
     "@solidjs/router": "^1.0.0",
     "@spinjs/spin": "workspace:*",
     "@spinjs/dev": "workspace:*",
