@@ -98,7 +98,7 @@ jobs:
       - name: Generated sources are fresh
         run: bun run codegen:check
       - name: Build-regenerated files are fresh
-        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts internal/kit/src/hover-map.json
+        run: git diff --exit-code -- internal/kit/src/hover-map.json
       - name: Release pipeline checks
         run: bun test scripts/npm-publish.test.ts scripts/release-on-main.test.ts
       - run: bun run pack

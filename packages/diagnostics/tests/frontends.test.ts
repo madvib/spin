@@ -63,7 +63,7 @@ const PLUGIN = new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname
 const PACKAGE = new URL("../", import.meta.url).pathname;
 
 /** The dials the semantic rules read. */
-const STRICT: SemanticOptions = { strictness: "strict", semanticTags: "all" };
+const STRICT: SemanticOptions = { semanticTags: "all" };
 
 /** One finding, as every front end reports it. */
 interface Canonical {

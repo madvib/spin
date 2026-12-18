@@ -21,7 +21,7 @@ async function stylesheetStage(
 }
 
 
-test("verbatim themes replace the whole stack, disk included", async () => {
+test("spin.ts themes serve beside disk brands", async () => {
   const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
   try {
     await mkdir(join(root, "src"));
@@ -37,8 +37,12 @@ test("verbatim themes replace the whole stack, disk included", async () => {
       JSON.stringify(designLanguages.minimal),
       "utf8",
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { brand: { $extends: "editorial" } } };\n`,
+      "utf8",
+    );
     const stages = spin.vite({
-      themes: { brand: designLanguages.editorial },
       content: { filesystem: [`${root}/src/**/*.html`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
@@ -48,11 +52,11 @@ test("verbatim themes replace the whole stack, disk included", async () => {
     const css = await plugin.load!(id);
     assert(
       typeof css === "string" && css.includes('data-theme="brand"'),
-      "the verbatim theme is served",
+      "the integration theme is served",
     );
     assert(
-      typeof css === "string" && !css.includes('data-theme="disk"'),
-      "the disk theme is not served beside it",
+      typeof css === "string" && css.includes('data-theme="disk"'),
+      "the disk theme serves beside it",
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -87,8 +91,12 @@ test("extends layers the brand under the local disk, fork by name", async () => 
       JSON.stringify(designLanguages.minimal),
       "utf8",
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { brand: { $extends: "editorial" } } };\n`,
+      "utf8",
+    );
     const stages = spin.vite({
-      config: { themes: { brand: designLanguages.editorial } },
       content: { filesystem: [`${root}/src/**/*.html`, `${root}/src/**/*.ts`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);

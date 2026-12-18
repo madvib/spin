@@ -41,12 +41,10 @@ test("multi-brand design system selects the requested brand or all brands", () =
   const studio = ds({
     brand: "studio",
     utilities: ["layout", "spacing"],
-    strictness: "lenient",
     include: ["src/**", "!src/legacy/**"],
   });
   equal(studio.brand, "studio");
   deepStrictEqual(studio.utilities, ["layout", "spacing"]);
-  equal(studio.strictness, "lenient");
   deepStrictEqual(studio.include, ["src/**", "!src/legacy/**"]);
 
   const all = ds({ brand: "*" });

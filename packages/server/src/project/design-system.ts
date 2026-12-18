@@ -9,7 +9,6 @@ import type { ThemeDocument } from "@spinjs/theme";
 import { MANIFEST_GEN_FILENAME, MANIFEST_GEN_JS_FILENAME, PRIMITIVES_DIR, STYLES_FILENAME } from "./facts.ts";
 import { isSpecifierPrefix, type SpinIntegration } from "./integration.ts";
 
-export type DesignSystemStrictness = "strict" | "balanced" | "lenient";
 
 export interface DesignSystemManifest<
   Brands extends Record<string, ThemeDocument> = Record<string, ThemeDocument>,
@@ -29,14 +28,12 @@ export interface DesignSystemManifest<
   readonly primitivesDirs?: readonly string[];
   readonly stylesFile?: string;
   readonly utilities?: readonly string[] | "*";
-  readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
 }
 
 export interface DesignSystemCallOptions<BrandName extends string = string> {
   readonly brand?: BrandName | "*";
   readonly utilities?: readonly string[] | "*";
-  readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
 }
 
@@ -51,7 +48,6 @@ export interface DesignSystemOptions {
   readonly primitivesDirs?: readonly string[];
   readonly stylesFile?: string;
   readonly utilities?: readonly string[] | "*";
-  readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
 }
 
@@ -87,7 +83,6 @@ interface StateLayer {
   readonly primitivesDirs?: readonly string[];
   readonly stylesFile?: string;
   readonly utilities?: readonly string[] | "*";
-  readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
 }
 
@@ -102,7 +97,6 @@ interface MutableState {
   primitivesDirs: readonly string[];
   stylesFile: string | undefined;
   utilities: readonly string[] | "*" | undefined;
-  strictness: DesignSystemStrictness | undefined;
   include: readonly string[] | undefined;
 }
 
@@ -206,7 +200,6 @@ function mergeLayer(state: MutableState, layer: StateLayer): void {
   }
   if (layer.stylesFile !== undefined) state.stylesFile = layer.stylesFile;
   if (layer.utilities !== undefined) state.utilities = layer.utilities;
-  if (layer.strictness !== undefined) state.strictness = layer.strictness;
   if (layer.include !== undefined) state.include = layer.include;
 }
 
@@ -302,7 +295,6 @@ export function createDesignSystem<
     primitivesDirs: [],
     stylesFile: undefined,
     utilities: undefined,
-    strictness: undefined,
     include: undefined,
   };
   for (const ancestor of ancestors) mergeLayer(state, ancestor);
@@ -349,7 +341,6 @@ export function createDesignSystem<
       primitivesDirs: state.primitivesDirs,
       icons: state.icons,
       utilities: call.utilities ?? state.utilities,
-      strictness: call.strictness ?? state.strictness,
       include: call.include ?? state.include,
       stylesFile: state.stylesFile,
       prefix: state.prefix,

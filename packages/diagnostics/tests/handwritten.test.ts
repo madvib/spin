@@ -182,7 +182,7 @@ body { color: var(--color-text); }
 `,
     );
     const options: LintOptions = {
-      semantic: { strictness: "strict", semanticTags: "all" },
+      semantic: { semanticTags: "all" },
       rules: ["no-handwritten-tokens"],
     };
     const { findings } = await lint(file, undefined, options);
@@ -199,7 +199,7 @@ async function lintSnippet(code: string, name = "snippet.ts") {
     const file = `${directory}/${name}`;
     await writeFile(file, code);
     const options: LintOptions = {
-      semantic: { strictness: "strict", semanticTags: "all" },
+      semantic: { semanticTags: "all" },
       rules: ["no-handwritten-tokens"],
     };
     return (await lint(file, undefined, options)).findings;

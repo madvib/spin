@@ -244,26 +244,17 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
   }
 
   /**
-   * The import prefixes of this project's generated DS modules: an explicit
-   * declaration (plugin option, then spin.ts config, then the integration's)
-   * wins as the single prefix; otherwise every brand generates its
-   * `<brand>-ui` namespace. There is no `spin/*` alias.
+   * The import prefixes of this project's generated DS modules: the
+   * integration's `specifierPrefix` wins as the single prefix; otherwise
+   * every brand generates its `<brand>-ui` namespace. There is no
+   * `spin/*` alias.
    */
-  const configIntegration = (): SpinIntegration | undefined =>
-    options.config !== null && options.config !== undefined && typeof options.config === "object"
-      ? options.config
-      : undefined;
   const explicitPrefix = (): string | undefined =>
-    options.specifierPrefix ??
-    configIntegration()?.specifierPrefix ??
     cachedIntegration(root)?.integration.specifierPrefix;
   const dsPrefixes = (): readonly string[] => {
     const explicit = explicitPrefix();
     if (explicit !== undefined) return [explicit];
-    const integration =
-      configIntegration() ??
-      (options.themes !== undefined ? { themes: options.themes } : undefined) ??
-      cachedIntegration(root)?.integration;
+    const integration = cachedIntegration(root)?.integration;
     return integration !== undefined ? designSystemPrefixes(integration) : [];
   };
   /** The selected brand's prefix (first derived), for messages and the preview entry. */
@@ -368,17 +359,12 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
         ? loaded.integration
         : undefined;
     watchedDsRoot = moduleIntegration?.dsRoot;
-    const disk =
-      options.themes === undefined
-        ? await loadProjectBrand(root)
-        : { themes: {}, palettes: {}, spacings: {} };
+    const disk = await loadProjectBrand(root);
     await warnForeignFiles(root);
     return {
-      themes: options.themes ?? projectThemes({ ...moduleIntegration?.themes }, disk.themes),
-      palettes:
-        options.themes === undefined ? { ...moduleIntegration?.palettes, ...disk.palettes } : {},
-      spacings:
-        options.themes === undefined ? { ...moduleIntegration?.spacings, ...disk.spacings } : {},
+      themes: projectThemes({ ...moduleIntegration?.themes }, disk.themes),
+      palettes: { ...moduleIntegration?.palettes, ...disk.palettes },
+      spacings: { ...moduleIntegration?.spacings, ...disk.spacings },
       moduleIntegration,
     };
   }
@@ -974,7 +960,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
         }
       }
     },
-    resolveId(id: string, importer?: string) {
+    async resolveId(id: string, importer?: string) {
       // Zone boundary, resolved here so every bundler enforces it the same
       // way: shipped primitives, machine authoring, and primitive
       // authorship are design-system-facing. App (host-zone) code imports
@@ -982,6 +968,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
       // tokens), never Spin's authoring entries directly — a direct
       // import is a design-ownership error, caught at build with the
       // remedy in the message, never silently bundled.
+      if (
+        options.config !== undefined ||
+        (root !== "" && cachedIntegration(root) === undefined)
+      ) {
+        const { loadSpinIntegration } = await import("@spinjs/server/project");
+        await loadSpinIntegration(root, options.config);
+      }
       if (importer !== undefined && !importer.includes("\0")) {
         const importerPath = importer.split("?")[0]!.replace(/\\/g, "/");
         const isPrimitivesId =

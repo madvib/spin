@@ -42,11 +42,15 @@ test("reduced motion collapses transitions and stops looping animations on the f
         'document.querySelector("#app")!.innerHTML = `<div id="transition" class="${transition}"></div><div id="animation" class="${animation}"></div>`;',
       ].join("\n"),
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { minimal: { $extends: "minimal" } } };\n`,
+    );
     await build({
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
+      plugins: [spin.vite({ studio: false })],
     });
     server = Bun.serve({
       hostname: "127.0.0.1",

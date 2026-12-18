@@ -2699,6 +2699,22 @@ export async function planSetup(input: SetupPlanInput): Promise<SetupPlan> {
     } else if (existingSpinTs === null) {
       await planFile(`${INTEGRATION_FILES[0]!}`, spinTsText, `create spin.ts selecting ${brand}`);
     }
+    const generatedDts = [
+      "src/spin-components.d.ts",
+      "src/spin-icons.d.ts",
+      "src/spin-virtual-modules.d.ts",
+    ];
+    const existingGitignore = await readOriginal(".gitignore");
+    if (existingGitignore === null) {
+      await planFile(".gitignore", `${generatedDts.join("\n")}\n`, "ignore generated Spin declarations");
+    } else {
+      const present = new Set(existingGitignore.split("\n").map((line) => line.trim()));
+      const missing = generatedDts.filter((entry) => !present.has(entry));
+      if (missing.length > 0) {
+        const base = existingGitignore.endsWith("\n") ? existingGitignore : `${existingGitignore}\n`;
+        await planFile(".gitignore", `${base}${missing.join("\n")}\n`, "ignore generated Spin declarations", "update");
+      }
+    }
   }
 
   const manifestBrands = await manifestFromDisk(cache, target);

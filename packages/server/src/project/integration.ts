@@ -22,7 +22,6 @@ import {
 } from "./facts.ts";
 
 const NODE_MODULES_SEGMENT = "/node_modules/";
-const STRICTNESS_VALUES = ["strict", "balanced", "lenient"] as const;
 const DESIGN_SYSTEM_INDEX_FILES = DESIGN_SYSTEM_ENTRY_FILES.filter((name) =>
   name.startsWith("index."),
 );
@@ -60,7 +59,6 @@ export interface SpinIntegration {
   readonly stylesFile?: string;
   readonly icons?: { readonly collection?: string };
   readonly utilities?: readonly string[] | "*";
-  readonly strictness?: "strict" | "balanced" | "lenient";
   readonly include?: readonly string[];
 }
 
@@ -256,19 +254,6 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
   if (utilities !== undefined && utilities !== "*" && !isStringArray(utilities)) {
     throw new Error(`[spin] ${label}: "utilities" must be "*" or an array of utility tier names`);
   }
-  const strictnessRaw = value["strictness"];
-  let strictness: (typeof STRICTNESS_VALUES)[number] | undefined;
-  if (strictnessRaw !== undefined) {
-    if (
-      typeof strictnessRaw !== "string" ||
-      !(STRICTNESS_VALUES as readonly string[]).includes(strictnessRaw)
-    ) {
-      throw new Error(
-        `[spin] ${label}: "strictness" must be ${STRICTNESS_VALUES.map((v) => `"${v}"`).join(", ")}`,
-      );
-    }
-    strictness = strictnessRaw as (typeof STRICTNESS_VALUES)[number];
-  }
   const include = optionalStringArray(value, label, "include", "an array of glob strings");
 
   return {
@@ -286,7 +271,6 @@ export function validateSpinIntegration(value: unknown, label: string): SpinInte
     ...(stylesFile === undefined ? {} : { stylesFile }),
     ...(icons === undefined ? {} : { icons: icons as { readonly collection?: string } }),
     ...(utilities === undefined ? {} : { utilities }),
-    ...(strictness === undefined ? {} : { strictness }),
     ...(include === undefined ? {} : { include }),
   };
 }

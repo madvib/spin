@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { designLanguages } from "@spinjs/theme";
 import { build, createServer } from "vite";
 import { spin } from "../../src/plugin/plugin.ts";
 
@@ -15,6 +14,10 @@ async function fixture(withInlineStyle: boolean): Promise<string> {
   await writeFile(
     join(root, "package.json"),
     JSON.stringify({ name: "inline-style-check", type: "module" }),
+  );
+  await writeFile(
+    join(root, "spin.ts"),
+    `export default { themes: { minimal: { $extends: "minimal" } } };\n`,
   );
   await mkdir(join(root, "src"));
   await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
@@ -59,7 +62,7 @@ test("a build keeps example markup inert and emits typed styles", async () => {
           fileName: "main",
         },
       },
-      plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
+      plugins: [spin.vite({ studio: false })],
     });
     const module = await import(pathToFileURL(join(root, "dist/main.js")).href);
     assert.equal(module.quoted, '<span style="color: gray">Fees included</span>');
@@ -84,7 +87,7 @@ test("a real inline style reports its file in dev and refuses production", async
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
+      plugins: [spin.vite({ studio: false })],
       server: { host: "127.0.0.1", port: 0 },
     });
     try {
@@ -111,7 +114,7 @@ test("a real inline style reports its file in dev and refuses production", async
         root,
         configFile: false,
         logLevel: "silent",
-        plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
+        plugins: [spin.vite({ studio: false })],
       });
     } catch (error) {
       refusal = error;

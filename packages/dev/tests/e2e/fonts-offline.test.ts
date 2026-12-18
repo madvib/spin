@@ -39,19 +39,22 @@ async function fixtureApp(): Promise<{ root: string; cacheDir: string }> {
 }
 
 async function vBuild(root: string): Promise<void> {
-  await build({
-    root,
-    configFile: false,
-    logLevel: "silent",
-    base: "/app/",
-    plugins: [
-      spin.vite({
-        studio: false,
-        themes: { glassmorphic: designLanguages.glassmorphic },
-      }),
-    ],
-    build: { outDir: "dist", emptyOutDir: true },
-  });
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { glassmorphic: { $extends: "glassmorphic" } } };\n`,
+    );
+    await build({
+      root,
+      configFile: false,
+      logLevel: "silent",
+      base: "/app/",
+      plugins: [
+        spin.vite({
+          studio: false,
+        }),
+      ],
+      build: { outDir: "dist", emptyOutDir: true },
+    });
 }
 
 async function withEnv<T>(cacheDir: string, providerBase: string, run: () => Promise<T>): Promise<T> {
@@ -194,13 +197,17 @@ test("a deliberate system stack builds with no provider and no font cache", asyn
         ],
       },
     };
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { system: ${JSON.stringify(doc)} } };\n`,
+    );
     await withEnv(cacheDir, `http://127.0.0.1:${provider.port}/fontsource`, async () => {
       await build({
         root,
         configFile: false,
         logLevel: "silent",
         base: "/app/",
-        plugins: [spin.vite({ studio: false, themes: { system: doc as unknown as ThemeDocument } })],
+        plugins: [spin.vite({ studio: false })],
         build: { outDir: "dist", emptyOutDir: true },
       });
     });

@@ -61,6 +61,10 @@ test("a stock design language's managed face builds, serves from its own origin,
       join(root, "index.html"),
       '<!doctype html><html lang="en" data-theme="glassmorphic" data-mode="light"><body><h1 id="title">Release readiness</h1><script type="module" src="/src/main.ts"></script></body></html>\n',
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { glassmorphic: { $extends: "glassmorphic" } } };\n`,
+    );
     await build({
       root,
       configFile: false,
@@ -69,7 +73,6 @@ test("a stock design language's managed face builds, serves from its own origin,
       plugins: [
         spin.vite({
           studio: false,
-          themes: { glassmorphic: designLanguages.glassmorphic },
         }),
       ],
       build: { outDir: "dist", emptyOutDir: true },

@@ -236,12 +236,16 @@ async function buildThemes(
   root: string,
   themes: Record<string, ThemeDocument>,
 ): Promise<void> {
+  await writeFile(
+    join(root, "spin.ts"),
+    `export default { themes: ${JSON.stringify(themes)} };\n`,
+  );
   await build({
     root,
     configFile: false,
     logLevel: "silent",
     base: "/app/",
-    plugins: [spin.vite({ studio: false, themes })],
+    plugins: [spin.vite({ studio: false })],
     build: { outDir: "dist", emptyOutDir: true },
   });
 }

@@ -44,11 +44,15 @@ test("the tutorial component compiles and switches tabs on click", async () => {
       join(root, "index.html"),
       `<!doctype html>\n<html lang="en"><body>\n<acme-desk></acme-desk>\n<script type="module" src="/src/main.ts"></script></body></html>`,
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { acme: { $extends: "minimal" } }, prefix: "acme" };\n`,
+    );
     await build({
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ prefix: "acme" })],
+      plugins: [spin.vite({})],
     });
     server = Bun.serve({
       hostname: "127.0.0.1",

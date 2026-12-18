@@ -13,7 +13,6 @@ export type {
   DesignSystemCallOptions,
   DesignSystemManifest,
   DesignSystemOptions,
-  DesignSystemStrictness,
 } from "@spinjs/server/project";
 export type {
   SpinIntegration,

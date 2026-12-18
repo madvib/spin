@@ -320,7 +320,7 @@ function jsonRecord(code: string): Record<string, unknown> | undefined {
 function isSpinConfig(parsed: Record<string, unknown>): boolean {
   const keys = new Set(Object.keys(parsed));
   if (keys.has("$extends") || keys.has("$description")) return false;
-  return ["brand", "componentsDir", "primitivesDir", "include", "strictness", "utilities", "icons"]
+  return ["brand", "componentsDir", "primitivesDir", "include", "utilities", "icons"]
     .some((key) => keys.has(key));
 }
 

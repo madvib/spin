@@ -220,7 +220,7 @@ test("a removed utility is an error with a style suggestion", () => {
     parseFile(code, file),
     {
       rules: ["closed-vocabulary"],
-      semantic: { strictness: "strict", semanticTags: "native" },
+      semantic: { semanticTags: "native" },
     },
     code,
   );

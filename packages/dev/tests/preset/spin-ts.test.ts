@@ -100,24 +100,6 @@ test("malformed spin.ts fails the build loudly instead of falling back to embedd
   }
 });
 
-test("explicit options.themes wins over spin.ts", async () => {
-  const root = await fixture({
-    "spin.ts": spinTs(""),
-    "src/App.tsx":
-      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "minimal-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
-  });
-  const override = JSON.parse(JSON.stringify(designLanguages.minimal)) as Record<string, unknown>;
-  ((override["color"] as Record<string, unknown>)["primary"] as Record<string, unknown>)["$value"] = "#123456";
-  try {
-    const css = await loadCss(root, { themes: { minimal: override as never } });
-    assert.match(css, /--color-primary: #123456/);
-    // Verbatim themes replace the whole stack: with no themes served,
-    // the spent token resolves nowhere and the build reports it.
-    await assert.rejects(loadCss(root, { themes: {} }), /color\.primary/);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("spin.ts utility tiers leave component skin and host layout compiling", async () => {
   const root = await fixture({

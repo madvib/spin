@@ -33,7 +33,6 @@ export type {
   DesignSystemCallOptions,
   DesignSystemManifest,
   DesignSystemOptions,
-  DesignSystemStrictness,
   ManifestBrandLayout,
   ManifestLayout,
 } from "./design-system.ts";

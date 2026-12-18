@@ -47,8 +47,14 @@ const PLUGIN_INCLUDE = [
 
 async function referencePlugin(): Promise<ViteOptions> {
   // The test drives the stage that owns the sheet.
+  const dir = await mkdtemp(join(tmpdir(), "spin-parity-"));
+  const configPath = join(dir, "spin.ts");
+  await writeFile(
+    configPath,
+    `import { designLanguages } from ${JSON.stringify(`file://${repo}packages/theme/src/index.ts`)};\nexport default { themes: designLanguages };\n`,
+  );
   const stages = spin.vite({
-    themes: designLanguages,
+    config: configPath,
     content: {
       filesystem: [
         `${repo}packages/primitives/src/fixtures/*.examples.ts`,

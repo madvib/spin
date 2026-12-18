@@ -837,7 +837,7 @@ test("package setup retains an existing application config and custom exports", 
 
 test("app setup updates the brand in spin.ts and preserves custom config options", async () => {
   const dir = await appFixture();
-  const original = `import designSystem from "./spin/index.ts";\n\nexport default designSystem({\n  brand: "legacy",\n  include: ["src/**"],\n  componentsDir: "spin/custom-components",\n  strictness: "balanced",\n  utilities: "*",\n});\n`;
+  const original = `import designSystem from "./spin/index.ts";\n\nexport default designSystem({\n  brand: "legacy",\n  include: ["src/**"],\n  componentsDir: "spin/custom-components",\n  utilities: "*",\n});\n`;
   await write(dir, "spin.ts", original);
   const plan = await planSetup({
     root: dir,
@@ -857,7 +857,6 @@ test("app setup updates the brand in spin.ts and preserves custom config options
   assert(planned.text.includes('brand: "daylight"'));
   assert(planned.text.includes('include: ["src/**"]'));
   assert(planned.text.includes('componentsDir: "spin/custom-components"'));
-  assert(planned.text.includes('strictness: "balanced"'));
   assert(planned.text.includes('utilities: "*"'));
   const applied = await applySetup({ reviewId: plan.reviewId });
   deepStrictEqual(applied.error, null);

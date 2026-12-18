@@ -22,8 +22,6 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
     if (hasComponents) {
       stages.push(
         spinComponentsStage({
-          prefix: opts.prefix,
-          specifierPrefix: opts.specifierPrefix,
           stylesheetStage: true,
           ...(opts.inspection?.module === undefined
             ? {}

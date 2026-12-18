@@ -254,14 +254,13 @@ export function designSystem(opts: { brand: "editor"; strictness?: "strict" | "b
     await writeFile(
       join(root, "spin.ts"),
       `import { designSystem } from "@acme/design/spin";
-export default designSystem({ brand: "editor", strictness: "lenient" });
+export default designSystem({ brand: "editor" });
 `,
     );
 
     const loaded = await loadSpinIntegration(root);
     deepStrictEqual(loaded.source, "module");
     deepStrictEqual(loaded.integration.brand, "editor");
-    deepStrictEqual(loaded.integration.strictness, "lenient");
     deepStrictEqual(loaded.integration.componentsDir, join(pkgDir, "spin/components"));
     assert("editor" in loaded.integration.themes);
   } finally {
@@ -276,20 +275,20 @@ test("loadSpinIntegration reloads spin.ts when mtime advances", async () => {
     const file = join(root, "spin.ts");
     await writeFile(
       file,
-      `export default { themes: { alpha: {} }, brand: "alpha", strictness: "strict" };\n`,
+      `export default { themes: { alpha: {} }, brand: "alpha", prefix: "one" };\n`,
     );
     const first = await loadSpinIntegration(root);
-    deepStrictEqual(first.integration.strictness, "strict");
+    deepStrictEqual(first.integration.prefix, "one");
 
     await writeFile(
       file,
-      `export default { themes: { alpha: {} }, brand: "alpha", strictness: "lenient" };\n`,
+      `export default { themes: { alpha: {} }, brand: "alpha", prefix: "two" };\n`,
     );
     const future = new Date(Date.now() + 5000);
     await utimes(file, future, future);
 
     const second = await loadSpinIntegration(root);
-    deepStrictEqual(second.integration.strictness, "lenient");
+    deepStrictEqual(second.integration.prefix, "two");
   } finally {
     clearIntegrationCache(root);
     await rm(root, { recursive: true, force: true });

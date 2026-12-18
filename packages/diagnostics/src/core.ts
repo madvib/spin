@@ -56,20 +56,15 @@ export interface Facts {
   readonly savedIcons: ReadonlySet<string>;
 }
 
-/** How much semantic checking a project asks for. */
-export type Strictness = "strict" | "balanced" | "lenient";
-
 /** Which tags semantic rules would treat as semantic. */
 export type SemanticTags = "all" | "native" | "spin" | "none";
 
 /** The dial semantic rules read. */
 export interface SemanticOptions {
-  readonly strictness: Strictness;
   readonly semanticTags: SemanticTags;
 }
 
 export const DEFAULT_SEMANTIC_OPTIONS: SemanticOptions = {
-  strictness: "strict",
   semanticTags: "native",
 };
 

@@ -45,11 +45,15 @@ test("a template binding can use the name of a JavaScript global", async () => {
       join(root, "index.html"),
       `<!doctype html>\n<html lang="en" data-theme="brand" data-mode="light"><body>\n<acme-shadow></acme-shadow>\n<script type="module" src="/src/main.ts"></script></body></html>`,
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { brand: { $extends: "minimal" } }, prefix: "acme" };\n`,
+    );
     await build({
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ prefix: "acme" })],
+      plugins: [spin.vite({})],
     });
     server = Bun.serve({
       hostname: "127.0.0.1",

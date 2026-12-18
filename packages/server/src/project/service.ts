@@ -443,7 +443,6 @@ export async function detectProject(root: string): Promise<ProjectReport> {
       : {
           utilities: integration.utilities === "*" ? ("*" as const) : [...integration.utilities],
         }),
-    ...(integration?.strictness === undefined ? {} : { strictness: integration.strictness }),
     ...(integration?.include === undefined ? {} : { include: [...integration.include] }),
     ...(integration?.prefix === undefined ? {} : { prefix: integration.prefix }),
   };

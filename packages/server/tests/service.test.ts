@@ -776,7 +776,6 @@ test("detectProject classifies embedded design systems vs external and built-in 
       `  dsRoot: ${JSON.stringify(join(localDs, "spin"))},`,
       `  brand: "acme",`,
       `  utilities: ["layout", "spacing"],`,
-      `  strictness: "strict",`,
       `  include: ["src/**", "!src/legacy/**"],`,
       `};`,
       ``,
@@ -793,7 +792,6 @@ test("detectProject classifies embedded design systems vs external and built-in 
   deepStrictEqual(appReport.topology?.policy, {
     brand: "acme",
     utilities: ["layout", "spacing"],
-    strictness: "strict",
     include: ["src/**", "!src/legacy/**"],
   });
 

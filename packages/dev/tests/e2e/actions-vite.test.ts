@@ -53,11 +53,15 @@ test("custom and built-in use: actions wire through the real Vite pipeline", asy
       join(root, "index.html"),
       `<!doctype html>\n<html lang="en" data-theme="brand" data-mode="light"><body>\n<action-check-demo></action-check-demo>\n<action-check-probe></action-check-probe>\n<action-check-override></action-check-override>\n<script type="module" src="/src/main.ts"></script></body></html>`,
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { brand: { $extends: "minimal" } }, prefix: "action-check" };\n`,
+    );
     await build({
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ prefix: "action-check" })],
+      plugins: [spin.vite({})],
     });
     server = Bun.serve({
       hostname: "127.0.0.1",

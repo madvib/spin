@@ -7,7 +7,8 @@
  */
 
 import { resolve } from "node:path";
-import { writeProjectBrandTypes } from "@spinjs/server/project";
+import { writeProjectBrandTypes, writeProjectComponentsDts } from "@spinjs/server/project";
+import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 
 const FILES: Record<string, string> = {
   architecture: "architecture.ts",
@@ -30,9 +31,11 @@ async function main(): Promise<void> {
   const name = process.argv[2] ?? "";
   if (name === "app-types") {
     await Promise.all(
-      ["docs", "studio", "reference"].map((app) =>
-        writeProjectBrandTypes(resolve(import.meta.dir, "../apps", app)),
-      ),
+      ["docs", "studio", "reference"].map(async (app) => {
+        const root = resolve(import.meta.dir, "../apps", app);
+        await writeProjectBrandTypes(root);
+        await writeProjectComponentsDts(root, { primitiveTags: primitiveCustomTags() });
+      }),
     );
     return;
   }

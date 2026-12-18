@@ -11,19 +11,13 @@ import type { SpinIntegration } from "@spinjs/server/project";
 
 export interface SpinPluginOptions {
   /**
-   * The documents to serve verbatim. Omitted, the project serves the brand
-   * layer its integration declares, forked by `spin/<brand>/` on disk. The
-   * overlay overrides whichever set is in play while the studio is open.
+   * Path to the project's integration module, or omitted to auto-discover
+   * `spin.{ts,mts,js,mjs}` at the project root (falling back to the
+   * embedded `spin/` directory). The integration supplies the design
+   * system's themes, component directories, and governance scope — the
+   * same file every other tool reads.
    */
-  readonly themes?: Record<string, ThemeDocument>;
-  /**
-   * The project's integration: an explicit value, a module path, or omitted
-   * to auto-discover `spin.{ts,mts,js,mjs}` at the project root (falling
-   * back to the embedded `spin/` directory). The integration supplies the
-   * design system's themes, component directories, governance scope, and
-   * strictness. Explicit `themes` still win when provided.
-   */
-  readonly config?: string | SpinIntegration;
+  readonly config?: string;
   /** What to scan. See `ContentOptions`. */
   readonly content?: ContentOptions;
   /**
@@ -106,17 +100,6 @@ export interface SpinPluginOptions {
    * for it to open.
    */
   readonly launcher?: boolean;
-  /**
-   * Custom-element prefix for project components. Defaults to the
-   * integration's prefix, else the sanitized project `package.json` name,
-   * else `"app"`.
-   */
-  readonly prefix?: string;
-  /**
-   * Import prefix of the generated design-system modules. Explicit wins
-   * over the integration's `specifierPrefix`; absent, per-brand `<brand>-ui`.
-   */
-  readonly specifierPrefix?: string;
 }
 
 /**

@@ -3,7 +3,6 @@ import { Readable } from "node:stream";
 import { build, type Plugin, type ViteDevServer } from "vite";
 import solid from "vite-plugin-solid";
 import { spin } from "@spinjs/dev/plugin";
-import { kit } from "@spinjs/kit/design-system";
 import { tokenAssets } from "./token-assets.ts";
 import { resolveProjectComponents } from "../../../packages/server/src/project/components.ts";
 import {
@@ -27,7 +26,6 @@ export async function workbenchAssets(root: string) {
     plugins: [
       spin.vite({
         studio: false,
-        themes: kit().themes,
         content: {
           filesystem: [
             "src/workbench/**/*.{tsx,ts}",

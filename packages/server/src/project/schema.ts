@@ -50,7 +50,6 @@ export type ProjectFacet = v.InferOutput<typeof ProjectFacetSchema>;
 export const ProjectPolicySchema = v.object({
   brand: v.optional(v.string()),
   utilities: v.optional(v.union([v.literal("*"), v.array(v.string())])),
-  strictness: v.optional(v.picklist(["strict", "balanced", "lenient"])),
   include: v.optional(v.array(v.string())),
   prefix: v.optional(v.string()),
 });

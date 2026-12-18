@@ -3,6 +3,9 @@ import { describe, it } from "node:test";
 import { minimalLanguage, type ThemeDocument } from "@spinjs/theme";
 import { spin } from "../../src/plugin/plugin.ts";
 import type { SpinPluginOptions } from "../../src/plugin/project-sources.ts";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /**
  * Every bundler shape carries the same options.
@@ -29,9 +32,16 @@ const brand = {
   halide: brandDoc,
 } as unknown as Record<string, ThemeDocument>;
 
+const halideConfig = join(mkdtempSync(join(tmpdir(), "spin-shapes-")), "spin.ts");
+writeFileSync(
+  halideConfig,
+  `export default { themes: { halide: ${JSON.stringify(brandDoc)} }, prefix: "acme" };\n`,
+);
+const emptyThemesConfig = join(mkdtempSync(join(tmpdir(), "spin-shapes-empty-")), "spin.ts");
+writeFileSync(emptyThemesConfig, "export default { themes: {} };\n");
+
 const OPTIONS: SpinPluginOptions = {
-  themes: brand,
-  prefix: "acme",
+  config: halideConfig,
   // These builds assert sheet content, not class discipline: they run
   // with a fixture theme over the whole monorepo, so the class gate
   // would judge every surface by one fixture's vocabulary.
@@ -142,7 +152,7 @@ describe("every bundler shape", () => {
 
   it("generates no brand token without a brand theme", async () => {
     const stages = stagesOf(spin.vite({
-      themes: {},
+      config: emptyThemesConfig,
           strictClasses: false,
           content: { filesystem: [`${import.meta.dir}/.tmp-shapes-none/**/*.ts`] },
     }));

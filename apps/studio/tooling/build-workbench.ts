@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { build } from "vite";
 import solid from "vite-plugin-solid";
 import { spin } from "@spinjs/dev/plugin";
-import { kit } from "@spinjs/kit/design-system";
 
 const studio = resolve(import.meta.dirname, "..");
 
@@ -20,7 +19,6 @@ const bundle = await build({
   plugins: [
     spin.vite({
       studio: false,
-      themes: kit().themes,
       content: {
         filesystem: [
           "src/workbench/**/*.{tsx,ts}",

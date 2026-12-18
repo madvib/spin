@@ -31,11 +31,15 @@ test("apiBase configures the injected workbench launcher", async () => {
       join(root, "index.html"),
       '<!doctype html><html><body><div id="app"></div></body></html>',
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { minimal: { $extends: "minimal" } } };\n`,
+    );
     const server = await createServer({
       root,
       configFile: false,
       logLevel: "silent",
-      plugins: [spin.vite({ ...options, themes: { minimal: designLanguages.minimal } })],
+      plugins: [spin.vite({ ...options })],
       server: { host: "127.0.0.1", port: 0 },
     });
     try {
@@ -69,11 +73,15 @@ test("the default Vite scan refreshes utilities after a source edit", async () =
     entry,
     'import "minimal-ui/styles.css";\nimport { rem, ui } from "@spinjs/spinnaret/runtime";\nexport const w = ui({ width: rem(8.5625) });',
   );
+  await writeFile(
+    join(root, "spin.ts"),
+    `export default { themes: { minimal: { $extends: "minimal" } } };\n`,
+  );
   const server = await createServer({
     root,
     configFile: false,
     logLevel: "silent",
-    plugins: [spin.vite({ studio: false, themes: { minimal: designLanguages.minimal } })],
+    plugins: [spin.vite({ studio: false })],
     server: { host: "127.0.0.1", port: 0 },
   });
   try {
@@ -118,18 +126,30 @@ function probeThemes(): Record<string, ThemeDocument> {
  * stays off: the toolchain's own scanned sources would otherwise be
  * judged by one fixture's vocabulary.
  */
-async function sheetFor(root: string, html: string, options: SpinPluginOptions): Promise<string> {
+async function sheetFor(
+  root: string,
+  html: string,
+  options: SpinPluginOptions & { themes?: Record<string, ThemeDocument> },
+): Promise<string> {
   await mkdir(join(root, "src"), { recursive: true });
   await writeFile(
     join(root, "index.html"),
     '<!doctype html><script type="module" src="/src/main.ts"></script>',
   );
+  if (options.themes !== undefined) {
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: ${JSON.stringify(options.themes)} };\n`,
+    );
+  }
   const brand = Object.keys(options.themes ?? {})[0] ?? "minimal";
   await writeFile(
     join(root, "src/main.ts"),
     `import "${brand}-ui/styles.css";\ndocument.body.innerHTML = ${JSON.stringify(html)};`,
   );
-  const stage = spinStylesheetStage({ strictClasses: false, ...options }) as unknown as {
+  const stageOptions = { ...options };
+  delete stageOptions.themes;
+  const stage = spinStylesheetStage({ strictClasses: false, ...stageOptions }) as unknown as {
     vite: { configResolved: (config: { root: string; command: string }) => void };
     resolveId: (id: string) => Promise<string | null> | string | null;
     load: (id: string) => Promise<string | null> | string | null;
@@ -162,9 +182,12 @@ test("the workbench store receives the published snapshot", async () => {
       ].join("\n"),
     );
     const store = createWorkbenchSnapshotStore();
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { minimal: { $extends: "minimal" } } };\n`,
+    );
     const stage = spinStylesheetStage({
       strictClasses: false,
-      themes: { minimal: designLanguages.minimal },
       inspection: store.inspection,
     }) as unknown as {
       vite: { configResolved: (config: { root: string; command: string }) => void };
@@ -239,8 +262,20 @@ test("the default sheet stays within budget for minimal content", async () => {
   }
 });
 
-async function twoTrackStage(root: string, command: string, options: SpinPluginOptions) {
-  const stage = spinStylesheetStage(options) as unknown as {
+async function twoTrackStage(
+  root: string,
+  command: string,
+  options: SpinPluginOptions & { themes?: Record<string, ThemeDocument> },
+) {
+  if (options.themes !== undefined) {
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: ${JSON.stringify(options.themes)} };\n`,
+    );
+  }
+  const stageOptions = { ...options };
+  delete stageOptions.themes;
+  const stage = spinStylesheetStage(stageOptions) as unknown as {
     vite: { configResolved: (config: { root: string; command: string }) => void };
     resolveId: (id: string) => Promise<string | null> | string | null;
     load: (id: string) => Promise<string | null> | string | null;
@@ -919,6 +954,10 @@ test("a reachable managed face is acquired from the provider cache and served by
       join(root, "src/main.ts"),
       'import "glassmorphic-ui/styles.css";\nimport { ui } from "@spinjs/spinnaret/runtime";\nexport const a = ui({ textStyle: "display" });\n',
     );
+    await writeFile(
+      join(root, "spin.ts"),
+      `export default { themes: { glassmorphic: { $extends: "glassmorphic" } } };\n`,
+    );
     const server = await createServer({
       root,
       configFile: false,
@@ -926,7 +965,6 @@ test("a reachable managed face is acquired from the provider cache and served by
       plugins: [
         spin.vite({
           studio: false,
-          themes: { glassmorphic: designLanguages.glassmorphic },
         }),
       ],
       server: { host: "127.0.0.1", port: 0 },
@@ -1025,6 +1063,10 @@ test("managed font URLs match emitted assets for relative, CDN, and custom asset
       { name: "custom-assets", base: "./", assetsDir: "static", cssDoc: "http://127.0.0.1/app/" },
     ] as const;
     for (const entry of cases) {
+      await writeFile(
+        join(root, "spin.ts"),
+        `export default { themes: { glassmorphic: { $extends: "glassmorphic" } } };\n`,
+      );
       await build({
         root,
         configFile: false,
@@ -1033,7 +1075,6 @@ test("managed font URLs match emitted assets for relative, CDN, and custom asset
         plugins: [
           spin.vite({
             studio: false,
-            themes: { glassmorphic: designLanguages.glassmorphic },
           }),
         ],
         build: {
