@@ -60,3 +60,26 @@ export default designSystem({ brand: "your-brand" });
 The app’s component imports keep the same prefix, now supplied by the package. Treat the package as read-only from the app. Make shared edits in the project that owns the package. For a different look in one app, select another brand supplied by the package.
 
 Run the consuming app’s build and open a screen that uses the design system. Check the selected brand there, not just in the package preview. Your build, Studio, language server and [agent tools](/docs/tooling/mcp) all use the app’s `spin.ts` to find that brand.
+
+## Configuration in `spin.ts`
+
+`spin.ts` is the one configuration file every Spin tool reads — the Vite plugin, Studio, the language server, the lints, and the agent tools all resolve the same integration from it. Put configuration there, not in bundler options: values set only in `vite.config` are invisible to the other tools.
+
+Most projects set only `brand`, usually through `designSystem({ brand })`. The full surface, for when you need it:
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `themes` | Theme documents this app serves, by name | From the imported design system, or the embedded `spin/` directory |
+| `palettes`, `spacings` | Facet documents layered over themes | None |
+| `brand` | The brand this app selects | The sole brand, if there is one |
+| `prefix` | Custom-element tag prefix for project components | Derived from your `package.json` name |
+| `specifierPrefix` | Import prefix of the generated design-system modules | `<brand>-ui` per brand; a packaged design system declares its package name here |
+| `dsRoot` | Directory holding the design system | `spin/` |
+| `componentsDir`, `componentsDirs` | Where project components live | `spin/components/` |
+| `primitivesDir`, `primitivesDirs` | Where project primitives live | `spin/primitives/` |
+| `stylesFile` | The stylesheet entry Spin generates styles into | The design system’s stylesheet entry |
+| `icons.collection` | Iconify collection behind `icon()` | The brand’s saved collection |
+| `utilities` | Utility tiers this project may use; `"*"` allows all | In app code, layout and spacing only (the zone lint) |
+| `include` | Files Spin checks, as globs | The app’s sources |
+
+Bundler options are for build-host concerns only — source converters, content scanning, and the Studio mount — never for project configuration.
