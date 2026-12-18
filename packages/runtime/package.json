@@ -1,6 +1,6 @@
 {
   "name": "@spinjs/spin",
-  "version": "0.4.0-dev.138",
+  "version": "0.4.0",
   "description": "Typed styling functions and interactive web components for React, Solid, Vue, Svelte and plain JavaScript.",
   "license": "MIT",
   "repository": {
