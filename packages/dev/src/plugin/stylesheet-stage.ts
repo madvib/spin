@@ -18,6 +18,7 @@ import {
   cachedIntegration,
   clearIntegrationCache,
   designSystemPrefixes,
+  evictCleanOverlay,
   fontAssetFilePath,
   PROJECT_DIR,
   expandBraces,
@@ -915,6 +916,13 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
         cachedFiles = null;
         if (integrationChange) clearIntegrationCache(root);
         if (themeChange || integrationChange) {
+          if (path.endsWith(".json")) {
+            const parts = path.split("/");
+            const parent = parts[parts.length - 2];
+            const stem = parts[parts.length - 1]?.replace(/\.json$/, "");
+            if (parent !== undefined) evictCleanOverlay(parent);
+            if (stem !== undefined && stem !== parent) evictCleanOverlay(stem);
+          }
           cachedBrandTokens = undefined;
           cachedBrandIcons = undefined;
           void refreshBrandTokens()

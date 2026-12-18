@@ -128,6 +128,23 @@ export function overlayDirty(): string[] {
 }
 
 /**
+ * Drop one overlay document a disk edit has overtaken, when the studio has
+ * not edited it since its snapshot. Runs before the next generate re-notes
+ * disk, so the comparison is against the snapshot the overlay was taken
+ * from. Dirty entries (unsaved studio work) stay.
+ */
+export function evictCleanOverlay(name: string): boolean {
+  const { overlay, disk } = cell();
+  const over = overlay[name];
+  const onDisk = disk[name];
+  if (over === undefined || onDisk === undefined) return false;
+  if (stableStringify(over) !== stableStringify(onDisk)) return false;
+  delete overlay[name];
+  announce();
+  return true;
+}
+
+/**
  * The theme documents the preset should generate for: the overlay merged
  * per-theme over the caller's documents, so themes being edited win and
  * the rest still resolve from disk.

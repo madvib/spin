@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   clearOverlay,
+  evictCleanOverlay,
   forgetDiskDocument,
   noteDiskDocument,
   noteDiskDocuments,
   onOverlayChange,
   overlayDirty,
+  overlayThemes,
   setOverlay,
 } from "./session.ts";
 
@@ -76,6 +78,35 @@ describe("overlay dirty", () => {
     noteDiskDocument("minimal", JSON.stringify(doc("#111111")));
     setOverlay({ minimal: doc("#b91c1c") });
     expect(overlayDirty()).toEqual(["minimal"]);
+    clearOverlay();
+  });
+});
+
+describe("evictCleanOverlay", () => {
+  test("a clean entry is evicted so the next disk read shows through", () => {
+    clearOverlay();
+    noteDiskDocuments({ minimal: doc("#b91c1c") });
+    setOverlay({ minimal: doc("#b91c1c") });
+    expect(evictCleanOverlay("minimal")).toBe(true);
+    expect(overlayThemes()).toEqual({});
+    clearOverlay();
+  });
+
+  test("a dirty entry (unsaved studio work) is kept", () => {
+    clearOverlay();
+    noteDiskDocuments({ minimal: doc("#b91c1c") });
+    setOverlay({ minimal: doc("#111111") });
+    expect(evictCleanOverlay("minimal")).toBe(false);
+    expect(overlayThemes()).toEqual({ minimal: doc("#111111") });
+    clearOverlay();
+  });
+
+  test("unknown and unnoted names are no-ops", () => {
+    clearOverlay();
+    forgetDiskDocument("minimal");
+    expect(evictCleanOverlay("minimal")).toBe(false);
+    setOverlay({ minimal: doc("#b91c1c") });
+    expect(evictCleanOverlay("minimal")).toBe(false);
     clearOverlay();
   });
 });

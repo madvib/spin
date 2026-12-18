@@ -104,6 +104,7 @@ export {
   clearStudioPresence,
   noteStudioHeartbeat,
   onOverlayChange,
+  evictCleanOverlay,
   overlayDirty,
   overlayThemes,
   resolveThemes,
