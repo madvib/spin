@@ -14,10 +14,10 @@ const s = modePicker({ defaultValue: "system" });
     disabled: ui({ opacity: 0.5, cursor: "not-allowed" }),
   })}
 >
-  <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], alignItems: "center", justifyContent: "center" }) })}>
-    <span class={`${icon("sun", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
-    <span class={`${icon("moon", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
-    <span class={`${icon("monitor", { size: "sm" })} ${ui({ display: "inline-block", height: tokens.spacing[4], width: tokens.spacing[4] })}`} show={!s.singleMode && s.value === "system"}></span>
+  <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[5], width: tokens.spacing[5], alignItems: "center", justifyContent: "center" }) })}>
+    <span class={`${icon("sun", { size: "md" })} ${ui({ display: "inline-block", height: tokens.spacing[5], width: tokens.spacing[5] })}`} show={s.singleMode ? s.resolvedMode === "light" : s.value === "light"}></span>
+    <span class={`${icon("moon", { size: "md" })} ${ui({ display: "inline-block", height: tokens.spacing[5], width: tokens.spacing[5] })}`} show={s.singleMode ? s.resolvedMode === "dark" : s.value === "dark"}></span>
+    <span class={`${icon("monitor", { size: "md" })} ${ui({ display: "inline-block", height: tokens.spacing[5], width: tokens.spacing[5] })}`} show={!s.singleMode && s.value === "system"}></span>
   </span>
   <span {...s.Label({ base: `${label()} ${ui({ display: "block" })}` })}>{s.singleMode ? s.resolvedMode : s.value}</span>
 </button>
