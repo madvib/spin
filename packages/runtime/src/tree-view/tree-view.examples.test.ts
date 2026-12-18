@@ -13,22 +13,22 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example renders its tree through noun-first parts and slots", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(html.includes("const s = treeView({"), `${stem} must configure the component as s`);
+    assert.ok(html.includes("const tree = treeView({"), `${stem} must configure the component as tree`);
     assert.ok(
-      html.includes("s.Root({") && html.includes("s.Label({") && html.includes("s.Tree({"),
+      html.includes("tree.Root({") && html.includes("tree.Label({") && html.includes("tree.Tree({"),
       `${stem} must style its parts with noun-first bags`,
     );
     assert.ok(
-      html.includes("s.getVisibleRows()") &&
-        html.includes("s.Item(row,") &&
-        html.includes("s.BranchControl(row,") &&
-        html.includes("s.BranchText(row,"),
+      html.includes("tree.getVisibleRows()") &&
+        html.includes("tree.Item(row,") &&
+        html.includes("tree.BranchControl(row,") &&
+        html.includes("tree.BranchText(row,"),
       `${stem} must render one styled row per visible node`,
     );
     assert.ok(
-      html.includes("s.Rail(row,") &&
-        html.includes("s.BranchIndicator(row,") &&
-        html.includes("s.ItemIcon(row,"),
+      html.includes("tree.Rail(row,") &&
+        html.includes("tree.BranchIndicator(row,") &&
+        html.includes("tree.ItemIcon(row,"),
       `${stem} must use noun-first slot bags for the row decorations`,
     );
   }
@@ -40,7 +40,7 @@ test("selection and branch visuals live in variant bags", () => {
     assert.ok(
       html.includes("selected: ui({ backgroundColor: tokens.color.surface_sunken })") &&
         html.includes('notSelected: ui({ backgroundColor: "transparent" })'),
-      `${stem} must move the item selection rules into s.Item variants`,
+      `${stem} must move the item selection rules into tree.Item variants`,
     );
     assert.ok(
       html.includes('branch: ui({ display: "inline-flex" })') &&
@@ -53,7 +53,7 @@ test("selection and branch visuals live in variant bags", () => {
 
 test("the loading example renders the spinner through the loading slot", () => {
   const html = read("loading");
-  assert.ok(html.includes("s.Loading(row,"), "loading must render the lazy-load slot");
+  assert.ok(html.includes("tree.Loading(row,"), "loading must render the lazy-load slot");
   assert.ok(
     html.includes('icon("loader-circle"') && html.includes('animate("spin"'),
     "the spinner stays on a decorative inner span",

@@ -11,19 +11,19 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .sort();
 
 const COMMON_CALLS = [
-  "s.ContextTrigger({",
-  "s.Positioner(",
-  "s.Content({",
-  "s.getBlocks()",
-  "s.ItemGroup(block,",
-  "s.ItemGroupLabel(block,",
-  "s.getRows(block)",
-  "s.Item(row,",
-  "s.ItemText(row,",
-  "s.ItemShortcut(row,",
-  "s.ItemIndicator(row,",
-  "s.ItemSubmenuIndicator(row,",
-  "s.Separator(block)",
+  "m.ContextTrigger({",
+  "m.Positioner(",
+  "m.Content({",
+  "m.getBlocks()",
+  "m.ItemGroup(block,",
+  "m.ItemGroupLabel(block,",
+  "m.getRows(block)",
+  "m.Item(row,",
+  "m.ItemText(row,",
+  "m.ItemShortcut(row,",
+  "m.ItemIndicator(row,",
+  "m.ItemSubmenuIndicator(row,",
+  "m.Separator(block)",
 ];
 
 const STYLE_BAGS = [
@@ -46,7 +46,7 @@ test("every example uses noun-first part and slot calls", () => {
 });
 
 test("every example keeps its styles in part and slot bags", () => {
-  const withIndicator = STEMS.filter((stem) => read(stem).includes("s.TriggerIndicator("));
+  const withIndicator = STEMS.filter((stem) => read(stem).includes("m.TriggerIndicator("));
   assert.ok(withIndicator.length > 0, "an example renders a trigger indicator");
   for (const stem of STEMS) {
     const html = read(stem);

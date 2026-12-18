@@ -14,11 +14,11 @@ test("every example wires the typeahead behind its label", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Label({") && html.includes("s.Input({"),
+      html.includes("combo.Label({") && html.includes("combo.Input({"),
       `${stem} must style the label and the typeahead input`,
     );
     assert.ok(
-      html.includes("s.Trigger({") && html.includes("s.ClearTrigger({"),
+      html.includes("combo.Trigger({") && html.includes("combo.ClearTrigger({"),
       `${stem} must style the open and clear triggers`,
     );
     assert.ok(
@@ -42,9 +42,9 @@ test("every example renders its rows through the live highlight", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.getBlocks()") &&
-        html.includes("s.getRows(block)") &&
-        html.includes("s.Item(row,"),
+      html.includes("combo.getBlocks()") &&
+        html.includes("combo.getRows(block)") &&
+        html.includes("combo.Item(row,"),
       `${stem} must render one styled row per option`,
     );
     assert.ok(
@@ -71,7 +71,7 @@ test("the multiple example reads out its committed selections", () => {
   const html = read("multiple");
   assert.ok(html.includes("multiple: true"), "multiple must run the machine in multiple mode");
   assert.ok(
-    html.includes("s.valueAsString") && html.includes("s.hasSelectedItems"),
+    html.includes("combo.valueAsString") && html.includes("combo.hasSelectedItems"),
     "multiple must render the committed selections: the field holds only the typed text",
   );
 });

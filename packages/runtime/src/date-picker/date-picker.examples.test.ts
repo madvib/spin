@@ -23,7 +23,7 @@ test("every example mounts the shared calendar", () => {
 test("the grid binds the bag that owns its column shape", () => {
   const html = read("appointment");
   assert.ok(
-    html.includes("s.Grid()"),
+    html.includes("datePick.Grid()"),
     "the grid must bind the Grid bag so columns follow the active view",
   );
 });

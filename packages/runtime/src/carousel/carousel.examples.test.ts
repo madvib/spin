@@ -13,10 +13,10 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 const HORIZONTAL = STEMS.filter((stem) => stem !== "vertical");
 const AUTOPLAY = ["autoplay", "cards", "infinite", "testimonials", "thumbnails", "vertical"];
 
-test("every example configures the carousel as s", () => {
+test("every example configures the carousel as car", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(html.includes("const s = carousel({"), `${stem} must configure the component as s`);
+    assert.ok(html.includes("const car = carousel({"), `${stem} must configure the component as s`);
   }
 });
 

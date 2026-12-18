@@ -13,7 +13,7 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every example binds the full menubar contract", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    for (const call of ["s.Root(", "s.List(", "s.Item(row,", "s.Link(row,", "s.ItemContent(row,"]) {
+    for (const call of ["nav.Root(", "nav.List(", "nav.Item(row,", "nav.Link(row,", "nav.ItemContent(row,"]) {
       assert.ok(html.includes(call), `${stem} example must bind ${call}`);
     }
   }
@@ -40,7 +40,7 @@ test("every panel floats above the page", () => {
 
 test("the trigger link is the only Link slot call per row", () => {
   for (const stem of STEMS) {
-    const uses = read(stem).match(/s\.Link\(row,/g) ?? [];
+    const uses = read(stem).match(/nav\.Link\(row,/g) ?? [];
     deepStrictEqual(
       uses.length,
       1,
@@ -53,7 +53,7 @@ test("the chevron and selected link carry their own slot styling", () => {
   for (const stem of ["basic", "grouped"]) {
     assert.ok(
       read(stem).includes(
-        '{...s.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}',
+        '{...nav.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}',
       ),
       `${stem} example must rotate its chevron through the linkIndicator slot`,
     );

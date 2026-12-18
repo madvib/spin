@@ -15,7 +15,7 @@ test("every example wires the dropzone as a labelled button", () => {
     const html = read(stem);
     for (const part of ["Dropzone(", "Label(", "HiddenInput("]) {
       assert.ok(
-        html.includes(`s.${part}`),
+        html.includes(`upload.${part}`),
         `${stem} must bind the ${part} part`,
       );
     }
@@ -26,11 +26,11 @@ test("every example renders the file rows it accepts", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.getAcceptedRows()") && html.includes("s.Item(row,"),
+      html.includes("upload.getAcceptedRows()") && html.includes("upload.Item(row,"),
       `${stem} must list one row per accepted file`,
     );
     assert.ok(
-      html.includes("s.ItemDeleteTrigger(row,"),
+      html.includes("upload.ItemDeleteTrigger(row,"),
       `${stem} must offer a delete trigger per row`,
     );
   }

@@ -14,7 +14,7 @@ test("every example binds the label its radiogroup names", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Label("),
+      html.includes("rate.Label("),
       `${stem} must render the label the control's aria-labelledby resolves`,
     );
   }
@@ -24,7 +24,7 @@ test("every example iterates its stars through the live item state", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.getItems()") && html.includes("s.Item(row,"),
+      html.includes("rate.getItems()") && html.includes("rate.Item(row,"),
       `${stem} must render one radio per item`,
     );
     assert.ok(
@@ -32,7 +32,7 @@ test("every example iterates its stars through the live item state", () => {
       `${stem} must key the lit stars on the live highlight`,
     );
     assert.ok(
-      html.includes("s.HiddenInput()"),
+      html.includes("rate.HiddenInput()"),
       `${stem} must render the hidden input that carries the value`,
     );
   }

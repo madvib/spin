@@ -12,8 +12,8 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
   .sort();
 
 const triggerStyle = (html: string): string => {
-  const at = html.indexOf("s.Trigger(row,");
-  assert.ok(at !== -1, "example must bind s.Trigger per row");
+  const at = html.indexOf("tabList.Trigger(row,");
+  assert.ok(at !== -1, "example must bind tabList.Trigger per row");
   const brace = html.indexOf("{", at);
   assert.ok(brace !== -1, "trigger style config must open");
   const close = matchBrace(html, brace, html.length);
@@ -25,12 +25,12 @@ test("every example binds the tabs root and list", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Root({"),
-      `${stem} example must bind s.Root for the tabs`,
+      html.includes("tabList.Root({"),
+      `${stem} example must bind tabList.Root for the tabs`,
     );
     assert.ok(
-      html.includes("s.List({"),
-      `${stem} example must bind s.List for the tablist`,
+      html.includes("tabList.List({"),
+      `${stem} example must bind tabList.List for the tablist`,
     );
   }
 });
@@ -39,12 +39,12 @@ test("every example binds triggers and panels per row", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Trigger(row,"),
-      `${stem} example must bind s.Trigger for each row`,
+      html.includes("tabList.Trigger(row,"),
+      `${stem} example must bind tabList.Trigger for each row`,
     );
     assert.ok(
-      html.includes("s.Content(row,"),
-      `${stem} example must bind s.Content for each row`,
+      html.includes("tabList.Content(row,"),
+      `${stem} example must bind tabList.Content for each row`,
     );
   }
 });

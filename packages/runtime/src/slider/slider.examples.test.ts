@@ -47,16 +47,16 @@ test("the marker specimens key their dots on the live value", () => {
   for (const stem of ["marks", "ticks"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Marker(row,"),
+      html.includes("range.Marker(row,"),
       `${stem} must place one marker per tick`,
     );
     assert.ok(
-      html.includes("s.value[0]"),
+      html.includes("range.value[0]"),
       `${stem} must compare each tick against the live value so the dots follow the thumb`,
     );
     assert.ok(
       html.includes('class={ui({ position: "absolute", left: "1/2", top: 0') &&
-        html.includes("backgroundColor: row < (s.value[0] ?? 0) ? tokens.color.primary : tokens.color.border_strong"),
+        html.includes("backgroundColor: row < (range.value[0] ?? 0) ? tokens.color.primary : tokens.color.border_strong"),
       `${stem} must colour under-value ticks through a typed conditional, not a data-state selector`,
     );
   }

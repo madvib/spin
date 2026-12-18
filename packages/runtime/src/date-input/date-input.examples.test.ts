@@ -12,7 +12,7 @@ test("the example mounts the input with a minimal seed", () => {
     "the example must seed nothing the component does not need",
   );
   for (const part of ["Root(", "Label(", "Control(", "Segment(", "HiddenInput("]) {
-    assert.ok(html.includes(`s.${part}`), `the example must bind the ${part} part`);
+    assert.ok(html.includes(`dateIn.${part}`), `the example must bind the ${part} part`);
   }
 });
 
@@ -29,7 +29,7 @@ test("segments highlight one at a time and placeholders read muted", () => {
     );
   }
   assert.ok(
-    html.includes("for={s.getSegments()}") && html.includes("s.Segment(row.fieldIndex,"),
+    html.includes("for={dateIn.getSegments()}") && html.includes("dateIn.Segment(row.fieldIndex,"),
     "each segment must bind its own field so the active variant follows per-segment state",
   );
 });

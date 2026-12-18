@@ -23,29 +23,29 @@ const variantsOf = (part: string): string => {
 test("the basic example binds every surface noun-first", () => {
   const html = read("basic");
   for (const call of [
-    "s.Root(",
-    "s.Label(",
-    "s.Control(",
-    "s.Trigger(",
-    "s.ValueText(",
-    "s.Indicator(",
-    "s.ClearTrigger(",
-    "s.Positioner(",
-    "s.Content(",
-    "s.List(level,",
-    "s.Item(row,",
-    "s.ItemText(row,",
-    "s.ItemIndicator(row,",
-    "s.HiddenInput()",
+    "casc.Root(",
+    "casc.Label(",
+    "casc.Control(",
+    "casc.Trigger(",
+    "casc.ValueText(",
+    "casc.Indicator(",
+    "casc.ClearTrigger(",
+    "casc.Positioner(",
+    "casc.Content(",
+    "casc.List(level,",
+    "casc.Item(row,",
+    "casc.ItemText(row,",
+    "casc.ItemIndicator(row,",
+    "casc.HiddenInput()",
   ]) {
     assert.ok(html.includes(call), `basic must bind ${call} noun-first`);
   }
   assert.ok(
-    html.includes("s.getValueTextRows()"),
+    html.includes("casc.getValueTextRows()"),
     "basic must read the committed path for the trigger readout",
   );
   assert.ok(
-    html.includes("s.getLevels()") && html.includes("s.getItems(level)"),
+    html.includes("casc.getLevels()") && html.includes("casc.getItems(level)"),
     "basic must render one list per drilled level and one row per node",
   );
 });

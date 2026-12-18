@@ -11,7 +11,7 @@ test("every authored example renders one button per item", () => {
   for (const stem of AUTHORED) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.getItems()") && html.includes("s.Item(row,"),
+      html.includes("toggle.getItems()") && html.includes("toggle.Item(row,"),
       `${stem} must render one button per item`,
     );
   }

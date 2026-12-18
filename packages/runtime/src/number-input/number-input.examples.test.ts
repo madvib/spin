@@ -14,16 +14,16 @@ test("every example wires the spinbutton behind its label", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Label("),
+      html.includes("num.Label("),
       `${stem} must render the label that names the field`,
     );
     assert.ok(
-      html.includes("s.Input("),
+      html.includes("num.Input("),
       `${stem} must bind the spinbutton contract`,
     );
     assert.ok(
-      html.includes("s.DecrementTrigger(") &&
-        html.includes("s.IncrementTrigger("),
+      html.includes("num.DecrementTrigger(") &&
+        html.includes("num.IncrementTrigger("),
       `${stem} must offer both spin triggers`,
     );
   }
@@ -33,11 +33,11 @@ test("the scrub specimen binds the rail and its cursor", () => {
   for (const stem of ["scrubber"]) {
     const html = read(stem);
     assert.ok(
-      html.includes("s.Scrubber("),
+      html.includes("num.Scrubber("),
       `${stem} must bind the scrub rail`,
     );
     assert.ok(
-      html.includes("s.Cursor("),
+      html.includes("num.Cursor("),
       `${stem} must render the cursor the rail places`,
     );
   }

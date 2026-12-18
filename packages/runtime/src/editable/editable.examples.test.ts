@@ -19,11 +19,11 @@ test("every example gates exactly one part per mode", () => {
   for (const stem of GATED) {
     const html = read(stem);
     assert.ok(
-      html.includes("show={!s.editing}") && html.includes("s.Preview("),
+      html.includes("show={!edit.editing}") && html.includes("edit.Preview("),
       `${stem} must show the preview only while previewing`,
     );
     assert.ok(
-      html.includes("show={s.editing}") && html.includes("s.Input("),
+      html.includes("show={edit.editing}") && html.includes("edit.Input("),
       `${stem} must show the input only while editing`,
     );
     deepStrictEqual(
@@ -42,7 +42,7 @@ test("the auto-resize example stacks both parts in one grid cell", () => {
   );
   assert.ok(html.includes("gridColumn: 1, gridRow: 1"), "both parts must name the same cell");
   assert.ok(
-    html.includes('edit: ui({ visibility: "invisible" })') && html.includes("s.Preview("),
+    html.includes('edit: ui({ visibility: "invisible" })') && html.includes("edit.Preview("),
     "the sizing preview must turn invisible via its edit variant while typing",
   );
 });

@@ -38,7 +38,7 @@ test("the basic example wires the entry field behind its label", () => {
 test("the combobox example seeds the options its glue picks from", () => {
   const html = read("with-combobox");
   assert.ok(
-    html.includes("combobox({items:"),
+    /combobox\(\{\s*items:/.test(html),
     "with-combobox must seed the collection, or the dropdown is permanently empty and the pick glue never fires",
   );
   assert.ok(

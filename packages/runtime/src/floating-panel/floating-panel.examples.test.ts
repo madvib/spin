@@ -15,7 +15,7 @@ test("every specimen carries the full eight-handle resize frame", () => {
     const html = read(stem);
     for (const edge of ["n", "s", "e", "w", "ne", "nw", "se", "sw"]) {
       assert.ok(
-        html.includes(`s.ResizeTrigger("${edge}"`),
+        html.includes(`panel.ResizeTrigger("${edge}"`),
         `${stem} must wire the ${edge} resize handle`,
       );
     }

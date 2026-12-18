@@ -29,17 +29,17 @@ test("every example binds its surfaces and rows noun-first", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     for (const call of [
-      "s.Root(",
-      "s.Label(",
-      "s.ValueText(",
-      "s.Content(",
-      "s.ItemGroup(block,",
-      "s.ItemGroupLabel(block,",
-      "s.Item(row,",
-      "s.ItemText(row,",
-      "s.ItemIndicator(row,",
-      "s.getBlocks()",
-      "s.getRows(block)",
+      "list.Root(",
+      "list.Label(",
+      "list.ValueText(",
+      "list.Content(",
+      "list.ItemGroup(block,",
+      "list.ItemGroupLabel(block,",
+      "list.Item(row,",
+      "list.ItemText(row,",
+      "list.ItemIndicator(row,",
+      "list.getBlocks()",
+      "list.getRows(block)",
     ]) {
       assert.ok(html.includes(call), `${stem} must bind ${call} noun-first`);
     }
