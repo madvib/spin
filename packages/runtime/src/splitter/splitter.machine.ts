@@ -685,4 +685,5 @@ const def = {
 >;
 
 export type SplitterApi = ApiOf<typeof def>;
+/** Splitter for resizing adjacent panels with draggable handles. Includes root, panel, handle and indicator slots. */
 export const splitter = defineComponent(def);

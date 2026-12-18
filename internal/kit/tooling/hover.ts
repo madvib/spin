@@ -384,7 +384,15 @@ function normalizeHoverText(node: HoverNodeLike): string | null {
   sig = sig.replace(/^(const|let|var|function|class|interface|type|enum|namespace)\s+/, "");
   sig = sig.replace(/\s+import [\w$]+$/, "");
   sig = sig.replace(/^([\w$][\w$.[\]"']*): \(/, "$1(");
-  if (sig === "" || sig.length > MAX_TEXT) return null;
+  if (sig === "") return null;
+  let earlyDocs = (node.docs ?? "").trim();
+  for (const [name, text] of node.tags ?? []) {
+    earlyDocs += `\n\n@${name}${text !== undefined && text !== "" ? ` ${text}` : ""}`;
+  }
+  const targetName = typeof node.target === "string" ? node.target : "";
+  if (sig.length > MAX_TEXT || sig.includes("DefinedComponent")) {
+    return earlyDocs !== "" && targetName !== "" ? `${targetName}(args)\n\n${earlyDocs.trim()}` : null;
+  }
   if (sig.startsWith("import ") && !sig.includes("(")) return null;
   if (SKIP_TEXTS.has(sig) || BARE_TYPE_NAME.test(sig)) return null;
   if (/^[\w$]+: (string|number|boolean|unknown|any|void|never|object|symbol|bigint)$/.test(sig)) return null;
@@ -472,8 +480,18 @@ async function main(): Promise<void> {
   const byHash: Record<string, [number, number, number][]> = {};
   const t0 = Date.now();
   let requests = 0;
+  const sourceHash = createHash("sha256");
+  for (const dir of ["packages/runtime/src", "packages/spinnaret/src", "packages/primitives/src/primitives"]) {
+    const files: string[] = [];
+    walk(join(ROOT, dir), /\.tsx?$/, files);
+    for (const file of files.sort()) {
+      sourceHash.update(file);
+      sourceHash.update(readFileSync(file, "utf8"));
+    }
+  }
   const cacheOptionsKey = createHash("sha256")
     .update(JSON.stringify(compilerOptions()))
+    .update(sourceHash.digest("hex"))
     .digest("hex")
     .slice(0, 16);
   let cache: Record<string, HoverNodeLike[]> = {};

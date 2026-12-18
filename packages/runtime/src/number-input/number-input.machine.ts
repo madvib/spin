@@ -648,4 +648,5 @@ export const def = {
 >;
 
 export type NumberInputApi = ApiOf<typeof def>;
+/** Number input for entering and stepping numeric values. Includes root, label, control, input, value text, increment/decrement triggers and scrubber. */
 export const numberInput = defineComponent(def);

@@ -272,4 +272,5 @@ export const def = {
 
 export type PaginationApi = ApiOf<typeof def>;
 
+/** Pagination for moving between pages and changing page size. Includes root, first/prev/next/last triggers and item/ellipsis slots. */
 export const pagination = defineComponent(def);

@@ -2,6 +2,7 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import { ELEMENT_ROLES } from "@spinjs/theme";
 import * as library from "@spinjs/spin/machines";
 import { A, Navigate, useParams } from "@solidjs/router";
@@ -186,6 +187,15 @@ export default function ComponentPage(): JSX.Element {
               }}
             </For>
           </Section>
+
+          <Show when={PRIMITIVE_SOURCES[entry()!.id]}>
+            <Section title="Definition">
+              <Markdown
+                text={`The shipped definition. \`spin primitive copy ${entry()!.id}\` vendors it into \`spin/primitives/\` as your override; projects override by defining their own under the same name.`}
+              />
+              <Code lang="ts" code={PRIMITIVE_SOURCES[entry()!.id]!} />
+            </Section>
+          </Show>
 
           <Show when={entry()!.id !== "icon"}>
             <Section title="Customize the definition">

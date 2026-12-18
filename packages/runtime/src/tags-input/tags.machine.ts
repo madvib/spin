@@ -1108,4 +1108,5 @@ export const def = {
 >;
 
 export type TagsApi = ApiOf<typeof def>;
+/** Tags input for entering and editing a list of tags. Includes root, label, control, input, clear trigger and item slots. */
 export const tags = defineComponent(def);

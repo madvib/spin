@@ -1191,4 +1191,5 @@ export const def = {
 >;
 
 export type CascadeApi = ApiOf<typeof def>;
+/** Cascade select for choosing values across hierarchical levels. Includes root, label, control, trigger, positioner, content and list/item slots. */
 export const cascade = defineComponent(def);

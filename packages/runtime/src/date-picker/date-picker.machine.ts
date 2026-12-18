@@ -843,4 +843,5 @@ const def = {
 >;
 
 export type DatePickerApi = ApiOf<typeof def>;
+/** Date picker for selecting dates from a calendar popover. Includes trigger, content, grid, labels, view controls and cell slots. */
 export const datePicker = defineComponent(def);

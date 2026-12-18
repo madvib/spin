@@ -1020,4 +1020,5 @@ export const def = {
 >;
 
 export type ColorPickerApi = ApiOf<typeof def>;
+/** Color picker for choosing and editing a color across formats. Includes trigger, content, area, channel sliders, swatches and a hidden input. */
 export const colorPicker = defineComponent(def);

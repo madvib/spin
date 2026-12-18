@@ -390,4 +390,5 @@ export const def = {
 >;
 
 export type TimerApi = ApiOf<typeof def>;
+/** Timer for counting down or up with start, pause and reset controls. Includes root, area, progress, control and item/action slots. */
 export const timer = defineComponent(def);

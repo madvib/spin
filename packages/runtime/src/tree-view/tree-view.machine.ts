@@ -794,4 +794,5 @@ export const def = {
 >;
 
 export type TreeApi = ApiOf<typeof def>;
+/** Tree view for navigating and selecting hierarchical items. Includes root, tree, label, value text and item/branch/checkbox/loading slots. */
 export const treeView = defineComponent(def);

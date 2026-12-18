@@ -174,4 +174,5 @@ export const def = {
 >;
 
 export type TabsApi = ApiOf<typeof def>;
+/** Tabs for switching between tab triggers and content panels. Includes root, list, trigger and content parts. */
 export const tabs = defineComponent(def);

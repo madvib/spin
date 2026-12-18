@@ -565,4 +565,5 @@ export const def = {
 >;
 
 export type PinInputApi = ApiOf<typeof def>;
+/** Pin input for entering a fixed-length code across inputs. Includes root, label, control, hidden input and input slots. */
 export const pinInput = defineComponent(def);

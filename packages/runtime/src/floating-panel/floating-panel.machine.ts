@@ -446,4 +446,5 @@ export const def = {
   FloatingPanelState
 >;
 export type FloatingPanelApi = ApiOf<typeof def>;
+/** Floating panel for a draggable, resizable and stageable overlay. Includes trigger, positioner, content, drag/stage/close/resize triggers. */
 export const floatingPanel = defineComponent(def);

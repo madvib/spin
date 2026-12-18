@@ -785,4 +785,5 @@ export const def = {
 >;
 
 export type CarouselApi = ApiOf<typeof def>;
+/** Carousel for paging through slides with drag, autoplay and indicators. Includes control, item group, prev/next triggers, indicator group and progress parts. */
 export const carousel = defineComponent(def);

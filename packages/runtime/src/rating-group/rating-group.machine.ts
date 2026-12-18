@@ -292,4 +292,5 @@ export const def = {
 >;
 
 export type RatingGroupApi = ApiOf<typeof def>;
+/** Rating group for choosing a rating from a row of items. Includes root, label, control, hidden input and item slots. */
 export const ratingGroup = defineComponent(def);

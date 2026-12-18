@@ -112,4 +112,5 @@ export const def = {
 >;
 
 export type AvatarApi = ApiOf<typeof def>;
+/** Avatar showing an image with a fallback while tracking loading status. Composed of root, image and fallback parts. */
 export const avatar = defineComponent(def);

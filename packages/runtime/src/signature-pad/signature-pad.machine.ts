@@ -351,4 +351,5 @@ export const def = {
 >;
 
 export type SignaturePadApi = ApiOf<typeof def>;
+/** Signature pad for drawing signatures on a canvas. Includes root, label, control, segment, preview, guide, clear trigger and hidden input. */
 export const signaturePad = defineComponent(def);

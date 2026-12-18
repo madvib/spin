@@ -410,4 +410,5 @@ export const def = {
 >;
 
 export type FileUploadApi = ApiOf<typeof def>;
+/** File upload for selecting files through a picker or dropzone. Includes root, label, dropzone, hidden input, item group and clear trigger. */
 export const fileUpload = defineComponent(def);

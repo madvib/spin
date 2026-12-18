@@ -254,4 +254,5 @@ export const def = {
 
 export type TocApi = ApiOf<typeof def>;
 
+/** Table of contents for navigating headings and tracking the active section. Includes root, nav, title, list, indicator, item and link parts. */
 export const toc = defineComponent(def);

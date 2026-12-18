@@ -568,4 +568,5 @@ const rowsFor = (items: readonly unknown[]): readonly AsyncListRow[] => {
 };
 
 export type AsyncListApi = ApiOf<typeof def>;
+/** Async list for loading, filtering and sorting items from an async source. Includes root, progress, list, empty, error, filter input, reload, load more and sentinel parts. */
 export const asyncList = defineComponent(def);

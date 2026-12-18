@@ -313,4 +313,5 @@ export const def = {
 >;
 
 export type ToggleGroupApi = ApiOf<typeof def>;
+/** Toggle group for selecting one or more toggle items. Includes root and item slots. */
 export const toggleGroup = defineComponent(def);

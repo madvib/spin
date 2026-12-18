@@ -226,4 +226,5 @@ export const def = {
 >;
 
 export type NavigationMenuApi = ApiOf<typeof def>;
+/** Navigation menu for showing links and content panels. Includes root, list and item/link/item content slots. */
 export const navigationMenu = defineComponent(def);

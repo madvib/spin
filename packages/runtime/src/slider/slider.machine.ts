@@ -472,4 +472,5 @@ export const def = {
 >;
 
 export type SliderApi = ApiOf<typeof def>;
+/** Slider for choosing one or more values along a track. Includes root, label, value text, control, track, range and thumb/marker slots. */
 export const slider = defineComponent(def);

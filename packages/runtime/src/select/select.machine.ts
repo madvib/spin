@@ -786,4 +786,5 @@ export const def = {
 >;
 
 export type SelectApi = ApiOf<typeof def>;
+/** Select for choosing options from a popover list. Includes trigger, value text, positioner, content, list and item slots. */
 export const select = defineComponent(def);

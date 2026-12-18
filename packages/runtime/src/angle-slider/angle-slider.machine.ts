@@ -457,4 +457,5 @@ const def = {
 >;
 
 export type AngleSliderApi = ApiOf<typeof def>;
+/** Angle slider for choosing an angle by dragging around a circular control. Includes root, label, control, thumb, value text, marker group and hidden input parts. */
 export const angleSlider = defineComponent(def);

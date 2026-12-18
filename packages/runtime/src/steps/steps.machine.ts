@@ -325,4 +325,5 @@ export const def = {
 
 export type StepsApi = ApiOf<typeof def>;
 
+/** Steps for navigating a multi-step flow. Includes root, list, progress and item/trigger/content/indicator/separator slots. */
 export const steps = defineComponent(def);

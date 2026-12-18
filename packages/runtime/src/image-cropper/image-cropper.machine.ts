@@ -753,4 +753,5 @@ export const def = {
 >;
 
 export type ImageCropperApi = ApiOf<typeof def>;
+/** Image cropper for panning, zooming and rotating an image selection. Includes viewport, image, selection, handles and grid parts. */
 export const imageCropper = defineComponent(def);

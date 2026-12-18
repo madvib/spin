@@ -912,4 +912,5 @@ export const def = {
 >;
 
 export type MenuApi = ApiOf<typeof def>;
+/** Menu for opening an anchored menu and selecting items, including submenus. Includes trigger, positioner, content and item/group slots. */
 export const menu = defineComponent(def);

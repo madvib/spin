@@ -676,4 +676,5 @@ const sameKeys = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
 export type ListboxApi = ApiOf<typeof def>;
+/** Listbox for selecting one or more options from a list. Includes root, label, value text, content and item slots. */
 export const listbox = defineComponent(def);

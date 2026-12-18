@@ -519,4 +519,5 @@ const reportOutside = (scope: ScopeLike, event: InteractOutsideEvent): void => {
 };
 
 export type EditableApi = ApiOf<typeof def>;
+/** Editable for switching between a preview and an inline text input. Includes root, area, label, input, preview and edit/submit/cancel triggers. */
 export const editable = defineComponent(def);

@@ -466,4 +466,5 @@ export const def = {
 >;
 
 export type TourApi = ApiOf<typeof def>;
+/** Tour for guiding users through steps with spotlighted targets. Includes root, backdrop, spotlight, positioner, content and navigation triggers. */
 export const tour = defineComponent(def);

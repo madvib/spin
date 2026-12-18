@@ -288,4 +288,5 @@ export const def = {
 >;
 
 export type ModePickerApi = ApiOf<typeof def>;
+/** Mode picker for cycling through display modes. Composed of root, trigger, icon and label parts. */
 export const modePicker = defineComponent(def);

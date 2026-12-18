@@ -1084,4 +1084,5 @@ export const def = {
 >;
 
 export type ComboboxApi = ApiOf<typeof def>;
+/** Combobox pairing a text input with a filtered listbox. Includes root, label, control, input, trigger, content, list and item slots. */
 export const combobox = defineComponent(def);

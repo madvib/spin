@@ -515,4 +515,5 @@ export const def = {
 >;
 
 export type DateInputApi = ApiOf<typeof def>;
+/** Date input for entering a date through segmented fields. Composed of segment, root, label, control and hidden input parts. */
 export const dateInput = defineComponent(def);

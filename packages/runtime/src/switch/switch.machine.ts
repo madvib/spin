@@ -139,6 +139,7 @@ export function attachSwitch(el: Element): SwitchApi {
   };
 }
 
+/** Switch toggling a boolean value. Provides root, control, thumb, on/off label and hidden checkbox parts. */
 export const switchComponent = defineComponent({
   name: SCOPE,
   attach: {

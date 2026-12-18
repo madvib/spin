@@ -673,4 +673,5 @@ const def = {
   },
 } satisfies ComponentDef<ToastContext, ToastEvents, Record<string, unknown>, ToastArgs, ToastState>;
 export type ToastApi = ApiOf<typeof def>;
+/** Toast for creating and managing stacked notifications. Includes a group part plus toast, title, description, action and close slots. */
 export const toast = defineComponent(def);

@@ -439,4 +439,5 @@ export const def = {
 >;
 
 export type ThemePickerApi = ApiOf<typeof def>;
+/** Theme picker for choosing a theme from a popover list. Includes trigger, positioner, content, list and item slots. */
 export const themePicker = defineComponent(def);
