@@ -2,9 +2,10 @@
  * The one theme + appearance control every spin app uses.
  *
  * A single cycle button for appearance (light → dark → system, driven by
- * `@spinjs/spin/mode-picker`) and a dropdown for the theme (driven
- * by `@spinjs/spin/theme-picker`, with live swatches painted by the
- * stylesheet's own cascade). Names carry themes; icons carry appearance.
+ * the mode-picker factory in `@spinjs/spin/machines`) and a dropdown for the
+ * theme (driven by the theme-picker factory from the same door, with live
+ * swatches painted by the stylesheet's own cascade). Names carry themes;
+ * icons carry appearance.
  *
  * The control reads a {@link ThemeState}. An app that serves the shipped
  * languages uses the default one; an app that serves its own projects' themes

@@ -319,6 +319,7 @@ function hostSeedFiles(): Record<string, string> {
         importMap: {
           "@spinjs/spin": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/index.js`,
           "@spinjs/spin/primitives": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/primitives.js`,
+          "@spinjs/spin/machines": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/machines.js`,
           "@spinjs/dev/vent": `${base}/npm:@spinjs/dev@${SPIN_VERSION}/dist/plugin/vent.js`,
           // Third-party bare deps of the traced vent graph, pinned to the
           // same versions @spinjs/dev depends on.
