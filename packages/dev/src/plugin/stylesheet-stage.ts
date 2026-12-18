@@ -887,7 +887,7 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
     name: "spin",
     enforce: "pre",
     async buildStart() {
-      await bindOverlayFile(join(root, ".spin", "overlay.json"));
+      await bindOverlayFile(join(root, "node_modules/.cache/spin/overlay.json"));
       cachedFiles = null;
       cachedBrandTokens = undefined;
       cachedBrandIcons = undefined;
@@ -896,11 +896,15 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
     },
     watchChange(id: string) {
       const path = (id.split("?")[0] ?? id).replace(/\\/g, "/");
-      if (path.includes("/node_modules/")) return;
+      if (
+        path.includes("/node_modules/") &&
+        path !== join(root, "node_modules/.cache/spin/overlay.json").replace(/\\/g, "/")
+      )
+        return;
       // Generated files never trigger: the brand-types write would
       // otherwise refresh itself in a loop.
       if (path.endsWith("/tokens.d.ts") || path.endsWith("/icons.d.ts")) return;
-      if (path === join(root, ".spin", "overlay.json").replace(/\\/g, "/")) {
+      if (path === join(root, "node_modules/.cache/spin/overlay.json").replace(/\\/g, "/")) {
         void (async () => {
           const { readFile } = await import("node:fs/promises");
           try {

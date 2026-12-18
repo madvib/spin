@@ -18,7 +18,7 @@ const root = canonicalProjectRoot(flagValue("--root") ?? process.cwd());
 const port = flagValue("--port");
 const hostname = flagValue("--host");
 const sessionId = randomUUID();
-await bindOverlayFile(join(root, ".spin", "overlay.json"));
+await bindOverlayFile(join(root, "node_modules/.cache/spin/overlay.json"));
 const daemon = await startDaemon({
   root,
   app: createSpinApp({ root, base: "/rpc", sessionId }),
