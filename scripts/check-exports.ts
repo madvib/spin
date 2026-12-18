@@ -108,20 +108,22 @@ async function checkExampleRegistration(
   findings: Findings,
 ): Promise<void> {
   if (name !== "runtime") return;
-  if (!pkg.sideEffects?.includes("./dist/examples.js")) {
-    findings.fail(`${name}: the packed example gallery is not marked as a side effect`);
+  if (!pkg.sideEffects?.includes("./dist/*/examples/*.js")) {
+    findings.fail(`${name}: compiled examples are not marked as side effects`);
   }
 
   const dir = join(PACKAGES_DIR, name);
   const src = join(dir, "src");
-  const expected = (await walk(src))
+  const machineStems = (await walk(src))
     .filter((file) => /\/examples\/[^/]+\.spin$/.test(file))
     .map((file) => {
       const parts = file.split(/[\\/]/);
-      const machine = parts.at(-3) ?? "";
-      const stem = parts.at(-1)?.replace(/\.spin$/, "") ?? "";
-      return `${machine}-${stem}`;
+      return {
+        machine: parts.at(-3) ?? "",
+        stem: parts.at(-1)?.replace(/\.spin$/, "") ?? "",
+      };
     });
+  const expected = machineStems.map(({ machine, stem }) => `${machine}-${stem}`);
   const registered = new Set<string>();
   class RegisteredElement {}
   const registry = {
@@ -133,10 +135,13 @@ async function checkExampleRegistration(
   globalThis.HTMLElement = RegisteredElement as unknown as typeof HTMLElement;
   globalThis.customElements = registry as unknown as CustomElementRegistry;
   try {
-    const entry = join(dir, "dist", "examples.js");
-    await import(`${pathToFileURL(entry).href}?spin-dist-check`);
+    let index = 0;
+    for (const { machine, stem } of machineStems) {
+      const entry = join(dir, "dist", machine, "examples", `${stem}.js`);
+      await import(`${pathToFileURL(entry).href}?spin-dist-check-${index++}`);
+    }
   } catch (error) {
-    findings.fail(`${name}: the packed example gallery failed to load: ${String(error).slice(0, 120)}`);
+    findings.fail(`${name}: a packed example failed to load: ${String(error).slice(0, 120)}`);
   } finally {
     globalThis.HTMLElement = previousElement;
     globalThis.customElements = previousRegistry;
@@ -144,7 +149,7 @@ async function checkExampleRegistration(
   const missing = expected.filter((tag) => !registered.has(tag));
   if (missing.length > 0) {
     findings.fail(
-      `${name}: the packed example gallery registers ${expected.length - missing.length} ` +
+      `${name}: packed examples register ${expected.length - missing.length} ` +
         `of ${expected.length} example elements; missing ${missing.slice(0, 5).join(", ")}`,
     );
   }
@@ -185,13 +190,9 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
       );
     }
   }
-  for (const subpath of sourcePaths) {
-    if (!publishedPaths.includes(subpath)) {
-      findings.fail(
-        `${name}: ${subpath} is exported by exports and missing from ` + `publishConfig.exports`,
-      );
-    }
-  }
+  // Workspace-only doors (in exports, absent from publishConfig.exports) are
+  // allowed: internal tooling resolves them from source, and the dist prune
+  // keeps their files out of the tarball (the unreachable rule backstops).
   for (const subpath of publishedPaths) {
     if (!sourcePaths.includes(subpath)) continue;
     const source = rawExports[subpath];
@@ -279,8 +280,13 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   // two are one file's worth of contract. The studio bundle is the one
   // exception: it ships as static files the dev server mounts, not as
   // modules a subpath imports, so it is expected rather than reachable.
+  // Compiled examples are the second exception: the plugin addresses them
+  // by path, so they ship reachable-by-path and registrable per file.
   const shipped = (await walk(dist)).filter(
-    (file) => !file.startsWith("studio/") && !/\/examples\/[^/]+\.spin$/.test(file),
+    (file) =>
+      !file.startsWith("studio/") &&
+      !/\/examples\/[^/]+\.spin$/.test(file) &&
+      !/\/examples\/[^/]+\.js$/.test(file),
   );
   const reachable = await reachableFiles(
     dist,

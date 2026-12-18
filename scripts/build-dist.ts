@@ -558,9 +558,14 @@ async function prepare(
   return { dir, copyDir, copySrc, manifest, entryFiles, declarationExports };
 }
 
-/** The files the package's export map names, as paths under the dist. */
+/** The files the package's publish map names, as paths under the dist. */
 function publishedTargets(prepared: Prepared): string[] {
   const targets: string[] = [];
+  for (const target of Object.values(prepared.manifest.publishExports)) {
+    if (target.default !== undefined) targets.push(target.default.replace(/^\.\/dist\//, ""));
+    if (target.types !== undefined) targets.push(target.types.replace(/^\.\/dist\//, ""));
+  }
+  if (targets.length > 0) return targets;
   for (const file of prepared.entryFiles) {
     const module = file.replace(/^\.\/src\//, "").replace(/\.tsx?$/, ".js");
     targets.push(module);
