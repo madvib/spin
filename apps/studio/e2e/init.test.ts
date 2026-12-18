@@ -80,7 +80,7 @@ test("setup inspects before writing, previews the real design, and applies a rev
       const errors: string[] = [];
       p.on("pageerror", (error) => errors.push(String(error)));
       p.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
+        if (message.type() === "error") errors.push(`${message.text()} @ ${message.location().url}`);
       });
       await p.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
       await p.waitForTimeout(600);
@@ -303,7 +303,7 @@ test("package-only setup opens in Studio and saves an edit without app config", 
       const errors: string[] = [];
       p.on("pageerror", (error) => errors.push(String(error)));
       p.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
+        if (message.type() === "error") errors.push(`${message.text()} @ ${message.location().url}`);
       });
       await p.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
       await p.waitForTimeout(600);
