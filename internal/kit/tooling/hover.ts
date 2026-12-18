@@ -220,7 +220,7 @@ function stringLiteralsOf(file: string): string[] {
 
 async function enumerate(): Promise<void> {
   const contentDir = join(ROOT, "apps/docs/src/content");
-  for (const name of readdirSync(contentDir).filter((n) => n.endsWith(".md"))) {
+  for (const name of readdirSync(contentDir).filter((n) => n.endsWith(".md")).sort()) {
     const text = readFileSync(join(contentDir, name), "utf8");
     let lang = "";
     let body: string[] = [];
