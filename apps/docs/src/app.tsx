@@ -185,7 +185,7 @@ function WorkWithMeLink(): JSX.Element {
         }),
       )}
     >
-      Work with me
+      👋 Work with me
     </a>
   );
 }
