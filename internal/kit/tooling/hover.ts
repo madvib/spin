@@ -20,6 +20,7 @@ const RUNTIME_NAMES = [
   ...Object.keys(await import("@spinjs/spin/machines")),
 ];
 const PRIMITIVE_NAMES = Object.keys(await import("@spinjs/primitives"));
+const SPINNARET_NAMES = Object.keys(await import("@spinjs/spinnaret/runtime"));
 
 function syntheticHeader(text: string): string {
   const used = (names: readonly string[]): string[] =>
@@ -29,10 +30,14 @@ function syntheticHeader(text: string): string {
   if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/spin";`);
   const pr = used(PRIMITIVE_NAMES);
   if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/primitives";`);
+  const sp = used(SPINNARET_NAMES);
+  if (sp.length > 0) parts.push(`import { ${sp.join(", ")} } from "@spinjs/spinnaret/runtime";`);
   if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);
   return parts.length > 0 ? `${parts.join("\n")}\n` : "";
 }
 import { formatExampleHtml, formatSpecimenSource, hashString, rewriteExampleImports } from "../src/code.ts";
+import { componentExamples } from "@spinjs/primitives/fixtures";
+import { designLanguages, resolveTheme } from "@spinjs/theme";
 import { EXAMPLE_DESIGN_SYSTEM, primitiveExampleSource } from "../src/primitive-example.ts";
 
 const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -394,6 +399,54 @@ function normalizeHoverText(node: HoverNodeLike): string | null {
   return docs === "" ? sig : `${sig}\n\n${docs}`;
 }
 
+const FACTORY_NOTES = new Map<string, string>();
+for (const fixture of Object.values(componentExamples)) {
+  const note = fixture.note?.trim();
+  if (note === undefined || note === "") continue;
+  FACTORY_NOTES.set(fixture.id, note);
+  const camel =
+    fixture.id === "switch"
+      ? "switchInput"
+      : fixture.id
+          .split("-")
+          .map((part, index) => (index === 0 ? part : part[0]!.toUpperCase() + part.slice(1)))
+          .join("");
+  FACTORY_NOTES.set(camel, note);
+}
+
+const MINIMAL_LIGHT = resolveTheme(designLanguages.minimal, "light").values;
+
+function tokenValue(path: string): string | undefined {
+  let current: unknown = MINIMAL_LIGHT[path];
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (typeof current !== "string") break;
+    const alias = /^\{([^{}]+)\}$/.exec(current.trim());
+    if (alias === null) break;
+    current = MINIMAL_LIGHT[alias[1]!.trim()];
+  }
+  return current === undefined || current === null ? undefined : String(current);
+}
+
+function enrichHover(
+  target: string,
+  synth: string,
+  start: number,
+  end: number,
+  text: string,
+): string {
+  let out = text;
+  const note = FACTORY_NOTES.get(target);
+  if (note !== undefined && !out.includes(note)) out += `\n\n${note}`;
+  const around = synth.slice(Math.max(0, start - 48), end);
+  const tokenMatch = /(tokens(?:\.[\w$]+)+)/.exec(around);
+  if (tokenMatch !== null) {
+    const path = tokenMatch[1]!.slice("tokens.".length);
+    const value = tokenValue(path);
+    if (value !== undefined) out += `\n\n--${path.replaceAll(".", "-")}: ${value} (minimal, light)`;
+  }
+  return out;
+}
+
 async function main(): Promise<void> {
   const checkOnly = process.argv.includes("--check");
   await enumerate();
@@ -462,8 +515,15 @@ async function main(): Promise<void> {
     for (const node of hovers) {
       if (node.start === undefined || node.length === undefined) continue;
       if (inImport(node.start)) continue;
-      const text = normalizeHoverText(node);
-      if (text === null) continue;
+      const normalized = normalizeHoverText(node);
+      if (normalized === null) continue;
+      const text = enrichHover(
+        typeof node.target === "string" ? node.target : "",
+        snippet.synth,
+        node.start,
+        node.start + node.length,
+        normalized,
+      );
       const start = node.start;
       const end = start + node.length;
       const key = `${start}:${end}`;

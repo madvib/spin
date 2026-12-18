@@ -8,7 +8,7 @@
  */
 
 import type { UnpluginOptions } from "unplugin";
-import { relative } from "node:path";
+import { dirname, relative } from "node:path";
 import {
   renderComponentsModule,
   resolveIncludes,
@@ -97,7 +97,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
   const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
   let projectRoot = process.cwd();
   let inspectionModule = options.inspectionModule;
-  let cachedPrefix: string | undefined;
+  const cachedPrefixes = new Map<string, string>();
   let loadedIntegration: LoadedSpinIntegration | undefined;
   let integration: SpinIntegration | undefined;
   const integrationOf = async (): Promise<SpinIntegration | undefined> => {
@@ -106,7 +106,7 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     if (loaded !== loadedIntegration) {
       loadedIntegration = loaded;
       integration = loaded.integration;
-      cachedPrefix = undefined;
+      cachedPrefixes.clear();
     }
     return integration;
   };
@@ -127,9 +127,12 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     const cfg = await integrationOf();
     const prefix = options.prefix ?? cfg?.prefix;
     if (prefix !== undefined) return prefix;
-    if (cachedPrefix !== undefined) return cachedPrefix;
-    cachedPrefix = await prefixForFile(file, options);
-    return cachedPrefix;
+    const key = dirname(file);
+    const cached = cachedPrefixes.get(key);
+    if (cached !== undefined) return cached;
+    const resolved = await prefixForFile(file, options);
+    cachedPrefixes.set(key, resolved);
+    return resolved;
   };
   const resolvedDirFor = async (file?: string): Promise<string> => {
     const clean = file?.split("?")[0]?.replace(/\\/g, "/");

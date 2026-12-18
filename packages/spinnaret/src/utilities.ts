@@ -289,6 +289,10 @@ export function utilityClassName(decl: UtilityDecl): string {
   return `u-${head}${decl.prop}_${serializeValue(decl.value)}`;
 }
 
+/**
+ * Compiles typed style props into generated class names, resolving token
+ * references against the active design language.
+ */
 export function ui(props: UiProps): string {
   const { decls, rejected } = flattenUiProps(props as Record<string, unknown>, (value) =>
     value === undefined ? null : (value as StyleValue),

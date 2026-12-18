@@ -502,7 +502,7 @@ export function Specimen(props: SpecimenProps): JSX.Element {
                     maxWidth: tokens.breakpoint.xl,
                     minWidth: 0,
                     flexDirection: "column",
-                    alignItems: "stretch",
+                    alignItems: "center",
                   }),
                   props.stage ?? "",
                 )}
