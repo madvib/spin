@@ -11,6 +11,7 @@ import {
   type SpinClient,
 } from "../../src/api/index.ts";
 import { startDaemon, type Daemon } from "@spinjs/server/daemon";
+import { clearOverlay } from "@spinjs/server/project";
 import {
   canonicalProjectRoot,
   clearStudioPresence,
@@ -30,6 +31,7 @@ const daemons: Daemon[] = [];
 const readers: Array<ReadableStreamDefaultReader<Uint8Array>> = [];
 
 afterEach(async () => {
+  clearOverlay();
   clearStudioPresence();
   for (const reader of readers.splice(0)) await reader.cancel().catch(() => {});
   for (const daemon of daemons.splice(0)) daemon.close();

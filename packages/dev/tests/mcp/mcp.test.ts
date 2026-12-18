@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
+import { clearOverlay } from "@spinjs/server/project";
 import { createSpinClient, type SpinClient, createSpinApp } from "../../src/api/index.ts";
 import { designLanguages, parseTokens, setToken, treeToJson } from "@spinjs/theme";
 import { Client } from "@modelcontextprotocol/client";
@@ -40,6 +41,7 @@ describe("the spin MCP server", () => {
   let mcp: Client;
 
   before(async () => {
+    clearOverlay();
     dir = mkdtempSync(join(tmpdir(), "spin-mcp-"));
     mkdirSync(join(dir, "spin", "sample"), { recursive: true });
 
@@ -67,6 +69,7 @@ describe("the spin MCP server", () => {
   });
 
   after(async () => {
+    clearOverlay();
     await mcp.close();
     daemon.close();
     rmSync(dir, { recursive: true, force: true });

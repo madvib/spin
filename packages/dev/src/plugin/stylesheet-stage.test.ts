@@ -2,7 +2,7 @@ import assert, { deepStrictEqual } from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { test } from "bun:test";
+import { beforeAll, test } from "bun:test";
 import { designLanguages, type ThemeDocument } from "@spinjs/theme";
 import { build, createServer } from "vite";
 import {
@@ -14,6 +14,10 @@ import { spin } from "./plugin.ts";
 import { spinStylesheetStage } from "./stylesheet-stage.ts";
 import type { SpinPluginOptions } from "./project-sources.ts";
 import { createWorkbenchSnapshotStore } from "../workbench/snapshot.ts";
+
+beforeAll(() => {
+  clearOverlay();
+});
 
 test("apiBase configures the injected workbench launcher", async () => {
   const cases: { options: SpinPluginOptions; expected?: string }[] = [
