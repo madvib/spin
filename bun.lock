@@ -219,6 +219,7 @@
         "@spinjs/dev": "workspace:*",
         "@spinjs/primitives": "workspace:*",
         "@spinjs/spinnaret": "workspace:*",
+        "@spinjs/theme": "workspace:*",
         "linkedom": "^0.18.0",
       },
       "peerDependencies": {
