@@ -3,7 +3,7 @@ import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
-import * as library from "@spinjs/spin";
+import * as library from "@spinjs/spin/machines";
 import { A, Navigate, useParams } from "@solidjs/router";
 import { EXAMPLE_DESIGN_SYSTEM, primitiveExampleSource, Specimen, type CatalogEntry } from "@spinjs/kit";
 import { CATALOG } from "../../shell/catalog.ts";
