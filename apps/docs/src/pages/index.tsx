@@ -1014,19 +1014,6 @@ export default function Home(): JSX.Element {
                 >
                   Components
                 </A>
-                <A
-                  href="/studio"
-                  role="button"
-                  class={cx(
-                    button({ tone: "secondary" }),
-                    ui({
-                      display: { base: "none", sm: "inline-flex" },
-                      textDecorationLine: "none",
-                    }),
-                  )}
-                >
-                  Try Studio
-                </A>
               </div>
 
               <div
@@ -1846,13 +1833,6 @@ export default function Home(): JSX.Element {
                     paddingTop: tokens.spacing[1],
                   })}
                 >
-                  <A
-                    href="/studio"
-                    role="button"
-                    class={cx(button({ size: "sm" }), ui({ textDecorationLine: "none" }))}
-                  >
-                    Try Studio with a sample →
-                  </A>
                   <A
                     href="/docs/getting-started/quickstart"
                     role="button"

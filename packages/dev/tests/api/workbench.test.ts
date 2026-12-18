@@ -196,19 +196,18 @@ describe("issue evidence over HTTP", () => {
 });
 
 describe("workbench host", () => {
-  it("switches the library flag and editor mount with the side root", async () => {
+  it("switches the library flag with the side root", async () => {
     const dir = mkdtempSync(join(tmpdir(), "spin-workbench-host-"));
     try {
       const studio = join(dir, "studio");
       mkdirSync(studio, { recursive: true });
-      writeFileSync(join(studio, "index.html"), "<!doctype html>");
       const app = createSpinApp({ root: dir, base: "/__spin/rpc", studioDir: studio });
       const host = await app.request("/__spin/studio/");
       const html = await host.text();
       deepStrictEqual(html.includes('src="/__spin/workbench/workbench.js"'), true);
       deepStrictEqual(html.includes("?library"), false);
       const moved = await app.request("/__spin/studio/themes/type");
-      deepStrictEqual(moved.headers.get("location"), "/__spin/editor/themes/type");
+      deepStrictEqual(moved.status, 404);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

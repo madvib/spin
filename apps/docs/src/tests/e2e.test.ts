@@ -1414,7 +1414,7 @@ describe("guide demos", () => {
   }, 30000);
 });
 
-describe("search and studio", () => {
+describe("search", () => {
   test("Control+k opens search and Enter navigates", async () => {
     const page = await newPage();
     await page.goto(`${URL}/docs/getting-started/overview`, {
@@ -1494,30 +1494,4 @@ describe("search and studio", () => {
     await page.close();
   }, 60000);
 
-  test("Studio opens across the window and returns to the site", async () => {
-    const page = await newPage();
-    try {
-      await page.goto(`${URL}/studio`);
-      const workspace = page.getByRole("main").locator("iframe");
-      const frame = workspace.contentFrame();
-      const bar = frame.locator("header").first();
-      await bar.waitFor({ timeout: 30000 });
-      const nav = frame.locator('[data-testid="studio-nav"]').first();
-      await nav.waitFor({ timeout: 30000 });
-      const bounds = await nav.boundingBox();
-      const toolbar = await bar.boundingBox();
-      expect(bounds!.y).toBeGreaterThanOrEqual(toolbar!.y);
-      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(toolbar!.y + toolbar!.height + 1);
-      expect(await workspace.evaluate((frame) => {
-        const { left, right, bottom } = frame.getBoundingClientRect();
-        return [left, innerWidth - right, innerHeight - bottom];
-      })).toEqual([0, 0, 0]);
-      await page.getByRole("link", { name: "Back to Spin" }).click();
-      await page.waitForURL(`${URL}/`);
-      await page.getByRole("button", { name: /Quickstart/ }).click();
-      await page.waitForURL("**/docs/getting-started/quickstart");
-    } finally {
-      await page.close();
-    }
-  }, 60000);
 });

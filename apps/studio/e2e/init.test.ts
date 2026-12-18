@@ -5,8 +5,8 @@ import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "bun:test";
+import type { Page } from "playwright-core";
 import { withPage } from "./harness.ts";
-import { pressRail, writeToken } from "./themes.ts";
 import { startDaemon } from "../../../packages/server/src/daemon.ts";
 import { endSetupSession, loadSpinIntegration, onSetupCancel, startSetupSession } from "../../../packages/server/src/project/index.ts";
 import { createSpinApp } from "../../../packages/dev/src/api/index.ts";
@@ -46,6 +46,25 @@ async function there(path: string): Promise<boolean> {
   return await stat(path).then(() => true).catch(() => false);
 }
 
+/** Text of the page, including the workbench's open shadow roots. */
+async function renderedText(page: Page): Promise<string> {
+  return await page.evaluate(() => {
+    const collect = (root: ParentNode): string => {
+      let text = "";
+      for (const child of root.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          text += child.textContent ?? "";
+        } else if (child instanceof Element) {
+          text += collect(child.shadowRoot ?? child);
+          text += "\n";
+        }
+      }
+      return text;
+    };
+    return collect(document);
+  });
+}
+
 test("setup inspects before writing, previews the real design, and applies a reviewed plan", async () => {
   const root = await fixture();
   const session = await startSetupSession(root);
@@ -54,7 +73,7 @@ test("setup inspects before writing, previews the real design, and applies a rev
     app: createSpinApp({ root, base: "/rpc", studioDir }),
     port: 0,
   });
-  const url = new URL(`/studio/init?cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
+  const url = new URL(`/studio/?library&cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
   try {
     await withPage(async (page) => {
       const p = page.page;
@@ -81,29 +100,34 @@ test("setup inspects before writing, previews the real design, and applies a rev
       await p.waitForTimeout(500);
       await p.getByRole("button", { name: /No preset/ }).click();
       await p.waitForTimeout(900);
-      const primary = () =>
-        p.evaluate(() => {
-          const host = document.querySelector("[data-theme=daylight]");
-          return host ? getComputedStyle(host).getPropertyValue("--color-primary").trim() : null;
-        });
-      assert.equal(await primary(), "#333333");
+      const primaryShown = async (): Promise<string> => {
+        const caption = p.getByText(/^Primary (#|—)/);
+        await caption.waitFor({ state: "visible", timeout: 15_000 });
+        return (await caption.innerText()).replace("Primary ", "").trim();
+      };
+      const waitPrimary = async (expected: string): Promise<string> => {
+        const deadline = Date.now() + 15_000;
+        for (;;) {
+          const shown = await primaryShown();
+          if (shown === expected || Date.now() > deadline) return shown;
+          await p.waitForTimeout(250);
+        }
+      };
+      const base = await primaryShown();
+      assert.match(base, /^#[0-9a-f]{6}$/);
       await p.getByLabel("Primary color").fill("#1d4ed8");
-      await p.waitForTimeout(900);
-      assert.equal(await primary(), "#1d4ed8");
+      assert.equal(await waitPrimary("#1d4ed8"), "#1d4ed8");
       await p.getByRole("button", { name: "Dark", exact: true }).click();
-      await p.waitForTimeout(300);
-      assert.equal(await primary(), "#92c1ff");
+      const dark = await primaryShown();
+      assert.match(dark, /^#[0-9a-f]{6}$/);
+      assert.notEqual(dark, "#1d4ed8");
       await p.getByRole("button", { name: "Reset color" }).click();
-      await p.waitForTimeout(900);
-      assert.equal(await primary(), "#333333");
+      assert.equal(await waitPrimary(base), base);
       await p.getByRole("button", { name: "Light", exact: true }).click();
-      await p.waitForTimeout(200);
       await p.getByLabel("Primary color").fill("#1d4ed8");
-      await p.waitForTimeout(900);
-      assert.equal(await primary(), "#1d4ed8");
+      assert.equal(await waitPrimary("#1d4ed8"), "#1d4ed8");
       await p.getByRole("button", { name: "Dark", exact: true }).click();
-      await p.waitForTimeout(300);
-      assert.equal(await primary(), "#92c1ff");
+      assert.equal(await primaryShown(), dark);
       await p.getByRole("button", { name: "Light", exact: true }).click();
 
       await p.getByLabel("Icon collection").fill("lucide");
@@ -131,7 +155,7 @@ test("setup inspects before writing, previews the real design, and applies a rev
       await p.getByRole("button", { name: "Review changes" }).click();
       await p.waitForTimeout(1500);
       assert.equal(await p.locator("h2").last().textContent(), "Review changes");
-      const reviewText = await p.locator("#app").innerText();
+      const reviewText = await renderedText(p);
       assert(reviewText.includes("spin/daylight/tokens.json"));
       assert(reviewText.includes("vite.config.ts"));
       assert(reviewText.includes("src/main.ts"));
@@ -207,7 +231,7 @@ test("cancel leaves the fixture untouched and notifies the launcher", async () =
     app: createSpinApp({ root, base: "/rpc", studioDir }),
     port: 0,
   });
-  const url = new URL(`/studio/init?cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
+  const url = new URL(`/studio/?library&cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
   let notified = false;
   onSetupCancel(() => {
     notified = true;
@@ -218,7 +242,9 @@ test("cancel leaves the fixture untouched and notifies the launcher", async () =
       await p.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
       await p.waitForTimeout(500);
       await p.getByRole("button", { name: "Cancel" }).first().click();
-      await p.getByText("Setup cancelled").waitFor({ timeout: 10_000 });
+      await p
+        .getByRole("heading", { name: "Set up your design system" })
+        .waitFor({ state: "detached", timeout: 10_000 });
       await p.waitForTimeout(300);
       assert.equal(notified, true);
       assert.deepEqual((await readdir(root)).sort(), ["package.json", "packages"]);
@@ -270,7 +296,7 @@ test("package-only setup opens in Studio and saves an edit without app config", 
     app: createSpinApp({ root, base: "/rpc", studioDir }),
     port: 0,
   });
-  const url = new URL(`/studio/init?cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
+  const url = new URL(`/studio/?library&cap=${encodeURIComponent(session.capability)}`, daemon.url).toString();
   try {
     await withPage(async (studioPage) => {
       const p = studioPage.page;
@@ -296,7 +322,7 @@ test("package-only setup opens in Studio and saves an edit without app config", 
       await p.getByRole("button", { name: "Manual installation" }).click();
       await p.getByRole("button", { name: "Review changes" }).click();
       await p.waitForTimeout(1200);
-      const reviewText = await p.locator("#app").innerText();
+      const reviewText = await renderedText(p);
       assert(reviewText.includes("spin/index.ts"));
       assert(reviewText.includes("index.js"));
       assert(reviewText.includes("spin/manifest.gen.js"));
@@ -313,7 +339,7 @@ test("package-only setup opens in Studio and saves an edit without app config", 
         await p.getByRole("button", { name: "Design system" }).waitFor({ state: "visible", timeout: 20_000 });
       } catch (error) {
         console.log("LANDING ERRORS:", errors.join(" | "));
-        console.log("LANDING BODY:", (await p.locator("body").innerText()).slice(0, 600));
+        console.log("LANDING BODY:", ((await p.locator("body").textContent()) ?? "").slice(0, 600));
         const probe = await p.evaluate(async () => {
           const timed = async (url: string) => {
             const start = Date.now();

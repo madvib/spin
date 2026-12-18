@@ -422,7 +422,6 @@ function Layout(props: RouteSectionProps): JSX.Element {
   const [mobileNavOpen, setMobileNavOpen] = createSignal(false);
   const [mobileCompQuery, setMobileCompQuery] = createSignal("");
   const [mobileCompKind, setMobileCompKind] = createSignal<ComponentKindFilter>("all");
-  const inStudio = () => location.pathname.replace(/\/$/, "") === "/studio";
 
   createEffect(() => {
     void location.pathname;
@@ -434,7 +433,6 @@ function Layout(props: RouteSectionProps): JSX.Element {
   });
 
   createEffect(() => {
-    if (inStudio()) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -502,18 +500,16 @@ function Layout(props: RouteSectionProps): JSX.Element {
       })}
     >
       <BrandFavicon getPrimary={activePrimary} />
-      <Show when={!inStudio()}>
-        <SearchDialog
-          open={searchOpen()}
-          onClose={() => setSearchOpen(false)}
-          onNavigate={onNavigate}
-        />
-        <TopNav
-          onOpenSearch={() => setSearchOpen(true)}
-          mobileNavOpen={mobileNavOpen()}
-          onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
-        />
-      </Show>
+      <SearchDialog
+        open={searchOpen()}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={onNavigate}
+      />
+      <TopNav
+        onOpenSearch={() => setSearchOpen(true)}
+        mobileNavOpen={mobileNavOpen()}
+        onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+      />
       <div class={ui({ position: "relative", minHeight: 0, flex: 1 })}>
         <Show when={mobileNavOpen()}>
           <nav

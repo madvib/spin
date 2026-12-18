@@ -41,7 +41,6 @@ import vueComponentSource from "../../examples/vue/subjects/Component.vue?raw";
 import svelteStylesSource from "../../examples/svelte/subjects/Styles.svelte?raw";
 import sveltePrimitivesSource from "../../examples/svelte/subjects/Primitives.svelte?raw";
 import svelteComponentSource from "../../examples/svelte/subjects/Component.svelte?raw";
-import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
 import { embedShell } from "./embed-shell.ts";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
@@ -172,8 +171,6 @@ export default defineVentConfig({
 });
 `;
 }
-
-const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
 
 const SOLID_SUBJECT_SOURCES: Record<Subject, string> = {
   styles: solidStylesSource,
@@ -363,7 +360,6 @@ export interface SpinEmbedProps {
   readonly visibleFiles?: ReadonlyArray<string>;
   readonly view?: "split" | "preview" | "code";
   readonly chrome?: EmbedChrome;
-  readonly studio?: boolean;
   readonly framework?: PlaygroundFramework;
   readonly subject?: Subject;
   readonly height?: string;
@@ -473,8 +469,6 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       activeFile,
       visibleFiles: props.visibleFiles ?? Object.keys(files).filter((path) => !HOST_ONLY.test(path)),
       chrome: props.chrome ?? "studio",
-      pluginModules:
-        props.studio === false ? [] : [spinEmbedPluginModule({ studioOrigin: STUDIO_ORIGIN })],
     });
     if (disposed) {
       mounted.destroy();

@@ -1,9 +1,9 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { analyzeTheme } from "../lib/theme.ts";
-import { summarySwatches, surfaceSteps, tokenValue } from "../lib/overview.ts";
-import type { Chip, SwatchGroup } from "../lib/overview.ts";
+import { analyzeTheme } from "./theme.ts";
+import { summarySwatches, surfaceSteps, tokenValue } from "./overview.ts";
+import type { Chip, SwatchGroup } from "./overview.ts";
 import { facesOf, injectFontFaces, scopedFontStack } from "./fonts.ts";
-import { PANGRAM } from "../lib/specimen-copy.ts";
+import { PANGRAM } from "./specimen-copy.ts";
 import { cx, ui, v } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";

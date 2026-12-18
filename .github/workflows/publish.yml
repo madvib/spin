@@ -81,21 +81,7 @@ jobs:
       - name: Docs end-to-end
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
       - name: Studio end-to-end
-        run: |
-          (cd apps/studio && bun run dev -- --host 127.0.0.1 --port 5196 --strictPort > /tmp/spin-studio-e2e.log 2>&1) &
-          (cd apps/reference && bun run dev -- --host 127.0.0.1 --port 5197 --strictPort > /tmp/spin-reference-e2e.log 2>&1) &
-          for port in 5196 5197; do
-            for i in $(seq 1 60); do
-              if curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then break; fi
-              sleep 1
-            done
-            if ! curl -fsS "http://127.0.0.1:${port}/" > /dev/null; then
-              echo "::error::Server on port ${port} did not start"
-              cat /tmp/spin-studio-e2e.log /tmp/spin-reference-e2e.log
-              exit 1
-            fi
-          done
-          STUDIO_URL=http://127.0.0.1:5196 APP_URL=http://127.0.0.1:5197 bun run e2e --bail
+        run: cd apps/studio && bun test --timeout 120000 e2e/init.test.ts e2e/workbench.test.ts e2e/workbench-inbox.test.ts e2e/workbench-setup.test.ts e2e/workbench-brands.test.ts
       - name: Visual geometry + ARIA check (representative matrix)
         run: |
           cd apps/reference

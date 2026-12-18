@@ -113,7 +113,9 @@ export function FamilyField(props: {
     });
   };
   createEffect(() => {
-    element()?.setInputValue(displayFamily());
+    const host = element();
+    // The element upgrades after first render; its inputValue prop still binds.
+    if (typeof host?.setInputValue === "function") host.setInputValue(displayFamily());
   });
   createEffect(() => {
     const host = element() ?? null;

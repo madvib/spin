@@ -241,24 +241,6 @@ async function readStudioFile(
   }
 }
 
-async function readStudioIndex(dir: string, assets: string): Promise<string | undefined> {
-  const { readFile } = process.getBuiltinModule("node:fs/promises");
-  const { join } = process.getBuiltinModule("node:path");
-  try {
-    const html = await readFile(join(dir, "index.html"), "utf8");
-    return html.replaceAll("./assets/", `${assets}/assets/`);
-  } catch {
-    return undefined;
-  }
-}
-
-const EMBEDDABLE_STUDIO_HEADERS = {
-  "access-control-allow-origin": "*",
-  "cross-origin-opener-policy": "same-origin",
-  "cross-origin-embedder-policy": "require-corp",
-  "cross-origin-resource-policy": "cross-origin",
-} as const;
-
 /** Options for the app the dev server mounts. */
 export interface SpinAppOptions {
   /** The project root the filesystem procedures serve. */
@@ -297,7 +279,7 @@ export function defaultStudioDir(moduleUrl: string = import.meta.url): string | 
   }
   for (const candidate of candidates) {
     try {
-      if (existsSync(join(candidate, "index.html"))) return candidate;
+      if (existsSync(join(candidate, "workbench", "workbench.js"))) return candidate;
     } catch {
       // Missing bundle: try the next candidate.
     }
@@ -473,9 +455,7 @@ export function createSpinApp(options: SpinAppOptions): Hono {
     });
   }
   const studioPrefix = `${sideRoot}/studio`;
-  const editorPrefix = `${sideRoot}/editor`;
   if (studioDir !== undefined) {
-    const dir = studioDir;
     const host = (c: Context) =>
       c.html(
         workbenchHost(`${sideRoot}/workbench/workbench.js${sideRoot === "" ? "?library" : ""}`),
@@ -485,38 +465,8 @@ export function createSpinApp(options: SpinAppOptions): Hono {
     outer.get(studioPrefix, (c) => c.redirect(`${studioPrefix}/`));
     outer.get(`${studioPrefix}/`, host);
     outer.get(`${studioPrefix}/index.html`, host);
-    const init = async (c: Context) => {
-      const html = await readStudioIndex(dir, editorPrefix);
-      return html === undefined ? c.notFound() : c.html(html, 200, EMBEDDABLE_STUDIO_HEADERS);
-    };
-    outer.get(`${studioPrefix}/init`, init);
-    outer.get(`${studioPrefix}/init/`, init);
-    outer.get(`${studioPrefix}/*`, (c) => {
-      const tail = c.req.path.slice(studioPrefix.length);
-      if (tail === "" || tail === "/") return host(c);
-      return c.redirect(`${editorPrefix}${tail}${new URL(c.req.url).search}`, 302);
-    });
-    outer.get(editorPrefix, (c) => c.redirect(`${editorPrefix}/`));
-    outer.use(`${editorPrefix}/*`, async (c, next) => {
-      // Workaround: hono's serveStatic hangs on directories/misses; read
-      // directly and fall through to the index fallback instead.
-      const rel = c.req.path.slice(editorPrefix.length);
-      const tail = rel.split("/").pop() ?? "";
-      if (tail === "" || tail === "index.html" || !tail.includes(".")) return next();
-      const file = await readStudioFile(dir, rel);
-      if (file === undefined) return next();
-      return c.body(file.body, 200, {
-        "content-type": file.type,
-        ...EMBEDDABLE_STUDIO_HEADERS,
-      });
-    });
-    // Workaround: the middleware form never finalizes; read directly.
-    // Invariant: relative `./assets/` refs must become mount-absolute or
-    // nested routes resolve them against themselves.
-    outer.get(`${editorPrefix}/*`, async (c) => {
-      const html = await readStudioIndex(dir, editorPrefix);
-      return html === undefined ? c.notFound() : c.html(html, 200, EMBEDDABLE_STUDIO_HEADERS);
-    });
+    outer.get(`${studioPrefix}/init`, host);
+    outer.get(`${studioPrefix}/init/`, host);
   }
   const workbenchPrefix = `${sideRoot}/workbench`;
   const store = options.workbench ?? createWorkbenchSnapshotStore();

@@ -1,7 +1,6 @@
 /** The studio's browser session for the e2e tests: navigate, drive controls, read the project via RPC. */
 
 import { type Browser, chromium, type Page } from "playwright-core";
-import { CHILD_PATHS, ROUTE_PATHS } from "../src/lib/routes.ts";
 
 /** The studio under test; the dev server's default port, overridable. */
 export function studioUrl(): string {
@@ -482,22 +481,3 @@ export class StudioPage {
   }
 }
 
-/** Every path the studio serves, with each open segment filled from the library. */
-export async function routeTargets(page: StudioPage, studio: string): Promise<string[]> {
-  await page.goto(`${studio}/`);
-  const subject = await page.eval<string>(
-    `(async () => {
-      const body = await fetch("/__spin/rpc/components/list", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ json: {} }),
-      }).then((r) => r.json());
-      const listed = body.json ?? [];
-      return listed.length > 0 ? String(listed[0].name) : "";
-    })()`,
-  );
-  const children = CHILD_PATHS.map((path) => path.replace(":name", subject)).filter(
-    (path) => !path.includes(":"),
-  );
-  return [...new Set([...ROUTE_PATHS, ...children])];
-}

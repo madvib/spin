@@ -32,12 +32,6 @@ function loadGuideBodies(): Promise<GuideBodies> {
 function buildIndex(): readonly SearchEntry[] {
   const out: SearchEntry[] = [
     {
-      title: "Studio",
-      subtitle: "Try Studio with a sample project in your browser",
-      href: "/studio",
-      category: "Docs",
-    },
-    {
       title: "Playground",
       subtitle: "Edit an example and preview the result",
       href: "/playground",

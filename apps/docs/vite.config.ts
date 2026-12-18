@@ -3,11 +3,10 @@ import { defineConfig, type ConfigEnv, type UserConfig } from "vite";
 import solid from "vite-plugin-solid";
 import { spin } from "@spinjs/dev/plugin";
 
-import { jibeIsolation, jibeStudio } from "./tooling/plugins/jibe.ts";
+import { jibeIsolation } from "./tooling/plugins/jibe.ts";
 import { markdownForAgents } from "./tooling/plugins/markdown-for-agents.ts";
 
 const here = import.meta.dirname!;
-const STUDIO_ROOT = resolve(here, "../studio/dist");
 
 export async function docsConfig({ command, mode }: ConfigEnv, inbox = here): Promise<UserConfig> {
   const local =
@@ -23,9 +22,7 @@ export async function docsConfig({ command, mode }: ConfigEnv, inbox = here): Pr
       ],
     },
     plugins: [
-      ...(local
-        ? [local.host]
-        : [jibeIsolation(), jibeStudio({ docsRoot: here, studioRoot: STUDIO_ROOT })]),
+      ...(local ? [local.host] : [jibeIsolation()]),
       solid(),
       markdownForAgents(),
       spin.vite({

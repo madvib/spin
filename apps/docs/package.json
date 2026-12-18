@@ -29,7 +29,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "bun ../../internal/kit/tooling/hover.ts && bun tooling/sync-studio.ts && vite build",
+    "build": "bun ../../internal/kit/tooling/hover.ts && vite build",
     "preview": "vite preview",
     "test": "bun test src",
     "check": "tsc --noEmit"

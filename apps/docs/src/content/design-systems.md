@@ -45,7 +45,7 @@ During Vite development, use the Spin launcher in your app. To open Studio indep
 npx spin studio
 ```
 
-Check the active brand before you edit. In a local design system, you can preview a color in both modes before you save it to `spin/<brand>/tokens.json`. The [Studio sample on this site](/studio) is separate. It can’t open or change your project.
+Check the active brand before you edit. In a local design system, you can preview a color in both modes before you save it to `spin/<brand>/tokens.json`.
 
 ## Share the system across apps
 

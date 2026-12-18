@@ -17,12 +17,9 @@
     "solid-js": "^1.9.3"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
     "build:workbench": "bun run tooling/build-workbench.ts",
     "test": "bun test src/",
     "typecheck": "tsc --noEmit",
-    "e2e": "bun test --dots --max-concurrency 1 e2e/",
-    "visual": "bun run ./visual/check.ts"
+    "e2e": "bun test --dots --max-concurrency 1 e2e/"
   }
 }

@@ -796,9 +796,6 @@ async function buildPackage(
     if (manifest.name === "@spinjs/dev") {
       const built = join(REPO, "apps", "studio", "dist");
       const shipped = join(dist, "studio");
-      if (!(await exists(join(built, "index.html")))) {
-        throw new Error("[spin] studio bundle missing: run bun run build:studio first");
-      }
       if (!(await exists(join(built, "workbench", "workbench.js")))) {
         throw new Error(
           "[spin] studio workbench bundle missing: run bun run build:workbench first",

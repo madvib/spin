@@ -9,7 +9,6 @@ import {
 } from "@spinjs/theme";
 import type { TokenTree } from "@spinjs/theme";
 import { measure, ROOT_PX, scaleValue } from "./scale.ts";
-import { ROUTES } from "./routes.ts";
 
 export interface TokenRow {
   path: string;
@@ -399,18 +398,6 @@ export function tokenRowAt(
   return groupTokens(tree, [path.split(".")], mode).find((row) =>
     row.path === path
   );
-}
-
-/** Which editor route owns a token path; unowned paths answer the home route. */
-export function editorRouteFor(path: string): string {
-  const segments = path.split(".");
-  const owned = ROUTES.find((route) =>
-    "owns" in route &&
-    route.owns.some((prefix) =>
-      prefix.every((segment, i) => segments[i] === segment)
-    )
-  );
-  return owned?.path ?? ROUTES[0].path;
 }
 
 /** One named style; owned styles first, in contract order, then document order. */

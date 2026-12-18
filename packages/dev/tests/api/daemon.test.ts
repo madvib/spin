@@ -384,18 +384,9 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(res.status, 200, "the daemon answers its own procedures");
   });
 
-  it("serves the studio host, the editor bundle, and the workbench under one mount", async () => {
-    // `/studio/` is the workbench host; the old editor bundle stays at
-    // `/editor/` for init and deep links. Relative `./assets/` refs are
-    // rewritten to the editor mount so nested routes boot from anywhere.
+  it("serves the studio host and the workbench under one mount", async () => {
     const studio = join(dir, "studio-fixture");
-    mkdirSync(join(studio, "assets"), { recursive: true });
     mkdirSync(join(studio, "workbench"), { recursive: true });
-    writeFileSync(
-      join(studio, "index.html"),
-      '<script src="./assets/app.js"></script><link href="./assets/app.css">',
-    );
-    writeFileSync(join(studio, "assets", "app.js"), "ok");
     writeFileSync(join(studio, "workbench", "workbench.js"), "console.log('workbench')");
     writeFileSync(join(studio, "workbench", "workbench.css"), "body{}");
     const { createSpinApp } = await import("../../src/api/index.ts");
@@ -406,66 +397,34 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual((await host.text()).includes("/workbench/workbench.js?library"), true);
     const hostIndex = await app.request("/studio/index.html");
     deepStrictEqual((await hostIndex.text()).includes("/workbench/workbench.js?library"), true);
-
-    const editor = await app.request("/editor/themes/type");
-    deepStrictEqual(editor.status, 200);
-    deepStrictEqual(
-      await editor.text(),
-      '<script src="/editor/assets/app.js"></script><link href="/editor/assets/app.css">',
-    );
     const init = await app.request("/studio/init?cap=x");
     deepStrictEqual(init.status, 200);
-    deepStrictEqual(
-      await init.text(),
-      '<script src="/editor/assets/app.js"></script><link href="/editor/assets/app.css">',
-    );
+    deepStrictEqual((await init.text()).includes("/workbench/workbench.js?library"), true);
+    const initSlash = await app.request("/studio/init/?cap=x");
+    deepStrictEqual((await initSlash.text()).includes("/workbench/workbench.js?library"), true);
 
-    const moved = await app.request("/studio/themes/type?tab=color");
-    deepStrictEqual(moved.status, 302);
-    deepStrictEqual(moved.headers.get("location"), "/editor/themes/type?tab=color");
+    const unknown = await app.request("/studio/themes/type?tab=color");
+    deepStrictEqual(unknown.status, 404);
+    const editor = await app.request("/editor/themes/type");
+    deepStrictEqual(editor.status, 404);
 
     const script = await app.request("/workbench/workbench.js");
     deepStrictEqual(script.status, 200);
     deepStrictEqual(await script.text(), "console.log('workbench')");
     const style = await app.request("/workbench/workbench.css");
     deepStrictEqual(await style.text(), "body{}");
-
-    const asset = await app.request("/editor/assets/app.js");
-    deepStrictEqual(await asset.text(), "ok");
-    for (const response of [editor, init, asset]) {
-      deepStrictEqual(
-        response.headers.get("cross-origin-resource-policy"),
-        "cross-origin",
-        "studio resources load inside a cross-origin-isolated parent",
-      );
-      deepStrictEqual(
-        response.headers.get("access-control-allow-origin"),
-        "*",
-        "cross-origin studio navigation is allowed",
-      );
-      deepStrictEqual(
-        response.headers.get("cross-origin-opener-policy"),
-        "same-origin",
-        "the studio keeps its opener relationship isolated",
-      );
-      deepStrictEqual(
-        response.headers.get("cross-origin-embedder-policy"),
-        "require-corp",
-        "the studio opts into the isolated embedding context",
-      );
-    }
   });
 
   it("finds dist/studio from both flat dist/ chunks and nested dist/api/ modules", () => {
     // Published `@spinjs/dev` bundles flat chunks directly into `dist/` (e.g.
     // `dist/plugin.js`), while `dist/api/index.js` sits one level deeper. Both
-    // must locate `dist/studio/index.html` without falling through to 404.
+    // must locate `dist/studio/workbench/workbench.js` without falling through to 404.
     const pkg = mkdtempSync(join(tmpdir(), "spin-studio-dir-"));
     try {
       const studio = join(pkg, "dist", "studio");
       mkdirSync(join(pkg, "dist", "api"), { recursive: true });
-      mkdirSync(studio, { recursive: true });
-      writeFileSync(join(studio, "index.html"), "<!doctype html>");
+      mkdirSync(join(studio, "workbench"), { recursive: true });
+      writeFileSync(join(studio, "workbench", "workbench.js"), "console.log('workbench')");
       deepStrictEqual(
         defaultStudioDir(pathToFileURL(join(pkg, "dist", "plugin.js")).href),
         studio,

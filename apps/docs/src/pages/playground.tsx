@@ -221,7 +221,6 @@ export default function PlaygroundPage(): JSX.Element {
           activeFile={activeFile()}
           chrome="ide"
           view="split"
-          studio={true}
           height={ui({ height: "full", minHeight: 0 })}
           onUpdating={setUpdating}
         />

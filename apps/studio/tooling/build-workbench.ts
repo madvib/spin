@@ -1,3 +1,4 @@
+import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
 import solid from "vite-plugin-solid";
@@ -5,6 +6,9 @@ import { spin } from "@spinjs/dev/plugin";
 import { kit } from "@spinjs/kit/design-system";
 
 const studio = resolve(import.meta.dirname, "..");
+
+// The workbench is the only bundle: drop anything an earlier editor build left.
+await rm(resolve(studio, "dist"), { recursive: true, force: true });
 
 const bundle = await build({
   root: studio,

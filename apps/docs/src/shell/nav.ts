@@ -34,11 +34,6 @@ export const TOP_SECTIONS: readonly (NavLink & {
     href: "/playground",
     active: ["/playground"],
   },
-  {
-    title: "Studio",
-    href: "/studio",
-    active: ["/studio"],
-  },
 ];
 
 export const TYPED_PRIMITIVE_COUNT = PRIMITIVES.length;

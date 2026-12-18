@@ -297,7 +297,7 @@ test("the organization lists the recipe props under reader intent", async () => 
 /**
  * Procedures no CLI or slimmed MCP surface calls, and why.
  *
- * Studio-called (`apps/studio/src`): `theme.tokens.*`, `project.brand.*`,
+ * Studio-called (`apps/studio/src/workbench`): `theme.tokens.*`, `project.brand.*`,
  * `project.themes.{write,remove,copy,createFacet,facets}`,
  * `project.skills.{status,install}`,
  * `components.tokens`, `components.specimen`, `preview.css`,
