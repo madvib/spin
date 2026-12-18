@@ -6,7 +6,7 @@ Ask a coding agent to add a checkout page. It can make a convincing button in a 
 
 Spin turns the choices you make in a visual editor or in code into functions you and your agent can use. Your editor offers the options. Your build catches mistakes like a made-up button variant. Your linter can also flag hardcoded colors. You still decide whether the checkout makes sense.
 
-[Try the playground](https://spinjs.pages.dev/playground) · [Build your first form](https://spinjs.pages.dev/docs/getting-started/quickstart) · [Browse components](https://spinjs.pages.dev/components) · [Work with me](https://micahcotton.com)
+[Build your first form](https://spinjs.pages.dev/docs/getting-started/quickstart) · [Browse components](https://spinjs.pages.dev/components) · [Work with me](https://micahcotton.com)
 
 ## Try it in a Vite app
 

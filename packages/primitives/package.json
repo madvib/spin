@@ -31,24 +31,6 @@
       "default": "./src/primitives/*.ts",
       "types": "./src/primitives/*.ts"
     },
-    "./elements": {
-      "types": "./src/elements.d.ts"
-    },
-    "./elements/react": {
-      "types": "./src/elements-react.d.ts"
-    },
-    "./elements/solid": {
-      "types": "./src/elements-solid.d.ts"
-    },
-    "./elements/solid2": {
-      "types": "./src/elements-solid2.d.ts"
-    },
-    "./elements/svelte": {
-      "types": "./src/elements-svelte.d.ts"
-    },
-    "./elements/vue": {
-      "types": "./src/elements-vue.d.ts"
-    },
     "./contracts": {
       "types": "./src/contracts.ts",
       "default": "./src/contracts.ts"
