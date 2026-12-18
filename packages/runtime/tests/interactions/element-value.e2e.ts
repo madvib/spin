@@ -39,7 +39,7 @@ test("element commands drive only their instance, and declared props route after
     await writeFile(
       join(root, "spin/components/rows-select.spin"),
       `<script lang="ts">
-import { select } from "@spinjs/spin";
+import { select } from "@spinjs/spin/machines";
 interface Row { value: string; label: string }
 interface Props { rows: Row[] }
 const props = props<Props>({ rows: [{ value: "apple", label: "Apple" }] });
@@ -57,7 +57,8 @@ const s = select({ get items() { return props.rows; } });
       join(root, "src/main.ts"),
       `import "brand-ui/styles.css";
 import "brand-ui/components";
-import { select, type SpinElementCommands, type SpinElementProps } from "@spinjs/spin";
+import { select } from "@spinjs/spin/machines";
+import { type SpinElementCommands, type SpinElementProps } from "@spinjs/spin";
 
 const good: SpinElementProps<typeof select> = { items: [], disabled: false };
 void good;

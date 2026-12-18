@@ -9,12 +9,12 @@ import { step } from "../harness.ts";
 const SOURCE = `<script lang="ts">
 import { tooltip } from "@spinjs/spin/machines";
 
-const ctl = tooltip();
+const t = tooltip();
 </script>
-<button id="quoted" {...ctl.Trigger({ base: "secondary s-sm" })}>Hover me</button>
-<button id="escaped" {...ctl.Trigger({ base: "say \\"hi\\" s-sm" })}>Escaped</button>
-<button id="interp" {...ctl.Trigger({ base: \`pre s-sm \${ctl.open ? "on" : "off"} post\` })}>Interp</button>
-<tooltip {...ctl.Content({ base: "fixed m-0 max-w-[16rem]" })}>
+<button id="quoted" {...t.Trigger({ base: "secondary s-sm" })}>Hover me</button>
+<button id="escaped" {...t.Trigger({ base: "say \\"hi\\" s-sm" })}>Escaped</button>
+<button id="interp" {...t.Trigger({ base: \`pre s-sm \${t.open ? "on" : "off"} post\` })}>Interp</button>
+<tooltip {...t.Content({ base: "fixed m-0 max-w-[16rem]" })}>
   A plain hint on a short clock.
 </tooltip>`;
 

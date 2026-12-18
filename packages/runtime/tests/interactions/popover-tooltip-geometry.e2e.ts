@@ -67,15 +67,15 @@ test("popover and tooltip panels sit off their triggers at content width", async
 import { button } from "@spinjs/spin/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "brand-ui/tokens";
-import { tooltip } from "@spinjs/spin";
+import { tooltip } from "@spinjs/spin/machines";
 
-const ctl = tooltip();
+const t = tooltip();
 const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });
 </script>
 
-<button {...ctl.Trigger({ base: button({ tone: "secondary", size: "sm" }) })}>Hover me</button>
+<button {...t.Trigger({ base: button({ tone: "secondary", size: "sm" }) })}>Hover me</button>
 
-<tooltip {...ctl.Content({ base: \`\${chip} \${ui({ position: "fixed", margin: 0, maxWidth: min(rem(16), sub(vw(100), rem(2))) })}\` })}>
+<tooltip {...t.Content({ base: \`\${chip} \${ui({ position: "fixed", margin: 0, maxWidth: min(rem(16), sub(vw(100), rem(2))) })}\` })}>
   A considerably longer hint that carries enough words to wrap onto several lines inside its readable cap instead of running on in one wide strip.
 </tooltip>
 `,
