@@ -53,6 +53,10 @@ jobs:
             exit 1
           fi
           bun run visual -- --url http://127.0.0.1:5195 --themes minimal --themes material --themes neobrutalist --route components/details --route components/badge --route components/checkbox --route components/component-select --route components/component-tabs --route components/component-menu --route components/component-angle-slider --route components/component-color-picker --route components/component-slider --no-hover --no-state-contrast --allow-baseline
+      - name: Generated sources are fresh
+        run: bun run codegen:check
+      - name: Build-regenerated files are fresh
+        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts apps/studio/src/spin-elements.d.ts apps/reference/src/spin-elements.d.ts internal/kit/src/hover-map.json packages/primitives/src/elements.d.ts packages/primitives/src/elements-react.d.ts packages/primitives/src/elements-solid.d.ts packages/primitives/src/elements-solid2.d.ts packages/primitives/src/elements-svelte.d.ts packages/primitives/src/elements-vue.d.ts
   studio-e2e:
     runs-on: ubuntu-latest
     steps:

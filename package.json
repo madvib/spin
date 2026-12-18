@@ -41,6 +41,7 @@
     "test:interactions": "cd packages/runtime && bun run test:interactions",
     "build:dist": "bun run scripts/build-dist.ts",
     "check:dist": "bun run scripts/check-exports.ts",
+    "codegen:check": "bun run scripts/codegen-check.ts",
     "pack": "bun run scripts/pack.ts",
     "hooks": "bun run scripts/hooks.ts",
     "visual": "cd apps/reference && bun run visual",
