@@ -63,7 +63,7 @@ Run the consuming app’s build and open a screen that uses the design system. C
 
 ## Configuration in `spin.ts`
 
-`spin.ts` is the one configuration file every Spin tool reads — the Vite plugin, Studio, the language server, the lints, and the agent tools all resolve the same integration from it. Put configuration there, not in bundler options: values set only in `vite.config` are invisible to the other tools.
+`spin.ts` is the one configuration file every Spin tool reads — the bundler plugin, Studio, the language server, the lints, and the agent tools all resolve the same integration from it. Put configuration there, not in bundler options: values set only in your bundler’s config are invisible to the other tools.
 
 Most projects set only `brand`, usually through `designSystem({ brand })`. The full surface, for when you need it:
 
