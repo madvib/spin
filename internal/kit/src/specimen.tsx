@@ -127,6 +127,8 @@ export interface SpecimenProps {
    * The mounted tag upgrades in place; the recipe is what a consumer copies
    * into their project (or takes with `spin component copy`). */
   readonly source?: string;
+  /** When set, the copy control is a menu carrying this CLI command beside the snippet. */
+  readonly cliCommand?: string;
   /** Runs against the row after it mounts, for property-driven examples. */
   readonly onLoad?: string;
   /** A standalone compiled sheet; the parent app's component rules must not cascade into it. */
@@ -228,6 +230,22 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     );
   });
 
+  const [menuOpen, setMenuOpen] = createSignal(false);
+  let menuWrap: HTMLDivElement | undefined;
+  onMount(() => {
+    const onPointerDown = (event: PointerEvent): void => {
+      if (menuOpen() && menuWrap !== undefined && !menuWrap.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    onCleanup(() => document.removeEventListener("pointerdown", onPointerDown));
+  });
+  const markCopied = (): void => {
+    setCopied(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => setCopied(false), COPIED_MS);
+  };
   const copy = async () => {
     const source = props.source;
     if (source === undefined) return;
@@ -236,9 +254,21 @@ export function Specimen(props: SpecimenProps): JSX.Element {
     } catch {
       return;
     }
-    setCopied(true);
-    clearTimeout(timer);
-    timer = setTimeout(() => setCopied(false), COPIED_MS);
+    markCopied();
+  };
+  const copyCommand = async (): Promise<void> => {
+    if (props.cliCommand === undefined) return;
+    try {
+      await navigator.clipboard.writeText(props.cliCommand);
+    } catch {
+      return;
+    }
+    setMenuOpen(false);
+    markCopied();
+  };
+  const copySnippet = async (): Promise<void> => {
+    setMenuOpen(false);
+    await copy();
   };
 
   const viewButton = (label: string, value: "component" | "code") => (
@@ -323,37 +353,119 @@ export function Specimen(props: SpecimenProps): JSX.Element {
             {viewButton("Preview", "component")}
             {viewButton("Code", "code")}
           </div>
-          <button
-            type="button"
-            onClick={copy}
-            aria-label={`Copy the ${props.name} example`}
-            class={ui({
-              display: "inline-flex",
-              height: tokens.spacing[8],
-              alignItems: "center",
-              gap: tokens.spacing[1],
-              borderRadius: tokens.radius.md,
-              borderWidth: tokens.border.width,
-              borderStyle: "solid",
-              borderColor: tokens.color.border,
-              backgroundColor: tokens.color.surface,
-              paddingInline: tokens.spacing[2],
-              textStyle: "caption",
-              color: tokens.color.text_muted,
-              transitionProperty: "colors",
-              states: { hover: { backgroundColor: tokens.color.surface_raised } },
-            })}
+          <div
+            class={ui({ position: "relative" })}
+            ref={menuWrap}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setMenuOpen(false);
+            }}
           >
-            <i
-              class={
-                copied()
-                  ? cx(icon("check", { size: "sm" }), CODE_SUCCESS)
-                  : icon("copy", { size: "sm" })
+            <button
+              type="button"
+              onClick={() =>
+                props.cliCommand === undefined ? void copy() : setMenuOpen(!menuOpen())
               }
-              aria-hidden="true"
-            />
-            <span>{copied() ? "Copied" : "Copy"}</span>
-          </button>
+              aria-label={`Copy the ${props.name} example`}
+              aria-haspopup={props.cliCommand === undefined ? undefined : "menu"}
+              aria-expanded={props.cliCommand === undefined ? undefined : menuOpen()}
+              class={ui({
+                display: "inline-flex",
+                height: tokens.spacing[8],
+                alignItems: "center",
+                gap: tokens.spacing[1],
+                borderRadius: tokens.radius.md,
+                borderWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.border,
+                backgroundColor: tokens.color.surface,
+                paddingInline: tokens.spacing[2],
+                textStyle: "caption",
+                color: tokens.color.text_muted,
+                transitionProperty: "colors",
+                states: { hover: { backgroundColor: tokens.color.surface_raised } },
+              })}
+            >
+              <i
+                class={
+                  copied()
+                    ? cx(icon("check", { size: "sm" }), CODE_SUCCESS)
+                    : icon("copy", { size: "sm" })
+                }
+                aria-hidden="true"
+              />
+              <span>{copied() ? "Copied" : "Copy"}</span>
+              <Show when={props.cliCommand !== undefined}>
+                <i class={icon("chevron-down", { size: "sm" })} aria-hidden="true" />
+              </Show>
+            </button>
+            <Show when={props.cliCommand !== undefined && menuOpen()}>
+              <div
+                role="menu"
+                aria-label={`Copy options for the ${props.name} example`}
+                class={ui({
+                  position: "absolute",
+                  right: 0,
+                  top: "full",
+                  marginTop: tokens.spacing[1],
+                  zIndex: 50,
+                  minWidth: rem(15),
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: tokens.spacing[1],
+                  borderRadius: tokens.radius.md,
+                  borderWidth: tokens.border.width,
+                  borderStyle: "solid",
+                  borderColor: tokens.color.border,
+                  backgroundColor: tokens.color.surface_raised,
+                  boxShadow: tokens.shadow.lg,
+                  padding: tokens.spacing[1],
+                })}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void copySnippet()}
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.sm,
+                    paddingInline: tokens.spacing[2],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "caption",
+                    color: tokens.color.text,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    states: { hover: { backgroundColor: tokens.color.surface } },
+                  })}
+                >
+                  <i class={icon("copy", { size: "sm" })} aria-hidden="true" />
+                  Copy snippet
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void copyCommand()}
+                  class={ui({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.sm,
+                    paddingInline: tokens.spacing[2],
+                    paddingBlock: tokens.spacing[1],
+                    textStyle: "caption",
+                    color: tokens.color.text,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    states: { hover: { backgroundColor: tokens.color.surface } },
+                  })}
+                >
+                  <i class={icon("terminal", { size: "sm" })} aria-hidden="true" />
+                  Copy CLI command
+                </button>
+              </div>
+            </Show>
+          </div>
           </Show>
         </div>
       </div>

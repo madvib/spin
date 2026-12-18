@@ -211,6 +211,7 @@ export function Section(props: {
   id?: string;
   fact?: string;
   note?: string;
+  class?: string;
   children: JSX.Element;
 }): JSX.Element {
   return (
@@ -219,7 +220,7 @@ export function Section(props: {
       id={props.id}
       fact={props.fact}
       note={props.note}
-      class={SECTION_CLASS}
+      class={cx(SECTION_CLASS, props.class ?? "")}
       muted
     >
       {props.children}
