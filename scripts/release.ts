@@ -1,6 +1,5 @@
 /**
- * Release preparation: bump the two published manifests to a tag's version
- * and print the remaining release steps. Dry run unless `--apply`.
+ * Release preparation and checklist. Dry run unless `--apply`.
  *
  *   bun run scripts/release.ts v0.4.1            # print the plan, change nothing
  *   bun run scripts/release.ts v0.4.1 --apply    # bump manifests + refresh lockfile
@@ -8,6 +7,27 @@
  *
  * The script never commits or tags: review the bump diff, commit it, then
  * tag the bump commit and push main and the tag.
+ *
+ * Checklist:
+ * Before: clean tree on main; latest main CI green; `bun run codegen:check`
+ * fresh; docs preview eyeballed at the changed surface; version chosen
+ * (patch = fixes, minor = new surface, prerelease tag publishes under its
+ * dist-tag, never `latest`); run this script and review the bump diff
+ * (two manifests + bun.lock only); commit, push, confirm CI on the bump
+ * commit.
+ * Publish: tag the bump commit and push the tag (or dispatch publish.yml
+ * with it); watch the full pipeline — any red gate means no publish.
+ * Auth is npm trusted publishing (OIDC, no token secret): per-package
+ * trusted publisher config on npmjs.com for this repo's publish.yml,
+ * npm >= 11.5.1 (workflow pins latest); ENEEDAUTH at the publish step
+ * means the config is missing on that package.
+ * After: both `npm view <pkg>@<version> version` resolve with the intended
+ * dist-tag; smoke from a scratch dir (`bunx @spinjs/dev@<version> --help`,
+ * init a throwaway project); GitHub Release notes from merged PRs (no
+ * changelog file in repo); deploy the docs site from the release commit.
+ * Rollback: npm versions are immutable — deprecate the bad version and
+ * ship a new patch; never reuse a published version number. A failed
+ * publish run is safe to re-run (shasum verified before publishing).
  */
 
 import { execFileSync } from "node:child_process";
