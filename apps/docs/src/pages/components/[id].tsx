@@ -1,5 +1,5 @@
 /** One catalog entry's detail page; the id is the docs route param. */
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
@@ -170,7 +170,10 @@ export default function ComponentPage(): JSX.Element {
           </Show>
 
           <Section title="In your app">
-            <Markdown text={`Open **Code** for the imports and markup. Replace \`${EXAMPLE_DESIGN_SYSTEM}\` with [your design system’s import name](/docs/getting-started/design-systems). ${entry()!.id === "icon" ? "Choose an icon name available in your brand." : "The examples use .spin syntax. In React, use the same calls with `className`."}`} />
+            <Show when={entry()!.id !== "icon" && entry()!.id !== "tokens"}>
+              <Code lang="bash" code={`npx @spinjs/dev primitive copy ${entry()!.id}`} />
+            </Show>
+            <UsingExamples iconEntry={entry()!.id === "icon"} />
             <For each={entry()!.examples}>
               {(row) => {
                 const source = row.source === undefined ? undefined : primitiveExampleSource(row.source);
@@ -283,6 +286,69 @@ function StyleReference(props: { entries: readonly ClassDoc[] }): JSX.Element {
   );
 }
 
+const CLI_CHIP_CLASS = ui({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: tokens.spacing[1],
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.md,
+  backgroundColor: tokens.color.surface,
+  color: tokens.color.text,
+  paddingInline: tokens.spacing[2],
+  paddingBlock: tokens.spacing[1],
+  cursor: "pointer",
+});
+
+/** The command that copies one example into the reader's design system. */
+function CliCommandChip(props: { readonly command: string }): JSX.Element {
+  const [copied, setCopied] = createSignal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const copy = async (): Promise<void> => {
+    await navigator.clipboard.writeText(props.command);
+    setCopied(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => setCopied(false), 1200);
+  };
+  return (
+    <button
+      type="button"
+      class={CLI_CHIP_CLASS}
+      onClick={() => void copy()}
+      aria-label={`Copy command: ${props.command}`}
+      title="Copy command"
+    >
+      <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>$</span>
+      <span class={ui({ textStyle: "code" })}>{props.command}</span>
+      <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+        {copied() ? "Copied" : "Copy"}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * How the examples reach a reader's app, collapsed: the copy command is the
+ * automatic path; swapping the placeholder and registering by hand is the
+ * fallback the overview documents.
+ */
+function UsingExamples(props: { readonly iconEntry?: boolean }): JSX.Element {
+  return (
+    <details class={ui({ marginTop: tokens.spacing[3] })}>
+      <summary
+        class={ui({ cursor: "pointer", textStyle: "caption", color: tokens.color.text_muted })}
+      >
+        Using these examples in your app
+      </summary>
+      <Markdown
+        class={ui({ marginTop: tokens.spacing[2] })}
+        text={`Run an example's copy command and Spin writes the component into your design system with your import name already wired, refreshes its registration, and prints the element tag. \`spin init\` set that up, so there is nothing to substitute by hand. Copying markup yourself instead? Swap \`${EXAMPLE_DESIGN_SYSTEM}\` for your design system's import name, and register your components once ([how the app gets a custom element](/docs/components/overview#how-the-app-gets-a-custom-element)). The examples use .spin syntax; in React, use the same calls with \`className\`.${props.iconEntry === true ? " For icons, choose a name available in your brand." : ""}`}
+      />
+    </details>
+  );
+}
+
 function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: string }): JSX.Element {
   const handle = () => handleOf(props.entry);
   const manifest = () => handle()?.manifest;
@@ -294,9 +360,6 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
       type: role.type,
       value: role.value,
     }));
-  const cliCommand = () =>
-    `npx spin component copy ${props.entry.id} ${props.entry.examples[0]?.stem ?? "basic"}`;
-
   return (
     <main class={PAGE_CLASS}>
       <span class={OVERLINE_CLASS}>
@@ -317,12 +380,7 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
 
 
       <Section title="In your app">
-        <Markdown text="Copy the first example into your design system. The command prints the element’s tag." />
-        <Code lang="bash" code={cliCommand()} />
-        <Markdown
-          class={ui({ marginTop: tokens.spacing[3] })}
-          text={`[Register your components](/docs/components/overview#how-the-app-gets-a-custom-element) once before using the tag. In the examples, replace \`${EXAMPLE_DESIGN_SYSTEM}\` with your design system’s import name.`}
-        />
+        <UsingExamples />
         <For each={props.entry.examples}>
           {(row) => (
             <Specimen
@@ -332,6 +390,11 @@ function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: strin
               source={row.source}
               onLoad={row.onLoad}
               brandPrefix={EXAMPLE_DESIGN_SYSTEM}
+              actions={
+                <CliCommandChip
+                  command={`npx @spinjs/dev component copy ${props.entry.id} ${row.stem ?? "basic"}`}
+                />
+              }
             />
           )}
         </For>
