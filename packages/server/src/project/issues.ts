@@ -1,15 +1,15 @@
 /**
- * Local OSS annotation issues store at `.spin/issues.json`.
- *
- * Runtime/agent inbox state lives in `.spin/` (gitignored) so `spin/` stays
- * strictly committed design truth.
+ * Local annotation issues store; `.spin/` is gitignored runtime state, so
+ * `spin/` stays committed design truth.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import * as v from "valibot";
 
 export const ISSUES_REL_PATH = ".spin/issues.json";
+
+const MAX_TITLE_LENGTH = 72;
 
 export const IssueStatusSchema = v.picklist(["open", "resolved"]);
 export type IssueStatus = v.InferOutput<typeof IssueStatusSchema>;
@@ -21,6 +21,15 @@ export const IssueBoundingBoxSchema = v.object({
   height: v.number(),
 });
 
+const IssueEvidenceSchema = v.object({
+  path: v.pipe(v.string(), v.regex(/^\.spin\/evidence\/[a-z0-9_-]+\.png$/)),
+  mediaType: v.literal("image/png"),
+  width: v.number(),
+  height: v.number(),
+  bytes: v.number(),
+});
+export type IssueEvidence = v.InferOutput<typeof IssueEvidenceSchema>;
+
 export const IssueAnnotationSchema = v.object({
   selector: v.string(),
   boundingBox: IssueBoundingBoxSchema,
@@ -29,6 +38,11 @@ export const IssueAnnotationSchema = v.object({
   classes: v.optional(v.string()),
   component: v.optional(v.string()),
   comment: v.string(),
+  state: v.optional(v.string()),
+  viewport: v.optional(v.object({ width: v.number(), height: v.number() })),
+  brand: v.optional(v.string()),
+  mode: v.optional(v.string()),
+  evidence: v.optional(IssueEvidenceSchema),
 });
 export type IssueAnnotation = v.InferOutput<typeof IssueAnnotationSchema>;
 
@@ -46,7 +60,7 @@ export type IssueRecord = v.InferOutput<typeof IssueRecordSchema>;
 export const CreateIssueInputSchema = v.object({
   title: v.optional(v.string()),
   route: v.string(),
-  annotations: v.pipe(v.array(IssueAnnotationSchema), v.minLength(1)),
+  annotations: v.pipe(v.array(v.omit(IssueAnnotationSchema, ["evidence"])), v.minLength(1)),
 });
 export type CreateIssueInput = v.InferOutput<typeof CreateIssueInputSchema>;
 
@@ -58,20 +72,29 @@ function issuesPath(root: string): string {
   return join(root, ISSUES_REL_PATH);
 }
 
+let writeCounter = 0;
+
+/** Invariant: a failed write never truncates the file it replaces. */
 function writeIssues(root: string, issues: readonly IssueRecord[]): void {
-  const dir = join(root, ".spin");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(
-    issuesPath(root),
-    JSON.stringify({ issues }, null, 2) + "\n",
-    "utf8",
-  );
+  const path = issuesPath(root);
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.spin-tmp-${process.pid}-${++writeCounter}`;
+  try {
+    writeFileSync(tmp, JSON.stringify({ issues }, null, 2) + "\n", "utf8");
+    renameSync(tmp, path);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
 }
 
 export function readIssues(root: string): IssueRecord[] {
-  const path = issuesPath(root);
-  if (!existsSync(path)) return [];
-  const raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(issuesPath(root), "utf8")) as unknown;
+  } catch {
+    return [];
+  }
   const parsed = v.safeParse(IssuesFileSchema, raw);
   return parsed.success ? [...parsed.output.issues] : [];
 }
@@ -79,11 +102,12 @@ export function readIssues(root: string): IssueRecord[] {
 export function createIssue(
   root: string,
   input: CreateIssueInput,
+  evidence?: IssueEvidence,
 ): IssueRecord {
   const checked = v.parse(CreateIssueInputSchema, input);
   const now = new Date().toISOString();
-  const firstComment = checked.annotations[0]?.comment.trim() ?? "UI annotation";
-  const title = checked.title?.trim() || firstComment.slice(0, 72);
+  const firstComment = checked.annotations[0]?.comment.trim() || "UI annotation";
+  const title = checked.title?.trim() || firstComment.slice(0, MAX_TITLE_LENGTH);
   const id = `iss_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const record: IssueRecord = {
     id,
@@ -92,7 +116,12 @@ export function createIssue(
     route: checked.route,
     createdAt: now,
     updatedAt: now,
-    annotations: checked.annotations,
+    annotations: evidence
+      ? [
+          { ...checked.annotations[0]!, evidence: v.parse(IssueEvidenceSchema, evidence) },
+          ...checked.annotations.slice(1),
+        ]
+      : checked.annotations,
   };
   const issues = readIssues(root);
   issues.unshift(record);
@@ -100,16 +129,13 @@ export function createIssue(
   return record;
 }
 
-function setIssueStatus(
-  root: string,
-  id: string,
-  status: IssueStatus,
-): IssueRecord | null {
+function setIssueStatus(root: string, id: string, status: IssueStatus): IssueRecord | null {
   const issues = readIssues(root);
   const idx = issues.findIndex((item) => item.id === id);
-  if (idx === -1) return null;
+  const current = idx === -1 ? undefined : issues[idx];
+  if (current === undefined) return null;
   const updated: IssueRecord = {
-    ...issues[idx]!,
+    ...current,
     status,
     updatedAt: new Date().toISOString(),
   };
@@ -128,8 +154,12 @@ export function reopenIssue(root: string, id: string): IssueRecord | null {
 
 export function removeIssue(root: string, id: string): boolean {
   const issues = readIssues(root);
-  const next = issues.filter((item) => item.id !== id);
-  if (next.length === issues.length) return false;
-  writeIssues(root, next);
+  const index = issues.findIndex((item) => item.id === id);
+  if (index < 0) return false;
+  const [removed] = issues.splice(index, 1);
+  writeIssues(root, issues);
+  for (const { evidence } of removed!.annotations) {
+    if (evidence) rmSync(join(root, evidence.path), { force: true });
+  }
   return true;
 }

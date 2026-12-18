@@ -1,16 +1,6 @@
 /**
- * The client a browser dials.
- *
- * The daemon's procedures are the server's: they read the disk, they run
- * the lints, they write files. A browser needs the address and the shape
- * of the answers — not the procedures themselves — so the client lives in
- * its own entry, and a bundle that carries only the client carries none of
- * the server with it.
- *
- * The router's TYPE is the one thing that crosses: the client is typed by
- * the procedures it calls, so a procedure that changes its answer changes
- * the client's type with it. The type is erased at build time, and the
- * browser never sees the router.
+ * Browser client. Invariant: only the router's type crosses; no server
+ * implementation is bundled.
  */
 
 import { RPCLink } from "@orpc/client/fetch";

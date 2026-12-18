@@ -5,10 +5,8 @@ import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { spin } from "../../src/plugin/plugin.ts";
 import { designLanguages } from "@spinjs/theme";
-import presetIcons from "@unocss/preset-icons";
-import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 
-const repo = new URL("../../../", import.meta.url).pathname;
+const repo = new URL("../../../../", import.meta.url).pathname;
 const referenceRoot = `${repo}apps/reference/`;
 
 /**
@@ -20,6 +18,7 @@ const referenceRoot = `${repo}apps/reference/`;
  */
 type ViteOptions = {
   configResolved?: (config: { root: string; command: string }) => void;
+  buildStart?: () => Promise<void> | void;
   resolveId?: (id: string) => string | null | Promise<string | null>;
   load?: (id: string) => string | null | Promise<string | null>;
 };
@@ -33,9 +32,10 @@ type ViteOptions = {
  */
 async function stylesheetStage(
   stages: readonly ViteOptions[],
+  probeId = "minimal-ui/styles.css",
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.(probeId)) != null) return stage;
   }
   return stages[0]!;
 }
@@ -49,10 +49,9 @@ async function referencePlugin(): Promise<ViteOptions> {
   // The test drives the stage that owns the sheet.
   const stages = spin.vite({
     themes: designLanguages,
-    presets: [presetIcons({ collections: { lucide } } as never)],
     content: {
       filesystem: [
-        `${repo}packages/preset/src/rules/primitives/*.examples.ts`,
+        `${repo}packages/primitives/src/fixtures/*.examples.ts`,
         "src/**/*.{tsx,ts}",
       ],
       pipeline: { include: PLUGIN_INCLUDE },
@@ -65,9 +64,8 @@ async function referencePlugin(): Promise<ViteOptions> {
 
 test("the id the app imports resolves to the plugin's own module", async () => {
   const plugin = await referencePlugin();
-  deepStrictEqual(await plugin.resolveId!("uno.css"), "/__uno.css");
-  deepStrictEqual(await plugin.resolveId!("spin/styles.css"), "/__uno.css");
-  deepStrictEqual(await plugin.resolveId!("spin.css"), "/__uno.css");
+  deepStrictEqual(await plugin.resolveId!("minimal-ui/styles.css"), "/__spin.css");
+  deepStrictEqual(await plugin.resolveId!("uno.css"), null);
 });
 
 test("an id the app does not import is left to someone else", async () => {
@@ -89,10 +87,18 @@ test("a project without themes in config reads brand directories from disk", asy
     `${root}/spin/brand/tokens.json`,
     JSON.stringify(doc),
   );
-  const stages = spin.vite({ content: { filesystem: [] } }) as unknown as ViteOptions[];
-  const plugin = await stylesheetStage(stages);
-  plugin.configResolved?.({ root, command: "serve" });
-  const css = (await plugin.load!((await plugin.resolveId!("uno.css"))!)) as string;
+  await mkdir(`${root}/src`, { recursive: true });
+  await writeFile(
+    `${root}/src/app.ts`,
+    'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "brand-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
+  );
+  const stages = spin.vite() as unknown as ViteOptions[];
+  for (const stage of stages) {
+    stage.configResolved?.({ root, command: "serve" });
+    await stage.buildStart?.();
+  }
+  const plugin = await stylesheetStage(stages, "brand-ui/styles.css");
+  const css = (await plugin.load!((await plugin.resolveId!("brand-ui/styles.css"))!)) as string;
   assert(
     css.includes("--color-primary: #b91c1c"),
     "the disk theme's primary lands in the sheet",
@@ -107,7 +113,7 @@ test("the boot theme's variables are declared at the root", async () => {
   // studio chrome ends up rendering in Times. The first theme is the one the
   // app boots with, so it is also written at root.
   const plugin = await referencePlugin();
-  const css = (await plugin.load!((await plugin.resolveId!("uno.css"))!)) as string;
+  const css = (await plugin.load!((await plugin.resolveId!("spin/styles.css"))!)) as string;
   // The root theme's block is a default now (`:where(:root)`), so a theme in
   // force beats it — but it still carries the boot theme's variables for the
   // page as a whole.

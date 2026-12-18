@@ -1,14 +1,64 @@
-/**
- * One example, as a reader meets it: the preview above, the markup below.
- *
- * Toggle is the default: the preview shows and the markup opens on request,
- * which keeps long pages scannable where the preview is the point. Pass
- * `mode="both"` for the rare example whose markup a reader must see without
- * asking — the code then renders under the preview with no toggle.
- */
+/** Example card: preview above, markup below (`mode="both"` shows markup without a toggle). */
 import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { button } from "minimal-ui/primitives";
+import { tokens } from "minimal-ui/tokens";
+
+const CARD_CLASS = ui({
+  width: "full",
+  minWidth: 0,
+  maxWidth: "full",
+  overflow: "hidden",
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  boxShadow: tokens.shadow.sm,
+});
+const HEADER_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[4],
+  paddingBlock: tokens.spacing[2],
+});
+const TITLE_BLOCK_CLASS = ui({ display: "flex", minWidth: 0, flexDirection: "column" });
+const TITLE_CLASS = ui({ textStyle: "code" });
+const DESCRIPTION_CLASS = ui({ textStyle: "caption" });
+const CONTROLS_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const TOGGLE_ON_CLASS = cx(button({ tone: "primary", size: "sm" }), ui({ textStyle: "code" }));
+const TOGGLE_OFF_CLASS = cx(button({ size: "sm" }), ui({ textStyle: "code" }));
+const PREVIEW_CLASS = ui({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "stretch",
+  justifyContent: "center",
+  minHeight: tokens.spacing[24],
+  padding: tokens.spacing[4],
+  backgroundColor: tokens.color.surface,
+});
+const FLUSH_CODE_CLASS = ui({
+  borderRadius: 0,
+  borderInlineWidth: 0,
+  borderBottomWidth: 0,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  boxShadow: "none",
+});
 
 export function Specimen(props: {
   readonly title: string;
@@ -24,24 +74,20 @@ export function Specimen(props: {
   const both = () => props.mode === "both";
 
   return (
-    <div class="w-full min-w-0 max-w-full overflow-hidden rounded-lg border bg-surface shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-surface-raised px-4 py-2">
-        <div class="flex min-w-0 flex-col">
-          <span class="type-code">{props.title}</span>
+    <div class={CARD_CLASS}>
+      <div class={HEADER_CLASS}>
+        <div class={TITLE_BLOCK_CLASS}>
+          <span class={TITLE_CLASS}>{props.title}</span>
           <Show when={props.description}>
-            <small>{props.description}</small>
+            <small class={DESCRIPTION_CLASS}>{props.description}</small>
           </Show>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class={CONTROLS_CLASS}>
           {props.controls}
           <Show when={!both()}>
             <button
               type="button"
-              class={
-                showCode()
-                  ? "primary s-sm type-code"
-                  : "s-sm type-code"
-              }
+              class={showCode() ? TOGGLE_ON_CLASS : TOGGLE_OFF_CLASS}
               aria-pressed={showCode()}
               onClick={() => setShowCode((open) => !open)}
             >
@@ -50,17 +96,15 @@ export function Specimen(props: {
           </Show>
         </div>
       </div>
-      <div
-        class={`flex min-h-24 flex-col items-stretch justify-center bg-surface p-4 ${props.previewClass ?? ""}`}
-      >
+      <div class={cx(PREVIEW_CLASS, props.previewClass)}>
         {props.preview}
       </div>
       <Show when={showCode()}>
         <CodeFrame
           code={props.code}
           lang={props.lang ?? "html"}
-          title={`${props.title} markup`}
-          class="rounded-none border-x-0 border-b-0 shadow-none"
+          title={props.lang === "ts" ? "TypeScript" : `${props.title} markup`}
+          class={FLUSH_CODE_CLASS}
         />
       </Show>
     </div>

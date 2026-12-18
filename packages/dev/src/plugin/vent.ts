@@ -1,105 +1,113 @@
 /** Filesystem-free stylesheet plugin for sandboxed bundlers. */
 
-import { basename, dirname, resolve } from "node:path";
-import { createGenerator, type Preset, type UserShortcuts } from "@unocss/core";
+import { dirname, resolve } from "node:path";
 import {
-  checkStrictClasses,
-  joinContent,
   scanFileMap,
   type ContentMap,
   type ContentOptions,
-} from "@spinjs/build";
+} from "@spinjs/build/content-map";
+import { checkStrictClasses } from "@spinjs/build/strict-classes";
 import {
-  PRIMITIVE_SHEETS,
-  spinPreset,
-  transformSheetToClassMode,
-  validatePrimitiveOwnership,
-  type PrimitiveStyleSource,
-} from "@spinjs/preset";
-import {
-  parseStylesEntry,
-  PRIMITIVES_DIR,
   PROJECT_DIR,
-  SHORTCUTS_FILENAME,
   STYLES_FILENAME,
-} from "@spinjs/server/project";
-import type { ThemeDocument } from "@spinjs/theme";
-import { defaultIconsPreset } from "./icons-preset.ts";
-import { catalogUtilities } from "./project-sources.ts";
+} from "@spinjs/server/project/facts";
+import {
+  generateTokens,
+  mergeThemeDocuments,
+  parseTokens,
+  stripTokenTypes,
+  type ThemeDocument,
+} from "@spinjs/theme";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
+import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project/brand";
+import type { IconResolver } from "@spinjs/spinnaret/icons";
+import {
+  renderComponentsModule,
+  resolveIncludesSync,
+  tagForComponentSource,
+  transformMarkup,
+} from "@spinjs/spin/compiler";
+import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
+import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
+import {
+  brandIconRef,
+  createBrandIconResolver,
+  iconModuleJs,
+  parseLibraryMapping,
+  parseRef,
+  parseSvgFile,
+  type LibraryMapping,
+} from "./brand-icons.ts";
+import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "@spinjs/theme";
+import {
+  managedFontKey,
+  replaceManagedFontUrls,
+  type ManagedFontDeclaration,
+} from "@spinjs/theme/base";
 
 /** The virtual stylesheet id, shared with the node stage. */
-const VIRTUAL_ID = "/__uno.css";
+const VIRTUAL_ID = "/__spin.css";
+const VIRTUAL_TOKENS = "/__spin_tokens.ts";
+const VIRTUAL_PRIMITIVES = "/__spin_primitives.ts";
+const VIRTUAL_ICONS = "/__spin_icons.ts";
+const VIRTUAL_COMPONENTS = "/__spin_components.ts";
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Snapshot key to rooted-clean form: no leading `./` or `/`. */
+const cleanPath = (key: string): string => key.replace(/^\.\//, "").replace(/^\/+/, "");
+
+/** All theme documents merged in order. Caller guarantees non-empty. */
+const mergedTheme = (docs: readonly ThemeDocument[]): ThemeDocument =>
+  docs.reduce<ThemeDocument>((acc, doc) => mergeThemeDocuments(acc, doc), docs[0]!);
 
 /**
- * What `spinVent()` needs: the workspace as data.
- *
- * A sandboxed bundler (Jibe's Vent) externalizes `@spinjs/dev` to an ESM
- * CDN, where `node:fs` loads throwing stubs instead of the workspace —
- * so this entry reads nothing. The host (usually `vent.config.ts`,
- * whose harness virtualizes `node:fs` for config evaluation) snapshots
- * the workspace and passes it in.
- *
- * No integration, no overlay, no dev server: `themes` arrives merged,
- * every generate is a one-shot build, and strict violations throw.
+ * What `spinVent()` needs: the workspace as data. This entry reads no
+ * filesystem — the host snapshots the workspace and passes it in.
  */
 export interface SpinVentOptions {
   /** Workspace snapshot: relative posix path → text. The only source read. */
   readonly files: Readonly<Record<string, string>>;
   /** Merged theme documents: composed before the call, served verbatim. */
   readonly themes: Record<string, ThemeDocument>;
-  /** The project's own shortcuts, overlaid on `spin/shortcuts.json`. */
-  readonly shortcuts?: UserShortcuts;
   /** What to scan. Defaults to every snapshotted file. */
   readonly content?: ContentOptions;
   /** Fail the build on classes the theme cannot produce. */
   readonly strictClasses?: boolean;
-  /** Safelist the catalog so a utility named only as data still resolves. */
-  readonly safelist?: boolean;
-  /** Presets to compose alongside ours — icons are the usual reason. */
-  readonly presets?: readonly Preset[];
-  /** Register the default icon collections. Default true. */
-  readonly icons?: boolean;
+  /**
+   * Import prefix of the generated design-system modules. Absent, every
+   * theme generates its `<brand>-ui` namespace.
+   */
+  readonly specifierPrefix?: string;
+  /**
+   * Snapshot-relative themes dir segment (`spin` by default): brand icon
+   * maps and DS primitive files are discovered under it.
+   */
+  readonly themesDir?: string;
+  /**
+   * The oxc parser for usage proofing: pass the wasm build's `parseSync`
+   * in browser realms. Absent: whatever parser the host already installed
+   * (Node entries install the native build).
+   */
+  readonly parseSync?: ParseSyncImpl;
+  /**
+   * Custom-element prefix for snapshot `.spin` files under the components
+   * dir. Absent, `spin` (tags read `spin-<name>`).
+   */
+  readonly elementPrefix?: string;
+  /** Snapshot dir `.spin` components live in. Defaults to `spin/components`. */
+  readonly componentsDir?: string;
+  /**
+   * Host asset handoff for reachable managed font faces: the host maps a
+   * face to the URL its own asset pipeline serves it from. Absent, a face
+   * that needs a file reports the missing capability.
+   */
+  readonly fontAssetUrl?: (
+    font: ManagedFontDeclaration,
+  ) => string | undefined | Promise<string | undefined>;
 }
 
-/**
- * The shortcuts a snapshot serves: the file's table, overlaid by the option.
- *
- * Same merge as the node stage; same refusal on an unreadable table, minus
- * the `spin.ts` tail — there is no integration file to scope through here.
- */
-function ventShortcuts(
-  files: Readonly<Record<string, string>>,
-  option: UserShortcuts | undefined,
-): UserShortcuts | undefined {
-  const path = `${PROJECT_DIR}/${SHORTCUTS_FILENAME}`;
-  const text = files[path];
-  if (text === undefined) return option;
-  const invalid = `[spin] ${path} is invalid: expected {"name": "classes"} — fix it or remove it.`;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error(invalid);
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error(invalid);
-  }
-  const table: Record<string, string> = {};
-  for (const [name, value] of Object.entries(parsed)) {
-    if (typeof value !== "string" || value.trim() === "") throw new Error(invalid);
-    table[name] = value;
-  }
-  if (Object.keys(table).length === 0) return option;
-  if (option === undefined) return table;
-  return { ...table, ...option } as UserShortcuts;
-}
-
-/**
- * What a Rolldown host consumes: a name and the two hooks the sheet needs.
- *
- * Structural on purpose — the sandbox resolves this package through an ESM
- * CDN, so the contract is the object shape, not an adapter class.
- */
+/** What a Rolldown host consumes: a name and the two hooks the sheet needs. */
 export interface SpinVentPlugin {
   readonly name: string;
   resolveId(id: string, importer?: string): string | null | Promise<string | null>;
@@ -107,195 +115,289 @@ export interface SpinVentPlugin {
 }
 
 /**
- * The stylesheet plugin for hosts without a filesystem.
- *
- * A plain `{ name, resolveId, load }` object, which is all a Rolldown host
- * consumes: `spin/styles.css` (and its `spin.css`/`uno.css` aliases)
- * resolves to the virtual sheet, whose bytes are generated from `files`.
- * Everything on this path is pure string work — `node:path` for math,
- * never `node:fs` — so CDN stubbing cannot break it.
- *
- * Sandbox scope, by construction: no `.spin` compilation (sources still
- * contribute their classes to the scan), no `spin.ts` integration, no
- * project dts, no raw-CSS import refusal. The strict gate still judges
- * every worn class.
+ * The filesystem-free stylesheet plugin: `{ name, resolveId, load }` over
+ * generated bytes from `files`. Pure string work (`node:path` math, never
+ * `node:fs`) so CDN stubbing cannot break it.
  */
 export function spinVent(options: SpinVentOptions): SpinVentPlugin {
-  let cachedIcons: Preset | null | undefined;
-
+  if (options.parseSync !== undefined) setParseSync(options.parseSync);
+  const recipesCache = createProjectCache();
+  const prefixes: readonly string[] =
+    options.specifierPrefix !== undefined
+      ? [options.specifierPrefix]
+      : Object.keys(options.themes).map((brand) => `${brand}-ui`);
   /** The sheet for this snapshot: the node stage's generate, map-backed. */
   async function generate(): Promise<string> {
+    if (options.parseSync !== undefined) setParseSync(options.parseSync);
     const themes = options.themes;
-    const shortcuts = ventShortcuts(options.files, options.shortcuts);
-
     const content = options.content ?? {};
     const contentFiles = scanFileMap(options.files, {
       filesystem: content.filesystem ?? ["**/*"],
       ...(content.pipeline === undefined ? {} : { pipeline: content.pipeline }),
     });
-    const sources = joinContent(contentFiles);
-
-    const stylesLabel = `${PROJECT_DIR}/${STYLES_FILENAME}`;
-    const entryCss = options.files[stylesLabel];
-    const primitiveSources = new Map<string, PrimitiveStyleSource>();
-    const primitiveStyles: PrimitiveStyleSource[] = [];
-    const localPrimitiveRoots = new Set<string>();
-    const addLocalSheet = (file: string): void => {
-      const name = file.slice(0, -".css".length);
-      const key = `${PROJECT_DIR}/${PRIMITIVES_DIR}/${file}`;
-      const css = options.files[key];
-      if (css === undefined) {
-        throw new Error(`${stylesLabel}: missing local sheet "${file}" — add it at ${key}`);
-      }
-      const [issue] = validatePrimitiveOwnership(name, css, PRIMITIVE_SHEETS);
-      if (issue !== undefined) throw new Error(`${key}: ${issue.message}`);
-      if (css.trim().length === 0) return;
-      primitiveSources.set(name, { root: name, css });
-      localPrimitiveRoots.add(name);
-    };
-    const localPrefix = `${PROJECT_DIR}/${PRIMITIVES_DIR}/`;
-    const localSheets = Object.keys(options.files)
-      .filter(
-        (key) =>
-          key.startsWith(localPrefix) &&
-          key.endsWith(".css") &&
-          !key.slice(localPrefix.length).includes("/"),
-      )
-      .map((key) => key.slice(localPrefix.length))
-      .sort();
-    for (const file of localSheets) addLocalSheet(file);
-
-    let presetPrimitives: string[] | boolean | undefined;
-    let presetPrimitiveMode: "tag" | "class" | undefined;
-    let omitLayers: readonly ("reset" | "theme")[] | undefined;
-    let emitUtilities = true;
-
-    if (entryCss !== undefined) {
-      const parsedEntry = parseStylesEntry(entryCss);
-      const omitted: ("reset" | "theme")[] = [];
-      if (!parsedEntry.reset) omitted.push("reset");
-      if (!parsedEntry.theme) omitted.push("theme");
-      omitLayers = omitted;
-      emitUtilities = parsedEntry.utilities;
-      if (parsedEntry.unknownImports.length > 0) {
-        throw new Error(
-          `${stylesLabel}: unsupported @import "${parsedEntry.unknownImports[0]}" — only @spinjs/dev/* stylesheets and local ./primitives/*.css sheets are allowed`,
-        );
-      }
-      if (parsedEntry.extraCss.length > 0) {
-        throw new Error(
-          `${stylesLabel} is the import manifest — move CSS rules into ${PROJECT_DIR}/primitives/<name>.css and @import it`,
-        );
-      }
-      for (const spec of parsedEntry.localImports) {
-        addLocalSheet(basename(spec));
-      }
-      if (
-        parsedEntry.primitivesBarrel !== null &&
-        (parsedEntry.shippedTag.length > 0 || parsedEntry.shippedClass.length > 0)
-      ) {
-        throw new Error(
-          `${stylesLabel}: a barrel primitives import cannot be combined with per-primitive imports — use either the barrel or named primitive sheets`,
-        );
-      }
-      if (parsedEntry.primitivesBarrel !== null) {
-        presetPrimitiveMode = parsedEntry.primitivesBarrel;
-      } else if (parsedEntry.shippedTag.length === 0 && parsedEntry.shippedClass.length === 0) {
-        presetPrimitives = false;
-      } else if (parsedEntry.shippedClass.length === 0) {
-        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
-      } else if (parsedEntry.shippedTag.length === 0) {
-        presetPrimitives = [...new Set(parsedEntry.shippedClass)];
-        presetPrimitiveMode = "class";
-      } else {
-        presetPrimitives = [...new Set(parsedEntry.shippedTag)];
-        for (const name of parsedEntry.shippedClass) {
-          const shipped = PRIMITIVE_SHEETS[name];
-          if (shipped === undefined) {
-            throw new Error(`${stylesLabel}: unknown primitive "${name}"`);
-          }
-          primitiveSources.set(name, {
-            root: name,
-            css: transformSheetToClassMode(shipped.css, name),
-          });
-        }
-      }
-    }
-    primitiveStyles.push(...primitiveSources.values());
-
-    const safelist = [
-      ...(options.safelist !== false && emitUtilities ? catalogUtilities(themes) : []),
-      ...localPrimitiveRoots,
-    ];
-    const iconsPreset = defaultIconsPreset(options, cachedIcons);
-    cachedIcons = iconsPreset;
-    const generator = await createGenerator({
-      envMode: "build",
-      outputToCssLayers: {
-        cssLayerName: (layer) => (layer === "default" ? "utilities" : layer),
-      },
-      presets: [
-        ...(iconsPreset !== null ? [iconsPreset] : []),
-        ...(options.presets ?? []),
-        spinPreset({
-          themes,
-          shortcuts,
-          primitives: presetPrimitives,
-          omitLayers,
-          emitUtilities,
-          ...(presetPrimitiveMode !== undefined ? { primitiveMode: presetPrimitiveMode } : {}),
-          ...(primitiveStyles.length > 0 ? { primitiveStyles } : {}),
-        }),
-      ],
-      safelist: safelist.length > 0 ? safelist : undefined,
-    });
-    const result = await generator.generate(sources);
-    const shortcutIcons = new Set<string>();
-    for (const value of Object.values(shortcuts ?? {})) {
-      const parts =
-        typeof value === "string" ? value.split(/\s+/) : Array.isArray(value) ? value : [];
-      for (const part of parts) {
-        if (typeof part === "string" && part.split(":").at(-1)?.startsWith("i-")) {
-          shortcutIcons.add(part);
-        }
-      }
-    }
-    const shortcutMatches =
-      shortcutIcons.size === 0
-        ? new Set<string>()
-        : (await generator.generate(shortcutIcons)).matched;
     // Absolute keys under a root of `/`: the gate stays pure string math,
     // never resolving a relative path against a working directory.
     const strictFiles: ContentMap = new Map();
     for (const [key, text] of contentFiles) {
-      strictFiles.set(`/${key.replace(/^\.\//, "").replace(/^\/+/, "")}`, text);
+      strictFiles.set(`/${cleanPath(key)}`, text);
     }
     await checkStrictClasses({
       files: strictFiles,
-      matched: new Set([...result.matched, ...shortcutMatches]),
       themes,
-      shortcuts,
       strict: options.strictClasses,
       envMode: "build",
       root: "/",
       report: (message) => console.warn(message),
     });
-    return result.css;
+    const recipes = compileRecipesSheet({
+      files: { ...options.files },
+      themes,
+      emitReset: true,
+      specifierPrefix: prefixes,
+      cache: recipesCache,
+      icons: iconResolver(),
+    });
+    throwOrReportRecipes(recipes.diagnostics, {
+      strict: options.strictClasses,
+      envMode: "build",
+      report: (message) => console.warn(message),
+    });
+    if (recipes.managedFonts.length === 0) return recipes.css;
+    const faces = recipes.managedFonts
+      .map((font) => `${font.family} (fontsource/${font.source.id}@${font.source.release}/${font.source.file})`)
+      .join(", ");
+    if (options.fontAssetUrl === undefined) {
+      throw new Error(
+        `spinVent: managed fonts need a host font-asset handoff — this host supplies no fontAssetUrl resolver for: ${faces}.`,
+      );
+    }
+    const urls = new Map<string, string>();
+    for (const font of recipes.managedFonts) {
+      const url = await options.fontAssetUrl(font);
+      if (typeof url !== "string" || url === "") {
+        throw new Error(
+          `spinVent: host font-asset handoff returned no URL for "${font.family}" (fontsource/${font.source.id}@${font.source.release}/${font.source.file}); every reachable managed face needs a resolvable asset URL.`,
+        );
+      }
+      urls.set(managedFontKey(font), url);
+    }
+    return replaceManagedFontUrls(recipes.css, recipes.managedFonts, (font) =>
+      urls.get(managedFontKey(font))
+    );
+  }
+
+  function tokensModule(): string {
+    const docs = Object.values(options.themes);
+    if (docs.length === 0) {
+      throw new Error(
+        `spinVent: themes is empty — ${prefixes[0] ?? PROJECT_DIR}/tokens needs at least one theme document`,
+      );
+    }
+    const parsed = parseTokens(mergedTheme(docs));
+    if (!parsed.ok) throw new Error(`spinVent: theme does not parse: ${parsed.error}`);
+    return stripTokenTypes(generateTokens(parsed.tree));
+  }
+
+  const primitiveFilePattern = new RegExp(
+    `(^|/)${escapeRegExp(options.themesDir ?? PROJECT_DIR)}/primitives/[\\w-]+\\.primitive\\.ts$`,
+  );
+
+  function primitivesModule(): string {
+    const shipped = PRIMITIVES.map((entry) => entry.exportName);
+    const extraLines: string[] = [];
+    const overridden = new Set<string>();
+    for (const [key, text] of Object.entries(options.files)) {
+      if (!primitiveFilePattern.test(key)) continue;
+      const clean = cleanPath(key);
+      const exported = new Set<string>();
+      for (const match of text.matchAll(/export\s+const\s+(\w+)/g)) exported.add(match[1]!);
+      for (const match of text.matchAll(/export\s*\{([^}]+)\}/g)) {
+        for (const part of (match[1] ?? "").split(",")) {
+          const name = part.trim().split(/\s+as\s+/).pop()?.trim();
+          if (name) exported.add(name);
+        }
+      }
+      for (const name of exported) {
+        overridden.add(name);
+        extraLines.push(`export { ${name} } from "/${clean}";`);
+      }
+    }
+    const kept = shipped.filter((name) => !overridden.has(name));
+    return [`export { ${kept.join(", ")} } from "@spinjs/spin/primitives";`, ...extraLines].join("\n") + "\n";
+  }
+
+  /** Brand map for one theme name, composed from snapshot `icons.json` layers. */
+  function brandMapFor(brand: string): BrandIconMap {
+    const starter = MINIMAL_ICONS as BrandIconMap;
+    const layers: Record<string, unknown>[] = [];
+    const seen = new Set<string>();
+    let current: string | undefined = brand;
+    while (current !== undefined && current !== "minimal" && !seen.has(current)) {
+      seen.add(current);
+      const pattern = new RegExp(
+        `(^|/)${escapeRegExp(options.themesDir ?? PROJECT_DIR)}/${escapeRegExp(current)}/icons\\.json$`,
+      );
+      const key = Object.keys(options.files).find((candidate) => pattern.test(candidate));
+      if (key === undefined) break;
+      let doc: Record<string, unknown>;
+      try {
+        const parsed: unknown = JSON.parse(options.files[key]!);
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) break;
+        doc = parsed as Record<string, unknown>;
+      } catch {
+        break;
+      }
+      layers.push(doc);
+      const parent = doc["$extends"];
+      current = typeof parent === "string" ? parent : undefined;
+    }
+    return mergeBrandIconMaps(layers.reverse(), starter);
+  }
+
+  /** The snapshot icon resolver: brand maps over installed iconify sets. */
+  function iconResolver(): IconResolver {
+    const starter = MINIMAL_ICONS as BrandIconMap;
+    const mappings: Record<string, LibraryMapping> = {};
+    for (const doc of [TABLER_ICONS, PH_ICONS]) {
+      const mapping = parseLibraryMapping(doc);
+      mappings[mapping.set] = mapping;
+    }
+    const maps = new Map<string, BrandIconMap>();
+    for (const brand of Object.keys(options.themes)) maps.set(brand, brandMapFor(brand));
+    const names = new Set<string>([
+      ...Object.keys(starter.icons),
+      ...[...maps.values()].flatMap((map) => Object.keys(map.icons)),
+    ]);
+    const files = new Map<string, { svg: string; viewBox: string }>();
+    for (const name of names) {
+      const found = brandIconRef(starter, maps, name);
+      if (found === undefined || found.brand === "") continue;
+      const parsed = parseRef(found.ref);
+      if (!("file" in parsed)) continue;
+      const key = Object.keys(options.files).find((candidate) =>
+        candidate.endsWith(
+          `${options.themesDir ?? PROJECT_DIR}/${found.brand}/${parsed.file.replace(/^\.\//, "")}`,
+        ),
+      );
+      if (key !== undefined) files.set(name, parseSvgFile(options.files[key]!));
+    }
+    const sizes = ((): readonly string[] => {
+      const docs = Object.values(options.themes);
+      if (docs.length === 0) return [];
+      const parsed = parseTokens(mergedTheme(docs));
+      if (!parsed.ok) return [];
+      const group = (parsed.tree as readonly unknown[]).find(
+        (node): node is { name: string; children?: readonly unknown[] } =>
+          typeof node === "object" &&
+          node !== null &&
+          (node as { name?: unknown }).name === "icon",
+      );
+      return ((group?.children ?? []) as readonly { name?: unknown }[])
+        .map((child) => child.name)
+        .filter((name): name is string => typeof name === "string");
+    })();
+    return createBrandIconResolver({ starter, maps, mappings, sizes, fileGlyphs: files });
+  }
+
+  function iconsModule(): string {
+    const firstBrand = Object.keys(options.themes)[0];
+    const defaultStyle =
+      firstBrand === undefined
+        ? (MINIMAL_ICONS as BrandIconMap).style
+        : brandMapFor(firstBrand).style;
+    return iconModuleJs(defaultStyle);
+  }
+
+  /** The snapshot key a `.spin` import names, importer-relative or exact. */
+  function spinKeyFor(id: string, importer?: string): string | null {
+    const clean = cleanPath(id.split("?")[0]!);
+    if (!clean.endsWith(".spin")) return null;
+    const keys = Object.keys(options.files).filter((key) => key.endsWith(".spin")).sort();
+    if (clean in options.files) return clean;
+    const joined =
+      importer === undefined || importer.startsWith("\0")
+        ? clean
+        : resolve(dirname(importer.replace(/\\/g, "/")), clean)
+            .replace(/^\/+/, "")
+            .split("/")
+            .join("/");
+    for (const key of keys) {
+      if (key === joined || joined.endsWith(`/${key}`) || key.endsWith(`/${joined}`)) return key;
+    }
+    return null;
+  }
+
+  /** Snapshot `.spin` source compiled to its registration module. */
+  function spinModuleSource(key: string): string {
+    const source = options.files[key]!;
+    const code = resolveIncludesSync(source, key, (target) => {
+      return options.files[cleanPath(target)] ?? options.files[target] ?? "";
+    });
+    const dir = key.split("/").slice(0, -1).join("/");
+    let actions = "";
+    const names: string[] = [];
+    const toKebab = (name: string): string =>
+      name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    let ancestor = dir;
+    for (let depth = 0; depth < 4 && ancestor !== ""; depth++) {
+      const found = Object.keys(options.files)
+        .filter((k) => k.startsWith(`${ancestor}/actions/`) && k.endsWith(".action.ts"))
+        .sort();
+      if (found.length > 0) {
+        for (const file of found) {
+          const spec = `${depth === 0 ? "./" : "../".repeat(depth)}actions/${file.split("/").pop()!}`;
+          for (const name of [...options.files[file]!.matchAll(/export const (\w+)/g)].map(
+            (m) => m[1]!,
+          )) {
+            const alias = `${name}_${names.length}`;
+            actions += `import { ${name} as ${alias} } from ${JSON.stringify(spec)};\n`;
+            names.push(`${JSON.stringify(name)}: ${alias}`);
+            const kebab = toKebab(name);
+            if (kebab !== name) names.push(`${JSON.stringify(kebab)}: ${alias}`);
+          }
+        }
+        break;
+      }
+      ancestor = ancestor.split("/").slice(0, -1).join("/");
+    }
+    const tag = tagForComponentSource(
+      key,
+      options.componentsDir ?? `${PROJECT_DIR}/components`,
+      options.elementPrefix ?? PROJECT_DIR,
+    );
+    return transformMarkup(code, {
+      id: key,
+      tag,
+      actions: { imports: actions, entries: names },
+    });
+  }
+
+  function dsPrimitiveSource(id: string): string | null {
+    const clean = cleanPath(id);
+    if (!primitiveFilePattern.test(clean)) return null;
+    return options.files[clean] ?? null;
   }
 
   return {
     name: "spin-vent",
     resolveId(id: string, importer?: string) {
-      if (id === "uno.css" || id === "spin/styles.css" || id === "spin.css") {
+      if (prefixes.some((prefix) => id === `${prefix}/styles.css`)) {
         return VIRTUAL_ID;
       }
+      if (prefixes.some((prefix) => id === `${prefix}/tokens`)) return VIRTUAL_TOKENS;
+      if (prefixes.some((prefix) => id === `${prefix}/primitives`)) return VIRTUAL_PRIMITIVES;
+      if (prefixes.some((prefix) => id === `${prefix}/icons`)) return VIRTUAL_ICONS;
+      if (prefixes.some((prefix) => id === `${prefix}/components`)) return VIRTUAL_COMPONENTS;
+      const spinKey = spinKeyFor(id, importer);
+      if (spinKey !== null) return `/${spinKey}`;
+      if (dsPrimitiveSource(id) !== null) return `/${cleanPath(id)}`;
       const cleanId = id.split("?")[0] ?? id;
       if (cleanId.endsWith("/styles.css") || cleanId === "styles.css") {
         // Rooted at `/` so resolution never consults a working directory.
         const base =
           importer === undefined || importer.startsWith("\0")
             ? "/"
-            : `/${dirname(importer.replace(/\\/g, "/")).replace(/^\.\//, "").replace(/^\/+/, "")}`;
+            : `/${cleanPath(dirname(importer.replace(/\\/g, "/")))}`;
         if (resolve(base, cleanId) === `/${PROJECT_DIR}/${STYLES_FILENAME}`) {
           return VIRTUAL_ID;
         }
@@ -305,7 +407,17 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     load(id: string) {
       const cleanId = id.split("?")[0] ?? id;
       if (id === VIRTUAL_ID || cleanId === VIRTUAL_ID) return generate();
-      return null;
+      if (id === VIRTUAL_TOKENS || cleanId === VIRTUAL_TOKENS) return tokensModule();
+      if (id === VIRTUAL_PRIMITIVES || cleanId === VIRTUAL_PRIMITIVES) return primitivesModule();
+      if (id === VIRTUAL_ICONS || cleanId === VIRTUAL_ICONS) return iconsModule();
+      if (id === VIRTUAL_COMPONENTS || cleanId === VIRTUAL_COMPONENTS) {
+        return renderComponentsModule(
+          Object.keys(options.files).filter((key) => key.endsWith(".spin")).sort(),
+        );
+      }
+      const spinKey = spinKeyFor(cleanId);
+      if (spinKey !== null) return spinModuleSource(spinKey);
+      return dsPrimitiveSource(id);
     },
   };
 }

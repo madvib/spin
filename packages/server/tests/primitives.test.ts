@@ -4,13 +4,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   copyProjectPrimitive,
-  diffProjectPrimitive,
-  expandPrimitivesEntry,
   initProject,
   listProjectPrimitives,
   listThemes,
-  readPrimitivesRegistry,
-  updateProjectPrimitive,
 } from "@spinjs/server/project";
 
 const roots: string[] = [];
@@ -28,67 +24,74 @@ async function tempProject(): Promise<string> {
 }
 
 const SHIPPED = {
-  alert: "alert {\n  @apply block;\n}\n",
-  badge: "badge {\n  @apply inline-flex;\n}\n",
-  button: "button {\n  @apply inline-flex;\n}\n",
+  alert: 'export const alert = definePrimitive("alert", { base: { display: "block" } });\n',
+  badge: 'export const badge = definePrimitive("badge", { base: { display: "inline-flex" } });\n',
+  button: 'export const button = definePrimitive("button", { base: { display: "inline-flex" } });\n',
 };
 
-test("initProject writes spin/styles.css and listThemes ignores primitives.json", async () => {
+test("initProject writes spin/styles.css and listThemes ignores the primitives dir", async () => {
   const dir = await tempProject();
   const res = await initProject({ root: dir, name: "acme", language: "minimal" });
   deepStrictEqual(res.error, null);
 
   const styles = await readFile(join(dir, "spin/styles.css"), "utf8");
-  assert(styles.includes('@import "@spinjs/dev/primitives.css";'));
+  assert(styles.includes("spin/styles.css — your global styles"));
 
-  await copyProjectPrimitive(dir, "button", SHIPPED.button, Object.keys(SHIPPED), "0.3.0");
+  await copyProjectPrimitive(dir, "button", SHIPPED.button, { themesDir: "spin" });
   const themes = await listThemes(dir);
   deepStrictEqual(themes.map((t) => t.name), ["acme"]);
 });
 
-test("expand, copy, diff, and update track registry hashes without overwriting local edits", async () => {
+test("copy rewrites shipped specifiers to the project brand namespace", async () => {
+  const dir = await tempProject();
+  await initProject({ root: dir, name: "acme", language: "minimal" });
+  const source =
+    'import { tokens } from "@spinjs/theme/tokens";\nimport { badge } from "@spinjs/spin/primitives";\nimport { icon } from "@spinjs/spinnaret/runtime";\nexport const x = badge({});\n';
+  const copied = await copyProjectPrimitive(dir, "button", source);
+  const written = await readFile(join(dir, copied.file), "utf8");
+  deepStrictEqual(
+    written,
+    'import { tokens } from "acme-ui/tokens";\nimport { badge } from "acme-ui/primitives";\nimport { icon } from "acme-ui/icons";\nexport const x = badge({});\n',
+  );
+});
+
+test("copy writes plain owned source; list reports shipped, copied, and custom", async () => {
   const dir = await tempProject();
   await initProject({ root: dir, name: "acme", language: "minimal" });
 
-  const expanded = await expandPrimitivesEntry(dir, Object.keys(SHIPPED));
-  deepStrictEqual(expanded.expanded, true);
-  const afterExpand = await readFile(join(dir, "spin/styles.css"), "utf8");
-  assert(afterExpand.includes('@import "@spinjs/dev/primitives/button.css";'));
-  assert(afterExpand.includes('@import "@spinjs/dev/primitives/alert.css";'));
+  const copied = await copyProjectPrimitive(dir, "button", SHIPPED.button);
+  deepStrictEqual(copied.file, "spin/primitives/button.primitive.ts");
+  deepStrictEqual(await readFile(join(dir, copied.file), "utf8"), SHIPPED.button);
 
-  const copied = await copyProjectPrimitive(dir, "button", SHIPPED.button, Object.keys(SHIPPED), "0.3.0");
-  deepStrictEqual(copied.file, "spin/primitives/button.css");
+  await writeFile(
+    join(dir, "spin/primitives/callout.primitive.ts"),
+    'export const callout = definePrimitive("callout", { base: { display: "block" } });\n',
+    "utf8",
+  );
 
-  const afterCopy = await readFile(join(dir, "spin/styles.css"), "utf8");
-  assert(afterCopy.includes('@import "./primitives/button.css";'));
+  const statuses = await listProjectPrimitives(dir, SHIPPED);
+  const byName = new Map(statuses.map((s) => [s.name, s]));
+  deepStrictEqual(byName.get("button")?.origin, "copied");
+  deepStrictEqual(byName.get("button")?.file, "spin/primitives/button.primitive.ts");
+  deepStrictEqual(byName.get("alert")?.origin, "shipped");
+  deepStrictEqual(byName.get("callout")?.origin, "custom");
+});
 
-  const registry = await readPrimitivesRegistry(dir);
-  assert(registry["button"]?.sourceHash.startsWith("sha256:"));
-  deepStrictEqual(registry["button"]?.version, "0.3.0");
-
-  // User customizes local file; upstream ships a newer version.
-  const customCss = "button {\n  @apply inline-flex bg-primary;\n}\n";
-  await writeFile(join(dir, "spin/primitives/button.css"), customCss, "utf8");
-  const newerUpstream = "button {\n  @apply inline-flex gap-2;\n}\n";
-
-  const statuses = await listProjectPrimitives(dir, { ...SHIPPED, button: newerUpstream }, "0.4.0");
-  const btn = statuses.find((s) => s.name === "button")!;
-  deepStrictEqual(btn.origin, "copied");
-  deepStrictEqual(btn.active, true);
-  deepStrictEqual(btn.modified, true);
-  deepStrictEqual(btn.updateAvailable, true);
-  deepStrictEqual(await readFile(join(dir, "spin/primitives/button.css"), "utf8"), customCss);
-
-  const diff = await diffProjectPrimitive(dir, "button", newerUpstream);
-  deepStrictEqual(diff.modified, true);
-  deepStrictEqual(diff.updateAvailable, true);
-  assert(diff.diff.includes("bg-primary"));
-  assert(diff.diff.includes("gap-2"));
-
-  await updateProjectPrimitive(dir, "button", newerUpstream, "0.4.0");
-  deepStrictEqual(await readFile(join(dir, "spin/primitives/button.css"), "utf8"), newerUpstream);
-  const updatedStatuses = await listProjectPrimitives(dir, { ...SHIPPED, button: newerUpstream }, "0.4.0");
-  const updatedBtn = updatedStatuses.find((s) => s.name === "button")!;
-  deepStrictEqual(updatedBtn.updateAvailable, false);
-  deepStrictEqual(updatedBtn.modified, false);
+test("copy is create-only and preserves an edited primitive on repeat", async () => {
+  const dir = await tempProject();
+  await initProject({ root: dir, name: "acme", language: "minimal" });
+  const first = await copyProjectPrimitive(dir, "button", SHIPPED.button);
+  deepStrictEqual(first.file, "spin/primitives/button.primitive.ts");
+  const edited = 'export const button = definePrimitive("button", { base: { display: "grid" } });\n';
+  await writeFile(join(dir, first.file), edited, "utf8");
+  await assert.rejects(
+    () => copyProjectPrimitive(dir, "button", SHIPPED.button),
+    (error: unknown) => {
+      assert(error instanceof Error);
+      assert(error.message.includes("spin/primitives/button.primitive.ts"));
+      assert(error.message.includes("already exists"));
+      return true;
+    },
+  );
+  deepStrictEqual(await readFile(join(dir, first.file), "utf8"), edited);
 });

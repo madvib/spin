@@ -4,12 +4,8 @@
     "./packages/dev/src/diagnostics.ts"
   ],
   "rules": {
-    "spin/no-redundant-class": "error",
-    "spin/prefer-theme-value": "error",
-    "spin/prefer-element": "warn",
     "spin/closed-vocabulary": "error",
-    "spin/no-handwritten-tokens": "error",
-    "spin/no-unpaired-ink": "error"
+    "spin/no-handwritten-tokens": "error"
   },
   "overrides": [
     {
@@ -48,7 +44,8 @@
               {
                 "group": [
                   "@spinjs/dev*",
-                  "@spinjs/components*"
+                  "@spinjs/spin",
+                  "@spinjs/spin/*"
                 ],
                 "message": "theme is the value layer: zero workspace dependencies"
               }
@@ -80,7 +77,7 @@
     },
     {
       "files": [
-        "packages/preset/src/**/*.ts"
+        "packages/spinnaret/src/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -100,7 +97,8 @@
               },
               {
                 "group": [
-                  "@spinjs/components*"
+                  "@spinjs/spin",
+                  "@spinjs/spin/*"
                 ],
                 "message": "the preset never touches the client: tokens and rules only"
               }
@@ -151,7 +149,7 @@
     },
     {
       "files": [
-        "packages/components/src/**/*.ts"
+        "packages/runtime/src/runtime/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -172,7 +170,7 @@
     },
     {
       "files": [
-        "packages/preset/src/animation/**/*.ts"
+        "packages/primitives/src/primitives/**/*.ts"
       ],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -201,6 +199,33 @@
     },
     {
       "files": [
+        "apps/studio/src/workbench/**/*.{ts,tsx}",
+        "internal/kit/src/web.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "node:*",
+                  "@spinjs/dev/*",
+                  "@spinjs/server*",
+                  "@spinjs/build*",
+                  "@spinjs/kit",
+                  "@spinjs/spin/compiler",
+                  "**/lib/store.ts"
+                ],
+                "message": "Live tools use browser-only Kit entries, not the editor, showcase or project service."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "**/*.action.ts"
       ],
       "rules": {
@@ -209,7 +234,7 @@
           {
             "paths": [
               {
-                "name": "@spinjs/components/runtime",
+                "name": "@spinjs/spin",
                 "importNames": [
                   "signal",
                   "computed",
@@ -247,6 +272,16 @@
       ],
       "rules": {
         "eslint/no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "internal/check/**/*.ts",
+        "apps/reference/visual/**/*.ts",
+        "apps/studio/e2e/**/*.ts"
+      ],
+      "rules": {
+        "spin/no-handwritten-tokens": "off"
       }
     }
   ],

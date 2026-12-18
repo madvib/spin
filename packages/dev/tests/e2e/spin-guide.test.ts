@@ -15,10 +15,10 @@ async function tutorialComponent(): Promise<string> {
     join(repo, "apps/docs/src/content/spin-tutorial.md"),
     "utf8",
   );
-  const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!);
+  const blocks = [...md.matchAll(/^```html(?:[ \t]+[^\n]*)?\n([\s\S]*?)^```/gm)].map((m) => m[1]!);
   const component = blocks.find((b) => b.includes("<script") && b.includes("on:click"));
   assert.ok(component, "tutorial must fence one .spin example with a script and an on:click handler");
-  return `${component.trimEnd()}\n`;
+  return component.replaceAll("@<your-design-system>", "acme-ui");
 }
 
 test("the tutorial component compiles and switches tabs on click", async () => {
@@ -32,17 +32,17 @@ test("the tutorial component compiles and switches tabs on click", async () => {
     );
     await mkdir(join(root, "src"), { recursive: true });
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const made = await initProject({ root, prefix: "acme", name: "brand", language: "editorial", bundler: "vite" });
+    const made = await initProject({ root, prefix: "acme", name: "acme", language: "minimal", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
     await mkdir(join(root, "spin/components"), { recursive: true });
     await writeFile(join(root, "spin/components/desk.spin"), await tutorialComponent());
     await writeFile(
       join(root, "src/main.ts"),
-      `import "spin/styles.css";\nimport "spin/components";\n`,
+      `import "acme-ui/styles.css";\nimport "acme-ui/components";\n`,
     );
     await writeFile(
       join(root, "index.html"),
-      `<!doctype html>\n<html lang="en" data-theme="brand" data-mode="light"><body>\n<acme-desk></acme-desk>\n<script type="module" src="/src/main.ts"></script></body></html>`,
+      `<!doctype html>\n<html lang="en"><body>\n<acme-desk></acme-desk>\n<script type="module" src="/src/main.ts"></script></body></html>`,
     );
     await build({
       root,
@@ -70,28 +70,28 @@ test("the tutorial component compiles and switches tabs on click", async () => {
     page.setDefaultTimeout(5000);
     await page.goto(`http://127.0.0.1:${server.port}/`);
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "true",
     );
-    assert.equal(await page.getByText("3 parties waiting.").isVisible(), true);
-    await page.getByRole("button", { name: "Show kitchen" }).click();
-    await page.getByText("Order #4821 is on the pass.").waitFor({ state: "visible" });
+    assert.equal(await page.getByText("7 tickets waiting.").isVisible(), true);
+    await page.getByRole("button", { name: "Show door list" }).click();
+    await page.getByText("12 tickets collected.").waitFor({ state: "visible" });
     assert.equal(
-      await page.getByRole("tab", { name: "Kitchen" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Door list" }).getAttribute("aria-selected"),
       "true",
     );
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "false",
     );
-    await page.getByRole("tab", { name: "Front desk" }).click();
-    await page.getByText("3 parties waiting.").waitFor({ state: "visible" });
+    await page.getByRole("tab", { name: "Will call" }).click();
+    await page.getByText("7 tickets waiting.").waitFor({ state: "visible" });
     assert.equal(
-      await page.getByRole("tab", { name: "Front desk" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Will call" }).getAttribute("aria-selected"),
       "true",
     );
     assert.equal(
-      await page.getByRole("tab", { name: "Kitchen" }).getAttribute("aria-selected"),
+      await page.getByRole("tab", { name: "Door list" }).getAttribute("aria-selected"),
       "false",
     );
   } finally {

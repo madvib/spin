@@ -1,13 +1,11 @@
-import type { Preset, UserShortcuts } from "@unocss/core";
 import type { ContentOptions } from "@spinjs/build";
-import { describeCatalog } from "@spinjs/preset";
+import type { TokenRead } from "@spinjs/spinnaret";
+import type { ThemeDocument } from "@spinjs/theme";
 import {
   foreignFiles,
   PROJECT_DIR,
-  readProjectShortcutsFile,
   resolveProjectDir,
 } from "@spinjs/server/project";
-import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 
 import type { SpinIntegration } from "@spinjs/server/project";
 
@@ -22,40 +20,18 @@ export interface SpinPluginOptions {
    * The project's integration: an explicit value, a module path, or omitted
    * to auto-discover `spin.{ts,mts,js,mjs}` at the project root (falling
    * back to the embedded `spin/` directory). The integration supplies the
-   * design system's themes, shortcuts, component directories, governance
-   * scope, and strictness. Explicit `themes` and `shortcuts` options still
-   * win when provided.
+   * design system's themes, component directories, governance scope, and
+   * strictness. Explicit `themes` still win when provided.
    */
   readonly config?: string | SpinIntegration;
-  /** Presets to compose alongside ours — icons are the usual reason. */
-  readonly presets?: readonly Preset[];
-  /**
-   * Register @unocss/preset-icons with the shipped iconify collections. Default true.
-   *
-   * The five `@iconify-json/*` collections travel in `dependencies`, so the
-   * loader reads them from the consumer's own install rather than fetching
-   * over the network — a class the app writes (`i-lucide-folder`) resolves
-   * to a glyph in an offline build. Each collection loads lazily, so only
-   * referenced collections are parsed. Set false to opt out; an explicit
-   * `@unocss/preset-icons` entry in `presets` wins over this one.
-   */
-  readonly icons?: boolean;
-  /**
-   * The project's own shortcuts — Uno's `shortcuts` option, unchanged.
-   *
-   * A shortcut is a named composition: one class that stands for a set of
-   * utilities. Static compositions live in `spin/shortcuts.json` beside
-   * the brands — the build compiles them and the lint judges them from
-   * the one table. This option overlays that table for what JSON cannot
-   * spell (shortcuts as functions), and wins on collision.
-   *
-   * What shortcuts spend is still the theme's: a shortcut that says
-   * `gap-4` spends the theme's spacing step, so a theme that prefers
-   * roomier sections sets it once.
-   */
-  readonly shortcuts?: UserShortcuts;
   /** What to scan. See `ContentOptions`. */
   readonly content?: ContentOptions;
+  /**
+   * Source converters keyed by extension including the dot (e.g. `.mdx`):
+   * each returns line-faithful JS for `ui()` scanning, so keep the source's
+   * line breaks. A converter overrides the built-in for its extension.
+   */
+  readonly converters?: Readonly<Record<string, (source: string, path: string) => string>>;
   /**
    * Fail the build on classes the theme cannot produce. Default: a
    * production build throws and lists every unknown class with the file
@@ -66,8 +42,29 @@ export interface SpinPluginOptions {
    * checked.
    */
   readonly strictClasses?: boolean;
-  /** Safelist the catalog so a utility named only as data still resolves. */
-  readonly safelist?: boolean;
+  /**
+   * Scan the toolchain's example and taxonomy modules as content. Default
+   * false: apps spend only their own sources. Pass `true` for apps that
+   * render the element gallery from data.
+   */
+  readonly examples?: boolean;
+  /**
+   * Set by the `spin.vite()` composition when the components stage is
+   * present. The isolated preview stage imports `spin/components` only
+   * when it is; a preset-only app's stage imports just the stylesheet.
+   * Internal: app configs never set this.
+   */
+  readonly componentsStage?: boolean;
+  /** @internal Private workbench: publish evidence only from the actual project build. */
+  readonly inspection?: {
+    module?: string;
+    publish(snapshot: {
+      reads: readonly TokenRead[];
+      themes: Record<string, ThemeDocument>;
+      palettes: Record<string, ThemeDocument>;
+      spacings: Record<string, ThemeDocument>;
+    }): void;
+  };
   /**
    * Mount the Studio and its API on the dev server. Default true; `false`
    * disables the mount and the launcher entirely.
@@ -76,27 +73,31 @@ export interface SpinPluginOptions {
   /**
    * Override the Studio mount — a custom root or studio directory.
    * Omitted, the plugin mounts its own API at the resolved project root.
-   * Receives the server and the project root the plugin resolved, so the
-   * mount can point filesystem procedures at the project.
+   * Receives the server, the project root the plugin resolved, and the
+   * default mount, so a host can serve its own assets beside the API.
+   * Returning `false` explicitly skips the default; otherwise the custom
+   * mount owns the decision.
    */
-  readonly mount?: (
-    host: { server: unknown; root: string },
-  ) => void;
+  readonly mount?: (host: {
+    server: unknown;
+    root: string;
+    mountDefault(): void;
+  }) => boolean | void;
   /**
-   * Where the mounted app lives. The overlay script the plugin injects has
-   * to dial it, so the two halves cannot disagree about the address.
+   * Where the mounted app lives. The workbench script and its assets are
+   * served under it, so the launcher and the mount cannot disagree about
+   * the address.
    */
   readonly apiBase?: string;
   /**
-   * A studio running on its own dev server, loaded by the overlay instead of
-   * the bundle mounted beside the API.
+   * Address of a studio running on its own dev server, for the workbench's
+   * advanced-editor hand-off.
    *
    * A built bundle has no hot reload, so working on the studio itself
    * against a host app is a rebuild, a restart and a cache clear per edit.
-   * Pointing this at a studio dev server lets that server keep its modules,
-   * and the iframe loads it across origins — the same `?app=` arrangement the
-   * two-server studio already uses. Absent, the mounted bundle is used, which
-   * is what a consumer without a studio checkout wants.
+   * Pointing this at a studio dev server lets that server keep its modules.
+   * The launcher itself always loads the bundle mounted beside the API; it
+   * never loads workbench modules from this origin.
    */
   readonly studioUrl?: string;
   /**
@@ -111,28 +112,11 @@ export interface SpinPluginOptions {
    * else `"app"`.
    */
   readonly prefix?: string;
-}
-
-/**
- * Every utility the catalog names across the given documents.
- *
- * The reference app's rail and swatch pages choose their class from the
- * catalog at runtime, so the scanner never sees them; without this the
- * specimen renders unstyled.
- */
-export function catalogUtilities(documents: Record<string, ThemeDocument>): string[] {
-  const names = new Set<string>();
-  for (const document of Object.values(documents)) {
-    const parsed = parseTokens(
-      document as Parameters<typeof parseTokens>[0],
-    );
-    if (parsed.ok) {
-      for (const section of describeCatalog(parsed.tree)) {
-        for (const utility of section.utilities) names.add(utility);
-      }
-    }
-  }
-  return [...names];
+  /**
+   * Import prefix of the generated design-system modules. Explicit wins
+   * over the integration's `specifierPrefix`; absent, per-brand `<brand>-ui`.
+   */
+  readonly specifierPrefix?: string;
 }
 
 /**
@@ -152,47 +136,9 @@ export function projectThemes(
 }
 
 /**
- * The shortcuts a project serves: the file's table, overlaid by the option.
- *
- * `shortcuts.json` beside the brands is the home for static compositions —
- * the build compiles them and the lint judges them from the one table. The
- * `shortcuts` option overlays it for what JSON cannot spell (shortcuts as
- * functions), and wins on collision: explicit code beats the file, so a
- * project that keeps both changes nothing by adding the file.
- *
- * A file that does not parse is an author error, said aloud: the build
- * refuses rather than compiling half a table.
- */
-export async function projectShortcuts(
-  root: string,
-  option: UserShortcuts | undefined,
-  base?: Record<string, string>,
-): Promise<UserShortcuts | undefined> {
-  const resolved = await resolveProjectDir(root, PROJECT_DIR, "themes").catch(() => null);
-  const declared = resolved === null || resolved.file
-    ? { shortcuts: {}, unreadable: false }
-    : readProjectShortcutsFile(resolved.path);
-  if (declared.unreadable) {
-    throw new Error(
-      declared.error ??
-        `[spin] ${resolved === null ? PROJECT_DIR : resolved.path}/shortcuts.json is invalid: expected {"name": "classes"} — fix it or remove it.`,
-    );
-  }
-  const names = Object.keys(declared.shortcuts);
-  const fileTable: Record<string, string> = {};
-  for (const name of names) {
-    fileTable[name] = declared.shortcuts[name]?.join(" ") ?? "";
-  }
-  const table = { ...base, ...fileTable };
-  if (Object.keys(table).length === 0) return option;
-  if (option === undefined) return table;
-  return { ...table, ...option } as UserShortcuts;
-}
-
-/**
  * Warn about code files inside the themes directory.
  *
- * A themes directory holds DTCG JSON, `shortcuts.json`, `styles.css`,
+ * A themes directory holds DTCG JSON, `styles.css`,
  * and `icons/` — a `.ts`, `.tsx`, `.js`, or `.mjs` file inside it is a
  * project file in the wrong place. Said aloud on every generate, the way
  * the strict gate reports, so it moves out.
@@ -202,7 +148,7 @@ export async function warnForeignFiles(root: string): Promise<void> {
   if (resolved === null || resolved.file) return;
   for (const file of foreignFiles(resolved.path)) {
     console.warn(
-      `[spin] ${file} is code inside the themes directory: themes hold DTCG JSON, shortcuts.json, styles.css, and icons/ — move it out.`,
+      `[spin] ${file} is code inside the themes directory: themes hold DTCG JSON, styles.css, and icons/ — move it out.`,
     );
   }
 }

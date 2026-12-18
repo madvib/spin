@@ -19,23 +19,23 @@
       "bun-types"
     ],
     "paths": {
-      "@spinjs/components": [
-        "../../packages/components/src/index.ts"
+      "@spinjs/spin": [
+        "../../packages/runtime/src/index.ts"
       ],
-      "@spinjs/components/*": [
-        "../../packages/components/src/*"
+      "@spinjs/spin/*": [
+        "../../packages/runtime/src/*"
       ],
-      "@spinjs/components/examples": [
-        "../../packages/components/src/examples.ts"
+      "@spinjs/spin/examples": [
+        "../../packages/runtime/src/examples.ts"
       ],
       "@spinjs/kit": [
         "../../internal/kit/src/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
+      "@docs/ui/*": [
+        "./src/ui/*"
       ],
-      "@spinjs/dev/vite": [
-        "../../packages/dev/src/plugin/plugin.ts"
+      "@spinjs/dev/plugin": [
+        "../../packages/dev/src/plugin/index.ts"
       ],
       "@spinjs/dev/theme": [
         "../../packages/dev/src/theme.ts"
@@ -67,11 +67,11 @@
       "@spinjs/server/daemon": [
         "../../packages/server/src/daemon.ts"
       ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
-      ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"
+      ],
+      "@spinjs/build/*": [
+        "../../packages/build/src/*"
       ]
     }
   },
@@ -79,7 +79,6 @@
     "src",
     "tooling/markdown",
     "tooling/plugins",
-    "tooling/sync-studio.ts",
     "vite.config.ts",
     "spin.ts"
   ]

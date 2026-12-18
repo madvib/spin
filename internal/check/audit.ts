@@ -339,7 +339,6 @@ export function auditPage(options: AuditOptions): AuditResult {
     );
     if (area > 0) continue;
     if (isDormant(el)) continue;
-    if (el.closest('[aria-hidden="true"]') !== null) continue;
     findings.push({
       check: "zero-area-interactive",
       selector: selectorOf(el),

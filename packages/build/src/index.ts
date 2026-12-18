@@ -16,13 +16,10 @@ export {
   checkStrictClasses,
   type DeadClass,
   deadClasses,
-  formatZoneError,
   formatStrictClassesError,
   nearestSuggestion,
   suggestFor,
   type StrictClassesInput,
-  type ZoneViolation,
-  zoneViolations,
 } from "./strict-classes.ts";
 export {
   type ContentMap,
@@ -35,11 +32,3 @@ export {
   scanContent,
   scanFileMap,
 } from "./content.ts";
-export {
-  analyzeCrossTheme,
-  type CrossThemeGap,
-  type CrossThemeReport,
-  crossThemeJson,
-  CROSS_THEME_DEFINITION,
-  formatCrossThemeText,
-} from "./cross-theme.ts";

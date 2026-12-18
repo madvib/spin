@@ -6,13 +6,81 @@ import { A, useLocation, useNavigate } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { COMPONENT_GROUPS } from "../shell/nav.ts";
+import { COMPONENT_GROUPS } from "../shell/catalog.ts";
+import { icon } from "minimal-ui/icons";
+import { cx, em, flex, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button, field } from "minimal-ui/primitives";
 
 export type ComponentKindFilter = "all" | "primitive" | "machine";
 
-function kindOfHref(href: string): "primitive" | "machine" {
-  return href.includes("/machine-") ? "machine" : "primitive";
-}
+// Static icon() calls so the compiler proves each glyph class;
+// unknown catalog names fall back to "box".
+const GLYPHS: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "sm" }),
+  bell: icon("bell", { size: "sm" }),
+  box: icon("box", { size: "sm" }),
+  boxes: icon("package", { size: "sm" }),
+  calendar: icon("calendar", { size: "sm" }),
+  "calendar-days": icon("calendar", { size: "sm" }),
+  "chevron-down": icon("chevron-down", { size: "sm" }),
+  "chevron-right": icon("chevron-right", { size: "sm" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "sm" }),
+  "chevrons-up-down": icon("chevron-down", { size: "sm" }),
+  "circle-dot": icon("circle", { size: "sm" }),
+  "circle-user": icon("circle-user-round", { size: "sm" }),
+  "columns-2": icon("frame", { size: "sm" }),
+  compass: icon("compass", { size: "sm" }),
+  crop: icon("frame", { size: "sm" }),
+  "folder-tree": icon("folder", { size: "sm" }),
+  form: icon("file-text", { size: "sm" }),
+  "gallery-horizontal": icon("image", { size: "sm" }),
+  gauge: icon("activity", { size: "sm" }),
+  hash: icon("plus", { size: "sm" }),
+  image: icon("image", { size: "sm" }),
+  "key-round": icon("key-round", { size: "sm" }),
+  keyboard: icon("layout-grid", { size: "sm" }),
+  "layout-list": icon("list", { size: "sm" }),
+  list: icon("list", { size: "sm" }),
+  "list-filter": icon("filter", { size: "sm" }),
+  "list-ordered": icon("list", { size: "sm" }),
+  "list-tree": icon("folder", { size: "sm" }),
+  loader: icon("loader-circle", { size: "sm" }),
+  "eye-off": icon("eye-off", { size: "sm" }),
+  scroll: icon("scroll-text", { size: "sm" }),
+  "text-cursor": icon("file-text", { size: "sm" }),
+  menu: icon("menu", { size: "sm" }),
+  "message-circle": icon("message-square", { size: "sm" }),
+  "message-circle-off": icon("message-square", { size: "sm" }),
+  "message-square": icon("message-square", { size: "sm" }),
+  minus: icon("minus", { size: "sm" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "sm" }),
+  navigation: icon("compass", { size: "sm" }),
+  palette: icon("palette", { size: "sm" }),
+  "panel-top": icon("monitor", { size: "sm" }),
+  "pen-line": icon("pen-tool", { size: "sm" }),
+  pencil: icon("edit", { size: "sm" }),
+  route: icon("map-pin", { size: "sm" }),
+  "rows-3": icon("list", { size: "sm" }),
+  sigma: icon("bar-chart-3", { size: "sm" }),
+  "sliders-horizontal": icon("settings", { size: "sm" }),
+  square: icon("square", { size: "sm" }),
+  "square-check": icon("check-circle", { size: "sm" }),
+  "square-dashed": icon("square-dashed", { size: "sm" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "sm" }),
+  star: icon("star", { size: "sm" }),
+  "sun-moon": icon("sun", { size: "sm" }),
+  "table-2": icon("layout-grid", { size: "sm" }),
+  tag: icon("layers", { size: "sm" }),
+  tags: icon("layers", { size: "sm" }),
+  timer: icon("clock", { size: "sm" }),
+  "toggle-left": icon("circle", { size: "sm" }),
+  "toggle-right": icon("check-circle", { size: "sm" }),
+  "triangle-alert": icon("warning", { size: "sm" }),
+  upload: icon("upload", { size: "sm" }),
+  "whole-word": icon("align-left", { size: "sm" }),
+};
+
 
 export function ComponentsRail(props: {
   filter: string;
@@ -20,30 +88,42 @@ export function ComponentsRail(props: {
   onKind: (kind: ComponentKindFilter) => void;
   onSelect?: () => void;
 }): JSX.Element {
+  const location = useLocation();
   const groups = createMemo(() => {
     const query = props.filter.trim().toLowerCase();
     return COMPONENT_GROUPS.map((group) => ({
       ...group,
       items: group.items.filter(
         (item) =>
-          (props.kind === "all" || kindOfHref(item.href) === props.kind) &&
+          (props.kind === "all" || item.kind === props.kind) &&
           (query === "" || item.name.toLowerCase().includes(query)),
       ),
     })).filter((group) => group.items.length > 0);
   });
   return (
-    <div class="grid gap-1">
+    <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
       <div
         role="group"
         aria-label="Component kind"
-        class="flex items-center gap-1 rounded-md border bg-surface-raised p-1"
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: tokens.spacing[1],
+          borderRadius: tokens.radius.md,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          padding: tokens.spacing[1],
+        })}
       >
         <For
           each={
             [
               { id: "all", label: "All" },
-              { id: "primitive", label: "Elements" },
-              { id: "machine", label: "Interactive" },
+              { id: "primitive", label: "Primitives" },
+              { id: "machine", label: "Components" },
             ] as const
           }
         >
@@ -54,11 +134,24 @@ export function ComponentsRail(props: {
                 type="button"
                 aria-pressed={active()}
                 onClick={() => props.onKind(entry.id)}
-                class={`bare inline-flex h-6 flex-1 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+                class={cx(
+                  button({ tone: "bare" }),
+                  ui({
+                    flex: flex(1, 0, "auto"),
+                    minHeight: tokens.spacing[6],
+                    paddingInline: tokens.spacing[2],
+                    borderRadius: tokens.radius.sm,
+                    textStyle: "caption-emphasized",
+                    whiteSpace: "nowrap",
+                    transitionProperty: "colors",
+                  }),
                   active()
-                    ? "bg-primary text-on-primary"
-                    : "text-muted hover:bg-surface"
-                }`}
+                    ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
+                    : ui({
+                        color: tokens.color.text_muted,
+                        states: { hover: { backgroundColor: tokens.color.surface } },
+                      }),
+                )}
               >
                 {entry.label}
               </button>
@@ -67,48 +160,125 @@ export function ComponentsRail(props: {
         </For>
       </div>
       <Show when={props.kind !== "all"}>
-        <span class="px-1 type-caption text-muted">
+        <span
+          class={ui({
+            paddingInline: tokens.spacing[1],
+            textStyle: "caption",
+            color: tokens.color.text_muted,
+          })}
+        >
           {props.kind === "primitive"
-            ? "Native HTML tags · CSS only"
-            : "Stateful UI · @spinjs/components"}
+            ? "Recipes for native tags"
+            : "Machine-backed components"}
         </span>
       </Show>
       <A
         href="/components"
         end
         onClick={() => props.onSelect?.()}
-        class="block rounded-sm px-2 py-1 type-label no-underline transition-colors duration-fast"
-        activeClass="bg-surface-raised text-primary"
-        inactiveClass="text-muted"
+        class={cx(
+          ui({
+            display: "block",
+            borderRadius: tokens.radius.sm,
+            paddingInline: tokens.spacing[2],
+            paddingBlock: tokens.spacing[1],
+            textStyle: "body-sm",
+            textDecorationLine: "none",
+            transitionProperty: "colors",
+            transitionDuration: tokens.motion.duration.fast,
+          }),
+          location.pathname === "/components"
+            ? ui({
+                backgroundColor: tokens.color.surface_raised,
+                color: tokens.color.primary,
+              })
+            : ui({ color: tokens.color.text_muted }),
+        )}
       >
         Overview
       </A>
       <For each={groups()}>
         {(group) => (
           <>
-            <span class="pt-2 type-overline uppercase text-muted">
+            <span
+              class={ui({
+                paddingTop: tokens.spacing[2],
+                textStyle: "overline",
+                textTransform: "uppercase",
+                color: tokens.color.text_muted,
+              })}
+            >
               {group.label}
             </span>
             <For each={group.items}>
               {(item) => {
-                const itemKind = kindOfHref(item.href);
+                const itemKind = item.kind;
                 return (
                   <A
                     href={item.href}
                     onClick={() => props.onSelect?.()}
-                    class="flex items-center justify-between gap-2 rounded-sm px-2 py-1 type-label no-underline transition-colors duration-fast"
-                    activeClass="bg-surface-raised text-primary"
-                    inactiveClass="text-muted"
+                    class={cx(
+                      ui({
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "between",
+                        gap: tokens.spacing[2],
+                        borderRadius: tokens.radius.sm,
+                        paddingInline: tokens.spacing[2],
+                        paddingBlock: tokens.spacing[1],
+                        textStyle: "body-sm",
+                        textDecorationLine: "none",
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                      }),
+                      location.pathname === item.href
+                        ? ui({
+                            backgroundColor: tokens.color.surface_raised,
+                            color: tokens.color.primary,
+                          })
+                        : ui({ color: tokens.color.text_muted }),
+                    )}
                   >
-                    <span class="flex min-w-0 items-center gap-2">
+                    <span
+                      class={ui({
+                        display: "flex",
+                        minWidth: 0,
+                        alignItems: "center",
+                        gap: tokens.spacing[2],
+                      })}
+                    >
                       <span
-                        class={`${item.icon} icon-sm shrink-0`}
+                        class={cx(
+                          GLYPHS[item.icon] ?? GLYPHS["box"]!,
+                          ui({
+                            display: "inline-block",
+                            verticalAlign: em(-0.125),
+                            fontSize: tokens.icon.sm,
+                            flexShrink: 0,
+                          }),
+                        )}
                         aria-hidden="true"
                       />
-                      <span class="min-w-0 truncate">{item.name}</span>
+                      <span
+                        class={ui({
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        })}
+                      >
+                        {item.name}
+                      </span>
                     </span>
-                    <span class="shrink-0 type-caption text-muted opacity-60">
-                      {itemKind === "primitive" ? "html" : "ui"}
+                    <span
+                      class={ui({
+                        flexShrink: 0,
+                        textStyle: "caption",
+                        color: tokens.color.text_muted,
+                        opacity: 0.6,
+                      })}
+                    >
+                      {itemKind === "primitive" ? "primitive" : "component"}
                     </span>
                   </A>
                 );
@@ -148,11 +318,7 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
     setKind(next);
     if (location.pathname === "/components") {
       const suffix =
-        next === "primitive"
-          ? "?kind=primitives"
-          : next === "machine"
-            ? "?kind=machines"
-            : "";
+        next === "primitive" ? "?kind=primitives" : next === "machine" ? "?kind=machines" : "";
       navigate(`/components${suffix}`, { replace: true });
     }
   };
@@ -160,10 +326,34 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
   return (
     <div
       ref={scrollEl}
-      class="flex h-full min-h-0 items-start overflow-y-auto bg-surface"
+      class={ui({
+        display: "flex",
+        height: "full",
+        minHeight: 0,
+        alignItems: "start",
+        overflowY: "auto",
+        scrollbarWidth: "none",
+        backgroundColor: tokens.color.surface,
+      })}
     >
       <nav
-        class="sticky top-0 hidden h-full w-64 shrink-0 flex-col gap-4 overflow-y-auto border-e px-4 py-6 md:flex"
+        class={ui({
+          position: "sticky",
+          top: 0,
+          display: { base: "none", md: "flex" },
+          height: "full",
+          width: tokens.spacing[64],
+          flexShrink: 0,
+          flexDirection: "column",
+          gap: tokens.spacing[4],
+          overflowY: "auto",
+          scrollbarWidth: "none",
+          borderInlineEndWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.neutral[300],
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[6],
+        })}
         aria-label="components"
       >
         <input
@@ -172,11 +362,11 @@ export function ComponentsLayout(props: RouteSectionProps): JSX.Element {
           value={query()}
           onInput={(event) => setQuery(event.currentTarget.value)}
           aria-label="filter components"
-          class="s-sm w-full"
+          class={cx(field({ size: "sm" }), ui({ width: "full" }))}
         />
         <ComponentsRail filter={query()} kind={kind()} onKind={handleKind} />
       </nav>
-      <div class="min-w-0 flex-1">{props.children}</div>
+      <div class={ui({ minWidth: 0, flex: 1 })}>{props.children}</div>
     </div>
   );
 }

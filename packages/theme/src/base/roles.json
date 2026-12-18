@@ -125,8 +125,8 @@
       "$description": "Text on an accent fill."
     },
     "selected": {
-      "$value": "#111111",
-      "$description": "Selected state fill.",
+      "$value": "{color.surface-raised}",
+      "$description": "Quiet fill for a selected item. Reserve action fills for actions.",
       "$extensions": {
         "spin": {
           "floors": [{ "fg": "color.on-selected", "bg": "color.selected", "min": 4.5 }]
@@ -134,7 +134,7 @@
       }
     },
     "on-selected": {
-      "$value": "#ffffff",
+      "$value": "{color.text}",
       "$description": "Text on a selected fill."
     },
     "on-semantic-error": {

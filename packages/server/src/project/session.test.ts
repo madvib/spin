@@ -4,6 +4,7 @@ import {
   forgetDiskDocument,
   noteDiskDocument,
   noteDiskDocuments,
+  onOverlayChange,
   overlayDirty,
   setOverlay,
 } from "./session.ts";
@@ -31,6 +32,42 @@ describe("overlay dirty", () => {
     expect(overlayDirty()).toEqual([]);
     forgetDiskDocument("minimal");
     expect(overlayDirty()).toEqual(["minimal"]);
+    clearOverlay();
+  });
+
+  test("key order alone does not read dirty", () => {
+    clearOverlay();
+    noteDiskDocument("minimal", JSON.stringify({ b: 1, a: { d: 4, c: 3 } }));
+    setOverlay({ minimal: { a: { c: 3, d: 4 }, b: 1 } as unknown as Parameters<typeof setOverlay>[0][string] });
+    expect(overlayDirty()).toEqual([]);
+    clearOverlay();
+  });
+
+  test("noted disk documents are copies the caller cannot mutate", () => {
+    clearOverlay();
+    setOverlay({ minimal: doc("#b91c1c") });
+    const diskDoc: { color: { primary: { $value: string } } } = {
+      color: { primary: { $value: "#b91c1c" } },
+    };
+    noteDiskDocuments({
+      minimal: diskDoc as unknown as Parameters<typeof setOverlay>[0][string],
+    });
+    diskDoc.color.primary.$value = "#111111";
+    expect(overlayDirty()).toEqual([]);
+    clearOverlay();
+  });
+
+  test("a throwing listener does not starve the others", () => {
+    clearOverlay();
+    const seen: string[] = [];
+    const offBad = onOverlayChange(() => {
+      throw new Error("boom");
+    });
+    const offGood = onOverlayChange(() => seen.push("good"));
+    expect(() => setOverlay({ minimal: doc("#b91c1c") })).toThrow("boom");
+    expect(seen).toEqual(["good"]);
+    offBad();
+    offGood();
     clearOverlay();
   });
 

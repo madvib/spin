@@ -1,22 +1,12 @@
 /**
  * Colour reading, conversion, and contrast.
  *
- * Everything the pipeline and the contract need: whether a value is a colour,
- * what a colour looks like in another space, and whether two are readable
- * against each other. It lives in `pipeline/` because validation depends on
- * it — a validator reaching into an authoring toolbox would depend upward on
- * the wrong layer.
- *
- * Alpha is accepted on input and kept in `parseColor` for callers that care.
- * `formatHex` drops it by default — a translucent token is authored as
- * `oklch(... / 50%)` in its own right — and emits `#rrggbbaa` only when asked.
+ * Invariant: `parseColor` either returns finite channels or throws
+ * `SyntaxError`; `isColor`/`toHex` never throw. `formatHex` drops alpha
+ * unless asked.
  */
 
-/**
- * CSS-wide color keywords. No token file declares them, so the theme owns the
- * list: they are color vocabulary, and a utility in a color position that
- * names one is a raw color, not a token reference.
- */
+/** CSS-wide keywords that are raw colours, not token references. */
 export const CSS_WIDE_COLORS = ["transparent", "currentColor"] as const;
 
 /** A parsed color. Channels are 0-255; `a` is 0-1. */
@@ -27,35 +17,35 @@ export interface Rgb {
   a: number;
 }
 
-const HEX_DIGITS: Record<string, number> = {
-  "0": 0,
-  "1": 1,
-  "2": 2,
-  "3": 3,
-  "4": 4,
-  "5": 5,
-  "6": 6,
-  "7": 7,
-  "8": 8,
-  "9": 9,
-  a: 10,
-  b: 11,
-  c: 12,
-  d: 13,
-  e: 14,
-  f: 15,
-};
+const HEX_DIGITS = "0123456789abcdef";
 
 /** Channel value as written in a hex literal — throws on a non-hex character. */
 function hexDigit(char: string): number {
-  const value = Object.hasOwn(HEX_DIGITS, char) ? HEX_DIGITS[char] : undefined;
-  if (value === undefined) throw new RangeError(`invalid hex digit "${char}"`);
+  const value = HEX_DIGITS.indexOf(char);
+  if (value === -1) throw new RangeError(`invalid hex digit "${char}"`);
   return value;
 }
 
 function clampByte(value: number): number {
   const n = Math.round(value);
+  if (Number.isNaN(n)) return 0;
   return n < 0 ? 0 : n > 255 ? 255 : n;
+}
+
+/** Strict CSS number (`255`, `.5`, `1e2`); NaN on trailing junk or `none`. */
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+function parseNumber(text: string): number {
+  const trimmed = text.trim();
+  return NUMBER.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+/** A component written bare or as a percentage of `scale`. */
+function parseScaled(text: string, scale: number): number {
+  const trimmed = text.trim();
+  return trimmed.endsWith("%")
+    ? (parseNumber(trimmed.slice(0, -1)) / 100) * scale
+    : parseNumber(trimmed);
 }
 
 function byteHex(value: number): string {
@@ -64,6 +54,9 @@ function byteHex(value: number): string {
 
 /** Parse hex, `rgb()`, `oklch()`, `oklab()` and `color(display-p3 …)`. */
 export function parseColor(input: string): Rgb {
+  if (typeof input !== "string") {
+    throw new SyntaxError(`unsupported color syntax "${input}"`);
+  }
   const text = input.trim();
   const hex = /^#([0-9a-fA-F]{3,8})$/.exec(text);
   if (hex) return parseHexBody(hex[1] as string);
@@ -75,13 +68,14 @@ export function parseColor(input: string): Rgb {
       throw new SyntaxError(`invalid rgb() color "${input}"`);
     }
     const [r, g, b] = parts as [string, string, string];
+    const channels = [parseChannel(r), parseChannel(g), parseChannel(b)];
+    if (channels.some((channel) => !Number.isFinite(channel))) {
+      throw new SyntaxError(`invalid rgb() color "${input}"`);
+    }
     return {
-      r: clampByte(parseChannel(r)),
-      g: clampByte(parseChannel(g)),
-      b: clampByte(parseChannel(b)),
-      // The alpha is an ALPHA, not a channel: CSS writes it as a fraction
-      // (`0.45`) or as a percentage (`45%`), and reading a percentage as a
-      // byte made every translucent colour opaque.
+      r: clampByte(channels[0] as number),
+      g: clampByte(channels[1] as number),
+      b: clampByte(channels[2] as number),
       a: parts.length > 3 ? parseAlpha(parts[3], input) : 1,
     };
   }
@@ -106,10 +100,7 @@ function splitAlpha(body: string): [string, string | undefined] {
 
 function parseAlpha(text: string | undefined, input: string): number {
   if (text === undefined) return 1;
-  const trimmed = text.trim();
-  const n = trimmed.endsWith("%")
-    ? parseFloat(trimmed) / 100
-    : parseFloat(trimmed);
+  const n = parseScaled(text, 1);
   if (!Number.isFinite(n)) {
     throw new SyntaxError(`invalid alpha in color "${input}"`);
   }
@@ -117,11 +108,8 @@ function parseAlpha(text: string | undefined, input: string): number {
 }
 
 function parseHue(text: string, input: string): number {
-  const trimmed = text.trim();
-  if (/(turn|rad|grad)$/i.test(trimmed)) {
-    throw new SyntaxError(`unsupported hue unit in color "${input}"`);
-  }
-  const degrees = parseFloat(trimmed);
+  const trimmed = text.trim().replace(/deg$/i, "");
+  const degrees = parseNumber(trimmed);
   if (!Number.isFinite(degrees)) {
     throw new SyntaxError(`invalid hue in color "${input}"`);
   }
@@ -135,8 +123,8 @@ function parseOklch(body: string, input: string): Rgb {
     throw new SyntaxError(`invalid oklch() color "${input}"`);
   }
   const [l, c, h] = parts as [string, string, string];
-  const lightness = l.endsWith("%") ? parseFloat(l) / 100 : parseFloat(l);
-  const chroma = c.endsWith("%") ? (parseFloat(c) / 100) * 0.4 : parseFloat(c);
+  const lightness = parseScaled(l, 1);
+  const chroma = parseScaled(c, 0.4);
   if (!Number.isFinite(lightness) || !Number.isFinite(chroma)) {
     throw new SyntaxError(`invalid oklch() color "${input}"`);
   }
@@ -155,7 +143,9 @@ function parseOklab(body: string, input: string): Rgb {
   if (parts.length !== 3) {
     throw new SyntaxError(`invalid oklab() color "${input}"`);
   }
-  const values = parts.map((part) => parseFloat(part));
+  const values = parts.map((part) =>
+    parseNumber(part.endsWith("%") ? part.slice(0, -1) : part)
+  );
   if (values.some((value) => !Number.isFinite(value))) {
     throw new SyntaxError(`invalid oklab() color "${input}"`);
   }
@@ -170,9 +160,7 @@ function parseDisplayP3(body: string, input: string): Rgb {
   if (parts.length !== 3) {
     throw new SyntaxError(`invalid display-p3 color "${input}"`);
   }
-  const channels = parts.map((part) =>
-    part.endsWith("%") ? parseFloat(part) / 100 : parseFloat(part)
-  );
+  const channels = parts.map((part) => parseScaled(part, 1));
   if (channels.some((channel) => !Number.isFinite(channel))) {
     throw new SyntaxError(`invalid display-p3 color "${input}"`);
   }
@@ -192,8 +180,6 @@ function parseDisplayP3(body: string, input: string): Rgb {
 }
 
 function parseHexBody(rawBody: string): Rgb {
-  // CSS hex is case-insensitive and token files in the wild are mixed-case;
-  // every table lookup below is lowercase, so fold once here.
   const body = rawBody.toLowerCase();
   const size = body.length;
   if (size !== 3 && size !== 4 && size !== 6 && size !== 8) {
@@ -215,9 +201,9 @@ function parseHexBody(rawBody: string): Rgb {
   };
 }
 
-/** A numeric color channel: `255`, `40%`, or `0.5` for alpha. */
+/** A numeric color channel: `255` or `40%` of 255. */
 function parseChannel(text: string): number {
-  return text.endsWith("%") ? (parseFloat(text) / 100) * 255 : parseFloat(text);
+  return parseScaled(text, 255);
 }
 
 function clampAlpha(value: number): number {
@@ -243,21 +229,7 @@ export function isColor(input: unknown): input is string {
   }
 }
 
-/**
- * A colour as hex, whatever the document wrote.
- *
- * A theme may spell a colour `#1c62c2`, `oklch(55% 0.15 258)`,
- * `rgb(28 98 194)` or `color(display-p3 …)`. An author who wants the value
- * out of the tool wants the hex: it is the one spelling every stylesheet,
- * every design tool and every message takes. So the conversion lives here,
- * where the colour spaces are known, rather than in each consumer that
- * needs a hex.
- *
- * `undefined` for a value that is not a colour: a reference the caller
- * failed to resolve, a keyword, a number. Alpha is kept when the colour
- * carries any, so a translucent token is `#rrggbbaa` rather than a hex that
- * quietly dropped it.
- */
+/** The colour as hex (`#rrggbbaa` when translucent); undefined when not a colour. */
 export function toHex(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   try {
@@ -268,12 +240,12 @@ export function toHex(value: unknown): string | undefined {
 }
 
 /** Gamma-encoded channel 0-1 -> linear-light 0-1. */
-export function decodeGamma(c: number): number {
+function decodeGamma(c: number): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 /** Linear-light 0-1 -> gamma-encoded 0-1. */
-export function encodeGamma(c: number): number {
+function encodeGamma(c: number): number {
   return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
 }
 
@@ -289,9 +261,9 @@ function channelFromLinear(value: number): number {
 
 /** sRGB to OKLab. The perceptual space every ramp in this package walks. */
 export function rgbToOklab(r: number, g: number, b: number) {
-  const lr = decodeGamma(clampByte(r) / 255);
-  const lg = decodeGamma(clampByte(g) / 255);
-  const lb = decodeGamma(clampByte(b) / 255);
+  const lr = channelToLinear(clampByte(r));
+  const lg = channelToLinear(clampByte(g));
+  const lb = channelToLinear(clampByte(b));
 
   const l = Math.cbrt(
     0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb,
@@ -337,12 +309,7 @@ export function relativeLuminance(input: string): number {
     0.0722 * channelToLinear(b);
 }
 
-/**
- * WCAG 2.1 contrast ratio between two colors, 1 to 21, symmetric.
- *
- * Rounded to four decimals: the exact float for black against white is
- * 21.000000000000004, which no reader wants to see in a token report.
- */
+/** WCAG 2.1 contrast ratio, 1 to 21, symmetric, rounded to four decimals. */
 export function contrastRatio(a: string, b: string): number {
   const la = relativeLuminance(a);
   const lb = relativeLuminance(b);

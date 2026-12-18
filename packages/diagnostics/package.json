@@ -2,11 +2,10 @@
   "description": "The checks: rules, linters, and the service that runs them.",
   "dependencies": {
     "oxc-parser": "^0.126.0",
-    "@spinjs/components": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@unocss/core": "66.10.5"
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*"
   },
   "exports": {
     ".": {
@@ -20,6 +19,14 @@
     "./eslint": {
       "default": "./src/eslint.ts",
       "types": "./src/eslint.ts"
+    },
+    "./strict": {
+      "default": "./src/strict.ts",
+      "types": "./src/strict.ts"
+    },
+    "./engine": {
+      "default": "./src/engine.ts",
+      "types": "./src/engine.ts"
     }
   },
   "files": [

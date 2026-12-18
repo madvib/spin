@@ -28,10 +28,10 @@ test("Bun builds a theme-backed utility that styles the application", async () =
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\n',
+      'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     const html =
-      '<link rel="stylesheet" href="/main.css"><script type="module" src="/main.js"></script><main class="p-4">Bun application <demo-notice></demo-notice></main>';
+      '<link rel="stylesheet" href="/main.css"><script type="module" src="/main.js"></script><main>Bun application <demo-notice></demo-notice></main>';
     await writeFile(join(root, "src/index.html"), html);
     await writeFile(
       join(root, "build.ts"),
@@ -82,7 +82,10 @@ if (!result.success) { for (const log of result.logs) console.error(log); proces
     } finally {
       await server.stop(true);
     }
-    await writeFile(join(root, "src/index.html"), '<main class="p-99999">Invalid</main>');
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
+    );
     const invalid = Bun.spawn([process.execPath, "build.ts"], {
       cwd: root,
       stdout: "pipe",
@@ -94,7 +97,7 @@ if (!result.success) { for (const log of result.logs) console.error(log); proces
       new Response(invalid.stderr).text(),
     ]);
     assert.equal(invalidExit, 1, invalidOut + invalidErr);
-    assert.match(invalidOut + invalidErr, /p-99999.*generates no CSS/);
+    assert.match(invalidOut + invalidErr, /"huge"/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

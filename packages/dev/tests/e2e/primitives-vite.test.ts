@@ -1,14 +1,24 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { chromium } from "playwright-core";
 import { build } from "vite";
-import { PRIMITIVE_SHEETS, transformSheetToClassMode } from "@spinjs/preset";
-import { copyProjectPrimitive, initProject } from "@spinjs/server/project";
+import { initProject, writeNewProjectComponent } from "@spinjs/server/project";
 import { spin } from "../../src/plugin/plugin.ts";
+import { PRIMITIVES } from "@spinjs/primitives/definitions";
+
+const REPO_ROOT = join(import.meta.dir, "../../../..");
+const ROLLUP_BUILD = `import { rollup } from "rollup";
+import { nodeResolve } from "@rollup/plugin-node-resolve";
+import esbuild from "rollup-plugin-esbuild";
+import config from "./rollup.config.mjs";
+const css = { name: "test-css", transform(code: string, id: string) { if (id.endsWith(".css")) return { code: 'const style=document.createElement("style"); style.textContent=' + JSON.stringify(code) + '; document.head.appendChild(style);', map: null }; } };
+const bundle = await rollup({ input: "src/main.ts", plugins: [...config.plugins, css, nodeResolve(), esbuild()] });
+await bundle.write({ file: "dist/main.js", format: "es" });
+`;
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -16,109 +26,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
 };
 
-test("starter primitives share a card inset and leave screen rhythm to layout utilities", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-primitive-defaults-"));
-  let server: Server | undefined;
-  try {
-    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
-    assert.equal(made.error, null, made.error ?? "");
-    await writeFile(join(root, "main.ts"), 'import "spin/styles.css";');
-    await writeFile(join(root, "index.html"), `<!doctype html>
-<html lang="en" data-theme="brand" data-mode="light"><body>
-<main class="flex flex-col items-start gap-6 p-6">
-  <button id="with-icon" class="primary"><span class="i-lucide-play button-icon" aria-hidden="true"></span><span>Start</span></button>
-  <card id="mixed"><p>Mixed content</p><card-footer>Actions</card-footer></card>
-  <card id="footer-only"><card-footer>Save</card-footer></card>
-  <card id="roomy" class="p-6"><card-header><card-title>Plan</card-title></card-header><card-content><p>Next workout</p></card-content></card>
-  <card id="media"><card-figure>Photo</card-figure><card-content>Description</card-content></card>
-  <div id="stack" class="flex flex-col gap-2"><h2>Plans</h2><p>Next workout</p></div>
-  <prose id="article"><h2>Article title</h2><p>First paragraph</p><p>Second paragraph</p></prose>
-  <prose id="compact"><h2 class="mb-2">Compact title</h2><p>Paragraph</p></prose>
-</main><script type="module" src="/main.ts"></script></body></html>`);
-    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
-    const preview = await serve(root);
-    server = preview.server;
-    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-    try {
-      const page = await browser.newPage();
-      await page.goto(preview.url);
-      const measured = await page.evaluate(() => {
-        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-        const styles = (selector: string) => getComputedStyle(document.querySelector(selector)!);
-        return {
-          buttonGap: box("#with-icon span:last-child").left - box("#with-icon span:first-child").right,
-          mixedInset: box("#mixed p").left - box("#mixed").left - parseFloat(styles("#mixed").borderLeftWidth),
-          footerInset: box("#footer-only card-footer").top - box("#footer-only").top - parseFloat(styles("#footer-only").borderTopWidth),
-          roomyInset: box("#roomy p").left - box("#roomy").left - parseFloat(styles("#roomy").borderLeftWidth),
-          figureInset: box("#media card-figure").top - box("#media").top - parseFloat(styles("#media").borderTopWidth),
-          stackGap: box("#stack p").top - box("#stack h2").bottom,
-          articleGap: box("#article p").top - box("#article h2").bottom,
-          compactGap: box("#compact p").top - box("#compact h2").bottom,
-          bodyLeading: styles("body").lineHeight,
-          headingSize: styles("#stack h2").fontSize,
-        };
-      });
-      assert.deepEqual(measured, {
-        buttonGap: 8, mixedInset: 20, footerInset: 20, roomyInset: 24, figureInset: 0,
-        stackGap: 8, articleGap: 16, compactGap: 8, bodyLeading: "26px", headingSize: "30px",
-      });
-    } finally {
-      await browser.close();
-    }
-  } finally {
-    await new Promise<void>((resolve) => server === undefined ? resolve() : server.close(() => resolve()));
-    await rm(root, { recursive: true, force: true });
-  }
-}, 120_000);
 
-test("actionable cards show the theme's stronger border on pointer hover and keyboard focus", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-card-interaction-"));
-  let server: Server | undefined;
-  try {
-    const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
-    assert.equal(made.error, null, made.error ?? "");
-    await writeFile(join(root, "main.ts"), 'import "spin/styles.css";');
-    await writeFile(join(root, "index.html"), `<!doctype html>
-<html lang="en" data-theme="brand" data-mode="light"><body>
-<div class="border-strong" id="strong"></div>
-<div class="border" id="rest"></div>
-<card id="action" class="card-interactive"><a href="#plan">Open plan</a></card>
-<card id="passive">Plan summary</card>
-<script type="module" src="/main.ts"></script></body></html>`);
-    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
-    const preview = await serve(root);
-    server = preview.server;
-    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-    try {
-      const page = await browser.newPage({ reducedMotion: "reduce" });
-      await page.goto(preview.url);
-      const border = (selector: string) =>
-        page.locator(selector).evaluate((element) => getComputedStyle(element).borderTopColor);
-      const strong = await border("#strong");
-      const rest = await border("#rest");
-      await page.locator("#action").hover();
-      await page.waitForFunction((color) => {
-        const card = document.getElementById("action")!;
-        return getComputedStyle(card).borderTopColor === color;
-      }, strong);
-      assert.equal(await border("#action"), strong);
-      await page.locator("#passive").hover();
-      assert.equal(await border("#passive"), rest);
-      await page.keyboard.press("Tab");
-      assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Open plan");
-      await page.waitForFunction((color) => {
-        const card = document.getElementById("action")!;
-        return getComputedStyle(card).borderTopColor === color;
-      }, strong);
-      assert.equal(await border("#action"), strong);
-    } finally {
-      await browser.close();
-    }
-  } finally {
-    await new Promise<void>((resolve) => server === undefined ? resolve() : server.close(() => resolve()));
-    await rm(root, { recursive: true, force: true });
-  }
-}, 120_000);
 
 async function serve(root: string): Promise<{ server: Server; url: string }> {
   const server = createServer(async (req, res) => {
@@ -158,7 +66,23 @@ test("translate utilities compose their axes and negate exactly once through Vit
     assert.equal(made.error, null, made.error ?? "");
     await writeFile(
       join(root, "src", "main.ts"),
-      'import "../spin/styles.css";\n',
+      [
+        'import "brand-ui/styles.css";',
+        'import { mul, pct, translate, translateX, ui } from "@spinjs/spin";',
+        'import { tokens } from "brand-ui/tokens";',
+        "const paint = (id: string, cls: string): void => {",
+        "  document.getElementById(id)?.classList.add(...cls.split(\" \"));",
+        "};",
+        "paint(\"host\", ui({ position: \"relative\", height: tokens.spacing[64], width: tokens.spacing[64] }));",
+        "const box = ui({ position: \"absolute\", insetInlineStart: 0, top: 0, height: tokens.spacing[16], width: tokens.spacing[16] });",
+        "paint(\"negative-x\", `${box} ${ui({ translate: translateX(pct(-100)) })}`);",
+        "paint(\"half-y\", `${box} ${ui({ translate: translate(0, pct(50)) })}`);",
+        "paint(\"composed\", `${box} ${ui({ translate: translate(tokens.spacing[4], mul(tokens.spacing[4], -1)) })}`);",
+        "paint(\"parent\", `${box} ${ui({ translate: translateX(tokens.spacing[4]) })}`);",
+        "paint(\"child\", ui({ height: tokens.spacing[4], width: tokens.spacing[4], translate: translate(0, tokens.spacing[4]) }));",
+        "paint(\"plain-y\", ui({ translate: translate(0, tokens.spacing[4]) }));",
+        "",
+      ].join("\n"),
       "utf8",
     );
     await writeFile(
@@ -166,14 +90,14 @@ test("translate utilities compose their axes and negate exactly once through Vit
       [
         '<!doctype html><html><head><meta charset="utf-8">',
         '<script type="module" src="/src/main.ts"></script></head><body>',
-        '<div id="host" class="relative h-64 w-64">',
-        '<div id="negative-x" class="absolute left-0 top-0 h-16 w-16 -translate-x-full"></div>',
-        '<div id="half-y" class="absolute left-0 top-0 h-16 w-16 translate-y-1/2"></div>',
-        '<div id="composed" class="absolute left-0 top-0 h-16 w-16 translate-x-4 -translate-y-4"></div>',
-        '<div id="parent" class="absolute left-0 top-0 h-16 w-16 translate-x-4">',
-        '<div id="child" class="h-4 w-4 translate-y-4"></div>',
+        '<div id="host">',
+        '<div id="negative-x"></div>',
+        '<div id="half-y"></div>',
+        '<div id="composed"></div>',
+        '<div id="parent">',
+        '<div id="child"></div>',
         "</div>",
-        '<div id="plain-y" class="translate-y-4"></div>',
+        '<div id="plain-y"></div>',
         "</div></body></html>\n",
       ].join(""),
       "utf8",
@@ -238,338 +162,359 @@ test("translate utilities compose their axes and negate exactly once through Vit
       await browser.close();
     }
   } finally {
-    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    server?.close();
     await rm(root, { recursive: true, force: true });
   }
 }, 120_000);
 
-test("ARIA part references reconcile when internal labels mount and unmount in Chromium", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-aria-vite-"));
+test("results cards reflow in a narrow pane and keep wide data reachable", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-results-vite-"));
   let server: Server | undefined;
   try {
-    await mkdir(join(root, "src"), { recursive: true });
-    const made = await initProject({
-      root,
-      name: "brand",
-      language: "minimal",
-      bundler: "vite",
-    });
+    const made = await initProject({ root, name: "brand", language: "minimal", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
-    await writeFile(
-      join(root, "src", "main.ts"),
-      [
-        'import "../spin/styles.css";',
-        'import { bindSpread, define, effect, signal } from "@spinjs/components/runtime";',
-        'const phase = signal("label");',
-        "(window as unknown as { setAriaPhase: (next: string) => void }).setAriaPhase = (next) => phase(next);",
-        'define("aria-probe", {',
-        "  build({ el }) {",
-        '    const button = document.createElement("button");',
-        '    button.setAttribute("data-scope", "select");',
-        "    bindSpread(button, () => {",
-        "      phase();",
-        "      return {",
-        '        "aria-labelledby": "select:s1:label select:s1:value external-heading",',
-        '        "aria-describedby": "select:s1:description external-help",',
-        "      };",
-        "    });",
-        '    const label = document.createElement("span");',
-        '    label.id = "select:s1:label";',
-        '    const value = document.createElement("span");',
-        '    value.id = "select:s1:value";',
-        '    const description = document.createElement("span");',
-        '    description.id = "select:s1:description";',
-        "    button.append(label, value);",
-        "    el.append(button);",
-        "    effect(() => {",
-        "      const current = phase();",
-        '      if (current === "external") {',
-        "        label.remove();",
-        "        value.remove();",
-        "        description.remove();",
-        "      } else {",
-        "        button.append(label, value);",
-        '        if (current === "label-description") button.append(description);',
-        "        else description.remove();",
-        "      }",
-        "    });",
-        "  },",
-        "});",
-        'document.body.append(document.createElement("aria-probe"));',
-      ].join("\n"),
-      "utf8",
-    );
-    await writeFile(
-      join(root, "index.html"),
-      [
-        '<!doctype html><html><head><meta charset="utf-8">',
-        '<script type="module" src="/src/main.ts"></script></head><body>',
-        '<h2 id="external-heading">External heading</h2>',
-        '<p id="external-help">External help</p>',
-        "<aria-probe></aria-probe>",
-        "</body></html>\n",
-      ].join(""),
-      "utf8",
-    );
-
-    await build({
-      root,
-      configFile: false,
-      logLevel: "silent",
-      plugins: [spin.vite()],
-      build: { outDir: "dist", emptyOutDir: true },
-    });
-
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), `<!doctype html><html lang="en"><head>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      </head><body><main id="pane">
+        <article id="results">
+          <figure id="photo"><figcaption>Delivery routes</figcaption></figure>
+          <header>
+            <div><h1>Upcoming deliveries in the north district</h1><p>Review delivery windows before dispatch.</p></div>
+            <div id="actions"><button type="button">Review delayed deliveries</button></div>
+          </header>
+          ${(["sm", "md", "lg"] as const).map((size) => `<div data-density="${size}">
+            <input aria-label="${size} address" placeholder="Search addresses">
+            <select aria-label="${size} route"><option>North</option></select>
+            <button type="button">Filter</button>
+          </div>`).join("")}
+          <select id="all-routes" size="3" aria-label="Regional routes">
+            <option>North</option><option>South</option><option>West</option>
+          </select>
+          <div role="region" aria-label="Delivery results" tabindex="0">
+            <table><caption>Delivery windows</caption><thead><tr>
+              <th scope="col">Address</th><th scope="col">Carrier</th><th scope="col">Delivery window</th><th scope="col">Confirmation status</th>
+            </tr></thead><tbody><tr>
+              <td>Studio entrance, 4280 Beacon Avenue</td><td>North District Courier Service</td><td>Tuesday, 9:00 AM – 11:30 AM</td><td>Confirmed by resident</td>
+            </tr></tbody></table>
+          </div>
+          <div id="metric"><span id="metric-value">4,268,713,640,000 requests</span></div>
+          <figure id="route"><figcaption>Route summary</figcaption></figure>
+        </article>
+        <button id="narrow" type="button">Narrow pane</button>
+        <button id="enlarge" type="button">Enlarge text</button>
+      </main><script type="module" src="/src/main.ts"></script></body></html>`);
+    await writeFile(join(root, "src", "main.ts"), `
+      import "brand-ui/styles.css";
+      import { button, card, field, scrollArea, stat, table } from "brand-ui/primitives";
+      import { Row, cx, flex, pct, rem, ui } from "@spinjs/spin";
+      import { tokens } from "brand-ui/tokens";
+      const paint = (selector: string, styles: string) => {
+        for (const node of document.querySelectorAll(selector)) node.className = styles;
+      };
+      const roomy = ui({ maxWidth: rem(50), padding: tokens.spacing[2] });
+      const narrow = ui({ maxWidth: tokens.spacing[64], padding: tokens.spacing[2] });
+      paint("#pane", roomy);
+      paint("#results", card({ width: "wide", padding: "compact" }).root);
+      paint("#photo", card().figure);
+      paint("#route", card().figure);
+      paint("#results header", card().header);
+      paint("#results h1", card().title);
+      paint("#results header p", card().description);
+      paint("#actions", card().action);
+      paint("#actions button, #narrow, #enlarge", button());
+      paint("[data-density]", Row({ align: "start", gap: tokens.spacing[2], wrap: "wrap" }));
+      const grow = ui({ flex: flex(1, 1, tokens.spacing[36]) });
+      paint('[data-density="sm"] input, [data-density="sm"] select', cx(field({ size: "sm" }), grow));
+      paint('[data-density="md"] input, [data-density="md"] select', cx(field(), grow));
+      paint('[data-density="lg"] input, [data-density="lg"] select', cx(field({ size: "lg" }), grow));
+      paint('[data-density="sm"] button', button({ size: "sm" }));
+      paint('[data-density="md"] button', button());
+      paint('[data-density="lg"] button', button({ size: "lg" }));
+      paint("#all-routes", field());
+      paint('[role="region"]', scrollArea({ axis: "horizontal" }));
+      paint("table", table());
+      paint("#metric", stat().root);
+      paint("#metric-value", stat().value);
+      document.querySelector("#narrow")!.addEventListener("click", () => paint("#pane", narrow));
+      const enlarged = ui({ fontSize: pct(200) });
+      document.querySelector("#enlarge")!.addEventListener("click", () => paint("html", enlarged));
+    `);
+    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
     const preview = await serve(root);
     server = preview.server;
-    const browser = await chromium.launch({
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
-    });
+    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
     try {
-      const page = await browser.newPage();
-      await page.goto(preview.url, { waitUntil: "load" });
-      await page.waitForSelector("aria-probe button");
-      const readRefs = () =>
-        page.evaluate(() => {
-          const button = document.querySelector("aria-probe button")!;
-          return {
-            labelledBy: button.getAttribute("aria-labelledby"),
-            describedBy: button.getAttribute("aria-describedby"),
-          };
-        });
-      assert.deepEqual(await readRefs(), {
-        labelledBy: "select:s1:label select:s1:value external-heading",
-        describedBy: "external-help",
-      });
-
-      await page.evaluate(() => {
-        (
-          window as unknown as { setAriaPhase: (next: string) => void }
-        ).setAriaPhase("label-description");
-      });
-      await page.waitForFunction(() =>
-        document
-          .querySelector("aria-probe button")
-          ?.getAttribute("aria-describedby")
-          ?.includes("select:s1:description"),
-      );
-      assert.deepEqual(await readRefs(), {
-        labelledBy: "select:s1:label select:s1:value external-heading",
-        describedBy: "select:s1:description external-help",
-      });
-
-      await page.evaluate(() => {
-        (
-          window as unknown as { setAriaPhase: (next: string) => void }
-        ).setAriaPhase("external");
-      });
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector("aria-probe button")
-            ?.getAttribute("aria-labelledby") === "external-heading",
-      );
-      assert.deepEqual(await readRefs(), {
-        labelledBy: "external-heading",
-        describedBy: "external-help",
-      });
-    } finally {
-      await browser.close();
-    }
-  } finally {
-    await new Promise<void>((resolve) => server?.close(() => resolve()));
-    await rm(root, { recursive: true, force: true });
-  }
-}, 120_000);
-
-test("a project primitive styles real markup through Vite and the utilities layer wins", async () => {
-  const root = await mkdtemp(join(tmpdir(), "spin-primitives-vite-"));
-  let server: Server | undefined;
-  try {
-    await mkdir(join(root, "src"), { recursive: true });
-    const made = await initProject({
-      root,
-      name: "brand",
-      language: "minimal",
-      bundler: "vite",
-    });
-    assert.equal(made.error, null, made.error ?? "");
-    const styles = await readFile(join(root, "spin", "styles.css"), "utf8");
-    assert(
-      styles.includes('@import "@spinjs/dev/utilities.css";'),
-      "init writes the full manifest",
-    );
-
-    const copied = await copyProjectPrimitive(
-      root,
-      "button",
-      PRIMITIVE_SHEETS.button!.css,
-      Object.keys(PRIMITIVE_SHEETS),
-      "0.3.0",
-      { themesDir: "spin", toClassMode: transformSheetToClassMode },
-    );
-    assert.equal(copied.file, "spin/primitives/button.css");
-    await writeFile(
-      join(root, copied.file),
-      "button {\n  @apply bg-accent text-on-accent;\n  margin-top: 0;\n}\n",
-      "utf8",
-    );
-    await writeFile(
-      join(root, "src", "main.ts"),
-      'import "../spin/styles.css";\n',
-      "utf8",
-    );
-    await writeFile(
-      join(root, "index.html"),
-      [
-        '<!doctype html><html><head><meta charset="utf-8">',
-        '<script type="module" src="/src/main.ts"></script></head><body>',
-        '<button>Ship</button><button class="mt-4">Spaced</button>',
-        '<div id="layout-probe" style="display:flex;flex-direction:column;align-items:center;width:480px;">',
-        "<fieldset>",
-        '<legend><i class="i-lucide-lock"></i>Locked</legend>',
-        '<label><span>Service</span><input type="text" value="api"></label>',
-        '<button class="primary" type="button">Save</button>',
-        '<badge class="badge-primary">Admin</badge>',
-        "<hr>",
-        '<input type="range" min="0" max="100" value="50">',
-        "</fieldset></div>",
-        "</body></html>\n",
-      ].join(""),
-      "utf8",
-    );
-
-    await build({
-      root,
-      configFile: false,
-      logLevel: "silent",
-      plugins: [spin.vite()],
-      build: { outDir: "dist", emptyOutDir: true },
-    });
-
-    const preview = await serve(root);
-    server = preview.server;
-    const browser = await chromium.launch({
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
-    });
-    try {
-      const page = await browser.newPage();
-      await page.goto(preview.url, { waitUntil: "load" });
-      await page.waitForSelector("button");
-      await page.waitForFunction(
-        () =>
-          getComputedStyle(document.querySelector("#layout-probe fieldset")!)
-            .display === "flex",
-      );
-
-      const computed = await page.evaluate(() => {
-        const [plain, spaced] = Array.from(document.querySelectorAll("button"));
-        const probe = document.createElement("div");
-        document.body.append(probe);
-        probe.style.backgroundColor = "var(--color-accent)";
-        const accent = getComputedStyle(probe).backgroundColor;
-        probe.style.marginTop = "var(--spacing-4)";
-        const spacing = getComputedStyle(probe).marginTop;
-        probe.remove();
-
-        const host = document.getElementById("layout-probe")!;
-        const fieldset = host.querySelector("fieldset")!;
-        const label = host.querySelector("label")!;
-        const save = host.querySelector("button.primary")!;
-        const badge = host.querySelector("badge")!;
-        const rule = host.querySelector("hr")!;
-        const range = host.querySelector('input[type="range"]')!;
-        const box = (element: Element) => element.getBoundingClientRect();
-
+      const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+      await page.goto(preview.url);
+      const measure = () => page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const card = document.querySelector("#results")!;
+        const style = getComputedStyle(card);
+        const border = ["Left", "Right", "Top", "Bottom"].map((side) =>
+          Number.parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)));
+        const root = box("#results");
+        const photo = box("#photo");
+        const route = box("#route");
+        const title = box("#results h1");
+        const description = box("#results header p");
+        const action = box("#actions button");
+        const viewport = document.querySelector('[role="region"]')!;
         return {
-          background: getComputedStyle(plain!).backgroundColor,
-          plainMargin: getComputedStyle(plain!).marginTop,
-          spacedMargin: getComputedStyle(spaced!).marginTop,
-          accent,
-          spacing,
-          geometry: {
-            fieldsetWidth: box(fieldset).width,
-            badgeWidth: box(badge).width,
-            labelToButton: box(save).top - box(label).bottom,
-            buttonToBadge: box(badge).top - box(save).bottom,
-            hrWidth: box(rule).width,
-            rangeWidth: box(range).width,
-          },
+          rows: Array.from(document.querySelectorAll("[data-density]"), (row) =>
+            Array.from(row.children, (control) => control.getBoundingClientRect().height)),
+          routeListHeight: box("#all-routes").height,
+          figureGaps: [photo.left - root.left, root.right - photo.right, photo.top - root.top, root.bottom - route.bottom],
+          border,
+          titleTop: title.top,
+          descriptionBottom: description.bottom,
+          actionTop: action.top,
+          actionRight: action.right,
+          innerRight: root.right - border[1]!,
+          pageWidth: document.documentElement.scrollWidth,
+          tableWidth: viewport.clientWidth,
+          tableContent: viewport.scrollWidth,
+          rootTextSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
         };
       });
+      const desktop = await measure();
+      assert.deepEqual(desktop.figureGaps, desktop.border, "figures meet the compact card edges");
+      for (const [input, select, button] of desktop.rows) {
+        assert.ok(Math.abs(input! - button!) < 0.51, `input ${input}px and button ${button}px align`);
+        assert.ok(Math.abs(select! - button!) < 0.51, `select ${select}px and button ${button}px align`);
+      }
+      assert.ok(desktop.routeListHeight > desktop.rows[1]![1]!, "a three-row select keeps its list height");
+      assert.equal(desktop.actionTop, desktop.titleTop, "wide card keeps the title and action together");
 
-      assert.equal(
-        computed.background,
-        computed.accent,
-        "the custom sheet spends --color-accent",
-      );
-      assert.equal(
-        computed.plainMargin,
-        "0px",
-        "the primitive's own margin applies",
-      );
-      assert.equal(
-        computed.spacedMargin,
-        computed.spacing,
-        "the utilities layer overrides the primitives layer",
-      );
+      await page.getByRole("button", { name: "Narrow pane" }).click();
+      const narrow = await measure();
+      assert.ok(narrow.actionTop > narrow.descriptionBottom, "action wraps below the copy in a desktop pane");
+      assert.ok(narrow.actionRight <= narrow.innerRight, "wrapped action stays inside the card");
 
-      const { geometry } = computed;
-      assert(
-        geometry.badgeWidth < geometry.fieldsetWidth * 0.5,
-        "badge stays content-sized instead of stretching across the fieldset",
-      );
-      assert(
-        geometry.labelToButton > 0,
-        "the fieldset leaves a gap below the label",
-      );
-      assert(
-        geometry.buttonToBadge > 0,
-        "the fieldset leaves a gap below the button",
-      );
-      assert(
-        geometry.hrWidth > 100,
-        "hr keeps its width inside the flex-centred fieldset",
-      );
-      assert(
-        geometry.rangeWidth > 100,
-        "range keeps its width inside the flex-centred fieldset",
-      );
+      await page.setViewportSize({ width: 320, height: 900 });
+      await page.getByRole("button", { name: "Enlarge text" }).click();
+      const mobile = await measure();
+      assert.equal(mobile.rootTextSize, desktop.rootTextSize * 2);
+      assert.equal(mobile.pageWidth, 320, "the document fits despite genuinely wide content");
+      assert.ok(mobile.actionRight <= mobile.innerRight, "the complete action fits with enlarged type");
+      assert.ok(mobile.tableContent > mobile.tableWidth, "the table viewport owns the overflow");
+      const metric = await page.locator("#metric-value").evaluate((value) => {
+        const text = document.createRange();
+        text.selectNodeContents(value);
+        return {
+          lines: text.getClientRects().length,
+          fits: text.getBoundingClientRect().right <= value.getBoundingClientRect().right + 1,
+          numbers: getComputedStyle(value).fontVariantNumeric,
+        };
+      });
+      assert.ok(metric.lines > 1 && metric.fits, "wide metrics wrap inside the card at 200% text");
+      assert.equal(metric.numbers, "tabular-nums");
+      const results = page.getByRole("region", { name: "Delivery results" });
+      await results.press("ArrowRight");
+      await page.waitForFunction(() =>
+        document.querySelector('[role="region"]')!.scrollLeft > 0);
     } finally {
       await browser.close();
     }
-
-    await writeFile(
-      join(root, "src", "hack.css"),
-      ".hack { color: red; }\n",
-      "utf8",
-    );
-    await writeFile(
-      join(root, "src", "hack-main.ts"),
-      'import "./hack.css";\n',
-      "utf8",
-    );
-    await writeFile(
-      join(root, "hack.html"),
-      '<!doctype html><html><body><script type="module" src="/src/hack-main.ts"></script></body></html>\n',
-      "utf8",
-    );
-    await assert.rejects(
-      build({
-        root,
-        configFile: false,
-        logLevel: "silent",
-        plugins: [spin.vite()],
-        build: {
-          outDir: "dist-hack",
-          emptyOutDir: true,
-          rollupOptions: { input: join(root, "hack.html") },
-        },
-      }),
-      /raw CSS file "src\/hack\.css" cannot be imported directly/,
-    );
   } finally {
-    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    server?.close();
     await rm(root, { recursive: true, force: true });
   }
 }, 120_000);
+
+test("shipped Select, Angle Slider, and Steps fit at 320px with enlarged text", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-narrow-components-"));
+  let server: Server | undefined;
+  try {
+    await symlink(new URL("../../../../node_modules/", import.meta.url).pathname, join(root, "node_modules"), "dir");
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "demo", type: "module" }));
+    const project = await initProject({
+      root, name: "brand", prefix: "demo", language: "minimal", bundler: "vite",
+    });
+    assert.equal(project.error, null);
+    const shipped = new URL("../../../runtime/src/", import.meta.url);
+    for (const [example, target] of [
+      ["select/examples/basic.spin", "basic.spin"],
+      ["select/examples/multiple.spin", "multiple.spin"],
+      ["angle-slider/examples/labeled.spin", "dial.spin"],
+      ["steps/examples/basic.spin", "steps.spin"],
+    ] as const) {
+      const content = await readFile(new URL(example, shipped), "utf8");
+      await writeNewProjectComponent(root, join("spin/components", target), content);
+    }
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "index.html"), `<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery preferences</title>
+<main><demo-basic></demo-basic><demo-multiple></demo-multiple><demo-dial></demo-dial><demo-steps></demo-steps></main>
+<script type="module" src="/src/main.ts"></script></html>`);
+    await writeFile(join(root, "src/main.ts"), `
+      import "brand-ui/styles.css";
+      import "brand-ui/components";
+      import { pct, ui } from "@spinjs/spin";
+      import { tokens } from "brand-ui/tokens";
+      document.documentElement.className = ui({ fontSize: pct(200) });
+      document.querySelector("main")!.className = ui({
+        display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: tokens.spacing[2],
+      });
+    `);
+    await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
+    const preview = await serve(root);
+    server = preview.server;
+    const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 1000 } });
+      page.setDefaultTimeout(5000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(preview.url);
+      const basic = page.locator("demo-basic");
+      const trigger = basic.getByRole("combobox");
+      try {
+        await trigger.waitFor();
+      } catch {
+        assert.fail(`Select did not mount: ${errors.join("\n")}\n${await page.locator("main").innerHTML()}`);
+      }
+      assert.equal(await trigger.innerText(), "Choose an option");
+      await trigger.press("ArrowDown");
+      const listbox = basic.getByRole("listbox", { name: "Fruit" });
+      await listbox.getByRole("option", { name: "Apple" }).waitFor();
+      const fit = await basic.evaluate((host) => {
+        const panel = host.querySelector('[role="listbox"]')!;
+        const pane = host.getBoundingClientRect();
+        const rect = panel.getBoundingClientRect();
+        const style = getComputedStyle(panel);
+        return {
+          border: Number.parseFloat(style.borderTopWidth),
+          fontSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+          pageWidth: document.documentElement.scrollWidth,
+          insidePane: rect.left >= pane.left - 1 && rect.right <= pane.right + 1,
+        };
+      });
+      assert.ok(fit.border > 0 && fit.insidePane, "the themed open list fits in the pane");
+      assert.equal(fit.pageWidth, 320);
+      assert.equal(fit.fontSize, 32);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      assert.equal(await trigger.innerText(), "Banana");
+      await trigger.click();
+      const highlighted = listbox.getByRole("option", { name: "Banana", selected: true });
+      await highlighted.waitFor();
+      const ink = await highlighted.evaluate((el) => ({
+        option: getComputedStyle(el).backgroundColor,
+        highlight: getComputedStyle(document.body).backgroundColor,
+      }));
+      assert.equal(ink.option, ink.highlight, "the selected option still shows keyboard highlight");
+      await page.keyboard.press("Escape");
+      await trigger.press("Tab");
+      const clear = basic.getByRole("button", { name: "Clear selection" });
+      assert.equal(await clear.evaluate((el) => el === document.activeElement), true);
+      await page.keyboard.press("Enter");
+      assert.equal(await trigger.innerText(), "Choose an option");
+      assert.equal(await trigger.evaluate((el) => el === document.activeElement), true);
+
+      const multiple = page.locator("demo-multiple");
+      const technologies = multiple.getByRole("combobox", { name: /Technologies/ });
+      await technologies.click();
+      await multiple.getByRole("option", { name: "JavaScript" }).click();
+      await multiple.getByRole("option", { name: "TypeScript" }).click();
+      assert.equal(await technologies.innerText(), "JavaScript, TypeScript");
+      await page.keyboard.press("Escape");
+
+      const dial = page.locator("demo-dial");
+      await dial.getByRole("slider").press("ArrowRight");
+      assert.equal(await dial.getByRole("slider").getAttribute("aria-valuenow"), "122");
+      const geometry = await dial.evaluate((host) => {
+        const pane = host.getBoundingClientRect();
+        const control = host.querySelector('[data-part="control"]')!.getBoundingClientRect();
+        const value = host.querySelector('[data-part="value-text"] span')!;
+        return {
+          text: value.textContent,
+          numbers: getComputedStyle(value).fontVariantNumeric,
+          width: control.width,
+          height: control.height,
+          insidePane: control.left >= pane.left - 1 && control.right <= pane.right + 1,
+        };
+      });
+      assert.ok(geometry.width > 0 && geometry.insidePane, "the dial remains reachable within the pane");
+      assert.ok(Math.abs(geometry.width - geometry.height) < 1, "the dial stays circular");
+      assert.equal(geometry.text, "122°");
+      assert.equal(geometry.numbers, "tabular-nums");
+
+      const steps = page.locator("demo-steps");
+      const review = steps.getByRole("tab", { name: "Review" });
+      await review.click();
+      assert.equal(await review.getAttribute("aria-selected"), "true");
+      assert.equal(await steps.getByText("Step 4 of 4").innerText(), "Step 4 of 4");
+      const stepLayout = await steps.getByRole("tablist").evaluate((list) => {
+        const pane = list.getBoundingClientRect();
+        const tabs = [...list.querySelectorAll('[role="tab"]')].map((item) =>
+          item.getBoundingClientRect()
+        );
+        return {
+          rows: new Set(tabs.map((tab) => Math.round(tab.top))).size,
+          paintedInside: tabs.every((tab) =>
+            tab.width > 0 && tab.height > 0 && tab.left >= pane.left - 1 && tab.right <= pane.right + 1
+          ),
+        };
+      });
+      assert.ok(stepLayout.rows > 1 && stepLayout.paintedInside, "steps wrap without losing any control");
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    server?.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
+test("a page importing two primitives ships less JS than one importing all of them", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-primitives-shake-"));
+  try {
+    await symlink(join(REPO_ROOT, "node_modules"), join(root, "node_modules"), "dir");
+    const made = await initProject({ root, name: "brand", language: "minimal", bundler: "rollup" });
+    assert.equal(made.error, null, made.error ?? "");
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "build.ts"), ROLLUP_BUILD);
+    const buildJs = async (main: string): Promise<string> => {
+      await writeFile(join(root, "src", "main.ts"), main);
+      const proc = Bun.spawn([process.execPath, "build.ts"], { cwd: root, stdout: "pipe", stderr: "pipe" });
+      const [exit, stdout, stderr] = await Promise.all([
+        proc.exited,
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+      ]);
+      assert.equal(exit, 0, stdout + stderr);
+      return await readFile(join(root, "dist", "main.js"), "utf8");
+    };
+
+    const used = ["button", "card"] as const;
+    const small = await buildJs([
+      'import "brand-ui/styles.css";',
+      `import { ${used.join(", ")} } from "brand-ui/primitives";`,
+      'document.getElementById("host")!.className = `${card({})} ${button({ tone: "primary" })}`;',
+      "",
+    ].join("\n"));
+    for (const name of used) assert.ok(small.includes(name), `small build ships ${name}`);
+
+    const unused = PRIMITIVES.find((row) => !(used as readonly string[]).includes(row.name))!;
+    const calls = PRIMITIVES.map((row) => `void ${row.exportName}({});`).join("\n");
+    const all = await buildJs([
+      'import "brand-ui/styles.css";',
+      `import { ${PRIMITIVES.map((row) => row.exportName).join(", ")} } from "brand-ui/primitives";`,
+      calls,
+      'document.getElementById("host")!.textContent = "all";',
+      "",
+    ].join("\n"));
+    assert.ok(all.includes(unused.name), `all-primitives build ships ${unused.name}`);
+    // Two of the shipped definitions are used; the rest must not ride along.
+    assert.ok(
+      small.length * 2 < all.length,
+      `two-primitive JS (${small.length} B) is less than half the all-primitives JS (${all.length} B)`,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
+

@@ -2,13 +2,13 @@
  * The `.spin → define()` stage shell: bundler hooks only.
  *
  * The pure transform (parse, emit, module rendering) lives in
- * `@spinjs/components/compiler`; the project tree (walk, prefix, dts)
+ * `@spinjs/spin/compiler`; the project tree (walk, prefix, dts)
  * lives in `../project/components.ts`. This module owns neither — only
  * the unplugin hooks that wire them into the bundler.
  */
 
 import type { UnpluginOptions } from "unplugin";
-import { isAbsolute, relative } from "node:path";
+import { relative } from "node:path";
 import {
   renderComponentsModule,
   resolveIncludes,
@@ -18,14 +18,17 @@ import {
   transformMarkup,
   type ComponentFramework,
   type ActionImports,
-} from "@spinjs/components/compiler";
-import { primitiveCustomTags } from "@spinjs/preset";
+} from "@spinjs/spin/compiler";
+import { primitiveCustomTags } from "@spinjs/primitives/contracts";
 import {
-  cachedIntegration,
+  COMPONENTS_DIR,
+  designSystemPrefixes,
+  collectComponentDtsEntries,
   loadSpinIntegration,
   prefixForFile,
   projectComponentFiles,
   renderComponentsDts,
+  resolveProjectComponentDirs,
   resolveProjectDir,
   writeComponentDeclarations,
   writeProjectComponentsDts,
@@ -36,7 +39,7 @@ import {
 /**
  * The `.spin → define()` stage: compiles a component example into a
  * custom element. Consume names resolve beside the markup first (the
- * machine's own example) and fall back to `@spinjs/components`, so a
+ * machine's own example) and fall back to `@spinjs/spin`, so a
  * markup that lives outside the package needs no path option.
  */
 export interface SpinComponentsOptions {
@@ -48,6 +51,15 @@ export interface SpinComponentsOptions {
   readonly fallbackPrefix?: string;
   /** Physical paths keep webpack-like resolvers from virtualizing component ids. */
   readonly physicalComponents?: boolean;
+  /**
+   * Import prefix of the generated DS modules. The `<prefix>/components`
+   * spelling resolves to the project components registration module;
+   * absent, the integration's per-brand `<brand>-ui` namespaces.
+   */
+  readonly specifierPrefix?: string;
+  readonly stylesheetStage?: boolean;
+  /** @internal Only supplied by the development workbench. */
+  readonly inspectionModule?: string;
 }
 
 export { SPIN_COMPONENTS_ID, tagForProjectFile };
@@ -82,14 +94,15 @@ async function projectFrameworks(projectRoot: string): Promise<readonly Componen
 
 export function spinComponentsStage(options: SpinComponentsOptions = {}): UnpluginOptions {
   const actionsDir = "actions";
-  const componentsDir = options.componentsDir ?? "spin/components";
+  const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
   let projectRoot = process.cwd();
+  let inspectionModule = options.inspectionModule;
   let cachedPrefix: string | undefined;
   let loadedIntegration: LoadedSpinIntegration | undefined;
   let integration: SpinIntegration | undefined;
   const integrationOf = async (): Promise<SpinIntegration | undefined> => {
     if (options.prefix !== undefined && options.componentsDir !== undefined) return undefined;
-    const loaded = cachedIntegration(projectRoot) ?? (await loadSpinIntegration(projectRoot));
+    const loaded = await loadSpinIntegration(projectRoot);
     if (loaded !== loadedIntegration) {
       loadedIntegration = loaded;
       integration = loaded.integration;
@@ -97,17 +110,18 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     }
     return integration;
   };
+  // Dirs come from the server project's shared resolution — the same
+  // integration dirs, `lib/components` convention, and order the RPC
+  // inventory reads — so the build and the listing cannot drift. Warm
+  // the stage's cached integration first so a prefix change still
+  // invalidates the cached prefix below.
   const componentDirsOf = async (): Promise<string[]> => {
-    const cfg = await integrationOf();
-    const dirs =
-      options.componentsDir !== undefined
-        ? [options.componentsDir]
-        : cfg?.componentsDirs?.length
-          ? [...cfg.componentsDirs]
-          : [cfg?.componentsDir ?? componentsDir];
-    return dirs.map((dir) =>
-      isAbsolute(dir) ? relative(projectRoot, dir).split("\\").join("/") : dir,
+    await integrationOf();
+    const dirs = await resolveProjectComponentDirs(
+      projectRoot,
+      options.componentsDir !== undefined ? { componentsDir: options.componentsDir } : {},
     );
+    return dirs.map((dir) => relative(projectRoot, dir).split("\\").join("/"));
   };
   const prefixOf = async (file: string): Promise<string> => {
     const cfg = await integrationOf();
@@ -184,14 +198,6 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     }
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
-    const tags = (await componentFilesOf()).map(({ file, dir }) =>
-      tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
-    );
-    const body = renderComponentsDts(
-      tags,
-      await projectFrameworks(projectRoot),
-      primitiveCustomTags(),
-    );
     let srcIsDir = false;
     try {
       srcIsDir = (await fs.stat(path.join(projectRoot, "src"))).isDirectory();
@@ -202,14 +208,29 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
           (await resolveProjectDir(projectRoot, dirs[0]!, "components")).path,
           "components.d.ts",
         );
-    await writeComponentDeclarations(out, body);
+    const files = await componentFilesOf();
+    const entries = await collectComponentDtsEntries(
+      projectRoot,
+      files.map(({ file, dir }) => ({
+        file: path.relative(projectRoot, path.resolve(projectRoot, file)),
+        tag: tagForProjectFile(path.resolve(projectRoot, file), dir, prefix),
+      })),
+      path.dirname(out),
+    );
+    const body = renderComponentsDts(
+      entries,
+      await projectFrameworks(projectRoot),
+      primitiveCustomTags(),
+    );
+    await writeComponentDeclarations(out, body, projectRoot, options);
   };
   return {
     name: "spin-components",
     enforce: "pre",
     vite: {
-      configResolved(config: { root: string }): void {
+      configResolved(config: { root: string; command: string }): void {
         projectRoot = config.root;
+        if (config.command !== "serve") inspectionModule = undefined;
       },
     },
     async buildStart() {
@@ -217,16 +238,28 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     },
     async resolveId(id, importer) {
       if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
-        return `\0${SPIN_COMPONENTS_ID}`;
+        return SPIN_COMPONENTS_ID;
       }
-      if (id.startsWith("@spinjs/components/") && id.endsWith(".spin")) {
+      if (options.specifierPrefix !== undefined && id === `${options.specifierPrefix}/components`) {
+        return SPIN_COMPONENTS_ID;
+      }
+      if (options.specifierPrefix === undefined && id.endsWith("/components")) {
+        const integration = await integrationOf();
+        if (
+          integration !== undefined &&
+          designSystemPrefixes(integration).some((prefix) => id === `${prefix}/components`)
+        ) {
+          return SPIN_COMPONENTS_ID;
+        }
+      }
+      if (id.startsWith("@spinjs/spin/") && id.endsWith(".spin")) {
         if (import.meta.url.startsWith("file:")) {
           const path = await import("node:path");
           const { createRequire } = await import("node:module");
           const machines = path.dirname(
-            createRequire(import.meta.url).resolve("@spinjs/components"),
+            createRequire(import.meta.url).resolve("@spinjs/spin"),
           );
-          const file = path.join(machines, id.slice("@spinjs/components/".length));
+          const file = path.join(machines, id.slice("@spinjs/spin/".length));
           return options.physicalComponents ? file : `${file}?spin-component`;
         }
         const resolveHook =
@@ -265,10 +298,16 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
       return undefined;
     },
     loadInclude(id) {
-      return id.endsWith("?spin-component") || id === `\0${SPIN_COMPONENTS_ID}`;
+      return (
+        id.endsWith("?spin-component") ||
+        id === SPIN_COMPONENTS_ID ||
+        id === `\0${SPIN_COMPONENTS_ID}` ||
+        (options.specifierPrefix !== undefined &&
+          id === `${options.specifierPrefix}/components`)
+      );
     },
     async load(id) {
-      if (id === `\0${SPIN_COMPONENTS_ID}`) {
+      if (id === SPIN_COMPONENTS_ID || id === `\0${SPIN_COMPONENTS_ID}`) {
         const files = (await componentFilesOf()).map(({ file }) => file);
         return renderComponentsModule(files);
       }
@@ -286,7 +325,8 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
     },
     async transform(source, id) {
       const file = id.split("?")[0]!;
-      if (await underDirOf(file)) await writeDts();
+      const projectFile = await underDirOf(file);
+      if (projectFile) await writeDts();
       const fs = await import("node:fs/promises");
       const path = await import("node:path");
       const readFile = (file: string): Promise<string> => fs.readFile(file, "utf8");
@@ -332,7 +372,10 @@ export function spinComponentsStage(options: SpinComponentsOptions = {}): Unplug
         // No actions directory: markup wires no actions.
       }
       const actions: ActionImports = { imports: actionImports, entries: actionNames };
-      return { code: transformMarkup(code, { id, tag, actions }), map: null };
+      const inspection = inspectionModule && projectFile
+        ? { module: inspectionModule, source: path.relative(projectRoot, file).replaceAll("\\", "/") }
+        : undefined;
+      return { code: transformMarkup(code, { id, tag, actions, inspection }), map: null };
     },
   };
 }

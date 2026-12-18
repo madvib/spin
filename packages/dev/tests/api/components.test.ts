@@ -94,7 +94,7 @@ describe("daemon components over HTTP", () => {
     );
   });
 
-  it("serves spin contracts with tags, component tokens, and empty incidental reads", async () => {
+  it("serves machine tags and primitive component tokens", async () => {
     const result = await client.components.contract({ name: "tree-view" });
     assert(!("error" in result), "tree-view resolves");
     if ("error" in result) return;
@@ -105,13 +105,12 @@ describe("daemon components over HTTP", () => {
       ["*-tree-view"],
       "the contract carries the wildcard tag for a nameless root",
     );
-    deepStrictEqual(result.reads, [], "spin components report no incidental utility reads");
     deepStrictEqual(result.variants, ["basic", "loading"]);
 
     const card = await client.components.contract({ name: "card" });
     assert(!("error" in card) && card.kind === "css", "card contract resolves as css");
     if ("error" in card || card.kind !== "css") return;
-    assert(card.component.some((t) => t.path === "card.padding"), "card exposes card.* theme tokens");
+    assert(card.component.some(({ path }) => path === "card.padding"), "Card exposes its padding token");
   });
 
   it("copies a variant into the project at its known location", async () => {
@@ -127,8 +126,8 @@ describe("daemon components over HTTP", () => {
     assert(existsSync(written), "the file lands in the project");
     const writtenText = readFileSync(written, "utf8");
     assert(
-      writtenText.includes('from "@spinjs/components"'),
-      "with the variant's markup rewritten to @spinjs/components",
+      writtenText.includes('from "@spinjs/spin"'),
+      "with the variant's markup rewritten to @spinjs/spin",
     );
     assert(
       writtenText.includes("BranchControl("),
@@ -143,8 +142,8 @@ describe("daemon components over HTTP", () => {
       deepStrictEqual(extra.error, null);
       const extraText = readFileSync(join(dir, extra.file!), "utf8");
       assert(
-        extraText.includes(`import { ${factory} } from "@spinjs/components"`),
-        `${name} rewrites import to root @spinjs/components export`,
+        extraText.includes(`import { ${factory} } from "@spinjs/spin/machines"`),
+        `${name} rewrites import to the @spinjs/spin machines export`,
       );
     }
   });

@@ -10,44 +10,40 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { applyFixes, lintFiles } from "@spinjs/diagnostics";
-import { engineAnswers } from "@spinjs/preset";
-import { designLanguages } from "@spinjs/theme";
 
 const UNKNOWN = "zzz-parity-missing";
-const answers = engineAnswers(Object.values(designLanguages));
 
 /** The findings a staged source produces. */
 async function findingsFor(file: string, code: string) {
   const report = await lintFiles(
     [file],
     { kind: "staged", documents: [{ path: file, text: code }] },
-    { answers },
   );
   return report.findings;
 }
 
 test("an unknown class in an attribute drops itself and its trailing space", async () => {
-  const code = `<div class="${UNKNOWN} gap-2">Hi</div>\n`;
+  const code = `<div class="${UNKNOWN} animate-spin">Hi</div>\n`;
   const findings = await findingsFor("/project/src/attribute.spin", code);
   deepStrictEqual(findings.length, 1);
   const fix = findings[0]?.fix;
   const at = code.indexOf(UNKNOWN);
   deepStrictEqual(fix, { range: [at, at + UNKNOWN.length + 1], text: "" });
   deepStrictEqual(applyFixes(code, [fix!]), {
-    code: '<div class="gap-2">Hi</div>\n',
+    code: '<div class="animate-spin">Hi</div>\n',
     applied: 1,
   });
 });
 
 test("an unknown class in a style bag drops itself and its trailing space", async () => {
-  const code = `<button {...s.Trigger({ base: "${UNKNOWN} gap-2" })}>Go</button>\n`;
+  const code = `<button {...s.Trigger({ base: "${UNKNOWN} animate-spin" })}>Go</button>\n`;
   const findings = await findingsFor("/project/src/bag.spin", code);
   deepStrictEqual(findings.length, 1);
   const fix = findings[0]?.fix;
   const at = code.indexOf(UNKNOWN);
   deepStrictEqual(fix, { range: [at, at + UNKNOWN.length + 1], text: "" });
   deepStrictEqual(applyFixes(code, [fix!]), {
-    code: '<button {...s.Trigger({ base: "gap-2" })}>Go</button>\n',
+    code: '<button {...s.Trigger({ base: "animate-spin" })}>Go</button>\n',
     applied: 1,
   });
 });

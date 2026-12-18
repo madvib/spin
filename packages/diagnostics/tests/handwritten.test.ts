@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import plugin from "../src/index.ts";
-import { engineAnswers } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
 import { type GateNode, renderMessage } from "../src/rules.ts";
 import { lint, type LintOptions } from "../src/service.ts";
@@ -76,7 +75,6 @@ function reportsFor(node: GateNode): Report[] {
   const rule = plugin.rules["no-handwritten-tokens"];
   const reports: Report[] = [];
   const visit = rule.create({
-    answers: engineAnswers(Object.values(designLanguages)),
     report(descriptor) {
       reports.push({ messageId: descriptor.messageId, data: descriptor.data });
     },
@@ -88,9 +86,7 @@ function reportsFor(node: GateNode): Report[] {
 test("a token written by hand in a class attribute is reported", () => {
   // The mistake the rule exists for: the component names the token instead
   // of reading the theme, so a renamed token leaves it pointing at nothing.
-  const [report] = reportsFor(
-    attribute("class", literal("bg-primary var(--color-text)")),
-  );
+  const [report] = reportsFor(attribute("class", literal("bg-primary var(--color-text)")));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data, {
     token: "color-text",
@@ -108,7 +104,6 @@ test("the message names the token, not the variable", () => {
   const rule = plugin.rules["no-handwritten-tokens"];
   const seen: string[] = [];
   const visit = rule.create({
-    answers: engineAnswers(Object.values(designLanguages)),
     report(descriptor) {
       seen.push(
         renderMessage(rule.meta, {
@@ -122,16 +117,14 @@ test("the message names the token, not the variable", () => {
   visit?.(attribute("class", literal("var(--color-text)")));
   deepStrictEqual(seen, [
     "`var(--color-text)` is generated output, not an API. " +
-    "Read the theme's token `color.text`, not its variable.",
+      "Read the theme's token `color.text`, not its variable.",
   ]);
 });
 
 test("a token written by hand in a style attribute is reported", () => {
   // A declaration is markup too: the value reaches the document as the
   // document's own text, and a custom property in it is written by hand.
-  const [report] = reportsFor(
-    attribute("style", literal("color: var(--color-text)")),
-  );
+  const [report] = reportsFor(attribute("style", literal("color: var(--color-text)")));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data?.["token"], "color-text");
 });
@@ -139,9 +132,7 @@ test("a token written by hand in a style attribute is reported", () => {
 test("a token written by hand in a template used as markup is reported", () => {
   // The template is the class list the element wears, so the token in it is
   // a token in the document's own text.
-  const [report] = reportsFor(
-    attribute("class", expression(template("var(--color-text)"))),
-  );
+  const [report] = reportsFor(attribute("class", expression(template("var(--color-text)"))));
   deepStrictEqual(report?.messageId, "handwritten");
   deepStrictEqual(report?.data?.["token"], "color-text");
 });
@@ -155,10 +146,24 @@ test("a class that spends no token is left alone", () => {
 test("an attribute that carries data is not markup", () => {
   // A title is a sentence the author wrote, not a decision about how the
   // element looks; reading it as markup would report the author's prose.
-  deepStrictEqual(
-    reportsFor(attribute("title", literal("var(--color-text)"))),
-    [],
-  );
+  deepStrictEqual(reportsFor(attribute("title", literal("var(--color-text)"))), []);
+});
+
+test("a runtime value written to a custom property is left alone", () => {
+  // The dynamic-values pattern: the compiler reads `--live-tint` through
+  // v(), and the runtime writes it here. Neither a theme property nor a
+  // literal — nothing for the rule to spend instead.
+  const write = expression({
+    type: "ObjectExpression",
+    properties: [
+      {
+        type: "Property",
+        key: { name: "--live-tint" },
+        value: { type: "Identifier", name: "tint" },
+      },
+    ],
+  } as never as TestNode);
+  deepStrictEqual(reportsFor(attribute("style", write)), []);
 });
 
 test("a stylesheet a package emits is not authored markup", async () => {
@@ -185,4 +190,88 @@ body { color: var(--color-text); }
   } finally {
     await rm(directory, { recursive: true });
   }
+});
+
+/** A governed script, linted through the service the way a project lints it. */
+async function lintSnippet(code: string, name = "snippet.ts") {
+  const directory = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    const file = `${directory}/${name}`;
+    await writeFile(file, code);
+    const options: LintOptions = {
+      semantic: { strictness: "strict", semanticTags: "all" },
+      rules: ["no-handwritten-tokens"],
+    };
+    return (await lint(file, undefined, options)).findings;
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+test("a style element created in a script is reported", async () => {
+  // The markup `<style>` ban, spelled in script: the element is a
+  // stylesheet the theme never compiled.
+  const findings = await lintSnippet(`const s = document.createElement("style");\n`);
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["styleConstruction"],
+  );
+  deepStrictEqual(findings[0]?.remedy?.includes("custom properties"), true);
+});
+
+test("a style element given an id or dataset marker is an owned sheet, not reported", async () => {
+  const byId = await lintSnippet(
+    `const s = document.createElement("style");\ns.id = "docs-theme-swatches";\ns.textContent = "[data-x] { color: red; }";\n`,
+  );
+  deepStrictEqual(byId, []);
+  const byDataset = await lintSnippet(
+    `const s = document.createElement("style");\ns.dataset.draftFont = "Inter";\ns.textContent = "@font-face { font-family: Inter; }";\n`,
+  );
+  deepStrictEqual(byDataset, []);
+});
+
+test("a CSSStyleSheet and an adoptedStyleSheets write are reported", async () => {
+  const findings = await lintSnippet(
+    `const sheet = new CSSStyleSheet();\ndocument.adoptedStyleSheets.push(sheet);\n`,
+  );
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["styleConstruction", "styleConstruction"],
+  );
+});
+
+test("stylesheet text assigned to a style element is reported", async () => {
+  const assigned = await lintSnippet("styleEl.textContent = `.x { color: red; }`;\n");
+  deepStrictEqual(
+    assigned.map((finding) => finding.messageId),
+    ["stylesheetText"],
+  );
+  const appended = await lintSnippet(
+    `styleEl.appendChild(document.createTextNode(".x { color: red; }"));\n`,
+  );
+  deepStrictEqual(
+    appended.map((finding) => finding.messageId),
+    ["stylesheetText"],
+  );
+});
+
+test("a theme property written on el.style in a script is reported", async () => {
+  const findings = await lintSnippet(
+    `el.style.color = "#ff0000";\nel.style.backgroundColor = "red";\nel.style.setProperty("color", "red");\n`,
+  );
+  deepStrictEqual(
+    findings.map((finding) => finding.messageId),
+    ["inlineStyle", "inlineStyle", "inlineStyle"],
+  );
+  deepStrictEqual(findings[0]?.message.includes("`color`"), true);
+});
+
+test("runtime values written to custom properties stay clean", async () => {
+  // The idiomatic runtime path: the compiler reads the variable through
+  // v(), the runtime writes it. Only `--*` writes, never theme props.
+  const findings = await lintSnippet(
+    `el.style.setProperty("--pan-x", "12px");\nel.style.setProperty("--zoom", String(zoom));\n`,
+    "snippet.tsx",
+  );
+  deepStrictEqual(findings, []);
 });

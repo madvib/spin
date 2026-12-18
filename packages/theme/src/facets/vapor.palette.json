@@ -1,0 +1,37 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "Vaporwave dusk: violet primary over lavender by day, ultraviolet by night.",
+    "surface": { "$value": "#f3f0ff", "$modes": { "dark": "#12081f" } },
+    "surface-raised": { "$value": "#ffffff", "$modes": { "dark": "#1d1033" } },
+    "surface-sunken": { "$value": "#e9e4fb", "$modes": { "dark": "#180c2a" } },
+    "field": { "$value": "#ffffff", "$modes": { "dark": "#1d1033" } },
+    "text": { "$value": "#1d1033", "$modes": { "dark": "#f3f0ff" } },
+    "text-muted": { "$value": "#655a85", "$modes": { "dark": "#b3a6d9" } },
+    "border": { "$value": "#ddd3f5", "$modes": { "dark": "#2c1c4d" } },
+    "border-strong": { "$value": "#b3a6d9", "$modes": { "dark": "#655a85" } },
+    "primary": { "$value": "#7c3aed", "$modes": { "dark": "#a78bfa" } },
+    "on-primary": { "$value": "#ffffff", "$modes": { "dark": "#1d1033" } },
+    "secondary": { "$value": "#e9e4fb", "$modes": { "dark": "#2c1c4d" } },
+    "on-secondary": { "$value": "#1d1033", "$modes": { "dark": "#f3f0ff" } },
+    "accent": { "$value": "#db2777", "$modes": { "dark": "#f472b6" } },
+    "on-accent": { "$value": "#ffffff", "$modes": { "dark": "#330a1e" } },
+    "semantic": {
+      "success": { "$value": "#166534", "$modes": { "dark": "#4ade80" } },
+      "warning": { "$value": "#854d0e", "$modes": { "dark": "#facc15" } },
+      "error": { "$value": "#be185d", "$modes": { "dark": "#f472b6" } },
+      "info": { "$value": "#6d28d9", "$modes": { "dark": "#c4b5fd" } }
+    },
+    "on-semantic-success": { "$type": "color", "$value": "#ffffff", "$modes": { "dark": "#052e16" } },
+    "on-semantic-warning": { "$type": "color", "$value": "#ffffff", "$modes": { "dark": "#1c1917" } },
+    "on-semantic-error": { "$type": "color", "$value": "#ffffff", "$modes": { "dark": "#330a1e" } },
+    "on-semantic-info": { "$type": "color", "$value": "#ffffff", "$modes": { "dark": "#1d1033" } },
+    "selected": { "$type": "color", "$value": "#7c3aed", "$modes": { "dark": "#a78bfa" } },
+    "on-selected": { "$type": "color", "$value": "#ffffff", "$modes": { "dark": "#1d1033" } },
+    "disabled": { "$type": "color", "$value": "#e9e4fb", "$modes": { "dark": "#2c1c4d" } },
+    "on-disabled": { "$type": "color", "$value": "#655a85", "$modes": { "dark": "#b3a6d9" } },
+    "focus-ring": { "$value": "#7c3aed", "$modes": { "dark": "#a78bfa" } },
+    "link": { "$value": "#7c3aed", "$modes": { "dark": "#c4b5fd" } }
+  },
+  "modes": ["light", "dark"]
+}

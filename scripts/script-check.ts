@@ -12,12 +12,14 @@
  */
 
 import { readdir, readFile, writeFile, rm } from "node:fs/promises";
+import { resolveIncludes } from "@spinjs/spin/compiler";
+import { writeProjectBrandTypes } from "@spinjs/server/project";
 import {
   extractScript,
   type Node,
   parse,
   stripScript,
-} from "../packages/components/src/runtime/syntax/index.ts";
+} from "@spinjs/spinnaret/markup";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
@@ -64,7 +66,10 @@ function emitTemplateChecks(nodes: readonly Node[], out: string[]): void {
       out.push(`{ const __ev: (event: ${evType}) => unknown = (${ev.handler}); void __ev; }`);
     }
     for (const use of node.actions) {
-      if (use.param !== undefined) out.push(`void (${use.param});`);
+      if (use.param !== undefined) {
+        const action = `typeof import("@spinjs/spin").ACTIONS[${JSON.stringify(use.name)}]`;
+        out.push(`{ const __param: Parameters<${action}>[1] = (${use.param}); void __param; }`);
+      }
     }
     for (const spread of node.spreads) {
       out.push(
@@ -80,7 +85,7 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   try {
     const paths: string[] = [];
-    for await (const entry of walkFiles(ROOT + "packages/components/src", [".spin"])) {
+    for await (const entry of walkFiles(ROOT + "packages/runtime/src", [".spin"])) {
       if (entry.isFile) paths.push(entry.path);
     }
     for await (const entry of walkFiles(ROOT + "apps/studio/spin/components", [".spin"])) {
@@ -88,7 +93,9 @@ async function main(): Promise<void> {
     }
     for (const path of paths) {
       const entry = { path, isFile: true };
-      const source = await readFile(entry.path, "utf8");
+      const source = await resolveIncludes(await readFile(entry.path, "utf8"), entry.path, (file) =>
+        readFile(file, "utf8"),
+      );
       const body = extractScript(source);
       if (body === undefined) continue;
       const stripped = stripScript(body);
@@ -99,26 +106,7 @@ async function main(): Promise<void> {
           }`,
         );
       }
-      const dir = entry.path.split("/").slice(0, -1).join("/");
-      let resolvedSource = source;
-      for (let pass = 0; pass < 8; pass += 1) {
-        const m = /<include\s+file="([^"]+)"\s*\/?>/.exec(resolvedSource);
-        if (m === null) break;
-        const target = m[1]!;
-        const targetPath = target.startsWith("/")
-          ? target.slice(1)
-          : `${dir}/${target}`;
-        const normalized = targetPath.split("/").reduce((parts, part) => {
-          if (part === "..") return parts.slice(0, -1);
-          if (part === ".") return parts;
-          return [...parts, part];
-        }, [] as string[]).join("/");
-        const included = await readFile(normalized, "utf8");
-        const includedBody = included
-          .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/, "");
-        resolvedSource = resolvedSource.replace(m[0], includedBody);
-      }
-      const markup = resolvedSource
+      const markup = source
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/<script(\s[^>]*)?>[\s\S]*?<\/script>\s*/g, "")
         .replace(/<style(\s[^>]*)?>[\s\S]*?<\/style>\s*/g, "");
@@ -126,13 +114,16 @@ async function main(): Promise<void> {
       const templateChecks: string[] = [];
       emitTemplateChecks(ir.nodes, templateChecks);
       const virtualModule = [
-        stripped.module,
+        ...(stripped.propsDecl === undefined ? [stripped.module] : [
+          'import { props as __spinProps } from "@spinjs/spin";',
+          stripped.module.replace(/^(\s*const\s+[\w$]+\s*=\s*)props\b/m, "$1__spinProps"),
+        ]),
         ...stripped.bindings.map((b) => `void ${b};`),
         `{`,
         ...templateChecks,
         `}`,
       ].join("\n");
-      // Beside the example, so `../slider.presentation.ts` resolves.
+      // Beside the example, so `../slider.machine.ts` resolves.
       const tmp = `${entry.path}.script-check.ts`;
       await writeFile(tmp, virtualModule);
       modules.push(tmp);
@@ -141,17 +132,22 @@ async function main(): Promise<void> {
       console.log("script-check: no <script> blocks found");
       return;
     }
+    await writeProjectBrandTypes(ROOT + "apps/studio");
     const { spawnSync } = await import("node:child_process");
-    const r = spawnSync("bunx", ["tsc", "--noEmit", "--ignoreConfig", "--strict", "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--skipLibCheck", ...modules], { cwd: ROOT, encoding: "utf8" });
+    const r = spawnSync("bunx", [
+      "tsc", "--noEmit", "--ignoreConfig", "--strict", "--target", "esnext", "--module", "esnext",
+      "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--skipLibCheck",
+      ROOT + "apps/studio/src/spin-components.d.ts", ...modules,
+    ], { cwd: ROOT, encoding: "utf8" });
     const code = r.status ?? 1;
     const out = (r.stdout ?? "") + (r.stderr ?? "");
     for (const f of failures) console.log(`FAIL ${f}`);
-    if (code !== 0) {
-      // Map tmp paths back to examples.
-      console.log(out.replaceAll(".script-check.ts", ""));
-      process.exit(1);
+    if (r.error) throw r.error;
+    if (code !== 0) console.log(out.replaceAll(".script-check.ts", ""));
+    if (code !== 0 || failures.length > 0) {
+      process.exitCode = 1;
+      return;
     }
-    if (failures.length > 0) process.exit(1);
     console.log(`script-check: ${modules.length} script block(s), all clear`);
   } finally {
     for (const tmp of modules) await rm(tmp).catch(() => {});

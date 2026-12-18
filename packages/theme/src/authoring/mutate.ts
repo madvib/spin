@@ -1,14 +1,6 @@
 /**
- * Token tree mutations.
- *
- * The studio edits themes as untyped string surgery on the JSON text. These
- * ops work on the parsed `TokenTree` instead: typed paths, typed values,
- * structured errors. Text round-trip stays separate (`treeToJson`), so a
- * caller parses once, mutates freely, and serialises once.
- *
- * Every op returns a result rather than throwing: a mutation the tree rejects
- * is feedback for the author, not a crash. Inputs are never mutated; outputs
- * are fresh trees sharing nothing with the input.
+ * Token tree mutations. Ops return a result rather than throwing; inputs are
+ * never mutated. Callers parse once, mutate, then serialise via `treeToJson`.
  */
 
 import { requiredPaths } from "../contract/roles.ts";
@@ -37,13 +29,22 @@ export type MutationResult =
   | { ok: true; tree: TokenTree }
   | MutationError;
 
-/** Build a refusal. The code says what happened; the detail says how. */
 function fail(
   code: MutationErrorCode,
   path: readonly string[],
   detail: string,
 ): MutationError {
   return { ok: false, code, path: path.join("."), detail };
+}
+
+/** Optional leaf fields, copied: dropping `modes` would silently delete a document's dark values. */
+function leafExtras(node: TokenLeaf): Partial<TokenLeaf> {
+  return {
+    ...(node.modes !== undefined ? { modes: { ...node.modes } } : {}),
+    ...(node.description !== undefined
+      ? { description: node.description }
+      : {}),
+  };
 }
 
 function cloneNode(node: TokenNode): TokenNode {
@@ -54,13 +55,7 @@ function cloneNode(node: TokenNode): TokenNode {
       path: [...node.path],
       type: node.type,
       value: node.value,
-      // A clone that dropped `modes` would make every mutation silently
-      // delete the document's dark values — the trees here are round-tripped
-      // whole, so every field a leaf can carry travels.
-      ...(node.modes !== undefined ? { modes: { ...node.modes } } : {}),
-      ...(node.description !== undefined
-        ? { description: node.description }
-        : {}),
+      ...leafExtras(node),
     };
   }
   return {
@@ -79,15 +74,7 @@ function cloneTree(tree: TokenTree): TokenTree {
   return tree.map(cloneNode);
 }
 
-/**
- * Walk to the parent group of `path`, creating missing groups on the way.
- *
- * Named for what it does rather than what it looks like: it writes. Every
- * caller passes a clone and relies on the groups it inserts, so a name like
- * `parentOf` would suggest a query. Its result follows the same `{ok}` shape
- * as every other outcome in this module, so callers discriminate the same way
- * everywhere rather than probing for a property.
- */
+/** Walk to the parent of `path`, creating missing groups. Callers pass a clone; it writes. */
 function resolveParentForWrite(
   roots: TokenTree,
   path: string[],
@@ -141,12 +128,9 @@ function repath(nodes: TokenNode[], prefix: string[]): void {
  * parent groups) when absent; the declared `$type` is required on creation
  * and must match when present.
  *
- * With `mode`, the value is written as that mode's override
- * (`$modes.<mode>`) instead of the base value — the same edit the studio
- * makes when the dark slot is active. A mode value equal to the base is the
- * override's absence and removes the slot, so the document stays canonical
- * whoever wrote it. A token that does not exist cannot gain only an
- * override: refuse and let the caller set a base value first.
+ * With `mode`, the value is written as that mode's override (`$modes.<mode>`);
+ * equal to the base it removes the slot. A missing token cannot gain only an
+ * override: set a base value first.
  */
 export function setToken(
   tree: TokenTree,
@@ -218,11 +202,7 @@ export function removeToken(
   tree: TokenTree,
   path: string[],
 ): MutationResult {
-  // A required token cannot be dropped. Without this, `remove` happily
-  // deletes `color.primary` and the failure surfaces three layers later as
-  // "theme is incomplete" from the preset — correct, but far from the edit
-  // that caused it, and the studio's gate is not the same body of rules as
-  // this one. The mutation refuses its own contract violation.
+  // Invariant: a required token cannot be removed.
   const required = new Set(requiredPaths());
   if (required.has(path.join("."))) {
     return fail(
@@ -253,11 +233,10 @@ export function renameToken(
   const next = cloneTree(tree);
   const source = resolveParentForWrite(next, from);
   if (!source.ok) return source;
-  const at = source.parent.findIndex(
-    (node) => node.name === source.name,
-  );
-  if (at === -1) return fail("missing-token", from, "no token at this path");
-  const moving = source.parent[at] as TokenNode; // at !== -1: findIndex hit above
+  const moving = source.parent.find((node) => node.name === source.name);
+  if (moving === undefined) {
+    return fail("missing-token", from, "no token at this path");
+  }
   if (moving.kind === "group") {
     return fail("group-not-token", from, "names a group, not a token");
   }
@@ -266,17 +245,14 @@ export function renameToken(
   if (target.parent.some((node) => node.name === target.name)) {
     return fail("occupied-target", to, "a token already exists here");
   }
-  source.parent.splice(at, 1);
+  source.parent.splice(source.parent.indexOf(moving), 1);
   const leaf: TokenLeaf = {
     kind: "token",
     name: target.name,
     path: [...to],
     type: moving.type,
     value: moving.value,
-    ...(moving.modes !== undefined ? { modes: { ...moving.modes } } : {}),
-    ...(moving.description !== undefined
-      ? { description: moving.description }
-      : {}),
+    ...leafExtras(moving),
   };
   target.parent.push(leaf);
   repath(next, []);
@@ -290,49 +266,41 @@ export function treeToJson(tree: TokenTree): string {
   return JSON.stringify(doc, null, 2);
 }
 
-/**
- * Insert one node at its full path, creating intermediate objects. A token at
- * `color.semantic.success` nests three deep; the tree is flat by group, so
- * the path is the only structure the serializer can trust.
- */
-function insertNode(doc: Record<string, unknown>, node: TokenNode): void {
-  let level = doc;
-  for (const segment of node.path.slice(0, -1)) {
-    const next = level[segment];
-    const record = asRecord(next);
-    if (record === undefined) {
+/** Walk `segments` into `record`, creating intermediate plain objects. */
+function descend(
+  record: Record<string, unknown>,
+  segments: readonly string[],
+): Record<string, unknown> {
+  let level = record;
+  for (const segment of segments) {
+    const next = asRecord(level[segment]);
+    if (next === undefined) {
       const fresh: Record<string, unknown> = {};
       level[segment] = fresh;
       level = fresh;
     } else {
-      level = record;
+      level = next;
     }
   }
-  const existing = level[node.name];
-  // A tree can hold two groups with the same name — merging a theme onto a
-  // layering a sparse document over minimal produces `color` twice. Assigning would discard the first, so
-  // groups merge and only tokens are replaced. Last token wins, which is the
-  // order the caller listed them in. The merge is deep: a second `color`
-  // carrying one neutral step must not discard the nine the first one wrote.
-  if (
-    node.kind === "group" &&
-    typeof existing === "object" && existing !== null &&
-    !Array.isArray(existing)
-  ) {
-    deepMerge(asRecord(existing) ?? {}, nodeToJson(node));
+  return level;
+}
+
+/**
+ * Insert one node at its full path, creating intermediate objects. Invariant:
+ * duplicate groups merge deeply and last token wins (a tree may hold two
+ * groups of the same name; assigning would discard the first).
+ */
+function insertNode(doc: Record<string, unknown>, node: TokenNode): void {
+  const level = descend(doc, node.path.slice(0, -1));
+  const existing = asRecord(level[node.name]);
+  if (node.kind === "group" && existing !== undefined) {
+    deepMerge(existing, nodeToJson(node));
     return;
   }
   level[node.name] = nodeToJson(node);
 }
 
-/**
- * Merge serialized groups: plain objects recurse, tokens replace.
- *
- * A serialized token carries `$value`; anything without one is a group the
- * walk created, and groups from two trees combine. Last token wins, so an
- * override lands over the base value without taking the steps
- * beside it.
- */
+/** Merge serialized groups: plain objects recurse, tokens (`$value`) replace. Last token wins. */
 function deepMerge(
   into: Record<string, unknown>,
   from: unknown,
@@ -354,11 +322,7 @@ function deepMerge(
   }
 }
 
-/**
- * The fields one composite typography tuple carries, in the order it states
- * them. Kept beside the parser's own list rather than imported from it, so
- * the two forms agree by test rather than by sharing a private constant.
- */
+// Field order mirrors the parser's lists by test, not by shared constant.
 const STYLE_FIELDS: readonly string[] = [
   "family",
   "size",
@@ -367,57 +331,49 @@ const STYLE_FIELDS: readonly string[] = [
   "leading",
 ];
 
-/**
- * Whether a group is a style tuple: a `$type: "typography"` group whose
- * children are exactly the five style leaves. Composites, five-child groups,
- * and whole-style aliases all normalize to this tree, so the serializer
- * writes the compact form back whatever form authored it.
- */
-function isStyleTuple(node: TokenGroup): boolean {
-  if (node.kind !== "group") return false;
-  if (node.children.length !== STYLE_FIELDS.length) return false;
+/** Whether a group is a composite tuple: exactly `fields`, in order, one level below the group. */
+function isTuple(node: TokenGroup, fields: readonly string[]): boolean {
+  if (node.children.length !== fields.length) return false;
   return node.children.every((child, index) =>
     child.kind === "token" &&
-    child.name === STYLE_FIELDS[index] &&
+    child.name === fields[index] &&
     child.path.length === node.path.length + 1 &&
-    child.path[child.path.length - 1] === STYLE_FIELDS[index]
+    child.path[child.path.length - 1] === fields[index]
   );
 }
 
-/**
- * The whole-style target a tuple's five field aliases share, when they share
- * one: five leaves reading `{font.style.body.family}` through
- * `{font.style.body.leading}` are the alias `{font.style.body}` written out.
- */
-function sharedStyleTarget(node: TokenGroup): string | undefined {
+/** The common target of a tuple's field aliases (`{x.a}`…`{x.c}` → `x`), when all share one. */
+function sharedTarget(
+  node: TokenGroup,
+  fields: readonly string[],
+): string | undefined {
   const targets: string[] = [];
   for (let i = 0; i < node.children.length; i++) {
+    const field = fields[i];
     const child = node.children[i];
-    if (child?.kind !== "token" || typeof child.value !== "string") return undefined;
+    if (field === undefined || child?.kind !== "token" || typeof child.value !== "string") return undefined;
     const match = /^\{([^{}]+)\}$/.exec(child.value.trim());
     if (match === null) return undefined;
     const target = (match[1] as string).trim();
-    if (!target.endsWith(`.${STYLE_FIELDS[i]}`)) return undefined;
-    targets.push(target.slice(0, target.length - (STYLE_FIELDS[i] as string).length - 1));
+    if (!target.endsWith(`.${field}`)) return undefined;
+    targets.push(target.slice(0, target.length - field.length - 1));
   }
   const first = targets[0];
   if (first === undefined || first.length === 0) return undefined;
   return targets.every((target) => target === first) ? first : undefined;
 }
 
-/**
- * Serialize one style tuple as the compact composite token: one
- * `$type: "typography"` carrying the five fields in a single `$value` — or
- * the whole-style alias when the five leaves read one target's fields. The
- * leaves' descriptions stay on the document's leaves no longer — the tuple
- * is the owned voice, and the tuple's own `$description` says what it is.
- */
-function styleTupleToJson(node: TokenGroup): unknown {
+/** Serialize a tuple as one composite `$type` token, or the whole-tuple alias when leaves share a target. */
+function tupleToJson(
+  node: TokenGroup,
+  fields: readonly string[],
+  type: string,
+): unknown {
   const out: Record<string, unknown> = {
-    $type: "typography",
+    $type: type,
   };
   if (node.description !== undefined) out.$description = node.description;
-  const target = sharedStyleTarget(node);
+  const target = sharedTarget(node, fields);
   if (target !== undefined) {
     out.$value = `{${target}}`;
     return out;
@@ -428,8 +384,7 @@ function styleTupleToJson(node: TokenGroup): unknown {
     value[child.name] = child.value;
   }
   out.$value = value;
-  // A `$modes` the tuple's leaves share is the tuple's variation, stated
-  // once beside the value rather than five times across it.
+  // A `$modes` shared by all leaves is stated once beside the value.
   const modes = node.children[0]?.kind === "token"
     ? node.children[0].modes
     : undefined;
@@ -445,89 +400,7 @@ function styleTupleToJson(node: TokenGroup): unknown {
   return out;
 }
 
-/**
- * The fields one composite border tuple carries, in the order it states
- * them. Kept beside the parser's own list rather than imported from it, so
- * the two forms agree by test rather than by sharing a private constant.
- */
 const BORDER_FIELDS: readonly string[] = ["width", "style", "color"];
-
-/**
- * Whether a group is a border tuple: a `$type: "border"` group whose
- * children are exactly the three border leaves. Composites and
- * whole-border aliases all normalize to this tree, so the serializer
- * writes the compact form back whatever form authored it.
- */
-function isBorderTuple(node: TokenGroup): boolean {
-  if (node.kind !== "group") return false;
-  if (node.children.length !== BORDER_FIELDS.length) return false;
-  return node.children.every((child, index) =>
-    child.kind === "token" &&
-    child.name === BORDER_FIELDS[index] &&
-    child.path.length === node.path.length + 1 &&
-    child.path[child.path.length - 1] === BORDER_FIELDS[index]
-  );
-}
-
-/**
- * The whole-border target a tuple's three field aliases share, when they
- * share one: three leaves reading `{border.style.solid.width}` through
- * `{border.style.solid.color}` are the alias `{border.style.solid}`
- * written out.
- */
-function sharedBorderTarget(node: TokenGroup): string | undefined {
-  const targets: string[] = [];
-  for (let i = 0; i < node.children.length; i++) {
-    const child = node.children[i];
-    if (child?.kind !== "token" || typeof child.value !== "string") return undefined;
-    const match = /^\{([^{}]+)\}$/.exec(child.value.trim());
-    if (match === null) return undefined;
-    const target = (match[1] as string).trim();
-    if (!target.endsWith(`.${BORDER_FIELDS[i]}`)) return undefined;
-    targets.push(target.slice(0, target.length - (BORDER_FIELDS[i] as string).length - 1));
-  }
-  const first = targets[0];
-  if (first === undefined || first.length === 0) return undefined;
-  return targets.every((target) => target === first) ? first : undefined;
-}
-
-/**
- * Serialize one border tuple as the compact composite token: one
- * `$type: "border"` carrying the three fields in a single `$value` — or
- * the whole-border alias when the three leaves read one target's fields.
- */
-function borderTupleToJson(node: TokenGroup): unknown {
-  const out: Record<string, unknown> = {
-    $type: "border",
-  };
-  if (node.description !== undefined) out.$description = node.description;
-  const target = sharedBorderTarget(node);
-  if (target !== undefined) {
-    out.$value = `{${target}}`;
-    return out;
-  }
-  const value: Record<string, unknown> = {};
-  for (const child of node.children) {
-    if (child.kind !== "token") continue;
-    value[child.name] = child.value;
-  }
-  out.$value = value;
-  // A `$modes` the tuple's leaves share is the tuple's variation, stated
-  // once beside the value rather than three times across it.
-  const modes = node.children[0]?.kind === "token"
-    ? node.children[0].modes
-    : undefined;
-  if (
-    modes !== undefined &&
-    node.children.every((child) =>
-      child.kind === "token" &&
-      JSON.stringify(child.modes) === JSON.stringify(modes)
-    )
-  ) {
-    out.$modes = modes;
-  }
-  return out;
-}
 
 function nodeToJson(node: TokenNode): unknown {
   if (node.kind === "token") {
@@ -539,35 +412,18 @@ function nodeToJson(node: TokenNode): unknown {
     if (node.description !== undefined) out.$description = node.description;
     return out;
   }
-  // A style tuple round-trips as the compact composite whatever form
-  // authored it: the parser expands the composite to these same leaves,
-  // so serializing the leaves back as five children would grow every file
-  // the parser touched.
-  if (isStyleTuple(node)) return styleTupleToJson(node);
-  // A border tuple round-trips as the compact composite whatever form
-  // authored it, just like a style tuple.
-  if (isBorderTuple(node)) return borderTupleToJson(node);
+  // Tuples round-trip as the compact composite the parser expanded.
+  if (isTuple(node, STYLE_FIELDS)) return tupleToJson(node, STYLE_FIELDS, "typography");
+  if (isTuple(node, BORDER_FIELDS)) return tupleToJson(node, BORDER_FIELDS, "border");
   const out: Record<string, unknown> = {};
   if (node.type !== undefined) out.$type = node.type;
   for (const child of node.children) {
-    // Children nest by their full path relative to the group, so a leaf at
-    // `color.semantic.success` lands three deep even when the tree holds it
-    // flat under `color`. The path is the only structure trusted here.
+    // Children nest by full path relative to this group; the path is trusted.
     const rel = child.path.slice(node.path.length);
     const segments = rel.length > 0 ? rel : [child.name];
-    let level = out;
-    for (const segment of segments.slice(0, -1)) {
-      const next = level[segment];
-      const record = asRecord(next);
-      if (record === undefined) {
-        const fresh: Record<string, unknown> = {};
-        level[segment] = fresh;
-        level = fresh;
-      } else {
-        level = record;
-      }
-    }
-    level[segments[segments.length - 1] as string] = nodeToJson(child);
+    descend(out, segments.slice(0, -1))[
+      segments[segments.length - 1] as string
+    ] = nodeToJson(child);
   }
   return out;
 }

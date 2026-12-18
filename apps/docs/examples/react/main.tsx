@@ -1,8 +1,9 @@
+import "playground-ui/components";
 import { createRoot } from "react-dom/client";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import App from "./subjects/Styles.tsx";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
+export function mount(root: HTMLElement): () => void {
   const app = createRoot(root);
-  app.render(<div dangerouslySetInnerHTML={{ __html: SUBJECT_HTML[subject] }} />);
+  app.render(<App />);
   return () => app.unmount();
 }

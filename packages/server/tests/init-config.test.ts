@@ -37,7 +37,7 @@ function flatten(value: unknown): unknown[] {
 
 test("the generated vite config imports a plugin the package exports", async () => {
   const dir = await root();
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   const module = await load(join(dir, "vite.config.ts"));
   const config = module.default as { plugins?: unknown };
   const plugins = flatten(config.plugins);
@@ -57,7 +57,7 @@ test("a codemodded existing vite.config.ts imports and invokes spin.vite()", asy
     "export default {\n  plugins: [],\n};\n",
     "utf8",
   );
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
   const module = await load(join(dir, "vite.config.ts"));
   const config = module.default as { plugins?: unknown };
@@ -74,14 +74,14 @@ test("a codemodded existing vite.config.ts imports and invokes spin.vite()", asy
   );
 });
 
-for (const entry of ["@spinjs/dev", "@spinjs/dev/vite"]) {
+for (const entry of ["@spinjs/dev/plugin"]) {
   test(`initialization preserves existing ${entry} wiring`, async () => {
     const dir = await root();
     await writeFile(
       join(dir, "vite.config.ts"),
       `import { spin } from "${entry}";\nexport default { base: "/app/", plugins: [spin.vite()] };\n`,
     );
-    const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+    const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
     deepStrictEqual(made.error, null);
     const module = await load(join(dir, "vite.config.ts"));
     const config = module.default as { base?: string; plugins?: unknown };
@@ -103,7 +103,7 @@ test("initialization wires a config that imports the theme without a plugin", as
     'import { designLanguages } from "@spinjs/dev/theme";\nexport default { base: designLanguages.minimal ? "/app/" : "/missing/", plugins: [] };\n',
   );
   deepStrictEqual((await detectProject(dir)).wired, false);
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
   const module = await load(join(dir, "vite.config.ts"));
   const config = module.default as { base?: string; plugins?: unknown };
@@ -122,10 +122,10 @@ test("initialization uses an existing aliased plugin import when it is not yet w
   const dir = await root();
   await writeFile(
     join(dir, "vite.config.ts"),
-    'import { spin as styles } from "@spinjs/dev";\nexport default { base: "/app/", plugins: [] };\n',
+    'import { spin as styles } from "@spinjs/dev/plugin";\nexport default { base: "/app/", plugins: [] };\n',
   );
   deepStrictEqual((await detectProject(dir)).wired, false);
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
   const module = await load(join(dir, "vite.config.ts"));
   const config = module.default as { base?: string; plugins?: unknown };
@@ -137,18 +137,6 @@ test("initialization uses an existing aliased plugin import when it is not yet w
     )
     .map((plugin) => plugin.name);
   deepStrictEqual(names.filter((name) => name === "spin").length, 1);
-  deepStrictEqual((await detectProject(dir)).wired, true);
-});
-
-test("project detection recognizes an existing standalone Spin preset", async () => {
-  const dir = await root();
-  await writeFile(
-    join(dir, "uno.config.ts"),
-    'import { spinPreset } from "@spinjs/dev/preset";\nimport { designLanguages } from "@spinjs/dev/theme";\nexport default { presets: [spinPreset({ theme: designLanguages.minimal })] };\n',
-  );
-  const module = await load(join(dir, "uno.config.ts"));
-  const config = module.default as { presets: { name: string }[] };
-  deepStrictEqual(config.presets[0]?.name, "spin");
   deepStrictEqual((await detectProject(dir)).wired, true);
 });
 
@@ -230,7 +218,7 @@ test("the generated rspack config carries a plugin with an apply hook", async ()
   );
   await writeFile(
     join(dir, "rspack.wired.ts"),
-    'import { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.rspack()] };\n',
+    'import { spin } from "@spinjs/dev/plugin";\nexport default { plugins: [spin.rspack()] };\n',
     "utf8",
   );
   const module = await load(join(dir, "rspack.wired.ts"));
@@ -261,7 +249,7 @@ test("the generated rolldown config is an ESM module with both spin stages", asy
   );
   await writeFile(
     join(dir, "rolldown.wired.ts"),
-    'import { spin } from "@spinjs/dev/vite";\nexport default { plugins: [spin.rolldown()] };\n',
+    'import { spin } from "@spinjs/dev/plugin";\nexport default { plugins: [spin.rolldown()] };\n',
     "utf8",
   );
   const module = await load(join(dir, "rolldown.wired.ts"));
@@ -301,22 +289,6 @@ test("the generated bun config imports a plugin with a setup hook", async () => 
   );
 });
 
-test("init refuses to pass a preset-only config off as a spin project", async () => {
-  const dir = await root();
-  const made = await initProject({
-    root: dir,
-    name: "acme",
-    language: "minimal",
-    bundler: "unocss",
-  });
-  deepStrictEqual(
-    made.error,
-    "spin init wires the Spin plugin; it does not write a preset-only UnoCSS config. Add spinPreset to uno.config.ts yourself, or scaffold in a project without uno.config.",
-  );
-  await assert.rejects(readFile(join(dir, "spin", "acme.json"), "utf8"));
-  await assert.rejects(readFile(join(dir, "uno.config.ts"), "utf8"));
-});
-
 test("init refuses a CommonJS webpack config before writing anything", async () => {
   const dir = await root();
   await writeFile(join(dir, "webpack.config.js"), "module.exports = {};\n", "utf8");
@@ -336,7 +308,7 @@ test("init refuses a CommonJS webpack config before writing anything", async () 
 
 test("init writes a design system, a bare bundler plugin call, and no config.json", async () => {
   const dir = await root();
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
 
   const manifest = await readFile(join(dir, "spin", "manifest.gen.ts"), "utf8");
@@ -365,7 +337,7 @@ test("init writes a design system, a bare bundler plugin call, and no config.jso
 
 test("a freshly initialized project loads its design system and brand", async () => {
   const dir = await root();
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
 
   const loaded = await loadSpinIntegration(dir);
@@ -377,7 +349,7 @@ test("a freshly initialized project loads its design system and brand", async ()
 
 test("copying a brand regenerates the manifest with the new brand name", async () => {
   const dir = await root();
-  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  const made = await initProject({ root: dir, name: "acme", language: "minimal", bundler: "vite" });
   deepStrictEqual(made.error, null);
 
   const copied = await copyTheme(dir, "acme", "campaign");
@@ -386,4 +358,17 @@ test("copying a brand regenerates the manifest with the new brand name", async (
   const manifest = await readFile(join(dir, "spin", "manifest.gen.ts"), "utf8");
   assert(manifest.includes('"campaign": campaign_tokens'), "the fork is in the manifest");
   assert(manifest.includes('"acme": acme_tokens'), "the source stays in the manifest");
+});
+
+test("init on an unknown host writes system files and manual instructions instead of inventing Vite", async () => {
+  const dir = await root();
+  const made = await initProject({ root: dir, name: "acme", language: "minimal" });
+  deepStrictEqual(made.error, null);
+  await assert.rejects(readFile(join(dir, "vite.config.ts"), "utf8"));
+  deepStrictEqual(
+    made.manual?.some((line) => line.includes("build config") || line.includes("Spin plugin")),
+    true,
+  );
+  const manifest = await readFile(join(dir, "spin", "manifest.gen.ts"), "utf8");
+  assert(manifest.includes('"acme": acme_tokens'));
 });

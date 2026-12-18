@@ -31,7 +31,7 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -43,7 +43,7 @@ async function buildMessage(
   const stages = spin.vite(options) as unknown as ViteOptions[];
   const plugin = await stylesheetStage(stages);
   plugin.configResolved?.({ root, command: "build" });
-  const id = await plugin.resolveId!("uno.css");
+  const id = await plugin.resolveId!("spin/styles.css");
   assert(id);
   try {
     const css = (await plugin.load!(id)) as string;
@@ -69,7 +69,7 @@ test("removed type utilities fail the strict build with a style suggestion", asy
     match(message, /src\/index\.html/, "the error names the file");
     // The build scanner reads raw text, so the suggestion is the value match
     // without the element-default refinement the lint adds beside it.
-    match(message, /type-[a-z-]+/, "the error suggests a declared style");
+    match(message, /textStyle: "[a-z-]+"/, "the error suggests a declared style to spend");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

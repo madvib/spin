@@ -1,18 +1,26 @@
 {
   "dependencies": {
-    "@spinjs/components": "workspace:*",
+    "@spinjs/spin": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
-    "@spinjs/preset": "workspace:*",
     "@spinjs/server": "workspace:*",
     "@spinjs/theme": "workspace:*",
-    "@unocss/core": "66.10.5",
-    "unplugin": "^3.4.0"
+    "unplugin": "^3.4.0",
+    "@spinjs/primitives": "workspace:*"
   },
   "description": "The build stages: components stage, strict gate, content scan, and the cross-theme report.",
   "exports": {
     ".": {
       "default": "./src/index.ts",
       "types": "./src/index.ts"
+    },
+    "./content-map": {
+      "default": "./src/content-map.ts",
+      "types": "./src/content-map.ts"
+    },
+    "./strict-classes": {
+      "default": "./src/strict-classes.ts",
+      "types": "./src/strict-classes.ts"
     }
   },
   "files": [

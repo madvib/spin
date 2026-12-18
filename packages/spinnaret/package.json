@@ -1,0 +1,61 @@
+{
+  "name": "@spinjs/spinnaret",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The styling engine: typed-call schema, compiler, project scanner, and teaching diagnostics.",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "default": "./src/index.ts",
+      "types": "./src/index.ts"
+    },
+    "./runtime": {
+      "default": "./src/runtime.ts",
+      "types": "./src/runtime.ts"
+    },
+    "./markup": {
+      "default": "./src/markup/index.ts",
+      "types": "./src/markup/index.ts"
+    },
+    "./catalog": {
+      "default": "./src/catalog.ts",
+      "types": "./src/catalog.ts"
+    },
+    "./organization": {
+      "default": "./src/organization.ts",
+      "types": "./src/organization.ts"
+    },
+    "./icons": {
+      "default": "./src/icons.ts",
+      "types": "./src/icons.ts"
+    },
+    "./node-parser": {
+      "default": "./src/node-parser.ts",
+      "types": "./src/node-parser.ts"
+    },
+    "./workbench/contract": {
+      "default": "./src/workbench/contract.ts",
+      "types": "./src/workbench/contract.ts"
+    }
+  },
+  "scripts": {
+    "test": "bun test tests/ src/",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/ tests/",
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "csstype": "^3.2.4",
+    "oxc-parser": "^0.126.0"
+  },
+  "devDependencies": {
+    "@spinjs/primitives": "workspace:*"
+  }
+}

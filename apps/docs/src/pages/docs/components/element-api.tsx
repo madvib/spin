@@ -1,0 +1,123 @@
+/**
+ * Element API: commands as element methods, state from events.
+ */
+import { createSignal } from "solid-js";
+import type { JSX } from "solid-js";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import elementApiMd from "../../../content/element-api.md?raw";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
+
+const ITEMS = [
+  { value: "bun", label: "bun" },
+  { value: "npm", label: "npm" },
+  { value: "pnpm", label: "pnpm" },
+] as const;
+
+function ElementApiDemo(): JSX.Element {
+  let el: HTMLElementTagNameMap["docs-select"] | undefined;
+  const [value, setValue] = createSignal<readonly string[]>(["bun"]);
+  const [open, setOpen] = createSignal(false);
+  const [events, setEvents] = createSignal<readonly string[]>([]);
+  const pushEvent = (entry: string): void => {
+    setEvents((previous) => [entry, ...previous].slice(0, 4));
+  };
+  const commands: readonly { readonly label: string; readonly run: () => void }[] = [
+    { label: "setOpen(true)", run: () => el?.setOpen(true) },
+    { label: "close()", run: () => el?.close() },
+    { label: "clearValue()", run: () => el?.clearValue() },
+  ];
+  return (
+    <div
+      class={ui({
+        display: "grid",
+        gap: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+        padding: tokens.spacing[4],
+        gridTemplateColumns: { md: 2 },
+      })}
+    >
+      <div>
+        <docs-select
+          id="guide-components-demo"
+          ref={(node) => {
+            el = node;
+          }}
+          prop:items={[...ITEMS]}
+          on:value-change={(event: CustomEvent<{ value: readonly string[] }>) => {
+            setValue(event.detail.value);
+            pushEvent(`value-change → ${event.detail.value.join(", ")}`);
+          }}
+          on:open-change={(event: CustomEvent<{ open: boolean }>) => {
+            setOpen(event.detail.open);
+            pushEvent(`open-change → ${String(event.detail.open)}`);
+          }}
+        />
+        <div
+          class={ui({
+            marginTop: tokens.spacing[3],
+            display: "flex",
+            flexWrap: "wrap",
+            gap: tokens.spacing[2],
+          })}
+        >
+          {commands.map((command) => (
+            <button type="button" class={button({ tone: "secondary", size: "sm" })} onClick={command.run}>
+              {command.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        class={ui({
+          display: "flex",
+          flexDirection: "column",
+          gap: tokens.spacing[2],
+          textStyle: "body",
+        })}
+      >
+        <p class={ui({ textStyle: "body" })}>
+          <code class={ui({ textStyle: "code" })}>value</code>:{" "}
+          <code class={ui({ textStyle: "code" })}>{JSON.stringify(value())}</code>
+        </p>
+        <p class={ui({ textStyle: "body" })}>
+          Open: <code class={ui({ textStyle: "code" })}>{String(open())}</code>
+        </p>
+        <ul class={ui({ listStyleType: "none", margin: 0, padding: 0 })}>
+          {events().map((entry) => (
+            <li>
+              <code class={ui({ textStyle: "code" })}>{entry}</code>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export default function ComponentElementApi(): JSX.Element {
+  return (
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
+      <PageHeader
+        title="Element API"
+        lede="Props go in as properties and attributes; commands are methods on the element and state comes back as events."
+      />
+      <Markdown text={elementApiMd} />
+      <Section id="demo" title="Commands and state, live">
+        <p class={ui({ maxWidth: tokens.prose.measure })}>
+          The buttons below call methods on this select element. Its value and open state
+          reach this page as events, the same way any other change would.
+        </p>
+        <div class={ui({ marginTop: tokens.spacing[3] })}>
+          <ElementApiDemo />
+        </div>
+      </Section>
+    </main>
+  );
+}

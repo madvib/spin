@@ -1,78 +1,94 @@
 /**
- * A project's brands: one directory of layered theme documents each.
- *
- * The brand is the init flow's unit: `spin/<brand>/` holds the definition
- * (`brand.json` — name, description, nothing token-shaped) and the token
- * layer (`tokens.json` — every token override the brand states). A global
- * `reference.json` at the root of the themes directory composes under
- * every brand. Reading the disk and refusing collisions live here;
- * judging and generating live in `@spinjs/theme/brand`.
- *
- * The error voice matches `assertFacet`: brand + file + issue, said aloud —
- * a refusal names the brand, the file it would have written, and the issue
- * that stopped it, so the studio can show why instead of writing anyway.
+ * Brand mutations: create, rename, copy, and per-facet writes under the
+ * themes directory. Refusals name brand + file + issue; nothing partial
+ * is written when validation fails.
  */
-
 import {
+  brandParentDocument,
+  brandParentNames,
   compose,
-  mergeThemeDocuments,
-  seedPalette,
   designLanguages,
   isDesignLanguage,
+  mergeThemeDocuments,
+  seedPalette,
   suggestionFaces,
   typeSuggestions,
   validateTheme,
   type PaletteSeed,
   type ThemeDocument,
 } from "@spinjs/theme";
+import { parentOfLayers, readBrandLayers, readThemeJson, isRecord } from "./brand.ts";
 import { MANIFEST_GEN_FILENAME, PROJECT_DIR } from "./facts.ts";
+import { isSpecifierPrefix } from "./integration.ts";
+import { authoringWriteError } from "./ownership.ts";
 import { resolveProjectDir } from "./resolve-dir.ts";
 import type { BrandCreateOptions, BrandReport, BrandWriteResult, WriteResult } from "./schema.ts";
 
-
 /** Brand mutations keep the generated manifest in step with the brands on disk. */
-async function refreshBrandManifest(spinDir: string): Promise<void> {
+async function refreshBrandManifest(
+  spinDir: string,
+  projectRoot: string,
+  specifierPrefix?: string,
+): Promise<void> {
   // Disk-bound modules: static imports would pull node: into the browser bundle.
   const { existsSync } = await import("node:fs");
   const { join } = await import("node:path");
   if (
+    specifierPrefix === undefined &&
     !existsSync(join(spinDir, "index.ts")) &&
     !existsSync(join(spinDir, MANIFEST_GEN_FILENAME))
   ) return;
   const { writeDesignSystemManifest } = await import("./design-system.ts");
-  await writeDesignSystemManifest(spinDir);
+  await writeDesignSystemManifest(spinDir, specifierPrefix);
+  if (existsSync(join(spinDir, MANIFEST_GEN_FILENAME))) {
+    const { writeProjectBrandTypes } = await import("./brand-types.ts");
+    await writeProjectBrandTypes(projectRoot);
+  }
 }
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
 export interface BrandPaletteSeed {
-  /** The brand's mark: primary actions, links, focus rings. */
   readonly primary: string;
-  /** The neutral ramp's own seed: paper and charcoal when the primary is loud. */
   readonly neutral?: string;
 }
 
 /** What `setType` states: faces, and the icon stroke beside them. */
 export interface BrandTypeChoice {
-  /** The display face. */
   readonly display?: string;
-  /** The body face. */
   readonly body?: string;
-  /** The mono face: code, identifiers, tabular figures. */
   readonly mono?: string;
-  /** A named design language whose pairing to wear outright. */
   readonly suggestion?: string;
-  /** The icon collection, kept as metadata: Lucide, Phosphor, or the author's own. */
   readonly icons?: string;
-  /** The icon stroke: outline or filled. Type-adjacent, so asked together. */
   readonly stroke?: string;
 }
 
-
-
 const BRAND_NAME = /^[a-z0-9][a-z0-9-]*$/i;
+const BRAND_FILE = "brand.json";
+const TOKENS_FILE = "tokens.json";
+const LANGUAGE_NAMES = brandParentNames().join(", ");
 
 function brandError(brand: string, file: string, issue: string): string {
   return `spin: brand "${brand}" in "${file}" is invalid: ${issue}`;
+}
+
+function tokensError(brand: string, issue: string): string {
+  return brandError(brand, `${brand}/${TOKENS_FILE}`, issue);
+}
+
+function invalidName(name: string): BrandWriteResult {
+  return { error: `a brand name is a file stem, and "${name}" is not one` };
+}
+
+function errorOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function writeGuard(root: string): Promise<string | null> {
+  try {
+    return await authoringWriteError(root);
+  } catch (err) {
+    return errorOf(err);
+  }
 }
 
 /** The themes directory on the filesystem. */
@@ -80,93 +96,48 @@ async function themesDirOf(root: string, themesDir?: string): Promise<string> {
   const value = themesDir ?? PROJECT_DIR;
   const resolved = await resolveProjectDir(root, value, "themes");
   if (resolved.file) {
-    throw new Error(
-      `cannot seat a brand in '${value}': it names one file`,
-    );
+    throw new Error(`cannot seat a brand in '${value}': it names one file`);
   }
   return resolved.path;
-}
-
-/** Read JSON, or undefined when the file is missing or does not parse. */
-async function readJson(file: string): Promise<ThemeDocument | undefined> {
-  const { readFile } = await import("node:fs/promises");
-  try {
-    return JSON.parse(await readFile(file, "utf8")) as ThemeDocument;
-  } catch {
-    return undefined;
-  }
 }
 
 function themeJson(document: unknown): string {
   return JSON.stringify(document, null, 2) + "\n";
 }
 
-/**
- * The brand's own layers, in the order the build composes.
- *
- * The global `reference.json` first when the themes directory holds one,
- * then the brand's `tokens.json`. Every token override the brand states
- * lives in `tokens.json`: there are no other layers.
- */
-async function readLayers(
-  brandDir: string,
-  themesRoot: string,
-): Promise<{ file: string; layer: ThemeDocument }[]> {
+/** First of `names` readable as a file under `dir`, or null. */
+async function firstPresentFile(dir: string, names: readonly string[]): Promise<string | null> {
+  const { readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const tagged: { file: string; layer: ThemeDocument }[] = [];
-  const reference = await readJson(join(themesRoot, "reference.json"));
-  if (reference !== undefined) {
-    tagged.push({ file: join(themesRoot, "reference.json"), layer: reference });
+  for (const name of names) {
+    try {
+      await readFile(join(dir, name), "utf8");
+      return name;
+    } catch {
+      // Not this file.
+    }
   }
-  const tokens = await readJson(join(brandDir, "tokens.json"));
-  if (tokens !== undefined) tagged.push({ file: join(brandDir, "tokens.json"), layer: tokens });
-  return tagged;
+  return null;
 }
 
-function parentOf(tagged: readonly { file: string; layer: ThemeDocument }[]): { name: string; document: ThemeDocument | undefined } | { name: undefined; document: undefined } {
-  const tokens = tagged.find((entry) => entry.file.endsWith("tokens.json"))?.layer;
-  const parentName = tokens?.["$extends"];
-  if (typeof parentName !== "string") return { name: undefined, document: undefined };
-  if (!isDesignLanguage(parentName)) return { name: parentName, document: undefined };
-  return { name: parentName, document: designLanguages[parentName] };
-}
-
-/**
- * Makes a brand: its directory and its definition.
- *
- * The brand starts with no tokens — `create` writes the directory and the
- * `brand.json` definition; the design language, palette, and type follow
- * as their own procedures. A brand that already exists is a collision,
- * refused naming the brand: `create` never overwrites a brand someone saved.
- */
+/** Makes a brand: its directory and its definition. Never overwrites an existing brand. */
 export async function createBrand(options: BrandCreateOptions): Promise<BrandWriteResult> {
-  const { mkdir, writeFile, readFile } = await import("node:fs/promises");
+  const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  if (!BRAND_NAME.test(options.name)) {
-    return { error: `a brand name is a file stem, and "${options.name}" is not one` };
+  if (!BRAND_NAME.test(options.name)) return invalidName(options.name);
+  if (options.specifierPrefix !== undefined && !isSpecifierPrefix(options.specifierPrefix)) {
+    return {
+      error: `"specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(options.specifierPrefix)}`,
+    };
   }
+  const blocked = await writeGuard(options.root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(options.root, options.themesDir);
     const brandDir = join(dir, options.name);
     await mkdir(brandDir, { recursive: true });
-    const definitionFile = join(brandDir, "brand.json");
-    const tokensFile = join(brandDir, "tokens.json");
-    let collision: string | null = null;
-    try {
-      await readFile(definitionFile, "utf8");
-      collision = definitionFile;
-    } catch {
-      // No definition yet.
-    }
-    if (collision === null) {
-      try {
-        await readFile(tokensFile, "utf8");
-        collision = tokensFile;
-      } catch {
-        // No tokens yet.
-      }
-    }
-    if (collision !== null) {
+    const definitionFile = join(brandDir, BRAND_FILE);
+    if ((await firstPresentFile(brandDir, [BRAND_FILE, TOKENS_FILE])) !== null) {
       return { error: `a brand named ${options.name} already exists` };
     }
     const definition: Record<string, unknown> = { name: options.name };
@@ -174,130 +145,84 @@ export async function createBrand(options: BrandCreateOptions): Promise<BrandWri
       definition["description"] = options.description;
     }
     await writeFile(definitionFile, themeJson(definition), "utf8");
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, options.root, options.specifierPrefix);
     return { error: null };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
 
-/**
- * Renames a brand: its directory and the name inside.
- *
- * The `spin/<brand>/` directory moves, the `brand.json` `name` moves, and
- * any layer `$extends` naming the old brand moves too (brands extend design
- * languages, so usually a no-op — still walked, refusing nothing). A
- * missing source and a colliding target are refused in the create voice.
- */
+/** Renames a brand: its directory, the `name` inside, and any layer `$extends` naming it. */
 export async function renameBrand(
   root: string,
   brand: string,
   to: string,
   themesDir?: string,
 ): Promise<BrandWriteResult> {
-  const { readFile, rename, writeFile } = await import("node:fs/promises");
+  const { rename, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  if (!BRAND_NAME.test(to)) {
-    return { error: `a brand name is a file stem, and "${to}" is not one` };
-  }
+  if (!BRAND_NAME.test(to)) return invalidName(to);
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const fromDir = join(dir, brand);
     const toDir = join(dir, to);
-    let source: string | null = null;
-    for (const file of ["brand.json", "tokens.json"]) {
-      try {
-        await readFile(join(fromDir, file), "utf8");
-        source = file;
-        break;
-      } catch {
-        // Not this file.
-      }
-    }
-    if (source === null) {
+    if ((await firstPresentFile(fromDir, [BRAND_FILE, TOKENS_FILE])) === null) {
       return { error: `no brand named ${brand}` };
     }
-    for (const file of ["brand.json", "tokens.json"]) {
-      try {
-        await readFile(join(toDir, file), "utf8");
-        return { error: `a brand named ${to} already exists` };
-      } catch {
-        // No collision on this file.
-      }
+    if ((await firstPresentFile(toDir, [BRAND_FILE, TOKENS_FILE])) !== null) {
+      return { error: `a brand named ${to} already exists` };
     }
     await rename(fromDir, toDir);
-    const definitionFile = join(toDir, "brand.json");
-    try {
-      const definition = JSON.parse(await readFile(definitionFile, "utf8")) as Record<string, unknown>;
-      if (definition["name"] === brand) {
-        await writeFile(definitionFile, themeJson({ ...definition, name: to }), "utf8");
-      }
-    } catch {
-      // No definition to rename inside.
+    const definitionFile = join(toDir, BRAND_FILE);
+    const definition = await readThemeJson(definitionFile);
+    if (definition?.["name"] === brand) {
+      await writeFile(definitionFile, themeJson({ ...definition, name: to }), "utf8");
     }
-    for (const entry of await readLayers(toDir, dir)) {
+    for (const entry of await readBrandLayers(toDir, dir)) {
       if (entry.layer["$extends"] === brand) {
         await writeFile(entry.file, themeJson({ ...entry.layer, $extends: to }), "utf8");
       }
     }
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, root);
     return { error: null };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
-/**
- * Names the brand's design language: writes `$extends`, nothing else.
- *
- * The chain is `base → design language → brand tokens.json`: the brand
- * names one parent and transitivity handles the rest. An unknown language
-  * is refused naming the valid set, the way `initFiles` refuses an unknown
-  * language.
- */
+
+/** Names the brand's design language: writes `$extends` in `tokens.json`. */
 export async function setBrandDesignLanguage(
   root: string,
   brand: string,
   language: string,
   themesDir?: string,
 ): Promise<BrandWriteResult> {
-  const { readFile, writeFile } = await import("node:fs/promises");
+  const { writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  if (!isDesignLanguage(language)) {
+  if (brandParentDocument(language) === undefined) {
     return {
-      error: brandError(
-        brand,
-        `${brand}/tokens.json`,
-        `unknown design language "${language}" — expected one of ${Object.keys(designLanguages).join(", ")}`,
-      ),
+      error: tokensError(brand, `unknown design language "${language}" — expected one of ${LANGUAGE_NAMES}`),
     };
   }
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
-    const brandDir = join(dir, brand);
-    const tokensFile = join(brandDir, "tokens.json");
-    let tokens: ThemeDocument = {};
-    try {
-      tokens = JSON.parse(await readFile(tokensFile, "utf8")) as ThemeDocument;
-    } catch {
-      tokens = {};
-    }
+    const tokensFile = join(dir, brand, TOKENS_FILE);
+    const tokens = (await readThemeJson(tokensFile)) ?? {};
     const next: ThemeDocument = { ...tokens, $extends: language };
     if (!next["modes"]) next["modes"] = ["light", "dark"];
     const text = themeJson(next);
     await writeFile(tokensFile, text, "utf8");
     return { error: null, tokensJson: text };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
 
-/**
- * Copies one brand directory to seed another: the `--from` escape hatch.
- * A whole directory, not a composed document: the copy keeps the sparse
- * layers, the definition, so the new brand starts
- * where the old one is. Refuses when the source holds no brand or the
- * target already exists — an escape hatch copies, never overwrites.
- */
+/** Copies one brand directory to seed another. Refuses missing source and existing target. */
 export async function copyBrandDirectory(
   root: string,
   from: string,
@@ -306,16 +231,16 @@ export async function copyBrandDirectory(
 ): Promise<WriteResult> {
   const { cp, mkdir, stat } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  if (!BRAND_NAME.test(name)) {
-    return { error: `a brand name is a file stem, and "${name}" is not one` };
-  }
+  if (!BRAND_NAME.test(name)) return invalidName(name);
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const source = join(dir, from);
     const target = join(dir, name);
     let isBrand = false;
     try {
-      isBrand = (await stat(source)).isDirectory() && (await stat(join(source, "tokens.json"))).isFile();
+      isBrand = (await stat(source)).isDirectory() && (await stat(join(source, TOKENS_FILE))).isFile();
     } catch {
       isBrand = false;
     }
@@ -330,56 +255,42 @@ export async function copyBrandDirectory(
     }
     await mkdir(target, { recursive: true });
     await cp(source, target, { recursive: true });
-    await refreshBrandManifest(dir);
+    await refreshBrandManifest(dir, root);
     return { error: null };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
-/**
- * Seeds the brand's palette from one primary: the uniqueness engine.
- *
- * The seeded `color.*` layer is validated before write — a palette that
- * fails contrast never lands — and the refusal carries the issue text, the
- * way a facet names its file. Nothing is written when the seed fails: a
- * partial palette is worse than none, because the composition would judge
- * clean on the old colors while the author reads the new ones.
- */
+
+/** Seeds the brand's palette from one primary. Nothing is written when the seed fails validation. */
 export async function setBrandPalette(
   root: string,
   brand: string,
   seed: BrandPaletteSeed,
   themesDir?: string,
 ): Promise<BrandWriteResult> {
-  const { mkdir, readFile, writeFile } = await import("node:fs/promises");
+  const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const brandDir = join(dir, brand);
-    const tokensFile = join(brandDir, "tokens.json");
-    let tokens: ThemeDocument;
-    try {
-      tokens = JSON.parse(await readFile(tokensFile, "utf8")) as ThemeDocument;
-    } catch {
-      try {
-        await readFile(join(brandDir, "brand.json"), "utf8");
-      } catch {
-        return {
-          error: brandError(brand, `${brand}/tokens.json`, `no brand named ${brand} — create it first`),
-        };
+    const tokensFile = join(brandDir, TOKENS_FILE);
+    const tokens = await readThemeJson(tokensFile);
+    if (tokens === undefined) {
+      if ((await readThemeJson(join(brandDir, BRAND_FILE))) === undefined) {
+        return { error: tokensError(brand, `no brand named ${brand} — create it first`) };
       }
-      return {
-        error: brandError(brand, `${brand}/tokens.json`, `no design language set — set one before seeding a palette`),
-      };
+      return { error: tokensError(brand, `no design language set — set one before seeding a palette`) };
     }
     const parentName = tokens["$extends"];
-    if (typeof parentName !== "string" || !isDesignLanguage(parentName)) {
+    if (typeof parentName !== "string" || brandParentDocument(parentName) === undefined) {
       return {
-        error: brandError(
+        error: tokensError(
           brand,
-          `${brand}/tokens.json`,
           typeof parentName === "string"
-            ? `unknown design language "${parentName}" — expected one of ${Object.keys(designLanguages).join(", ")}`
+            ? `unknown design language "${parentName}" — expected one of ${LANGUAGE_NAMES}`
             : `no design language set — set one before seeding a palette`,
         ),
       };
@@ -391,7 +302,7 @@ export async function setBrandPalette(
     const seeded = seedPalette(parentName, paletteSeed);
     if (seeded.layer === undefined) {
       return {
-        error: brandError(brand, `${brand}/tokens.json`, seeded.issues.join("; ") || "the seeded palette is invalid"),
+        error: tokensError(brand, seeded.issues.join("; ") || "the seeded palette is invalid"),
       };
     }
     const layer = seeded.layer["color"] as ThemeDocument;
@@ -401,54 +312,42 @@ export async function setBrandPalette(
       const details = report.issues
         .map((issue) => `${issue.path ? `${issue.path}: ` : ""}${issue.message}`)
         .join("; ");
-      return { error: brandError(brand, `${brand}/tokens.json`, details || "the seeded palette is invalid") };
+      return { error: tokensError(brand, details || "the seeded palette is invalid") };
     }
     await mkdir(brandDir, { recursive: true });
     const text = themeJson(next);
     await writeFile(tokensFile, text, "utf8");
     return { error: null, tokensJson: text };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
 
-/**
- * Sets the brand's type: faces per the design language's pairing, plus icons.
- *
- * A named suggestion wears the pairing outright; explicit faces override it;
- * `system-ui` is the escape hatch for the author who wants no voice. Icon
- * collection and stroke ride on the `brand.json` definition — metadata, not
- * tokens — because the palette screen's ink never learns what an icon is.
- * Faces are validated before write: an unknown suggestion names the valid
- * set, and nothing partial lands.
- */
+/** Sets the brand's type: faces per suggestion or explicit choice, plus icon metadata on `brand.json`. */
 export async function setBrandType(
   root: string,
   brand: string,
   choice: BrandTypeChoice,
   themesDir?: string,
 ): Promise<BrandWriteResult> {
-  const { mkdir, readFile, writeFile } = await import("node:fs/promises");
+  const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
+  const blocked = await writeGuard(root);
+  if (blocked !== null) return { error: blocked };
   try {
     const dir = await themesDirOf(root, themesDir);
     const brandDir = join(dir, brand);
-    const tokensFile = join(brandDir, "tokens.json");
-    const definitionFile = join(brandDir, "brand.json");
-    let tokens: ThemeDocument;
-    try {
-      tokens = JSON.parse(await readFile(tokensFile, "utf8")) as ThemeDocument;
-    } catch {
-      return {
-        error: brandError(brand, `${brand}/tokens.json`, `no brand named ${brand} — create it first`),
-      };
+    const tokensFile = join(brandDir, TOKENS_FILE);
+    const definitionFile = join(brandDir, BRAND_FILE);
+    const tokens = await readThemeJson(tokensFile);
+    if (tokens === undefined) {
+      return { error: tokensError(brand, `no brand named ${brand} — create it first`) };
     }
     const suggestions = typeSuggestions();
     if (choice.suggestion !== undefined && !suggestions.some((entry) => entry.language === choice.suggestion)) {
       return {
-        error: brandError(
+        error: tokensError(
           brand,
-          `${brand}/tokens.json`,
           `unknown type suggestion "${choice.suggestion}" — expected one of ${suggestions.map((entry) => entry.language).join(", ")}`,
         ),
       };
@@ -474,7 +373,7 @@ export async function setBrandType(
     };
     if (Object.keys(faces).length === 0) {
       return {
-        error: brandError(brand, `${brand}/tokens.json`, `no faces named — suggest a language or state display, body, or mono`),
+        error: tokensError(brand, `no faces named — suggest a language or state display, body, or mono`),
       };
     }
     const font = { family: faces };
@@ -483,39 +382,47 @@ export async function setBrandType(
     const text = themeJson(next);
     await writeFile(tokensFile, text, "utf8");
     if (choice.icons !== undefined || choice.stroke !== undefined) {
-      let definition: Record<string, unknown> = { name: brand };
-      try {
-        definition = JSON.parse(await readFile(definitionFile, "utf8")) as Record<string, unknown>;
-      } catch {
-        // No definition yet: create writes it, setType only annotates it.
-      }
-      const icons = { ...((definition["icons"] ?? {}) as Record<string, unknown>) };
+      const definition: Record<string, unknown> =
+        (await readThemeJson(definitionFile)) ?? { name: brand };
+      const priorIcons = definition["icons"];
+      const icons = { ...(isRecord(priorIcons) ? priorIcons : {}) };
       if (choice.icons !== undefined) icons["collection"] = choice.icons;
       if (choice.stroke !== undefined) icons["stroke"] = choice.stroke;
       await writeFile(definitionFile, themeJson({ ...definition, icons }), "utf8");
     }
     return { error: null, tokensJson: text };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorOf(err) };
   }
 }
 
-/**
- * Reads a brand: its definition, its layers, and the composition's judgment.
- *
- * The judgment is per-layer fragment checks plus per-composition
- * completeness: `compose()` over the parent the brand names, with the same
- * brand + file + issue voice as the refusals.
- */
+/** Reads of a brand follow the integration's owning themes root without granting writes. */
+async function brandReadLocation(
+  root: string,
+  themesDir?: string,
+): Promise<{ root: string; themesDir?: string }> {
+  if (themesDir !== undefined) return { root, themesDir };
+  const { loadSpinIntegration, cachedIntegration } = await import("./integration.ts");
+  await loadSpinIntegration(root);
+  const loaded = cachedIntegration(root);
+  const dsRoot = loaded?.integration.dsRoot;
+  if (loaded === undefined || loaded.source === "embedded" || dsRoot === undefined || dsRoot === "") {
+    return { root };
+  }
+  return { root, themesDir: dsRoot };
+}
+
+/** Reads a brand: its definition, its layers, and the composition's judgment. */
 export async function getBrand(
   root: string,
   brand: string,
   themesDir?: string,
 ): Promise<BrandReport> {
   const { join, relative } = await import("node:path");
-  const dir = await themesDirOf(root, themesDir);
+  const location = await brandReadLocation(root, themesDir);
+  const dir = await themesDirOf(location.root, location.themesDir);
   const brandDir = join(dir, brand);
-  const definition = (await readJson(join(brandDir, "brand.json"))) as Record<string, unknown> | undefined;
+  const definition = await readThemeJson(join(brandDir, BRAND_FILE));
   if (definition === undefined) {
     return {
       name: brand,
@@ -526,7 +433,7 @@ export async function getBrand(
       issues: [{ layer: "definition", path: "", message: `no brand named ${brand}` }],
     };
   }
-  const tagged = await readLayers(brandDir, dir);
+  const tagged = await readBrandLayers(brandDir, dir);
   const layers: Record<string, ThemeDocument> = {};
   for (const entry of tagged) {
     layers[relative(brandDir, entry.file)] = entry.layer;
@@ -541,7 +448,7 @@ export async function getBrand(
       issues: [{ layer: "tokens", path: "", message: `brand "${brand}" holds no token layers` }],
     };
   }
-  const parent = parentOf(tagged);
+  const parent = parentOfLayers(tagged);
   if (parent.name !== undefined && parent.document === undefined) {
     return {
       name: brand,
@@ -552,7 +459,7 @@ export async function getBrand(
       issues: [{
         layer: "layer[0]",
         path: "$extends",
-        message: `unknown design language "${parent.name}" — expected one of ${Object.keys(designLanguages).join(", ")}`,
+        message: `unknown design language "${parent.name}" — expected one of ${LANGUAGE_NAMES}`,
       }],
     };
   }
@@ -572,4 +479,3 @@ export async function getBrand(
     issues: [...result.issues],
   };
 }
-

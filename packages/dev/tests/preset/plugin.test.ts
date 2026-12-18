@@ -68,12 +68,12 @@ test("prefix entries own subpaths and return the matcher's tail", async () => {
   );
 });
 
-test("longest match rides first: base, then prefix, then exact", async () => {
+test("specific subpaths ride before the prefix; no bare root entry", async () => {
   const entries = await spinAliases();
   const indexOf = (
     predicate: (value: typeof entries[number]) => boolean,
   ): number => entries.findIndex(predicate);
-  const vite = indexOf((entry) => entry.find === "@spinjs/dev/vite");
+  const designSystem = indexOf((entry) => entry.find === "@spinjs/dev/design-system");
   const spinPrefix = indexOf(
     (entry) =>
       entry.find instanceof RegExp &&
@@ -81,9 +81,8 @@ test("longest match rides first: base, then prefix, then exact", async () => {
   );
   const exact = indexOf((entry) => entry.find === "@spinjs/dev");
   assert(spinPrefix > -1);
-  assert(exact > -1);
-  assert(vite < spinPrefix);
-  assert(spinPrefix < exact);
+  assert(designSystem > -1 && designSystem < spinPrefix);
+  assert.strictEqual(exact, -1, "the bare @spinjs/dev specifier has no alias entry");
 });
 
 test("no npm: specifiers survive the cutover", async () => {
@@ -94,4 +93,46 @@ test("no npm: specifiers survive the cutover", async () => {
     (entry) => entry.find instanceof RegExp && entry.replacement === "$1",
   );
   assert(!strip, "the npm: strip is gone with the last npm: import");
+});
+
+test("exports-map subpaths resolve ahead of their prefix", async () => {
+  const entries = await spinAliases();
+  const indexOf = (
+    predicate: (value: typeof entries[number]) => boolean,
+  ): number => entries.findIndex(predicate);
+  const resolve = indexOf((entry) => entry.find === "@spinjs/theme/resolve");
+  const themePrefix = indexOf(
+    (entry) =>
+      entry.find instanceof RegExp &&
+      (entry.find as RegExp).test("@spinjs/theme/resolve"),
+  );
+  assert(resolve > -1, "the resolve subpath has an exact entry");
+  assert(themePrefix > -1, "the theme prefix still exists");
+  assert(resolve < themePrefix, "exact entry precedes the prefix");
+  assert(
+    (entries[resolve] as { replacement: string }).replacement.endsWith("pipeline/resolve.ts"),
+    "resolve maps to the pipeline module, not src/resolve",
+  );
+});
+
+test("primitives subpaths resolve ahead of the primitives prefix", async () => {
+  const entries = await spinAliases();
+  const indexOf = (
+    predicate: (value: typeof entries[number]) => boolean,
+  ): number => entries.findIndex(predicate);
+  const prefix = indexOf((entry) => entry.find === "@spinjs/primitives");
+  assert(prefix > -1, "the primitives prefix still exists");
+  for (const [subpath, file] of [
+    ["@spinjs/primitives/fixtures", "fixtures/index.ts"],
+    ["@spinjs/primitives/definitions", "definitions.ts"],
+    ["@spinjs/primitives/catalog", "catalog.ts"],
+  ]) {
+    const exact = indexOf((entry) => entry.find === subpath);
+    assert(exact > -1, `${subpath} has an exact entry`);
+    assert(exact < prefix, `${subpath} precedes the prefix`);
+    assert(
+      (entries[exact] as { replacement: string }).replacement.endsWith(file),
+      `${subpath} maps to ${file}`,
+    );
+  }
 });

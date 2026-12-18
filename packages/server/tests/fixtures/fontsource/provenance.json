@@ -1,0 +1,78 @@
+{
+  "license": {
+    "spdx": "OFL-1.1",
+    "source": "https://fontsource.org/docs/getting-started/install"
+  },
+  "fixtures": [
+    {
+      "file": "space-grotesk-latin-wght-normal.woff2",
+      "family": "Space Grotesk",
+      "id": "space-grotesk",
+      "release": "5.3.1",
+      "subset": "latin",
+      "providerFile": "latin-wght-normal.woff2",
+      "integrity": "sha256-BkCJBHb8EZirTeVx+2WN5EPE2FtmRm7AlTSoc3qxzp0=",
+      "source": "https://api.fontsource.org/v1/fonts/space-grotesk"
+    },
+    {
+      "file": "chakra-petch-latin-400-normal.woff2",
+      "family": "Chakra Petch",
+      "id": "chakra-petch",
+      "release": "5.3.1",
+      "subset": "latin",
+      "providerFile": "latin-400-normal.woff2",
+      "integrity": "sha256-fXW+hd0WJ+J+wVHpo3AeZhvE+MKpNhG92S86Bda72UI=",
+      "source": "https://api.fontsource.org/v1/fonts/chakra-petch"
+    },
+    {
+      "file": "chakra-petch-latin-700-normal.woff2",
+      "family": "Chakra Petch",
+      "id": "chakra-petch",
+      "release": "5.3.1",
+      "subset": "latin",
+      "providerFile": "latin-700-normal.woff2",
+      "integrity": "sha256-zlCV3ByyAKqpOeOAZ6BncBjRDp8m7DjNzxVXrFJPx3U=",
+      "source": "https://api.fontsource.org/v1/fonts/chakra-petch"
+    },
+    {
+      "file": "fraunces-latin-wght-normal.woff2",
+      "family": "Fraunces",
+      "id": "fraunces",
+      "release": "5.3.2",
+      "subset": "latin",
+      "providerFile": "latin-wght-normal.woff2",
+      "integrity": "sha256-DB9h95u8HuFnbp6EzAYgZrTsZO1I0puaGFJtpa6rJFs=",
+      "source": "https://api.fontsource.org/v1/fonts/fraunces"
+    },
+    {
+      "file": "fraunces-latin-wght-italic.woff2",
+      "family": "Fraunces",
+      "id": "fraunces",
+      "release": "5.3.2",
+      "subset": "latin",
+      "providerFile": "latin-wght-italic.woff2",
+      "integrity": "sha256-RWo2ZnkP2x1Oq1WdfRyLmhejWjPQDCXGFr7MWe7gS5g=",
+      "source": "https://api.fontsource.org/v1/fonts/fraunces"
+    },
+    {
+      "file": "jetbrains-mono-latin-wght-normal.woff2",
+      "family": "JetBrains Mono",
+      "id": "jetbrains-mono",
+      "release": "5.3.1",
+      "subset": "latin",
+      "providerFile": "latin-wght-normal.woff2",
+      "integrity": "sha256-GL5FJyS/3CNsB0ypSiSaf0GoZ1LH0EqyWM6e1WUfan4=",
+      "source": "https://api.fontsource.org/v1/fonts/jetbrains-mono"
+    },
+    {
+      "file": "jetbrains-mono-cyrillic-wght-normal.woff2",
+      "family": "JetBrains Mono",
+      "id": "jetbrains-mono",
+      "release": "5.3.1",
+      "subset": "cyrillic",
+      "providerFile": "cyrillic-wght-normal.woff2",
+      "integrity": "sha256-0nRgTEB1f5jwffYjqLj7UZRQim+k9UE6ehB/CeO3RSo=",
+      "source": "https://api.fontsource.org/v1/fonts/jetbrains-mono"
+    }
+  ]
+}

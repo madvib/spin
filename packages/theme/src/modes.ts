@@ -1,62 +1,42 @@
 /**
- * Modes: what a theme declares, and what any token in it is worth.
- *
- * A mode is a *variant of a token*, not a second theme and not a group beside
- * one. `modes` at the document root says which modes the theme SERVES;
- * `$modes` on a token says how that token varies. Everything else about a
- * theme — spacing, type, radius, shadow — is mode-invariant, which is a
- * design fact rather than an accident: dark mode changes ink and surface,
- * not space.
- *
- * One meaning, everywhere: the root field is the set of modes the theme
- * answers to. A mode it serves but does not override falls back to the base
- * values, so a dark-only theme whose base is already dark is a complete
- * theme — it serves dark, and it has nothing to restate. The other side of
- * the same rule: a value written for a mode the theme does not serve is
- * never shown, so the validator reports it.
- *
- * These two questions are the ones a consumer actually asks, and they belong
- * here rather than in each consumer: "what modes does this theme serve?", and
- * "what is this token worth in that mode?".
+ * Modes: the root `modes` field is the set a theme serves; `$modes` on a
+ * token is how that token varies. A served mode with no override falls
+ * back to the base value in every consumer.
  */
 
-import type { TokenTree } from "./pipeline/types.ts";
-import type { TokenLeaf, TokenNode } from "./pipeline/types.ts";
+import type {
+  ThemeDocument,
+  TokenLeaf,
+  TokenNode,
+  TokenTree,
+} from "./pipeline/types.ts";
 
-/** A raw theme document, as authored. */
-type ThemeDocument = Record<string, unknown>;
+/** Every mode the system serves. The `Mode` union derives from this list. */
+export const MODES = ["light", "dark"] as const;
 
-/** The modes a document serves, as declared at its root. */
-export type Mode = "light" | "dark";
+export type Mode = (typeof MODES)[number];
 
-/**
- * Every mode the system serves, as a runtime list.
- *
- * The union above derives from nothing at runtime, and the wire needs a
- * value: the contract's picklists read this, so a mode cannot exist in the
- * type and not in what a validator accepts.
- */
-export const MODES: readonly Mode[] = ["light", "dark"];
+const MODE_SET: ReadonlySet<string> = new Set(MODES);
 
-/**
- * The modes a theme serves.
- *
- * Read from the root `modes` field, never derived from a group's presence:
- * existence could not tell a base-that-is-dark from a theme that never
- * declares one, which is the conflation that produced a `dark` group
- * restating a console base and adding nothing. No field means no claim.
- */
+/** The modes a theme serves, read from its root `modes` field. */
 export function themeModes(theme: ThemeDocument): readonly Mode[] {
+  if (typeof theme !== "object" || theme === null) return [];
   const raw = theme["modes"];
   if (!Array.isArray(raw)) return [];
-  return raw.filter((entry): entry is Mode =>
-    entry === "light" || entry === "dark"
+  return raw.filter(
+    (entry): entry is Mode =>
+      typeof entry === "string" && MODE_SET.has(entry),
   );
 }
 
-/** Whether a theme renders both ways. */
+/** Whether a theme renders dark. */
 export function supportsDark(theme: ThemeDocument): boolean {
   return themeModes(theme).includes("dark");
+}
+
+/** A leaf's worth in one mode: its `$modes` override, else its base value. */
+function valueInMode(leaf: TokenLeaf, mode: string): unknown {
+  return leaf.modes?.[mode] ?? leaf.value;
 }
 
 /** Every leaf in a tree, depth-first. */
@@ -73,39 +53,23 @@ function leavesOf(tree: TokenTree): readonly TokenLeaf[] {
   return out;
 }
 
-/**
- * What every token is worth in one mode, keyed by its dotted path.
- *
- * A token's `$modes.<mode>` takes precedence over its `$value`; a token that
- * does not vary is worth its base value in every mode, which is what makes
- * "everything else is mode-invariant" a fact rather than a convention. This
- * is the same rule the emitter applies, so a consumer reading this map and the
- * emitted stylesheet cannot disagree.
- */
+/** Every token's value in one mode, keyed by its dotted path. */
 export function valuesInMode(
   tree: TokenTree,
   mode: string,
 ): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const leaf of leavesOf(tree)) {
-    const override = leaf.modes?.[mode];
-    out.set(leaf.path.join("."), override ?? leaf.value);
+    out.set(leaf.path.join("."), valueInMode(leaf, mode));
   }
   return out;
 }
 
-/**
- * The tree as it reads in one mode: every leaf wearing that mode's value.
- *
- * A mode is a variant of a token, so the document a reader sees in dark is
- * this tree with each leaf wearing the value it has there. The variants stay
- * on the leaves — the modes a theme serves are a claim about the document,
- * and the check that follows reads it.
- */
+/** The tree in one mode: every leaf wearing that mode's value. */
 export function treeInMode(tree: TokenTree, mode: string): TokenTree {
   const walk = (node: TokenNode): TokenNode => {
     if (node.kind === "token") {
-      return { ...node, value: node.modes?.[mode] ?? node.value };
+      return { ...node, value: valueInMode(node, mode) };
     }
     return { ...node, children: node.children.map(walk) };
   };

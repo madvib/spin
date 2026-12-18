@@ -20,7 +20,6 @@ import {
   lintFiles,
 } from "@spinjs/diagnostics";
 import { analyzeStrictClasses } from "../../build/src/strict-classes.ts";
-import { engineAnswers } from "@spinjs/preset";
 import { designLanguages } from "@spinjs/theme";
 
 const UNKNOWN = "zzz-parity-missing";
@@ -34,7 +33,7 @@ const FILES = new Map([
 ]);
 
 const documents = Object.values(designLanguages);
-const facts = factsFor(documents, engineAnswers(documents));
+const facts = factsFor(documents);
 
 /** The element facts a rule reads for one authored site. */
 function worn(site: ClassSite): ClassFacts {
@@ -63,7 +62,6 @@ test("the reader, the build gate, and the closed vocabulary agree on both sites"
   // Separate files keep the gate's per-file deduplication from hiding a site.
   const { dead } = await analyzeStrictClasses({
     files: FILES,
-    matched: new Set(),
     themes: Object.fromEntries(documents.map((document, index) => [`t${index}`, document])),
     root: "/project",
   });
@@ -88,7 +86,6 @@ test("the project lint and build accept state markers and report an unknown clas
     ok(report.findings[0]?.message.includes(UNKNOWN));
     const { dead } = await analyzeStrictClasses({
       files: new Map([[file, source]]),
-      matched: new Set(),
       themes: { local: designLanguages.minimal },
       root,
     });

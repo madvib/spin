@@ -63,7 +63,7 @@ for (const host of Object.keys(scripts) as (keyof typeof scripts)[]) {
       await mkdir(join(root, "spin/components/actions"), { recursive: true });
       await writeFile(
         join(root, "spin/components/actions/mark.action.ts"),
-        `import { createAction } from "@spinjs/components/actions";
+        `import { createAction } from "@spinjs/spin";
 export const mark = createAction<{ active: boolean }>((node, value) => { node.setAttribute("data-active", String(value.active)); });`,
       );
       await writeFile(
@@ -72,9 +72,9 @@ export const mark = createAction<{ active: boolean }>((node, value) => { node.se
       );
       await writeFile(
         join(root, "src/main.ts"),
-        'import "spin/styles.css";\nimport "spin/components";\n',
+        'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
       );
-      const html = '<main class="p-4">Application <demo-notice></demo-notice></main>';
+      const html = '<main>Application <demo-notice></demo-notice></main>';
       await writeFile(join(root, "src/index.html"), html);
       await writeFile(join(root, "build.ts"), script);
       const run = async () => {
@@ -133,10 +133,13 @@ export const mark = createAction<{ active: boolean }>((node, value) => { node.se
       } finally {
         await server.stop(true);
       }
-      await writeFile(join(root, "src/index.html"), '<main class="p-99999">Invalid</main>');
+      await writeFile(
+        join(root, "src/main.ts"),
+        'import "demo-ui/styles.css";\nimport "demo-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: "huge" });\n',
+      );
       const invalid = await run();
       assert.equal(invalid.exit, 1, invalid.output);
-      assert.match(invalid.output, /p-99999.*generates no CSS/);
+      assert.match(invalid.output, /"huge"/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

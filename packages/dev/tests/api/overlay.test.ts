@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { rpcHandler } from "../../src/api/index.ts";
 import { OVERLAY_SCRIPT } from "@spinjs/server";
 import { setProjectRoot } from "@spinjs/server/procedures";
-import { clearOverlay } from "@spinjs/server/project";
+import { clearOverlay, clearStudioPresence } from "@spinjs/server/project";
 
 function clientFor<T>(procedure: string, input?: unknown): Promise<T> {
   return rpcHandler.handle(
@@ -27,6 +27,7 @@ function clientFor<T>(procedure: string, input?: unknown): Promise<T> {
     { prefix: "/rpc" },
   ).then(async ({ response }) => {
     const body = await response?.text() ?? "{}";
+    if (response !== undefined && !response.ok) throw new Error(body);
     return JSON.parse(body).json as T;
   });
 }
@@ -47,6 +48,7 @@ describe("the overlay", () => {
   let dir: string;
   before(() => {
     clearOverlay();
+    clearStudioPresence();
     // The save test writes a theme: a temp project, never the product.
     dir = mkdtempSync(join(tmpdir(), "spin-overlay-"));
     mkdirSync(join(dir, "spin"));
@@ -61,6 +63,17 @@ describe("the overlay", () => {
     const state = await readOverlay();
     deepStrictEqual(state.open, false);
     deepStrictEqual(state.themes, {});
+  });
+
+  it("context-less overlay mutations require live Studio presence", async () => {
+    await assert.rejects(() =>
+      openOverlay({ default: { color: { primary: "#b91c1c" } } })
+    );
+    const ping = await clientFor<{ studioActive: boolean }>(`/overlay/studioPing`, {});
+    deepStrictEqual(ping.studioActive, true);
+    const opened = await openOverlay({ default: { color: { primary: "#b91c1c" } } });
+    deepStrictEqual(opened.open, true);
+    await closeOverlay();
   });
 
   it("a document written over RPC is what the cell holds", async () => {

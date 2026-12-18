@@ -1,27 +1,78 @@
-/**
- * The components gallery — the elements themselves, live, as the imagery.
- *
- * One taxonomy, one list: each purpose group holds its elements and its
- * machines together, and the kind filter narrows the same list instead of
- * printing a second gallery under duplicate headings. The groups are the
- * ones the docs rail, the studio rail, and the reference rail draw.
- */
+/** Components gallery: catalog groups with the kind filter narrowing the same list. */
+import { icon } from "minimal-ui/icons";
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/components";
-import { exampleSources } from "@spinjs/components/examples";
-import "@spinjs/components/examples";
-import {
-  examplesFor,
-  primitiveContracts,
-  primitiveElements,
-} from "@spinjs/preset";
+import { CATALOG } from "../../shell/catalog.ts";
+import { cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
 
-const MACHINE_SOURCES = exampleSources();
-const ELEMENT_ICONS = new Map(
-  primitiveElements.map((element) => [element.name, element.icon]),
-);
+
+/** Literal icon() calls the compiler can prove; unmapped names fall back to `box` at use. */
+const GLYPHS: Readonly<Record<string, string>> = {
+  "badge-check": icon("check-circle", { size: "sm" }),
+  bell: icon("bell", { size: "sm" }),
+  box: icon("box", { size: "sm" }),
+  boxes: icon("package", { size: "sm" }),
+  calendar: icon("calendar", { size: "sm" }),
+  "calendar-days": icon("calendar", { size: "sm" }),
+  "chevron-down": icon("chevron-down", { size: "sm" }),
+  "chevron-right": icon("chevron-right", { size: "sm" }),
+  "chevrons-left-right": icon("move-horizontal", { size: "sm" }),
+  "chevrons-up-down": icon("chevron-down", { size: "sm" }),
+  "circle-dot": icon("circle", { size: "sm" }),
+  "circle-user": icon("circle-user-round", { size: "sm" }),
+  "columns-2": icon("frame", { size: "sm" }),
+  compass: icon("compass", { size: "sm" }),
+  crop: icon("frame", { size: "sm" }),
+  "folder-tree": icon("folder", { size: "sm" }),
+  form: icon("file-text", { size: "sm" }),
+  "gallery-horizontal": icon("image", { size: "sm" }),
+  gauge: icon("activity", { size: "sm" }),
+  hash: icon("plus", { size: "sm" }),
+  image: icon("image", { size: "sm" }),
+  "key-round": icon("key-round", { size: "sm" }),
+  keyboard: icon("layout-grid", { size: "sm" }),
+  "layout-list": icon("list", { size: "sm" }),
+  list: icon("list", { size: "sm" }),
+  "list-filter": icon("filter", { size: "sm" }),
+  "list-ordered": icon("list", { size: "sm" }),
+  "list-tree": icon("folder", { size: "sm" }),
+  loader: icon("loader-circle", { size: "sm" }),
+  "eye-off": icon("eye-off", { size: "sm" }),
+  "scroll": icon("scroll-text", { size: "sm" }),
+  "text-cursor": icon("file-text", { size: "sm" }),
+  menu: icon("menu", { size: "sm" }),
+  "message-circle": icon("message-square", { size: "sm" }),
+  "message-circle-off": icon("message-square", { size: "sm" }),
+  "message-square": icon("message-square", { size: "sm" }),
+  minus: icon("minus", { size: "sm" }),
+  "mouse-pointer-click": icon("mouse-pointer", { size: "sm" }),
+  navigation: icon("compass", { size: "sm" }),
+  palette: icon("palette", { size: "sm" }),
+  "panel-top": icon("monitor", { size: "sm" }),
+  "pen-line": icon("pen-tool", { size: "sm" }),
+  pencil: icon("edit", { size: "sm" }),
+  route: icon("map-pin", { size: "sm" }),
+  "rows-3": icon("list", { size: "sm" }),
+  sigma: icon("bar-chart-3", { size: "sm" }),
+  "sliders-horizontal": icon("settings", { size: "sm" }),
+  square: icon("square", { size: "sm" }),
+  "square-check": icon("check-circle", { size: "sm" }),
+  "square-dashed": icon("square-dashed", { size: "sm" }),
+  "square-mouse-pointer": icon("mouse-pointer-2", { size: "sm" }),
+  star: icon("star", { size: "sm" }),
+  "sun-moon": icon("sun", { size: "sm" }),
+  "table-2": icon("layout-grid", { size: "sm" }),
+  tag: icon("layers", { size: "sm" }),
+  tags: icon("layers", { size: "sm" }),
+  timer: icon("clock", { size: "sm" }),
+  "toggle-left": icon("circle", { size: "sm" }),
+  "toggle-right": icon("check-circle", { size: "sm" }),
+  "triangle-alert": icon("warning", { size: "sm" }),
+  upload: icon("upload", { size: "sm" }),
+  "whole-word": icon("align-left", { size: "sm" }),
+};
 
 type Kind = "primitive" | "machine";
 
@@ -40,60 +91,52 @@ interface Group {
   readonly rows: readonly Row[];
 }
 
-const GALLERY_VIGNETTES: Readonly<Record<string, string>> = {
-  dialog: `<div class="w-full max-w-60 rounded-lg border bg-surface-raised p-3 shadow-md"><div class="type-label">Delete environment?</div><p class="mt-1 type-caption text-muted">Production keys will be revoked immediately.</p><div class="mt-3 flex justify-end gap-2"><button type="button" class="secondary s-sm">Cancel</button><button type="button" class="danger s-sm">Delete</button></div></div>`,
-  popover: `<div class="flex flex-col items-center gap-2"><button type="button" class="secondary s-sm">Share</button><div class="w-56 rounded-md border bg-surface-raised p-3 shadow-md"><div class="type-caption-emphasized">Invite link</div><div class="mt-1 rounded-sm border bg-surface px-2 py-1 type-code text-muted">spin.dev/s/9f2a</div></div></div>`,
-  tooltip: `<div class="flex flex-col items-center gap-2"><div class="rounded-sm border bg-surface-raised px-2 py-1 type-caption shadow-sm">⌘K · Quick search</div><button type="button" class="secondary s-sm">Search</button></div>`,
-  "hover-card": `<div class="w-56 rounded-lg border bg-surface-raised p-3 shadow-md"><div class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-full bg-primary type-caption-emphasized text-on-primary">AC</span><div><div class="type-label">@ada</div><div class="type-caption text-muted">Maintainer · 42 commits</div></div></div></div>`,
-  menu: `<div class="w-40 rounded-md border bg-surface-raised p-1 shadow-md"><div class="flex items-center justify-between rounded-sm bg-surface px-2 py-1 type-caption"><span>Duplicate</span><span class="text-muted">⌘D</span></div><div class="flex items-center justify-between px-2 py-1 type-caption"><span>Rename</span><span class="text-muted">⏎</span></div><div class="mt-1 border-t pt-1 px-2 py-1 type-caption text-semantic-error">Archive</div></div>`,
-  "context-menu": `<div class="w-40 rounded-md border bg-surface-raised p-1 shadow-md"><div class="flex items-center justify-between rounded-sm bg-surface px-2 py-1 type-caption"><span>Inspect token</span><span class="text-muted">⌥I</span></div><div class="flex items-center justify-between px-2 py-1 type-caption"><span>Copy class</span><span class="text-muted">⌘C</span></div></div>`,
-  toast: `<div class="flex w-60 items-center justify-between gap-2 rounded-md border bg-surface-raised px-3 py-2 shadow-md"><div class="flex items-center gap-2"><span class="i-lucide-check icon-sm text-semantic-success"></span><span class="type-caption-emphasized">Theme published</span></div><span class="type-caption text-muted">Undo</span></div>`,
-  "floating-panel": `<div class="w-56 overflow-hidden rounded-lg border bg-surface-raised shadow-md"><div class="flex items-center justify-between border-b px-3 py-2"><span class="type-caption-emphasized">Inspector</span><span class="i-lucide-x icon-sm text-muted"></span></div><div class="p-3 type-caption text-muted">Draggable, resizable workspace tool window.</div></div>`,
-  breadcrumbs: `<nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="#actions">Workspace</a></li><li><a href="#actions">Billing</a></li><li aria-current="page">Invoices</li></ol></nav>`,
-  table: `<table class="w-full type-caption"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>api-edge</td><td><badge class="badge-primary">Healthy</badge></td></tr><tr><td>worker</td><td>24ms</td></tr></tbody></table>`,
-  pagination: `<div class="inline-flex items-center gap-1"><button type="button" class="ghost icon s-sm"><span class="i-lucide-chevron-left icon-sm"></span></button><button type="button" class="primary s-sm">1</button><button type="button" class="secondary s-sm">2</button><button type="button" class="secondary s-sm">3</button><button type="button" class="ghost icon s-sm"><span class="i-lucide-chevron-right icon-sm"></span></button></div>`,
-};
-
-const GROUPS: readonly Group[] = UNIFIED_COMPONENT_GROUPS.map((group) => ({
+/** One row per catalog entry; the entry's thumbnail markup is the card preview. */
+const GROUPS: readonly Group[] = CATALOG.groups.map((group) => ({
   id: group.id,
   label: group.label,
-  rows: group.members.flatMap((member): Row[] => {
-    if (member.startsWith("component-")) {
-      const name = member.slice("component-".length);
-      const stems = MACHINE_SOURCES.get(name);
-      if (stems === undefined) return [];
-      const first = stems[0]?.stem ?? "basic";
-      return [{
-        name,
-        icon: COMPONENT_ICONS[name] ?? "i-lucide-box",
-        href: `/components/machine-${name}`,
-        mountHtml: GALLERY_VIGNETTES[name] ?? `<${name}-${first}></${name}-${first}>`,
-        meta: "Stateful UI",
-        kind: "machine",
-      }];
-    }
-    const contract = primitiveContracts[member];
-    if (contract === undefined) return [];
-    const example = examplesFor(member);
-    const firstTag = contract.tags[0];
-    return [{
-      name: member,
-      icon: ELEMENT_ICONS.get(member) ?? COMPONENT_ICONS[member] ?? "i-lucide-box",
-      href: `/components/${member}`,
-      mountHtml: GALLERY_VIGNETTES[member] ?? example?.rows[0]?.html ?? "",
-      meta: firstTag !== undefined ? `<${firstTag}>` : "HTML",
-      kind: "primitive",
-    }];
-  }),
-})).filter((group) => group.rows.length > 0);
+  rows: group.entries.map((entry): Row => ({
+    name: entry.title,
+    icon: entry.icon ?? "box",
+    href: entry.docsHref,
+    mountHtml: entry.thumbnailHtml,
+    meta:
+      entry.kind === "machine"
+        ? "Stateful UI"
+        : entry.tags?.[0] !== undefined
+          ? `<${entry.tags[0]}>`
+          : "HTML",
+    kind: entry.kind,
+  })),
+}));
 
-const KINDS: readonly { readonly id: "all" | Kind; readonly label: string; readonly note: string; readonly href: string }[] = [
-  { id: "all", label: "All", note: "Native HTML elements & stateful UI components", href: "/components" },
-  { id: "primitive", label: "HTML Elements", note: "Styled native HTML tags — CSS only, zero JS (@spinjs/dev)", href: "/components?kind=primitives" },
-  { id: "machine", label: "Interactive UI", note: "Accessible stateful components — copyable markup + statecharts (@spinjs/components)", href: "/components?kind=machines" },
+const KINDS: readonly {
+  readonly id: "all" | Kind;
+  readonly label: string;
+  readonly note: string;
+  readonly href: string;
+}[] = [
+  {
+    id: "all",
+    label: "All",
+    note: "Browse the library or filter by what you need.",
+    href: "/components",
+  },
+  {
+    id: "primitive",
+    label: "Primitives",
+    note: "Use a primitive when a native element already does the job.",
+    href: "/components?kind=primitives",
+  },
+  {
+    id: "machine",
+    label: "Components",
+    note: "Use a component when several elements need to work together.",
+    href: "/components?kind=machines",
+  },
 ];
 
-/** The groups the current filter keeps, in the taxonomy's order. */
+/** Groups kept by the kind filter, taxonomy order preserved. */
 function groupsFor(kind: "all" | Kind): readonly Group[] {
   if (kind === "all") return GROUPS;
   return GROUPS.map((group) => ({
@@ -105,16 +148,17 @@ function groupsFor(kind: "all" | Kind): readonly Group[] {
 function GroupNav(props: { groups: readonly Group[] }): JSX.Element {
   return (
     <nav
-      class="mt-6 flex flex-wrap gap-x-4 gap-y-1 type-body"
+      class={ui({
+        marginTop: tokens.spacing[6],
+        display: "flex",
+        flexWrap: "wrap",
+        columnGap: tokens.spacing[4],
+        rowGap: tokens.spacing[1],
+        textStyle: "body",
+      })}
       aria-label="component groups"
     >
-      <For each={props.groups}>
-        {(group) => (
-          <a href={`#${group.id}`}>
-            {group.label}
-          </a>
-        )}
-      </For>
+      <For each={props.groups}>{(group) => <a href={`#${group.id}`} class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>{group.label}</a>}</For>
     </nav>
   );
 }
@@ -128,43 +172,87 @@ export default function ComponentsIndex(): JSX.Element {
   const groups = () => groupsFor(kind());
   const countOf = (id: "all" | Kind): number =>
     GROUPS.reduce(
-      (total, group) =>
-        total +
-        group.rows.filter((row) => id === "all" || row.kind === id).length,
+      (total, group) => total + group.rows.filter((row) => id === "all" || row.kind === id).length,
       0,
     );
 
   return (
-    <main class="mx-auto w-full max-w-screen-lg px-6 py-10">
-      <h1>Components</h1>
-      <p class="max-w-prose text-muted">
-        Native HTML elements and interactive UI components, rendered live in the
-        active design language. Select any card for live variations, copyable
-        markup, and styling tokens.
+    <main
+      class={ui({
+        marginInline: "auto",
+        width: "full",
+        maxWidth: tokens.breakpoint.lg,
+        paddingInline: tokens.spacing[6],
+        paddingBlock: tokens.spacing[10],
+      })}
+    >
+      <h1 class={ui({ textStyle: "display" })}>Components</h1>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
+        A primitive styles a native element, like a button. A component adds behavior, like
+        opening a menu and moving between its items. Pick either to try it, copy an example,
+        or see which tokens control its appearance.
       </p>
 
-      <div class="mt-5 flex flex-wrap items-center gap-3">
+      <div
+        class={ui({
+          marginTop: tokens.spacing[5],
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: tokens.spacing[3],
+        })}
+      >
         <nav
-          class="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-surface-raised p-1"
+          class={ui({
+            display: "inline-flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: tokens.spacing[1],
+            borderRadius: tokens.radius.lg,
+            borderWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            backgroundColor: tokens.color.surface_raised,
+            padding: tokens.spacing[1],
+          })}
           aria-label="component kind"
         >
           <For each={KINDS}>
             {(entry) => (
               <A
                 href={entry.href}
-                class={`inline-flex h-7 items-center gap-2 rounded-md px-3 no-underline transition-colors duration-fast ${
+                class={cx(
+                  ui({
+                    display: "inline-flex",
+                    height: tokens.spacing[7],
+                    alignItems: "center",
+                    gap: tokens.spacing[2],
+                    borderRadius: tokens.radius.md,
+                    paddingInline: tokens.spacing[3],
+                    textDecorationLine: "none",
+                    transitionProperty: "colors",
+                    transitionDuration: tokens.motion.duration.fast,
+                  }),
                   kind() === entry.id
-                    ? "bg-primary text-on-primary type-caption-emphasized"
-                    : "text-muted hover:bg-surface type-caption"
-                }`}
+                    ? ui({
+                        backgroundColor: tokens.color.primary,
+                        color: tokens.color.on_primary,
+                        textStyle: "caption-emphasized",
+                      })
+                    : ui({
+                        color: tokens.color.text_muted,
+                        textStyle: "caption",
+                        states: { hover: { backgroundColor: tokens.color.surface } },
+                      }),
+                )}
               >
                 <span>{entry.label}</span>
-                <span class="opacity-75">{countOf(entry.id)}</span>
+                <span class={ui({ opacity: 0.75 })}>{countOf(entry.id)}</span>
               </A>
             )}
           </For>
         </nav>
-        <span class="type-caption text-muted">
+        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
           {KINDS.find((entry) => entry.id === kind())?.note}
         </span>
       </div>
@@ -172,44 +260,135 @@ export default function ComponentsIndex(): JSX.Element {
 
       <For each={groups()}>
         {(group) => (
-          <section class="mt-10 scroll-mt-20" id={group.id}>
-            <h2>{group.label}</h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section
+            class={ui({ marginTop: tokens.spacing[10], scrollMarginTop: tokens.spacing[20] })}
+            id={group.id}
+          >
+            <h2 class={ui({ textStyle: "title" })}>{group.label}</h2>
+            <div
+              class={ui({
+                marginTop: tokens.spacing[4],
+                display: "grid",
+                gap: tokens.spacing[4],
+                gridTemplateColumns: { sm: 2, lg: 3 },
+              })}
+            >
               <For each={group.rows}>
                 {(row) => (
                   <A
                     href={row.href}
-                    class="group flex h-full flex-col overflow-hidden rounded-lg border bg-surface-raised no-underline shadow-sm transition-colors duration-fast hover:border-strong"
+                    class={cx(
+                      "group",
+                      ui({
+                        display: "flex",
+                        height: "full",
+                        flexDirection: "column",
+                        overflow: "hidden",
+                        borderRadius: tokens.radius.lg,
+                        borderWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface_raised,
+                        textDecoration: "none",
+                        color: tokens.color.text,
+                        boxShadow: tokens.shadow.sm,
+                        transitionProperty: "colors",
+                        transitionDuration: tokens.motion.duration.fast,
+                        states: { hover: { borderColor: tokens.color.border_strong } },
+                      }),
+                    )}
                   >
                     <div
                       ref={(el) => {
                         el.inert = true;
                       }}
-                      class="pointer-events-none flex min-h-36 flex-1 select-none items-center justify-center overflow-hidden border-b bg-surface p-4"
+                      class={ui({
+                        pointerEvents: "none",
+                        display: "flex",
+                        minHeight: tokens.spacing[36],
+                        flex: 1,
+                        userSelect: "none",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                        borderBottomWidth: tokens.border.width,
+                        borderStyle: "solid",
+                        borderColor: tokens.color.border,
+                        backgroundColor: tokens.color.surface,
+                        padding: tokens.spacing[4],
+                      })}
                     >
                       <Show
                         when={row.mountHtml !== ""}
                         fallback={
-                          <span class="type-caption text-muted">
+                          <span
+                            class={ui({ textStyle: "caption", color: tokens.color.text_muted })}
+                          >
                             Typography & layout utility
                           </span>
                         }
                       >
                         <div
-                          class="flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden"
+                          class={ui({
+                            display: "flex",
+                            width: "full",
+                            minWidth: 0,
+                            maxWidth: "full",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            overflow: "hidden",
+                          })}
                           innerHTML={row.mountHtml}
                         />
                       </Show>
                     </div>
-                    <div class="flex items-center justify-between gap-2 px-4 py-3">
-                      <span class="flex min-w-0 items-center gap-2 type-label">
+                    <div
+                      class={ui({
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "between",
+                        gap: tokens.spacing[2],
+                        paddingInline: tokens.spacing[4],
+                        paddingBlock: tokens.spacing[3],
+                      })}
+                    >
+                      <span
+                        class={ui({
+                          display: "flex",
+                          minWidth: 0,
+                          alignItems: "center",
+                          gap: tokens.spacing[2],
+                          textStyle: "label",
+                        })}
+                      >
                         <i
-                          class={`${row.icon} icon-sm shrink-0 text-muted group-hover:text-primary`}
+                          class={`${GLYPHS[row.icon] ?? GLYPHS["box"]!} ${ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm, flexShrink: 0, color: tokens.color.text_muted, states: { groupHover: { color: tokens.color.primary } } })}`}
                           aria-hidden="true"
                         />
-                        <span class="truncate">{row.name}</span>
+                        <span
+                          class={ui({
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          })}
+                        >
+                          {row.name}
+                        </span>
                       </span>
-                      <span class="shrink-0 rounded-sm border bg-surface px-2 py-0 type-code text-muted">
+                      <span
+                        class={ui({
+                          flexShrink: 0,
+                          borderRadius: tokens.radius.sm,
+                          borderWidth: tokens.border.width,
+                          borderStyle: "solid",
+                          borderColor: tokens.color.border,
+                          backgroundColor: tokens.color.surface,
+                          paddingInline: tokens.spacing[2],
+                          paddingBlock: 0,
+                          textStyle: "code",
+                          color: tokens.color.text_muted,
+                        })}
+                      >
                         {row.meta}
                       </span>
                     </div>

@@ -2,12 +2,12 @@
  * Design systems: named token documents composed into a SpinIntegration.
  */
 
-import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { isDesignLanguage, mergeThemeDocuments } from "@spinjs/theme";
 import type { ThemeDocument } from "@spinjs/theme";
-import { MANIFEST_GEN_FILENAME } from "./facts.ts";
-import type { SpinIntegration } from "./integration.ts";
+import { MANIFEST_GEN_FILENAME, MANIFEST_GEN_JS_FILENAME, PRIMITIVES_DIR, STYLES_FILENAME } from "./facts.ts";
+import { isSpecifierPrefix, type SpinIntegration } from "./integration.ts";
 
 export type DesignSystemStrictness = "strict" | "balanced" | "lenient";
 
@@ -21,7 +21,7 @@ export interface DesignSystemManifest<
   readonly palettes?: Palettes;
   readonly spacings?: Spacings;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -38,13 +38,12 @@ export interface DesignSystemCallOptions<BrandName extends string = string> {
   readonly utilities?: readonly string[] | "*";
   readonly strictness?: DesignSystemStrictness;
   readonly include?: readonly string[];
-  readonly shortcuts?: Record<string, string>;
 }
 
 export interface DesignSystemOptions {
   readonly extends?: DesignSystem;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -65,10 +64,10 @@ export interface DesignSystem<
   readonly kind: "spin-design-system";
   readonly root: string;
   readonly prefix?: string;
+  readonly specifierPrefix?: string;
   readonly brands: Brands;
   readonly palettes: Palettes;
   readonly spacings: Spacings;
-  readonly shortcuts: Record<string, string>;
   readonly icons: { readonly collection?: string };
   readonly componentsDirs: readonly string[];
   readonly primitivesDirs: readonly string[];
@@ -80,7 +79,7 @@ interface StateLayer {
   readonly palettes?: Record<string, ThemeDocument>;
   readonly spacings?: Record<string, ThemeDocument>;
   readonly prefix?: string;
-  readonly shortcuts?: Record<string, string>;
+  readonly specifierPrefix?: string;
   readonly icons?: { readonly collection?: string };
   readonly componentsDir?: string;
   readonly componentsDirs?: readonly string[];
@@ -97,7 +96,7 @@ interface MutableState {
   palettes: Record<string, ThemeDocument>;
   spacings: Record<string, ThemeDocument>;
   prefix: string | undefined;
-  shortcuts: Record<string, string>;
+  specifierPrefix: string | undefined;
   icons: { collection?: string };
   componentsDirs: readonly string[];
   primitivesDirs: readonly string[];
@@ -108,6 +107,41 @@ interface MutableState {
 }
 
 const parents = new WeakMap<DesignSystem, DesignSystem | undefined>();
+
+function assertSpecifierPrefix(value: string): void {
+  if (!isSpecifierPrefix(value)) {
+    throw new Error(
+      `[spin] design system: "specifierPrefix" must be a package name ("@scope/name" or "name"), got ${JSON.stringify(value)}`,
+    );
+  }
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function readTextOrUndefined(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+let writeCounter = 0;
+
+/** Write only on change, via a same-directory temp so a crash cannot leave a truncated file. */
+async function writeTextIfChanged(target: string, text: string): Promise<void> {
+  if ((await readTextOrUndefined(target)) === text) return;
+  const temp = `${target}.tmp-${process.pid}-${++writeCounter}`;
+  try {
+    await writeFile(temp, text, "utf8");
+    await rename(temp, target);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+}
 
 function uniqueDirs(...groups: (readonly string[] | string | undefined)[]): readonly string[] {
   const out: string[] = [];
@@ -151,10 +185,9 @@ function rootedLayer(layer: StateLayer, root: string): StateLayer {
 }
 
 function mergeLayer(state: MutableState, layer: StateLayer): void {
-  if (layer.brands !== undefined) Object.assign(state.brands, layer.brands);
-  if (layer.palettes !== undefined) Object.assign(state.palettes, layer.palettes);
-  if (layer.spacings !== undefined) Object.assign(state.spacings, layer.spacings);
-  if (layer.shortcuts !== undefined) Object.assign(state.shortcuts, layer.shortcuts);
+  for (const key of ["brands", "palettes", "spacings"] as const) {
+    if (layer[key] !== undefined) Object.assign(state[key], layer[key]);
+  }
   if (layer.icons !== undefined) Object.assign(state.icons, layer.icons);
   state.componentsDirs = uniqueDirs(
     state.componentsDirs,
@@ -167,6 +200,10 @@ function mergeLayer(state: MutableState, layer: StateLayer): void {
     layer.primitivesDir,
   );
   if (layer.prefix !== undefined) state.prefix = layer.prefix;
+  if (layer.specifierPrefix !== undefined) {
+    assertSpecifierPrefix(layer.specifierPrefix);
+    state.specifierPrefix = layer.specifierPrefix;
+  }
   if (layer.stylesFile !== undefined) state.stylesFile = layer.stylesFile;
   if (layer.utilities !== undefined) state.utilities = layer.utilities;
   if (layer.strictness !== undefined) state.strictness = layer.strictness;
@@ -177,10 +214,17 @@ function isBuiltinLanguage(name: string): boolean {
   return name === "base" || isDesignLanguage(name);
 }
 
+function assertBrandDocument(name: string, document: unknown): asserts document is ThemeDocument {
+  if (!isPlainRecord(document)) {
+    throw new Error(`[spin] design system: brand "${name}" must be a token document object`);
+  }
+}
+
 function customParents(name: string, brands: Record<string, ThemeDocument>): readonly string[] {
   const found: string[] = [];
   const visited = new Set<string>([name]);
-  let document = brands[name];
+  let document: unknown = brands[name];
+  assertBrandDocument(name, document);
   while (document !== undefined) {
     const parent = document["$extends"];
     if (typeof parent !== "string" || isBuiltinLanguage(parent)) break;
@@ -193,6 +237,7 @@ function customParents(name: string, brands: Record<string, ThemeDocument>): rea
     visited.add(parent);
     found.push(parent);
     document = brands[parent];
+    assertBrandDocument(parent, document);
   }
   return found;
 }
@@ -201,7 +246,9 @@ function resolveBrand(
   document: ThemeDocument,
   brands: Record<string, ThemeDocument>,
   visited: ReadonlySet<string> = new Set(),
+  name = "brand",
 ): ThemeDocument {
+  assertBrandDocument(name, document);
   const parent = document["$extends"];
   if (typeof parent !== "string" || isBuiltinLanguage(parent)) return document;
   if (visited.has(parent)) {
@@ -215,7 +262,7 @@ function resolveBrand(
   }
   const next = new Set(visited);
   next.add(parent);
-  return mergeThemeDocuments(resolveBrand(base, brands, next), document);
+  return mergeThemeDocuments(resolveBrand(base, brands, next, parent), document);
 }
 
 export function createDesignSystem<
@@ -226,6 +273,12 @@ export function createDesignSystem<
   manifest: DesignSystemManifest<Brands, Palettes, Spacings>,
   options: DesignSystemOptions = {},
 ): DesignSystem<Brands, Palettes, Spacings> {
+  if (!isPlainRecord(manifest)) {
+    throw new Error("[spin] design system: manifest must be an object");
+  }
+  if (typeof manifest.root !== "string") {
+    throw new Error(`[spin] design system: manifest "root" must be a string`);
+  }
   const root = manifest.root === "" ? "" : resolve(manifest.root);
   const ancestors: DesignSystem[] = [];
   const visited = new Set<DesignSystem>();
@@ -243,7 +296,7 @@ export function createDesignSystem<
     palettes: {},
     spacings: {},
     prefix: undefined,
-    shortcuts: {},
+    specifierPrefix: undefined,
     icons: {},
     componentsDirs: [],
     primitivesDirs: [],
@@ -280,19 +333,13 @@ export function createDesignSystem<
     }
     const themes: Record<string, ThemeDocument> = {};
     for (const name of selected) {
-      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+      themes[name] = resolveBrand(state.brands[name]!, state.brands, undefined, name);
     }
     for (const name of parentNames) {
-      themes[name] = resolveBrand(state.brands[name]!, state.brands);
+      themes[name] = resolveBrand(state.brands[name]!, state.brands, undefined, name);
     }
 
-    const brand =
-      requested === undefined || requested === "*"
-        ? available.length === 1
-          ? available[0]
-          : undefined
-        : requested;
-    const shortcuts = { ...state.shortcuts, ...call.shortcuts };
+    const brand = selected.length === 1 ? selected[0] : undefined;
     const integration = {
       themes,
       ...(root !== "" ? { dsRoot: root } : {}),
@@ -300,18 +347,14 @@ export function createDesignSystem<
       componentsDirs: state.componentsDirs,
       primitivesDir: state.primitivesDirs.at(-1),
       primitivesDirs: state.primitivesDirs,
-      shortcuts,
       icons: state.icons,
       utilities: call.utilities ?? state.utilities,
       strictness: call.strictness ?? state.strictness,
       include: call.include ?? state.include,
       stylesFile: state.stylesFile,
       prefix: state.prefix,
+      specifierPrefix: state.specifierPrefix,
       brand,
-      appShortcuts:
-        call.shortcuts !== undefined && Object.keys(call.shortcuts).length > 0
-          ? call.shortcuts
-          : undefined,
       palettes: Object.keys(state.palettes).length > 0 ? state.palettes : undefined,
       spacings: Object.keys(state.spacings).length > 0 ? state.spacings : undefined,
     };
@@ -322,10 +365,10 @@ export function createDesignSystem<
     kind: "spin-design-system" as const,
     root,
     prefix: state.prefix,
+    specifierPrefix: state.specifierPrefix,
     brands: state.brands as Brands,
     palettes: state.palettes as Palettes,
     spacings: state.spacings as Spacings,
-    shortcuts: { ...state.shortcuts },
     icons: { ...state.icons },
     componentsDirs: [...state.componentsDirs],
     primitivesDirs: [...state.primitivesDirs],
@@ -340,19 +383,29 @@ interface GeneratedImport {
   readonly specifier: string;
 }
 
-async function isFile(path: string): Promise<boolean> {
+async function statOrUndefined(path: string) {
   try {
-    return (await stat(path)).isFile();
+    return await stat(path);
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-async function isDirectory(path: string): Promise<boolean> {
+function isFile(path: string): Promise<boolean> {
+  return statOrUndefined(path).then((entry) => entry?.isFile() ?? false);
+}
+
+function isDirectory(path: string): Promise<boolean> {
+  return statOrUndefined(path).then((entry) => entry?.isDirectory() ?? false);
+}
+
+async function readJsonOrUndefined(path: string): Promise<unknown> {
+  const text = await readTextOrUndefined(path);
+  if (text === undefined) return undefined;
   try {
-    return (await stat(path)).isDirectory();
+    return JSON.parse(text) as unknown;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -368,17 +421,8 @@ async function filesIn(dir: string): Promise<readonly string[]> {
 }
 
 function iconCollection(value: unknown): string | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  if (!("icons" in value)) return undefined;
-  const icons: unknown = value.icons;
-  if (typeof icons !== "object" || icons === null || Array.isArray(icons)) {
-    return undefined;
-  }
-  if (!("collection" in icons)) return undefined;
-  const collection: unknown = icons.collection;
-  return typeof collection === "string" ? collection : undefined;
+  if (!isPlainRecord(value) || !isPlainRecord(value.icons)) return undefined;
+  return typeof value.icons.collection === "string" ? value.icons.collection : undefined;
 }
 
 function variableName(parts: readonly string[]): string {
@@ -386,11 +430,25 @@ function variableName(parts: readonly string[]): string {
   return /^[A-Za-z_$]/.test(raw) ? raw : `_${raw}`;
 }
 
-export async function generateDesignSystemManifest(spinDir: string): Promise<string> {
-  const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+export interface ManifestBrandLayout {
+  readonly tokens: boolean;
+  readonly collection?: string;
+  readonly palettes: readonly string[];
+  readonly spacings: readonly string[];
+}
+
+export interface ManifestLayout {
+  readonly brands: Readonly<Record<string, ManifestBrandLayout>>;
+  readonly styles: boolean;
+  readonly components: boolean;
+  readonly primitives: boolean;
+  readonly specifierPrefix?: string;
+  readonly javascript?: boolean;
+}
+
+/** The manifest text for a layout without touching disk. */
+export function renderDesignSystemManifest(layout: ManifestLayout): string {
+  if (layout.specifierPrefix !== undefined) assertSpecifierPrefix(layout.specifierPrefix);
   const imports: GeneratedImport[] = [];
   const used = new Set<string>();
   const addImport = (specifier: string, parts: readonly string[]): string => {
@@ -408,69 +466,146 @@ export async function generateDesignSystemManifest(spinDir: string): Promise<str
   const spacings: string[] = [];
   let collection: string | undefined;
 
-  for (const brand of brandDirs) {
-    const dir = join(spinDir, brand);
-    if (!(await isFile(join(dir, "tokens.json")))) continue;
+  for (const brand of Object.keys(layout.brands).sort()) {
+    const entry = layout.brands[brand]!;
+    if (!entry.tokens) continue;
     const tokens = addImport(`./${brand}/tokens.json`, [brand, "tokens"]);
     brands.push(`    ${JSON.stringify(brand)}: ${tokens},`);
-
-    if (collection === undefined && (await isFile(join(dir, "brand.json")))) {
-      const parsed: unknown = JSON.parse(await readFile(join(dir, "brand.json"), "utf8"));
-      collection = iconCollection(parsed);
+    if (collection === undefined && entry.collection !== undefined) collection = entry.collection;
+    for (const name of entry.palettes) {
+      const token = addImport(`./${brand}/themes/${name}.palette.json`, [brand, name, "palette"]);
+      palettes.push(`    ${JSON.stringify(name)}: ${token},`);
     }
-
-    for (const file of await filesIn(join(dir, "themes"))) {
-      if (file.endsWith(".palette.json")) {
-        const name = file.slice(0, -".palette.json".length);
-        const token = addImport(`./${brand}/themes/${file}`, [brand, name, "palette"]);
-        palettes.push(`    ${JSON.stringify(name)}: ${token},`);
-      } else if (file.endsWith(".spacing.json")) {
-        const name = file.slice(0, -".spacing.json".length);
-        const token = addImport(`./${brand}/themes/${file}`, [brand, name, "spacing"]);
-        spacings.push(`    ${JSON.stringify(name)}: ${token},`);
-      }
+    for (const name of entry.spacings) {
+      const token = addImport(`./${brand}/themes/${name}.spacing.json`, [brand, name, "spacing"]);
+      spacings.push(`    ${JSON.stringify(name)}: ${token},`);
     }
   }
 
-  const shortcuts = (await isFile(join(spinDir, "shortcuts.json")))
-    ? addImport("./shortcuts.json", ["shortcuts"])
-    : undefined;
-  const hasStyles = await isFile(join(spinDir, "styles.css"));
-  const hasComponents = await isDirectory(join(spinDir, "components"));
-  const hasPrimitives = await isDirectory(join(spinDir, "primitives"));
-
+  const suffix = layout.javascript === true ? "" : " as const";
   const lines = ["// Generated by Spin. Do not edit."];
   for (const item of imports) {
     lines.push(`import ${item.name} from ${JSON.stringify(item.specifier)} with { type: "json" };`);
   }
   lines.push("", "export default {", "  root: import.meta.dirname,");
-  lines.push("  brands: {", ...brands, "  } as const,");
+  lines.push("  brands: {", ...brands, `  }${suffix},`);
   if (palettes.length > 0) {
-    lines.push("  palettes: {", ...palettes.sort(), "  } as const,");
+    lines.push("  palettes: {", ...palettes.sort(), `  }${suffix},`);
   }
   if (spacings.length > 0) {
-    lines.push("  spacings: {", ...spacings.sort(), "  } as const,");
+    lines.push("  spacings: {", ...spacings.sort(), `  }${suffix},`);
   }
   if (collection !== undefined) {
-    lines.push(`  icons: { collection: ${JSON.stringify(collection)} } as const,`);
+    lines.push(`  icons: { collection: ${JSON.stringify(collection)} }${suffix},`);
   }
-  if (shortcuts !== undefined) lines.push(`  shortcuts,`);
-  if (hasStyles) lines.push(`  stylesFile: "./styles.css",`);
-  if (hasComponents) lines.push(`  componentsDirs: ["./components"] as const,`);
-  if (hasPrimitives) lines.push(`  primitivesDirs: ["./primitives"] as const,`);
-  lines.push("} as const;");
+  if (layout.specifierPrefix !== undefined) {
+    lines.push(`  specifierPrefix: ${JSON.stringify(layout.specifierPrefix)},`);
+  }
+  if (layout.styles) lines.push(`  stylesFile: ${JSON.stringify(`./${STYLES_FILENAME}`)},`);
+  if (layout.components) lines.push(`  componentsDirs: ["./components"]${suffix},`);
+  if (layout.primitives) {
+    lines.push(`  primitivesDirs: [${JSON.stringify(`./${PRIMITIVES_DIR}`)}]${suffix},`);
+  }
+  lines.push(`}${suffix};`);
   return `${lines.join("\n")}\n`;
 }
 
-export async function writeDesignSystemManifest(spinDir: string): Promise<string> {
-  const text = await generateDesignSystemManifest(spinDir);
-  const target = join(spinDir, MANIFEST_GEN_FILENAME);
-  let previous: string | undefined;
-  try {
-    previous = await readFile(target, "utf8");
-  } catch {
-    previous = undefined;
+async function designSystemManifestLayout(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<ManifestLayout> {
+  if (specifierPrefix !== undefined) assertSpecifierPrefix(specifierPrefix);
+  // Regeneration without a prefix keeps the declared one; brand edits rewrite this file.
+  if (specifierPrefix === undefined) {
+    for (const manifestFile of [MANIFEST_GEN_FILENAME, MANIFEST_GEN_JS_FILENAME]) {
+      const previous = await readTextOrUndefined(join(spinDir, manifestFile));
+      const held = previous === undefined ? undefined : /specifierPrefix:\s*"([^"]+)"/.exec(previous)?.[1];
+      if (held !== undefined && isSpecifierPrefix(held)) {
+        specifierPrefix = held;
+        break;
+      }
+    }
   }
-  if (previous !== text) await writeFile(target, text, "utf8");
+  const brandDirs = (await readdir(spinDir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const brands: Record<string, ManifestBrandLayout> = {};
+  for (const brand of brandDirs) {
+    const dir = join(spinDir, brand);
+    if (!(await isFile(join(dir, "tokens.json")))) continue;
+    let collection: string | undefined;
+    if (await isFile(join(dir, "brand.json"))) {
+      collection = iconCollection(await readJsonOrUndefined(join(dir, "brand.json")));
+    }
+    const palettes: string[] = [];
+    const spacings: string[] = [];
+    for (const file of await filesIn(join(dir, "themes"))) {
+      if (file.endsWith(".palette.json")) palettes.push(file.slice(0, -".palette.json".length));
+      else if (file.endsWith(".spacing.json")) spacings.push(file.slice(0, -".spacing.json".length));
+    }
+    brands[brand] = {
+      tokens: true,
+      ...(collection === undefined ? {} : { collection }),
+      palettes,
+      spacings,
+    };
+  }
+  return {
+    brands,
+    styles: await isFile(join(spinDir, STYLES_FILENAME)),
+    components: await isDirectory(join(spinDir, "components")),
+    primitives: await isDirectory(join(spinDir, PRIMITIVES_DIR)),
+    ...(specifierPrefix === undefined ? {} : { specifierPrefix }),
+  };
+}
+
+export async function generateDesignSystemManifest(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string> {
+  return renderDesignSystemManifest(await designSystemManifestLayout(spinDir, specifierPrefix));
+}
+
+/**
+ * Package mode: write `spin/package.json` naming the specifier prefix, with
+ * exports only for files that exist; regeneration keeps the declared name.
+ */
+export async function writeDesignSystemPackage(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string | undefined> {
+  if (specifierPrefix !== undefined) assertSpecifierPrefix(specifierPrefix);
+  const target = join(spinDir, "package.json");
+  if (specifierPrefix === undefined) {
+    const held = await readJsonOrUndefined(target);
+    if (isPlainRecord(held) && typeof held.name === "string" && isSpecifierPrefix(held.name)) {
+      specifierPrefix = held.name;
+    }
+  }
+  if (specifierPrefix === undefined) return undefined;
+  const exportsMap: Record<string, string> = { ".": "./index.ts" };
+  if (await isFile(join(spinDir, PRIMITIVES_DIR, "index.ts"))) {
+    exportsMap[`./${PRIMITIVES_DIR}`] = `./${PRIMITIVES_DIR}/index.ts`;
+  }
+  if (await isFile(join(spinDir, STYLES_FILENAME))) {
+    exportsMap[`./${STYLES_FILENAME}`] = `./${STYLES_FILENAME}`;
+  }
+  const text = `${JSON.stringify({ name: specifierPrefix, type: "module", exports: exportsMap }, null, 2)}\n`;
+  await writeTextIfChanged(target, text);
+  return target;
+}
+
+export async function writeDesignSystemManifest(
+  spinDir: string,
+  specifierPrefix?: string,
+): Promise<string> {
+  const layout = await designSystemManifestLayout(spinDir, specifierPrefix);
+  const target = join(spinDir, MANIFEST_GEN_FILENAME);
+  await writeTextIfChanged(target, renderDesignSystemManifest(layout));
+  const jsTarget = join(spinDir, MANIFEST_GEN_JS_FILENAME);
+  if (await isFile(jsTarget)) {
+    await writeTextIfChanged(jsTarget, renderDesignSystemManifest({ ...layout, javascript: true }));
+  }
   return target;
 }

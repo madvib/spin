@@ -1,0 +1,80 @@
+{
+  "name": "@spinjs/spin",
+  "version": "0.4.0",
+  "description": "Typed styling functions and interactive web components for React, Solid, Vue, Svelte and plain JavaScript.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/madvib/spin.git"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.spin",
+    "./dist/*/examples/*.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./compiler": {
+      "types": "./src/compiler/transform.ts",
+      "default": "./src/compiler/transform.ts"
+    },
+    "./machines": {
+      "types": "./src/machines.ts",
+      "default": "./src/machines.ts"
+    },
+    "./primitives": {
+      "types": "./src/primitives.ts",
+      "default": "./src/primitives.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./machines": {
+        "types": "./dist/machines.d.ts",
+        "default": "./dist/machines.js"
+      },
+      "./primitives": {
+        "types": "./dist/primitives.d.ts",
+        "default": "./dist/primitives.js"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "test": "bun test src/",
+    "test:interactions": "bun test --max-concurrency 1 --timeout 120000 ./tests/interactions/*.e2e.ts",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
+  "dependencies": {
+    "alien-signals": "^3.2.1",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "@spinjs/dev": "workspace:*",
+    "@spinjs/primitives": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "linkedom": "^0.18.0"
+  },
+  "peerDependencies": {
+    "linkedom": "^0.18.0"
+  },
+  "peerDependenciesMeta": {
+    "linkedom": {
+      "optional": true
+    }
+  }
+}

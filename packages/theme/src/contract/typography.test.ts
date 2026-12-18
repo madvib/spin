@@ -1,12 +1,14 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
 import {
+  expandExtends,
   ownedStyleFields,
   ownedStyleNames,
   indexTree,
   parseTokens,
   requiredPaths,
   resolveAliases,
+  resolveTheme,
   validateTokens,
 } from "../index.ts";
 import { designLanguages } from "../languages/index.ts";
@@ -177,4 +179,78 @@ test("languages disagree: at least two themes differ per style", () => {
   }
 });
 
+
+/**
+ * The family roles are the override surface: a sparse layer that restates
+ * `font.family.heading` / `font.family.body` (the faces a brand chooses)
+ * must reach the styles that spend those roles — headings and reading text
+ * — while labels, controls, and code keep their own faces. The shipped
+ * faces differ per language, so the expectation is the layer's own values,
+ * never a language's font list.
+ */
+test("a brand face override reaches material's heading and reading styles", () => {
+  const layer = {
+    $extends: "material",
+    font: {
+      family: {
+        heading: { $value: "Brand Display" },
+        body: { $value: "Brand Reading" },
+      },
+    },
+  } as ThemeDocument;
+  const { values } = resolveTheme(expandExtends(layer));
+  for (const style of ["display", "title", "heading"]) {
+    deepStrictEqual(
+      values[`font.style.${style}.family`],
+      "Brand Display",
+      `material ${style} must spend the heading face`,
+    );
+  }
+  for (const style of ["body", "lead", "body-sm"]) {
+    deepStrictEqual(
+      values[`font.style.${style}.family`],
+      "Brand Reading",
+      `material ${style} must spend the body face`,
+    );
+  }
+  deepStrictEqual(values["font.style.label.family"], values["font.family.sans"]);
+  deepStrictEqual(values["font.style.subtitle.family"], values["font.family.sans"]);
+  deepStrictEqual(values["font.style.code.family"], values["font.family.mono"]);
+});
+
+test("font style descriptions carry em dashes, not escaped sequences", () => {
+  const styles = ["subtitle-emphasized", "body-sm", "label-regular"];
+  for (const [theme, doc] of Object.entries(designLanguages)) {
+    const font = doc["font"] as Record<string, unknown>;
+    const style = font["style"] as Record<string, Record<string, unknown>>;
+    for (const name of styles) {
+      const description = style[name]?.["$description"];
+      if (typeof description !== "string") {
+        throw new Error(`${theme}: ${name} description exists`);
+      }
+      assert.ok(description.includes("—"), `${theme}: ${name} renders an em dash`);
+      assert.equal(
+        description.includes("\\u2014"),
+        false,
+        `${theme}: ${name} has no literal escape`,
+      );
+    }
+  }
+});
+
+test("a brand body face reaches minimal's reading styles", () => {
+  const layer = {
+    $extends: "minimal",
+    font: { family: { body: { $value: "Brand Reading" } } },
+  } as ThemeDocument;
+  const { values } = resolveTheme(expandExtends(layer));
+  for (const style of ["body", "lead", "body-sm"]) {
+    deepStrictEqual(
+      values[`font.style.${style}.family`],
+      "Brand Reading",
+      `minimal ${style} must spend the body face`,
+    );
+  }
+  deepStrictEqual(values["font.style.label.family"], values["font.family.sans"]);
+});
 

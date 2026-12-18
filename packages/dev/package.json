@@ -1,7 +1,7 @@
 {
   "name": "@spinjs/dev",
-  "version": "0.3.1",
-  "description": "The Spin toolchain: bundler plugins, UnoCSS preset, theme engine, Studio, CLI, LSP, lints, and MCP server.",
+  "version": "0.4.0",
+  "description": "Design your theme in Spin Studio and check the styles you and your coding agent write as you build.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,44 +19,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./src/plugin/plugin.ts",
-      "default": "./src/plugin/plugin.ts"
-    },
     "./package.json": "./package.json",
-    "./vite": {
-      "types": "./src/plugin/plugin.ts",
-      "default": "./src/plugin/plugin.ts"
-    },
-    "./preset": {
-      "types": "./src/preset.ts",
-      "default": "./src/preset.ts"
-    },
-    "./preset/css": {
-      "types": "./src/preset-css.ts",
-      "default": "./src/preset-css.ts"
-    },
-    "./preset/elements": {
-      "types": "./src/elements.d.ts"
-    },
-    "./elements": {
-      "types": "./src/elements.d.ts"
-    },
-    "./elements/react": {
-      "types": "./src/elements-react.d.ts"
-    },
-    "./elements/solid": {
-      "types": "./src/elements-solid.d.ts"
-    },
-    "./elements/solid2": {
-      "types": "./src/elements-solid2.d.ts"
-    },
-    "./elements/svelte": {
-      "types": "./src/elements-svelte.d.ts"
-    },
-    "./elements/vue": {
-      "types": "./src/elements-vue.d.ts"
-    },
     "./theme": {
       "types": "./src/theme.ts",
       "default": "./src/theme.ts"
@@ -76,10 +39,6 @@
       "types": "./src/eslint.ts",
       "default": "./src/eslint.ts"
     },
-    "./compositions": {
-      "types": "./src/compositions.ts",
-      "default": "./src/compositions.ts"
-    },
     "./cli": {
       "types": "./src/cli/main.ts",
       "default": "./src/cli/main.ts"
@@ -87,10 +46,6 @@
     "./mcp": {
       "types": "./src/mcp/index.ts",
       "default": "./src/mcp/index.ts"
-    },
-    "./preset/plugin": {
-      "types": "./src/plugin/plugin.ts",
-      "default": "./src/plugin/plugin.ts"
     },
     "./plugin": {
       "types": "./src/plugin/index.ts",
@@ -135,45 +90,8 @@
   },
   "publishConfig": {
     "exports": {
-      ".": {
-        "types": "./dist/plugin/plugin.d.ts",
-        "default": "./dist/plugin/plugin.js"
-      },
       "./package.json": {
         "default": "./package.json"
-      },
-      "./vite": {
-        "types": "./dist/plugin/plugin.d.ts",
-        "default": "./dist/plugin/plugin.js"
-      },
-      "./preset": {
-        "types": "./dist/preset.d.ts",
-        "default": "./dist/preset.js"
-      },
-      "./preset/css": {
-        "types": "./dist/preset-css.d.ts",
-        "default": "./dist/preset-css.js"
-      },
-      "./preset/elements": {
-        "types": "./dist/elements.d.ts"
-      },
-      "./elements": {
-        "types": "./dist/elements.d.ts"
-      },
-      "./elements/react": {
-        "types": "./dist/elements-react.d.ts"
-      },
-      "./elements/solid": {
-        "types": "./dist/elements-solid.d.ts"
-      },
-      "./elements/solid2": {
-        "types": "./dist/elements-solid2.d.ts"
-      },
-      "./elements/svelte": {
-        "types": "./dist/elements-svelte.d.ts"
-      },
-      "./elements/vue": {
-        "types": "./dist/elements-vue.d.ts"
       },
       "./theme": {
         "types": "./dist/theme.d.ts",
@@ -194,10 +112,6 @@
         "types": "./dist/eslint.d.ts",
         "default": "./dist/eslint.js"
       },
-      "./compositions": {
-        "types": "./dist/compositions.d.ts",
-        "default": "./dist/compositions.js"
-      },
       "./cli": {
         "types": "./dist/cli/main.d.ts",
         "default": "./dist/cli/main.js"
@@ -205,10 +119,6 @@
       "./mcp": {
         "types": "./dist/mcp/index.d.ts",
         "default": "./dist/mcp/index.js"
-      },
-      "./preset/plugin": {
-        "types": "./dist/plugin/plugin.d.ts",
-        "default": "./dist/plugin/plugin.js"
       },
       "./plugin": {
         "types": "./dist/plugin/index.d.ts",
@@ -271,16 +181,8 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-icons": "66.10.5",
-    "@unocss/preset-wind4": "66.10.5",
-    "@unocss/transformer-directives": "66.10.5",
-    "@unocss/transformer-variant-group": "66.10.5",
     "hono": "^4.13.13",
     "oxc-parser": "^0.126.0",
-    "postcss": "^8.5.32",
-    "postcss-selector-parser": "^7.2.1",
-    "postcss-value-parser": "^4.2.0",
     "unplugin": "^3.4.0",
     "valibot": "catalog:",
     "zod": "^4.2.0"
@@ -290,22 +192,20 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@spinjs/build": "workspace:*",
     "@spinjs/diagnostics": "workspace:*",
-    "@spinjs/preset": "workspace:*",
+    "@spinjs/primitives": "workspace:*",
     "@spinjs/server": "workspace:*",
+    "@spinjs/spinnaret": "workspace:*",
     "@spinjs/theme": "workspace:*",
     "@types/react": "^19.0.0",
-    "@unocss/core": "66.10.5",
-    "@unocss/preset-attributify": "66.10.5",
-    "@unocss/preset-tagify": "66.10.5",
     "eslint": "^9.39.4",
     "magic-string": "^1.4.1",
     "solid-js": "^1.9.3"
   },
   "peerDependencies": {
-    "@spinjs/components": "workspace:*"
+    "@spinjs/spin": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@spinjs/components": {
+    "@spinjs/spin": {
       "optional": true
     }
   }

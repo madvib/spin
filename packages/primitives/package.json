@@ -1,0 +1,77 @@
+{
+  "name": "@spinjs/primitives",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The 27 control primitives as typed definitions, compiled by spinnaret.",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "default": "./src/primitives/index.ts",
+      "types": "./src/primitives/index.ts"
+    },
+    "./definitions": {
+      "default": "./src/definitions.ts",
+      "types": "./src/definitions.ts"
+    },
+    "./fixtures": {
+      "default": "./src/fixtures/index.ts",
+      "types": "./src/fixtures/index.ts"
+    },
+    "./catalog": {
+      "default": "./src/catalog.ts",
+      "types": "./src/catalog.ts"
+    },
+    "./*": {
+      "default": "./src/primitives/*.ts",
+      "types": "./src/primitives/*.ts"
+    },
+    "./elements": {
+      "types": "./src/elements.d.ts"
+    },
+    "./elements/react": {
+      "types": "./src/elements-react.d.ts"
+    },
+    "./elements/solid": {
+      "types": "./src/elements-solid.d.ts"
+    },
+    "./elements/solid2": {
+      "types": "./src/elements-solid2.d.ts"
+    },
+    "./elements/svelte": {
+      "types": "./src/elements-svelte.d.ts"
+    },
+    "./elements/vue": {
+      "types": "./src/elements-vue.d.ts"
+    },
+    "./contracts": {
+      "types": "./src/contracts.ts",
+      "default": "./src/contracts.ts"
+    },
+    "./primitive-sources": {
+      "types": "./src/primitive-sources.ts",
+      "default": "./src/primitive-sources.ts"
+    }
+  },
+  "scripts": {
+    "test": "bun test src/",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
+    "fmt": "bunx oxfmt@0.78.0 --write .",
+    "codegen": "bun run scripts/codegen-sources.ts"
+  },
+  "dependencies": {
+    "@spinjs/spinnaret": "workspace:*",
+    "@spinjs/theme": "workspace:*",
+    "postcss": "^8.5.32",
+    "postcss-selector-parser": "^7.2.1",
+    "postcss-value-parser": "^4.2.0"
+  },
+  "devDependencies": {
+    "solid-js": "1.9.19"
+  }
+}

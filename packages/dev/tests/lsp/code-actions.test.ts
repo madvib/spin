@@ -18,7 +18,7 @@ import shippedLanguage from "../../../theme/src/languages/editorial.json" with {
 };
 
 const UNKNOWN = "zzz-parity-missing";
-const TEXT = `<button {...s.Trigger({ base: "${UNKNOWN} gap-2" })}>Go</button>\n`;
+const TEXT = `<button {...s.Trigger({ base: "${UNKNOWN} group" })}>Go</button>\n`;
 
 test("a class in a style bag offers a quick fix that removes it", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-bag-action-"));
@@ -55,7 +55,7 @@ test("a class in a style bag offers a quick fix that removes it", async () => {
     const applied = line.slice(0, edit.range.start.character) +
       edit.newText +
       line.slice(edit.range.end.character);
-    deepStrictEqual(applied, '<button {...s.Trigger({ base: "gap-2" })}>Go</button>');
+    deepStrictEqual(applied, '<button {...s.Trigger({ base: "group" })}>Go</button>');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

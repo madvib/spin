@@ -1,106 +1,89 @@
-/**
- * Inline and full-page Playground embed wrapper:
- * - On `/docs/*` pages (`compact`): renders `<ExamplePreview>` immediately with
- *   an "Edit in Jibe" button that mounts `<SpinEmbed>` (`createJibeEmbed`) in place.
- * - On `/playground`: mounts `<SpinEmbed>` directly.
- */
 import { A } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
-import type { JSX } from "solid-js";
+import { createSignal, For, Show, type JSX } from "solid-js";
 import { CodeFrame } from "./code-frame.tsx";
 import { ExamplePreview } from "../playground/example-preview.tsx";
-import {
-  activeFileForFramework,
-  SpinEmbed,
-  type PlaygroundFramework,
-} from "../playground/jibe-playground.tsx";
-import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
+import { subjectFilePath, subjectSource } from "../playground/jibe-playground.tsx";
+import { FRAMEWORKS } from "../../examples/subjects.ts";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button, field } from "minimal-ui/primitives";
 
-export interface PlaygroundRecipe {
-  readonly id: string;
-  readonly title: string;
-  readonly subject: Subject;
-}
+const ROOT_CLASS = ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] });
+const COMPACT_HEADER_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+});
+const ACTIONS_CLASS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[3],
+});
+const TOGGLE_CLASS = cx(
+  button({ tone: "bare" }),
+  ui({
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface_raised,
+    paddingInline: tokens.spacing[2],
+    paddingBlock: tokens.spacing[1],
+    textStyle: "code",
+    states: { hover: { borderColor: tokens.color.border_strong } },
+  }),
+);
 
-export const PLAYGROUND_RECIPES: readonly PlaygroundRecipe[] = [
-  {
-    id: "elements-form",
-    title: "Invite Form",
-    subject: "fieldset",
-  },
-  {
-    id: "utilities-layout",
-    title: "Theme Token Inspector",
-    subject: "tokens",
-  },
-  {
-    id: "themes-dual-mode",
-    title: "Dialog & Form Actions",
-    subject: "dialog",
-  },
-];
 
-export function PlaygroundEmbed(props: {
-  readonly exampleId?: string;
-  readonly title?: string;
-  readonly compact?: boolean;
-  readonly framework?: PlaygroundFramework;
-  readonly height?: string;
-}): JSX.Element {
+const PLAYGROUND_LINK_CLASS = ui({
+  color: tokens.color.primary,
+  textDecorationLine: "none",
+  states: { hover: { textDecorationLine: "underline" } },
+});
+
+export function PlaygroundEmbed(): JSX.Element {
   const [showCode, setShowCode] = createSignal(false);
-  const recipe = () =>
-    PLAYGROUND_RECIPES.find((r) => r.id === props.exampleId) ??
-    PLAYGROUND_RECIPES[0]!;
+  const [framework, setFramework] = createSignal<(typeof FRAMEWORKS)[number]>(FRAMEWORKS[0]);
 
   return (
-    <div class="flex flex-col gap-2">
-      <Show
-        when={props.compact}
-        fallback={
-          <SpinEmbed
-            files={{}}
-            framework={props.framework ?? "solid"}
-            subject={recipe().subject}
-            activeFile={activeFileForFramework(props.framework ?? "solid")}
-            chrome="studio"
-            view="split"
-            height={props.height ?? "h-[26rem]"}
-          />
-        }
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="type-caption text-muted">
-            {props.title ?? recipe().title}
-          </span>
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowCode((v) => !v)}
-               class="bare cursor-pointer rounded-md border bg-surface-raised px-2 py-1 type-code hover:border-strong"
-            >
-              {showCode() ? "Hide markup" : "Show markup"}
-            </button>
-            <A
-              href="/playground"
-              class="text-primary no-underline hover:underline"
-            >
+    <div class={ROOT_CLASS}>
+      <div class={COMPACT_HEADER_CLASS}>
+        <select
+          aria-label="Example framework"
+          class={cx(field({ size: "sm" }), ui({ width: "auto" }))}
+          onChange={(event) => setFramework(FRAMEWORKS[event.currentTarget.selectedIndex]!)}
+        >
+          <For each={FRAMEWORKS}>
+            {(item) => <option value={item.id}>{item.label}</option>}
+          </For>
+        </select>
+        <div class={ACTIONS_CLASS}>
+          <button
+            type="button"
+            aria-expanded={showCode()}
+            onClick={() => setShowCode((shown) => !shown)}
+            class={TOGGLE_CLASS}
+          >
+            {showCode() ? "Hide source" : "Show source"}
+          </button>
+          <Show when={import.meta.env?.DEV}>
+            <A href={`/playground?framework=${framework().id}`} class={PLAYGROUND_LINK_CLASS}>
               Open in Playground →
             </A>
-          </div>
+          </Show>
         </div>
-        <ExamplePreview
-          kind="module"
-          url={`/examples/${props.framework ?? "solid"}/index.js`}
-          subject={recipe().subject}
-          height={props.height ?? "h-[22rem]"}
+      </div>
+      <ExamplePreview kind="module" url={`/examples/${framework().id}/index.js`} />
+      <Show when={showCode()}>
+        <CodeFrame
+          verbatim
+          code={subjectSource(framework().id, "styles")}
+          lang={framework().lang}
+          title={subjectFilePath(framework().id, "styles")}
         />
-        <Show when={showCode()}>
-          <CodeFrame
-            code={SUBJECT_HTML[recipe().subject].trim()}
-            lang="html"
-            title="Markup"
-          />
-        </Show>
       </Show>
     </div>
   );

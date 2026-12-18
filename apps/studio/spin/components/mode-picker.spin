@@ -1,5 +1,9 @@
 <script lang="ts">
-import { modePicker } from "@spinjs/components/mode-picker";
+import { icon } from "studio-ui/icons";
+import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
+import { modePicker } from "@spinjs/spin/machines";
 
 const s = modePicker({ syncDocument: false, hideWhenSingle: false });
 </script>
@@ -7,13 +11,13 @@ const s = modePicker({ syncDocument: false, hideWhenSingle: false });
 <span {...s.Root()}>
 <button
   data-testid="mode-button"
-  {...s.Trigger({ base: "bare inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface" })}
+  {...s.Trigger({ base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", height: tokens.spacing[8], width: tokens.spacing[8], alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.md, color: tokens.color.text_muted, transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}
 >
-  <span {...s.Icon({ base: "inline-flex h-4 w-4 items-center justify-center" })}>
-    <span class="inline-block i-lucide-sun h-4 w-4" show={s.next === "light"}></span>
-    <span class="inline-block i-lucide-moon h-4 w-4" show={s.next === "dark"}></span>
-    <span class="inline-block i-lucide-monitor h-4 w-4" show={s.next === "system"}></span>
+  <span {...s.Icon({ base: ui({ display: "inline-flex", height: tokens.spacing[4], width: tokens.spacing[4], alignItems: "center", justifyContent: "center" }) })}>
+    <span class={`${icon("sun", { size: "sm" })} ${ui({ display: "inline-block" })}`} show={s.next === "light"}></span>
+    <span class={`${icon("moon", { size: "sm" })} ${ui({ display: "inline-block" })}`} show={s.next === "dark"}></span>
+    <span class={`${icon("monitor", { size: "sm" })} ${ui({ display: "inline-block" })}`} show={s.next === "system"}></span>
   </span>
-  <span class="sr-only">{s.label}</span>
+  <span class={ui({ position: "absolute", width: 1, height: 1, overflow: "hidden", whiteSpace: "nowrap", clipPath: inset(pct(50)) })}>{s.label}</span>
 </button>
 </span>

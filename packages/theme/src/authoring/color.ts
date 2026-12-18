@@ -1,14 +1,6 @@
 /**
  * Colour authoring: inverting, mixing, and building ramps.
- *
- * The toolbox a theme author reaches for, as opposed to the parser and the
- * contrast oracle that validation uses. Reading a colour is pipeline work;
- * composing a new one is authoring work. Everything here depends downward on
- * `pipeline/color.ts` and on nothing else.
- *
- * `generateScale` interpolates in OKLab: lightness is a perceptual axis, so
- * stepping it produces a ramp that stays evenly stepped to the eye, and gamut
- * clipping cannot reorder two neighbouring steps.
+ * `generateScale` interpolates in OKLab so steps stay perceptually even.
  */
 
 import {
@@ -25,16 +17,7 @@ export function invertColor(input: string): string {
   return formatHex({ r: 255 - r, g: 255 - g, b: 255 - b, a: 1 });
 }
 
-/**
- * Mix `a` toward `b` by `amount` (0 keeps `a`, 1 gives `b`) in gamma-encoded
- * sRGB, matching CSS `color-mix(in srgb, A, B)` channel for channel.
- *
- * Gamma space, not linear light: the output of this package is CSS a browser
- * renders, so the arithmetic has to agree with the arithmetic the browser will
- * do. A designer picking a hover tint in Figma gets the same number.
- * Linear-light blending is still used where it is genuinely the right space —
- * see `relativeLuminance` for WCAG contrast.
- */
+/** Mix `a` toward `b` by `amount` (0 keeps `a`, 1 gives `b`) in gamma-encoded sRGB (CSS `color-mix`). */
 export function mixColors(a: string, b: string, amount = 0.5): string {
   if (a === b) return formatHex(parseColor(a));
   const from = parseColor(a);
@@ -50,13 +33,9 @@ export function mixColors(a: string, b: string, amount = 0.5): string {
 }
 
 /**
- * Build a `steps`-long ramp from black to white tinted with `base`'s hue.
- *
- * Lightness walks OKLab L linearly from 0 to 1, so the ends are exactly black
- * and white and relative luminance rises strictly across the array whatever
- * `base` is. Chroma follows a sine hump — the base's chroma at mid-ramp, fading
- * to nothing at both ends — which keeps the near-black and near-white steps
- * from reading as saturated navy and pale cyan.
+ * Build a `steps`-long black→white ramp tinted with `base`'s hue: OKLab L walks
+ * 0→1 (ends exactly black/white, luminance strictly rising); chroma follows a
+ * sine hump so the end steps stay unsaturated.
  */
 export function generateScale(base: string, steps = 11): string[] {
   if (!Number.isInteger(steps) || steps < 0) {

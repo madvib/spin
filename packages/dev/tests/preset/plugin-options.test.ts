@@ -15,42 +15,11 @@ async function stylesheetStage(
   stages: readonly ViteOptions[],
 ): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
 
-test("classless: false is a loud error, not a silent option", async () => {
-  // The toggle is removed, not deprecated: passing it must fail loudly
-  // rather than silently switching the build to class selectors.
-  const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
-  try {
-    await mkdir(join(root, "src"));
-    await writeFile(
-      join(root, "src", "index.html"),
-      "<button>Ship</button>\n",
-      "utf8",
-    );
-    const stages = spin.vite({
-      themes: { brand: designLanguages.editorial },
-      classless: false,
-      content: { filesystem: [`${root}/src/**/*.html`] },
-    } as never) as unknown as ViteOptions[];
-    const plugin = await stylesheetStage(stages);
-    plugin.configResolved?.({ root, command: "serve" });
-    const id = await plugin.resolveId!("uno.css");
-    assert(id);
-    await assert.rejects(
-      async () => {
-        await plugin.load!(id);
-      },
-      /classless.*removed/,
-      "passing the removed toggle must fail with the removal message",
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("verbatim themes replace the whole stack, disk included", async () => {
   const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
@@ -59,7 +28,7 @@ test("verbatim themes replace the whole stack, disk included", async () => {
     await mkdir(join(root, "spin"));
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
       "utf8",
     );
     await mkdir(join(root, "spin", "disk"));
@@ -74,7 +43,7 @@ test("verbatim themes replace the whole stack, disk included", async () => {
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "serve" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(
@@ -97,7 +66,12 @@ test("extends layers the brand under the local disk, fork by name", async () => 
     await mkdir(join(root, "spin"));
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
+      "utf8",
+    );
+    await writeFile(
+      join(root, "src", "app.ts"),
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "brand-ui/tokens";\nexport const a = ui({ color: tokens.color.primary });\n',
       "utf8",
     );
     const fork = JSON.parse(JSON.stringify(designLanguages.editorial)) as Record<
@@ -115,11 +89,11 @@ test("extends layers the brand under the local disk, fork by name", async () => 
     );
     const stages = spin.vite({
       config: { themes: { brand: designLanguages.editorial } },
-      content: { filesystem: [`${root}/src/**/*.html`] },
+      content: { filesystem: [`${root}/src/**/*.html`, `${root}/src/**/*.ts`] },
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "serve" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert(typeof css === "string", "the sheet generates");
@@ -136,78 +110,7 @@ test("extends layers the brand under the local disk, fork by name", async () => 
   }
 });
 
-test("shortcuts.json beside the brands compiles and satisfies the strict gate", async () => {
-  const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
-  try {
-    await mkdir(join(root, "src"));
-    await mkdir(join(root, "spin", "local"), { recursive: true });
-    await writeFile(
-      join(root, "src", "index.html"),
-      '<div class="stack">hi</div>\n',
-      "utf8",
-    );
-    await writeFile(
-      join(root, "spin", "local", "tokens.json"),
-      JSON.stringify(designLanguages.minimal),
-      "utf8",
-    );
-    await writeFile(
-      join(root, "spin", "shortcuts.json"),
-      JSON.stringify({ stack: "flex flex-col gap-4" }),
-      "utf8",
-    );
-    const stages = spin.vite({
-      content: { filesystem: [`${root}/src/**/*.html`] },
-    }) as unknown as ViteOptions[];
-    const plugin = await stylesheetStage(stages);
-    plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
-    assert(id);
-    const css = await plugin.load!(id);
-    assert(typeof css === "string", "the sheet generates");
-    assert(
-      css.includes(".stack"),
-      "the file's shortcut compiles to a rule",
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
-test("a malformed shortcuts.json fails the build naming the file", async () => {
-  const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
-  try {
-    await mkdir(join(root, "src"));
-    await mkdir(join(root, "spin", "local"), { recursive: true });
-    await writeFile(
-      join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
-      "utf8",
-    );
-    await writeFile(
-      join(root, "spin", "local", "tokens.json"),
-      JSON.stringify(designLanguages.minimal),
-      "utf8",
-    );
-    await writeFile(join(root, "spin", "shortcuts.json"), "{ not json", "utf8");
-    const stages = spin.vite({
-      content: { filesystem: [`${root}/src/**/*.html`] },
-    }) as unknown as ViteOptions[];
-    const plugin = await stylesheetStage(stages);
-    plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
-    assert(id);
-    await assert.rejects(
-      async () => {
-        await plugin.load!(id);
-      },
-      /shortcuts\.json is invalid/,
-      "the build refuses half a table",
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("a code file inside the themes directory is warned about, not compiled", async () => {
   const root = await mkdtemp(join(import.meta.dir, ".tmp-"));
@@ -216,7 +119,7 @@ test("a code file inside the themes directory is warned about, not compiled", as
     await mkdir(join(root, "spin", "local"), { recursive: true });
     await writeFile(
       join(root, "src", "index.html"),
-      '<div class="flex">hi</div>\n',
+      '<div>hi</div>\n',
       "utf8",
     );
     await writeFile(
@@ -230,7 +133,7 @@ test("a code file inside the themes directory is warned about, not compiled", as
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const warnings: string[] = [];
     const warn = console.warn;

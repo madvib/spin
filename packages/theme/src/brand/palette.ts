@@ -1,18 +1,4 @@
-/**
- * Seeding a palette from one primary: the hero path of Step 3.
- *
- * The author names one color — the brand's mark — and this builds the whole
- * ink story over the design language the brand already names: the neutral
- * ramp tinted by the seed's hue, the semantic fills darkened out of the
- * seed toward their own hues where they are too close, every fill paired
-  * with readable ink in both modes, and the `modes` root declaring both.
-  * The result is a sparse `color.*` layer over the language, never a full
-  * document: the caller sets `$extends` and writes only what this returns.
- *
- * Floors are validated before write — a seeded palette that fails its own
- * contrast never lands — and the refusal carries the issues in the judge's
- * own words, so the caller can show why instead of writing anyway.
- */
+/** Seeding a palette from one primary; floors are judged before write. */
 
 import {
   contrastRatio,
@@ -20,13 +6,13 @@ import {
   oklabToRgb,
   parseColor,
   rgbToOklab,
-  type Rgb,
 } from "../pipeline/color.ts";
 import { generateScale } from "../authoring/color.ts";
 import { legibilityFloors } from "../contract/roles.ts";
 import { parseTokens } from "../pipeline/parse.ts";
 import { indexTree, resolveAliases } from "../pipeline/resolve.ts";
 import { mergeThemeDocuments } from "../merge.ts";
+import { baseDocument } from "../base-document.ts";
 import { designLanguages, isDesignLanguage } from "../languages/index.ts";
 import { treeInMode } from "../modes.ts";
 import type { ThemeDocument } from "../pipeline/types.ts";
@@ -53,14 +39,6 @@ export interface SeededPalette {
 const INK_LIGHT = "#ffffff";
 const INK_DARK = "#111923";
 const SURFACE_DARK = "#0d121a";
-
-function clampByte(value: number): number {
-  return Math.min(255, Math.max(0, Math.round(value)));
-}
-
-function hexOf(color: Rgb): string {
-  return formatHex({ r: clampByte(color.r), g: clampByte(color.g), b: clampByte(color.b), a: 1 });
-}
 
 const STEP_INDEX: Record<string, number> = {
   // generateScale runs black→white; the ladder runs 50 = lightest.
@@ -99,7 +77,7 @@ function familyFill(seedHex: string, referenceHex: string, lightness: number, ch
   // A seed on the fill's own hue deepens it instead, so the two stay apart.
   const depth = near ? Math.min(0.42, lightness) : lightness;
   const weight = near ? chroma + 0.04 : chroma;
-  return hexOf(oklabToRgb(depth, weight * Math.cos(hue), weight * Math.sin(hue)));
+  return formatHex(oklabToRgb(depth, weight * Math.cos(hue), weight * Math.sin(hue)));
 }
 
 /** A fill nudged until the better ink clears the floor — or the best miss. */
@@ -120,7 +98,7 @@ function clearsFill(seedHex: string, referenceHex: string, lightness: number, ch
 /** A dark-mode ink for a light fill: the fill's own hue, lifted to read on dark. */
 function darkInk(lightHex: string): string {
   const lab = labOf(lightHex);
-  return hexOf(oklabToRgb(0.82, lab.a * 0.7, lab.b * 0.7));
+  return formatHex(oklabToRgb(0.82, lab.a * 0.7, lab.b * 0.7));
 }
 
 /** The ink on a fill: white unless white itself fails there. */
@@ -132,32 +110,38 @@ function inkOn(fill: string): string {
     : INK_DARK;
 }
 
-/**
- * The `color.*` layer a primary seeds, judged before write.
- *
- * The neutral ramp follows the neutral seed (or the primary when none is
- * named); the semantics follow the seed's chroma but keep their own hues.
-  * Every leaf carries its dark `$modes` value, because the composition serves
-  * both modes. The layer is diffed against the language — only diverged leaves
-  * are kept — so two brands from one design language leave with different
- * palettes.
- */
+const BASE_PARENT = "base";
+
+/** The parent a brand `$extends` names: a shipped language, or the bare base document. */
+export function brandParentDocument(name: string): ThemeDocument | undefined {
+  if (name === BASE_PARENT) return baseDocument;
+  return isDesignLanguage(name) ? designLanguages[name] : undefined;
+}
+
+export function brandParentNames(): string[] {
+  return [...Object.keys(designLanguages), BASE_PARENT];
+}
+
+/** The sparse `color.*` layer a primary seeds, judged before write. */
 export function seedPalette(
   language: string,
   seed: PaletteSeed,
 ): SeededPalette {
-  if (!isDesignLanguage(language)) {
+  const parent = brandParentDocument(language);
+  if (parent === undefined) {
     return {
       layer: undefined,
       issues: [
-        `unknown design language "${language}" — expected one of ${Object.keys(designLanguages).join(", ")}`,
+        `unknown design language "${language}" — expected one of ${brandParentNames().join(", ")}`,
       ],
     };
   }
-  const parent = designLanguages[language];
+  if (typeof seed?.primary !== "string") {
+    return { layer: undefined, issues: [`"${seed?.primary}" is not a color this package can read`] };
+  }
   let primary: string;
   try {
-    primary = hexOf(parseColor(seed.primary));
+    primary = formatHex(parseColor(seed.primary));
   } catch {
     return { layer: undefined, issues: [`"${seed.primary}" is not a color this package can read`] };
   }
@@ -175,7 +159,7 @@ export function seedPalette(
   for (const step of Object.keys(STEP_INDEX)) {
     light[`neutral.${step}`] = rampStep(neutralSeed, step);
     const lab = labOf(light[`neutral.${step}`] as string);
-    dark[`neutral.${step}`] = hexOf(oklabToRgb(1 - lab.L * 0.92, lab.a * 0.9, lab.b * 0.9));
+    dark[`neutral.${step}`] = formatHex(oklabToRgb(1 - lab.L * 0.92, lab.a * 0.9, lab.b * 0.9));
   }
   light["primary"] = primary;
   dark["primary"] = darkInk(primary);
@@ -201,48 +185,55 @@ export function seedPalette(
   // deepened until it reads, rather than the fill itself.
   const linkLight = clearsFill(primary, primary, primaryLab.L, chroma);
   const linkDark = darkInk(linkLight);
+  const leaf = (value: unknown, darkValue: unknown) => ({
+    $value: value,
+    $modes: { dark: darkValue },
+  });
+  const typedLeaf = (value: unknown, darkValue: unknown) => ({
+    $type: "color",
+    ...leaf(value, darkValue),
+  });
+  const onLeaf = (name: string) =>
+    typedLeaf(inkOn(light[name] as string), inkOn(dark[name] as string));
   const color: Record<string, unknown> = {
     $type: "color",
-    primary: { $value: light["primary"], $modes: { dark: dark["primary"] } },
-    secondary: { $value: light["neutral.800"], $modes: { dark: dark["neutral.800"] } },
-    accent: { $value: light["accent"], $modes: { dark: dark["accent"] } },
+    primary: leaf(light["primary"], dark["primary"]),
+    secondary: leaf(light["neutral.800"], dark["neutral.800"]),
+    accent: leaf(light["accent"], dark["accent"]),
     neutral: Object.fromEntries(
       Object.keys(STEP_INDEX).map((step) => [
         step,
-        { $value: light[`neutral.${step}`], $modes: { dark: dark[`neutral.${step}`] } },
+        leaf(light[`neutral.${step}`], dark[`neutral.${step}`]),
       ]),
     ),
     semantic: Object.fromEntries(
       Object.keys(semantics).map((name) => [
         name,
-        { $value: light[`semantic.${name}`], $modes: { dark: dark[`semantic.${name}`] } },
+        leaf(light[`semantic.${name}`], dark[`semantic.${name}`]),
       ]),
     ),
-    surface: { $value: "{color.neutral.50}", $modes: { dark: SURFACE_DARK } },
-    "surface-sunken": { $value: "{color.neutral.100}", $modes: { dark: "{color.neutral.200}" } },
-    "surface-raised": { $value: "#ffffff", $modes: { dark: "#18202a" } },
-    text: { $value: "{color.neutral.900}", $modes: { dark: "#f3f5f8" } },
-    "text-muted": { $value: "{color.neutral.600}", $modes: { dark: "#999fa7" } },
-    border: { $value: "{color.neutral.200}", $modes: { dark: "#1d242f" } },
-    scrim: { $value: "rgb(15 19 30 / 45%)", $modes: { dark: "rgb(15 19 30 / 60%)" } },
-    "on-primary": { $type: "color", $value: light["on-primary"], $modes: { dark: dark["on-primary"] } },
-    "focus-ring": { $value: linkLight, $modes: { dark: linkDark } },
-    link: { $value: linkLight, $modes: { dark: linkDark } },
-    "on-secondary": { $type: "color", $value: inkOn(light["secondary"] as string), $modes: { dark: inkOn(dark["secondary"] as string) } },
-    "on-accent": { $type: "color", $value: inkOn(light["accent"] as string), $modes: { dark: inkOn(dark["accent"] as string) } },
+    surface: leaf("{color.neutral.50}", SURFACE_DARK),
+    "surface-sunken": leaf("{color.neutral.100}", "{color.neutral.200}"),
+    "surface-raised": leaf("#ffffff", "#18202a"),
+    text: leaf("{color.neutral.900}", "#f3f5f8"),
+    "text-muted": leaf("{color.neutral.600}", "#999fa7"),
+    border: leaf("{color.neutral.200}", "#1d242f"),
+    scrim: leaf("rgb(15 19 30 / 45%)", "rgb(15 19 30 / 60%)"),
+    "on-primary": typedLeaf(light["on-primary"], dark["on-primary"]),
+    "focus-ring": leaf(linkLight, linkDark),
+    link: leaf(linkLight, linkDark),
+    "on-secondary": onLeaf("secondary"),
+    "on-accent": onLeaf("accent"),
     selected: { $type: "color", $value: "{color.text}" },
     "on-selected": { $type: "color", $value: "{color.surface}" },
-    "on-semantic-success": { $type: "color", $value: inkOn(light["semantic.success"] as string), $modes: { dark: inkOn(dark["semantic.success"] as string) } },
-    "on-semantic-warning": { $type: "color", $value: inkOn(light["semantic.warning"] as string), $modes: { dark: inkOn(dark["semantic.warning"] as string) } },
-    "on-semantic-error": { $type: "color", $value: inkOn(light["semantic.error"] as string), $modes: { dark: inkOn(dark["semantic.error"] as string) } },
-    "on-semantic-info": { $type: "color", $value: inkOn(light["semantic.info"] as string), $modes: { dark: inkOn(dark["semantic.info"] as string) } },
-    field: { $type: "color", $value: "#ffffff", $modes: { dark: "#1d242f" } },
-    "border-strong": {
-      $value: light["neutral.400"],
-      $modes: { dark: dark["neutral.400"] },
-    },
-    disabled: { $value: "{color.neutral.200}", $modes: { dark: "{color.neutral.200}" } },
-    "on-disabled": { $type: "color", $value: "{color.neutral.600}", $modes: { dark: "{color.neutral.600}" } },
+    "on-semantic-success": onLeaf("semantic.success"),
+    "on-semantic-warning": onLeaf("semantic.warning"),
+    "on-semantic-error": onLeaf("semantic.error"),
+    "on-semantic-info": onLeaf("semantic.info"),
+    field: typedLeaf("#ffffff", "#1d242f"),
+    "border-strong": leaf(light["neutral.400"], dark["neutral.400"]),
+    disabled: leaf("{color.neutral.200}", "{color.neutral.200}"),
+    "on-disabled": typedLeaf("{color.neutral.600}", "{color.neutral.600}"),
   };
   // The disabled pair is ramp positions, not derived fills: if the seeded
   // ramp compresses them below the floor in either mode, resolve each mode's

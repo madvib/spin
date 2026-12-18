@@ -1,6 +1,8 @@
 <script lang="ts">
-import { toggleGroup } from "@spinjs/components/toggle-group";
-
+import { icon } from "studio-ui/icons";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "studio-ui/tokens";
+import { toggleGroup } from "@spinjs/spin/machines";
 const s = toggleGroup({
   items: [
     { value: "left", label: "Left" },
@@ -10,18 +12,18 @@ const s = toggleGroup({
 });
 </script>
 
-<div role="group" aria-label="Drawer edge" {...s.Root({ base: "row-sm gap-2" })}>
-  <span class="text-muted">Drawer</span>
+<div role="group" aria-label="Drawer edge" {...s.Root({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
+  <span class={ui({ color: tokens.color.text_muted })}>Drawer</span>
   <template for={s.getItems()} as={row} key={row.value}>
     <button
       data-edge={row.value}
       {...s.Item(row, {
-        base: "row-sm whitespace-nowrap rounded-control border px-2 py-1 type-label cursor-pointer transition-colors duration-fast bg-secondary text-on-secondary",
-        on: "border-primary",
+        base: `${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], borderWidth: tokens.border.width, borderStyle: "solid", backgroundColor: tokens.color.secondary, cursor: "pointer", transitionDuration: tokens.motion.duration.fast, transitionProperty: "colors", paddingInline: tokens.spacing[2], paddingBlock: tokens.spacing[1], borderRadius: tokens.radius.control, whiteSpace: "nowrap", textStyle: "label", color: tokens.color.on_secondary })}`,
+        on: ui({ borderColor: tokens.color.primary }),
       })}
     >
-      <span class="inline-block icon-sm i-lucide-panel-left" aria-hidden="true" show={row.value === "left"}></span>
-      <span class="inline-block icon-sm i-lucide-panel-right" aria-hidden="true" show={row.value === "right"}></span>
+      <span class={cx(icon("panel-left", { size: "sm" }), "inline-block")} aria-hidden="true" show={row.value === "left"}></span>
+      <span class={cx(icon("panel-right", { size: "sm" }), "inline-block")} aria-hidden="true" show={row.value === "right"}></span>
       <span>{row.label}</span>
     </button>
   </template>

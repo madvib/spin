@@ -35,7 +35,7 @@ afterEach(async () => {
 
 async function stylesheetStage(stages: readonly ViteOptions[]): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -82,23 +82,6 @@ async function fixture(): Promise<string> {
   return root;
 }
 
-test("a design system's stylesFile and layered primitives drive CSS without a local entry", async () => {
-  const root = await fixture();
-  const stages = spin.vite({
-    content: { filesystem: [`${root}/src/**/*.html`] },
-  }) as unknown as ViteOptions[];
-  const plugin = await stylesheetStage(stages);
-  plugin.configResolved?.({ root, command: "build" });
-
-  const css = (await plugin.load!("/__uno.css")) as string;
-  const primitives = css.split("/* layer: primitives */")[1]?.split("/* layer:")[0] ?? "";
-  assert(/\.callout\b/.test(primitives), `missing DS primitive sheet:\n${primitives}`);
-  const badgeRules = [...primitives.matchAll(/\.ds-badge[^{]*\{[^}]*\}/g)]
-    .map((match) => match[0] ?? "");
-  assert(badgeRules.length > 0, `missing nested DS primitive sheet:\n${primitives}`);
-  assert(badgeRules.some((rule) => rule.includes("var(--spacing-4)")), "child DS sheet wins");
-  assert(badgeRules.every((rule) => !rule.includes("var(--spacing-2)")), "parent DS sheet is overridden");
-});
 
 test("a design system's prefix and componentsDir control the compiled tag", async () => {
   const root = await fixture();

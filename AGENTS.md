@@ -9,8 +9,8 @@ to build from, and oracles that mechanically verify the result.
 1. **The theme is the only way to style.** No inline styles, no ad-hoc CSS
    files, no one-off hex values. If a visual decision exists, it exists as a
    theme token.
-2. **UnoCSS is the only way to apply styles.** Utility classes only. No
-   `<style>` blocks, no CSS modules, no runtime style injection.
+2. **Typed calls are the only way to apply styles.** `ui()`, patterns, and primitives only. No
+   `<style>` blocks, no CSS modules, no runtime style injection, no string class names.
 3. **Primitives are the only way to build components.** No ad-hoc markup
    assemblies that duplicate a primitive's behavior.
 4. **Design tokens are the only values.** Colors, spacing, radii, shadows,
@@ -41,11 +41,19 @@ to build from, and oracles that mechanically verify the result.
   the language it describes) and `apps/docs/src/content/` (the public
   documentation site's markdown copy modules).
 
-### Comment etiquette
+### Comments: minimal by default
 
-Comments carry **invariants the code cannot state**: why an ordering matters,
-what a workaround compensates for, the contract a caller must hold. Nothing
-else. Specifically **not in the repo**:
+Do not add explanatory comments. Aim for effectively none. Only keep a comment
+that is load-bearing: a non-obvious invariant, a subtle correctness reason, or
+a "why it must be this way" the code cannot express on its own (an ordering
+constraint, a workaround's reason, a contract a caller must hold). Everything
+else — restating what the code does, section banners, narration of obvious
+steps, tutorial asides, TODO chatter — makes the code worse and must be stripped.
+
+Agents over-comment by default; consciously resist it. When in doubt, leave the
+comment out. If deleting a comment would not mislead a reader, delete it.
+
+Never in the repo:
 
 - **Strategy and rationale** — why the architecture is shaped this way, what was
   considered and rejected, how the pieces relate as a system. That lives in the
@@ -54,43 +62,26 @@ else. Specifically **not in the repo**:
 - **Changelogs and history** — "fixed the X bug", "previously this did Y", issue
   numbers, dates. Git records what changed; a comment explaining that a line
   used to be different is stale the moment it is written.
-- **Narration of the obvious** — restating what the next line does, section
-  banners over three lines of code, tutorial asides.
 - **Cross-file signposting** — "see other-file.ts for how this is used". Links
   rot; the type system and tests carry the contract.
-
-Terse, attached to the code it constrains, and load-bearing. If deleting a
-comment would not mislead a reader, delete it.
-
-## Comments
-
-Terse and professional. A comment describes the thing it annotates: a
-precondition, a consequence, a reason the code cannot state itself.
-
-It does not narrate a decision, ask a question, record a change, or refer to
-another module, a file, an application, or a conversation. It does not restate
-the path of the file it sits in.
-
-A file header says what the file is, in one line, and stops.
-
-Reasoning that does not become a rule does not get written down. If a decision
-needs a paragraph of justification it belongs in a commit message, which is
-where history lives.
+- **Conversation references** — another module, application, or conversation;
+  questions; narrated decisions. If a decision needs a paragraph of
+  justification it belongs in a commit message, where history lives.
 
 ## Packages
 
 | Package              | Role                                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------------------------- |
 | `@spinjs/components` | The machine components and reactive runtime (`/runtime`, `/react`, `/solid`, `/controller`, plus per-component subpaths). |
-| `@spinjs/dev`        | The published toolchain: themes, the preset and `spin` plugin, Studio, the daemon, lints, LSP, CLI, and MCP server. |
+| `@spinjs/dev`        | The published toolchain: themes, the `spin` plugin, Studio, the daemon, lints, LSP, CLI, and MCP server. |
 
-Public subpaths: `@spinjs/dev/vite`, `/preset`, `/theme`, `/diagnostics`, `/eslint`, `/cli`, `/mcp`, `/lsp`, `/api`, `/skill`, `/compositions`, `/examples`. Internal workspace layers (`@spinjs/{theme,preset,diagnostics,server,build}`) stay `private: true` and bundle into `@spinjs/dev`.
+Public subpaths: `@spinjs/dev/vite`, `/theme`, `/diagnostics`, `/eslint`, `/cli`, `/mcp`, `/lsp`, `/api`, `/skill`, `/examples`. Internal workspace layers (`@spinjs/{theme,spinnaret,primitives,diagnostics,server,build}`) stay `private: true` and bundle into `@spinjs/dev`.
 
 ### The element library
 
-The primitives are a layer, not a package: they live in `packages/preset/src/rules/primitives/` — one file per element, beside the examples that show it. There are no component stylesheets; an element ships by being matched.
+The primitives live in `packages/primitives/`: typed definitions in `src/primitives/` (one file per element, beside the fixtures that show it), and the frozen stylesheets they were migrated from in `src/sheets/` with the manifest that states each element's contract with the theme. New behavior goes in the typed definitions; the sheets exist only so projects can fork a primitive's CSS.
 
-Each element's contract with the theme is written down in `packages/preset/src/rules/primitives/manifest.ts`, and `bun run codegen` derives that manifest by probing the rules themselves, so the manifest cannot disagree with the code that produces it. The lint plugin and the docs site read that manifest; nothing maintains a second list.
+The lint plugin and the docs site read that manifest; nothing maintains a second list.
 
 Supporting trees:
 
@@ -108,10 +99,10 @@ Supporting trees:
 
 - A module outside `@spinjs/theme` MUST NOT hardcode a token value. Read it
   from the theme.
-- Only `@spinjs/preset` references UnoCSS internals.
+- Nothing references UnoCSS. It is not installed; icons resolve through `@spinjs/spinnaret/icons` and the `@iconify-json/*` data packages.
 - Only `@spinjs/server` reads or writes a project's files on disk.
 - `@spinjs/diagnostics` MUST NOT re-implement theme resolution; it asks `@spinjs/theme`.
-  Dependencies point downward: `dev` → `{build,server,diagnostics,preset,theme}`
+  Dependencies point downward: `dev` → `{build,server,diagnostics,spinnaret,primitives,theme}`
   and `components`; `@spinjs/components/runtime` depends on no workspace package.
 - Every package owns its `package.json`, exports from `src/` subpaths during
   development (`publishConfig.exports` swaps in `dist/` for published packages),

@@ -13,23 +13,13 @@
  */
 
 import { checkClosedVocabulary } from "./closed-vocabulary.ts";
-import { checkUtilitiesZone, projectStrictness } from "./zone.ts";
+import { classSiteRemovalOf, classSitesOf } from "./class-sites.ts";
+import { suggestTypeStyle } from "./type-style.ts";
+import { coreName } from "./semantic.ts";
 import { THEME_STYLE_PROPERTIES } from "./vocabulary.ts";
-import {
-  DEFAULT_SEMANTIC_OPTIONS,
-  type Facts,
-  type Finding,
-  type SemanticOptions,
-  type SemanticTags,
-  type Strictness,
-} from "./core.ts";
-import { checkNoHandwrittenTokens, checkNoUnpairedInk } from "./pairing.ts";
-import { checkNoRedundantClass } from "./no-redundant-class.ts";
-import { checkPreferElement } from "./prefer-element.ts";
-import { checkPreferThemeValue, checkTypeStyleClashes } from "./prefer-theme-value.ts";
-import type { EngineAnswers } from "./engine-types.ts";
-import { factsForFile, isFileInScope, rootOf } from "./provider.ts";
-import { ancestorsOf } from "./scope.ts";
+import type { Finding } from "./core.ts";
+import { checkNoHandwrittenTokens } from "./pairing.ts";
+import { factsForFile, isFileInScope } from "./provider.ts";
 /* ------------------------------------------------------------ the shapes -- */
 
 /**
@@ -60,8 +50,6 @@ export interface GateNode {
 export interface GateContext {
   /** The file being linted, absolute. */
   filename?: string;
-  /** What the style engine answers. The linter host fills it once per run. */
-  answers?: EngineAnswers;
   /** The rule's options, as the configuration gave them. */
   options?: unknown[];
   /**
@@ -813,7 +801,7 @@ function dynamicPrefixInterpolations(node: GateNode): string[] {
 }
 
 /** The classes of an element, as the core reads them. */
-function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
+function classFacts(node: GateNode, sourceText?: string) {
   const literal = literalOf(node);
   const branches = expressionBranches(node);
   const siblingResting = siblingContextClasses(node);
@@ -834,47 +822,10 @@ function classFacts(node: GateNode, _facts?: Facts, sourceText?: string) {
       ? undefined
       : tokensOf(literal.text, literal.start),
     attributeRange,
-    ancestors: ancestorsOf(node),
     position: positionOf(node),
   };
 }
 
-type FactsNode = ReturnType<typeof classFacts>;
-
-/** The core's view of an element wearing its resting classes (including sibling `class`). */
-function restingFacts(base: FactsNode): FactsNode {
-  return { ...base, classes: base.resting };
-}
-
-/** Filter findings to classes owned by this attribute node. */
-function filterOwnFindings(base: FactsNode, findings: readonly Finding[]): Finding[] {
-  return findings.filter((finding) => {
-    const cls = finding.data["cls"];
-    return cls === undefined || base.ownClasses.has(cls);
-  });
-}
-
-/** Run a check across resting and each conditional branch, deduplicated. */
-function checkAcrossBranches(
-  base: FactsNode,
-  check: (node: FactsNode) => Finding[],
-): Finding[] {
-  const seen = new Set<string>();
-  const out: Finding[] = [];
-  const branches = [
-    base.resting,
-    ...base.conditional.map((branch) => [...base.resting, ...branch]),
-  ];
-  for (const branch of branches) {
-    for (const finding of filterOwnFindings(base, check({ ...base, classes: branch }))) {
-      const key = `${finding.messageId}:${JSON.stringify(finding.data)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(finding);
-    }
-  }
-  return out;
-}
 
 function carriesClasses(node: GateNode): boolean {
   return (
@@ -1075,70 +1026,6 @@ function report(
   }
 }
 
-/* ------------------------------------------------------------ the options -- */
-
-const STRICTNESS: readonly Strictness[] = ["strict", "balanced", "lenient"];
-const SEMANTIC_TAGS: readonly SemanticTags[] = [
-  "all",
-  "native",
-  "spin",
-  "none",
-];
-
-/** The one of `allowed` a value is, if it is one of them. */
-function oneOf<T extends string>(
-  value: unknown,
-  allowed: readonly T[],
-): T | undefined {
-  return allowed.find((candidate) => candidate === value);
-}
-
-/**
- * The dial the semantic rules read, from the configuration.
- *
- * The options arrive the way every linter delivers them: as the rule's
- * first option, in `context.options`. The first option is the object the
- * dials live in, so `{ strictness, semanticTags }` is what a
- * configuration writes.
- */
-export function semanticOptions(context: GateContext): SemanticOptions {
-  const raw = (context.options?.[0] ?? {}) as {
-    strictness?: unknown;
-    semanticTags?: unknown;
-  };
-  const filename = context.filename;
-  const projectLevel = filename === undefined || filename === ""
-    ? undefined
-    : projectStrictness(rootOf(filename));
-  return {
-    strictness: oneOf(raw.strictness, STRICTNESS) ??
-      projectLevel ??
-      DEFAULT_SEMANTIC_OPTIONS.strictness,
-    semanticTags: oneOf(raw.semanticTags, SEMANTIC_TAGS) ??
-      DEFAULT_SEMANTIC_OPTIONS.semanticTags,
-  };
-}
-
-/** The options the semantic rules accept. */
-const SEMANTIC_SCHEMA: GateSchema[] = [
-  {
-    type: "object",
-    properties: {
-      strictness: {
-        enum: [...STRICTNESS],
-        description:
-          "Which tiers count as painting over the element's own decision.",
-      },
-      semanticTags: {
-        enum: [...SEMANTIC_TAGS],
-        description:
-          "Which tags the rules treat as semantic: native elements, spin's own, both, or neither.",
-      },
-    },
-    additionalProperties: false,
-  },
-];
-
 /* -------------------------------------------------------------- the rules -- */
 
 /**
@@ -1188,146 +1075,10 @@ function routedVisitors(
 }
 
 /**
- * Disallow a class that says what the element already says.
+ * Disallow literal classes outside the typed vocabulary and icon collections.
  *
- * Dead weight: the class sets a property the element sets too, and it sets
- * it to the value the element already has. It changes nothing, so it can be
- * dropped — and the rule drops it.
- */
-const noRedundantClass: GateRule = {
-  meta: {
-    type: "problem",
-    fixable: "code",
-    docs: {
-      description:
-        "Disallow a class that sets what the element already sets, and drop it.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      redundant:
-        "`{{cls}}` sets `{{properties}}` to what `<{{tag}}>` already sets. Drop the class.",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        filterOwnFindings(base, checkNoRedundantClass(facts, restingFacts(base), options)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
-/**
- * Disallow a class that says something else where the theme has already
- * said.
- *
- * The element owns the decision — the theme's own answer for how it looks —
- * and the class says a different one. That is a second opinion about a
- * decision the system owns, and a one-off override is banned: the theme is
- * where decisions recur, so a class that fights it is a decision that will
- * not. There is no edit for it: what the author meant is a question only
- * the author can answer.
- *
- * The message says who owns the decision and what to write instead — the
- * theme's value, or the variant the element declares. It does not hedge: a
- * second opinion is not a question.
- */
-const preferThemeValue: GateRule = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Disallow a class that overrides a decision the theme already made for the element.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      override: "{{claim}}; `{{cls}}` fights it. {{remedy}}",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      const restingFindings = filterOwnFindings(
-        base,
-        checkPreferThemeValue(facts, restingFacts(base), options),
-      );
-      const clashFindings = checkAcrossBranches(base, (probe) =>
-        checkTypeStyleClashes(facts, probe, base.resting),
-      );
-      const seen = new Set(
-        restingFindings.map((f) => `${f.messageId}:${JSON.stringify(f.data)}`),
-      );
-      for (const clash of clashFindings) {
-        const key = `${clash.messageId}:${JSON.stringify(clash.data)}`;
-        if (!seen.has(key)) restingFindings.push(clash);
-      }
-      report(context, node, restingFindings);
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
-/**
- * Disallow a class that reaches for a decision the theme gave another
- * element.
- *
- * The theme gave the size to the heading and the fill to the button; a
- * class that carries that decision on an element the theme does not type is
- * the markup asking for something the theme already answered elsewhere.
- *
- * Advisory throughout: a single typographic carrier names the element
- * directly (`single`); multi-carrier or ink matches offer the element or
- * dropping the class (`element`). Inline text stays silent: a span inside
- * prose is already typed by the column, so there is no reach.
- */
-const preferElement: GateRule = {
-  meta: {
-    type: "suggestion",
-    docs: {
-      description:
-        "Disallow a class that reaches for a decision the theme gave another element.",
-    },
-    schema: SEMANTIC_SCHEMA,
-    messages: {
-      single:
-        "the theme gives `<{{element}}>` that {{decision}}; `<{{tag}}>` is not the element that carries it. Put the class on `<{{element}}>`.",
-      element:
-        "the theme gives `<{{element}}>` that {{decision}}; `<{{tag}}>` is not the element that carries it.",
-    },
-  },
-  create(context) {
-    const options = semanticOptions(context);
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        filterOwnFindings(base, checkPreferElement(facts, restingFacts(base), options)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
-  },
-};
-
-/**
- * Disallow classes the project's own theme cannot produce.
- *
-  * The vocabulary is the project's theme, catalogued, unioned with the
-  * languages — so a class the theme can produce is known, and a class nothing
- * produces is not. A class nothing produces styles nothing, so dropping it
- * changes nothing: the rule drops it.
+ * This is the small build-mirrored guard for stray class strings; typed
+ * props and zones are enforced by the compiler.
  */
 const closedVocabulary: GateRule = {
   meta: {
@@ -1343,34 +1094,52 @@ const closedVocabulary: GateRule = {
         "`{{cls}}` is not in the spin vocabulary and generates no CSS. Use a token, or drop it.",
       iconCollection:
         "`{{cls}}` is outside the project's declared icon collections: {{collections}}.",
-      iconShortcut:
-        "`{{shortcut}}` expands to `{{cls}}`, which is outside the project's declared icon collections: {{collections}}.",
-      shortcut:
-        "`{{shortcut}}` expands to `{{cls}}`, which the theme cannot produce. The shortcut would style nothing.",
-      shortcutError: "{{error}}",
-      zone:
-        "`{{cls}}` paints in a host template. Host templates allow layout utilities, primitives, and `.spin` components; move visual styling into a `.spin` component or `spin/primitives/`.",
     },
   },
   create(context) {
+    let sitesCache: ReturnType<typeof classSitesOf> | undefined;
+    const removalFixFor = (cls: string) => {
+      const text = context.sourceCode?.text;
+      if (text === undefined) return undefined;
+      sitesCache ??= classSitesOf(context.filename ?? "", text);
+      for (const site of sitesCache) {
+        const token = site.tokens.find((candidate) => candidate.value === cls);
+        if (token !== undefined) return classSiteRemovalOf(token);
+      }
+      return undefined;
+    };
     const visit = (node: GateNode) => {
       if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      const findings = checkClosedVocabulary(facts, base);
-      findings.push(...checkUtilitiesZone(facts, base, context.filename ?? ""));
+      const facts = factsForFile(context.filename ?? "");
+      const base = classFacts(node, context.sourceCode?.text);
+      const findings = checkClosedVocabulary(facts, base).map((finding) => {
+        if (finding.fix !== undefined || finding.data["cls"] === undefined) return finding;
+        // Only a removed type utility carries an autofix — drop the class.
+        // Generic unknown classes (foreign UI, icons) are never stripped
+        // blind: the remedy says what to do, the author decides.
+        if (
+          suggestTypeStyle(coreName(finding.data["cls"], facts.prefixes), facts.values, base.tag) ===
+          undefined
+        ) {
+          return finding;
+        }
+        const fix = removalFixFor(finding.data["cls"]);
+        return fix === undefined ? finding : { ...finding, fix };
+      });
       for (const interpolated of dynamicPrefixInterpolations(node)) {
         findings.push({
           messageId: "unknown",
           data: { cls: interpolated },
           position: base.position,
           remedy:
-            "Spell full class names in static branches (`cond ? \"bg-primary\" : \"bg-surface\"`) so UnoCSS can extract them.",
+            "Spell full class names in static branches (`cond ? \"bg-primary\" : \"bg-surface\"`) so the build can see them.",
         });
       }
       report(context, node, findings);
     };
-    return routedVisitors(context, classAttributeVisitors(visit));
+    return routedVisitors(context, {
+      ...classAttributeVisitors(visit),
+    });
   },
 };
 
@@ -1390,6 +1159,13 @@ const closedVocabulary: GateRule = {
  * that is what generated output looks like. Reporting those would report
  * the system's own plumbing, and the finding would be about the generator
  * rather than about the author.
+ *
+ * The same holds in governed scripts: a hand-built stylesheet — a created
+ * `<style>` element, a `CSSStyleSheet`, an `adoptedStyleSheets` write, or
+ * stylesheet text assigned to one — and a theme property written on
+ * `el.style` bypass the theme the same way. Writing a runtime value to a
+ * custom property (`setProperty("--*", …)`) is the idiomatic path and
+ * stays clean.
  */
 const noHandwrittenTokens: GateRule = {
   meta: {
@@ -1406,6 +1182,10 @@ const noHandwrittenTokens: GateRule = {
         "`<style>` blocks bypass the theme. Declare tokens in `spin/<brand>/` and apply utilities instead.",
       inlineStyle:
         "Inline `style` property `{{property}}` bypasses the theme. Spend a theme utility instead.",
+      styleConstruction:
+        "`{{what}}` hand-builds a stylesheet, bypassing the theme. Declare styles in `spin/<brand>/` and apply utilities or primitives instead.",
+      stylesheetText:
+        "Stylesheet text written by hand bypasses the theme. Declare styles in `spin/<brand>/` and apply utilities or primitives instead.",
     },
   },
   create(context) {
@@ -1414,6 +1194,238 @@ const noHandwrittenTokens: GateRule = {
     // reads as `background-color`.
     const hasThemeProp = (propName: string): boolean =>
       THEME_STYLE_PROPERTIES.has(propName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
+    // Script-side escapes, read structurally like the markup above. The
+    // variables a created style element is bound to are remembered for the
+    // file, so text assigned to one later is stylesheet text wherever the
+    // assignment sits.
+    const styleElements = new Set<string>();
+    const styleSheets = new Set<string>();
+    // Creations bound to a variable are deferred: an id assigned later makes
+    // the sheet an owned, framework-style sheet (the markup exemption), so
+    // the verdict waits until the file ends.
+    const pendingStyleCreations: { node: GateNode; name: string }[] = [];
+    const exemptStyleNames = new Set<string>();
+    const expr = (node: unknown): ExpressionNode | undefined =>
+      typeof node === "object" && node !== null ? (node as ExpressionNode) : undefined;
+    const unwrapped = (node: unknown): ExpressionNode | undefined => {
+      let current = expr(node);
+      while (
+        current?.type === "TSAsExpression" ||
+        current?.type === "TSSatisfiesExpression" ||
+        current?.type === "TSNonNullExpression"
+      ) {
+        current = expr(current.expression);
+      }
+      return current;
+    };
+    const nameOf = (node: unknown): string | undefined => {
+      const shot = unwrapped(node);
+      if (typeof shot?.name === "string") return shot.name;
+      return typeof shot?.value === "string" ? shot.value : undefined;
+    };
+    const memberName = (node: unknown): string | undefined => {
+      const member = unwrapped(node);
+      if (member?.type !== "MemberExpression") return undefined;
+      return nameOf(member.property);
+    };
+    const callMethod = (node: unknown): string | undefined => {
+      const call = unwrapped(node);
+      if (call?.type !== "CallExpression") return undefined;
+      const callee = unwrapped(call.callee);
+      return callee?.type === "MemberExpression" ? memberName(callee) : nameOf(callee);
+    };
+    const staticText = (node: unknown): string | undefined => {
+      const shot = unwrapped(node);
+      if (shot?.type === "Literal" && typeof shot.value === "string") return shot.value;
+      if (shot?.type === "TemplateLiteral") return expressionTemplateText(shot);
+      return undefined;
+    };
+    const createsStyleElement = (node: unknown): boolean =>
+      callMethod(node) === "createElement" &&
+      staticText(unwrapped(node)?.arguments?.[0])?.toLowerCase() === "style";
+    const constructsStyleSheet = (node: unknown): boolean => {
+      const made = unwrapped(node);
+      if (made?.type !== "NewExpression") return false;
+      const callee = unwrapped(made.callee);
+      return nameOf(callee) === "CSSStyleSheet" || memberName(callee) === "CSSStyleSheet";
+    };
+    const definiteStyleElement = (node: unknown): boolean => {
+      if (createsStyleElement(node)) return true;
+      const shot = unwrapped(node);
+      const name = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+      return name !== undefined && styleElements.has(name);
+    };
+    const looksLikeStyleElement = (node: unknown): boolean => {
+      if (definiteStyleElement(node)) return true;
+      const shot = unwrapped(node);
+      const name =
+        shot?.type === "Identifier"
+          ? nameOf(shot)
+          : shot?.type === "MemberExpression"
+            ? memberName(shot)
+            : undefined;
+      return name !== undefined && /style/i.test(name);
+    };
+    const isStyleDeclaration = (node: unknown): boolean => {
+      if (memberName(node) === "style") return true;
+      const shot = unwrapped(node);
+      const name = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+      // A declaration variable ends in `Style`; a `styleEl` is the element.
+      return name !== undefined && /(?:style|declaration)$/i.test(name);
+    };
+    const scriptRemedy =
+      "Compile styles from theme tokens; runtime values belong in custom properties (`setProperty(\"--name\", value)`).";
+    const reportScript = (
+      node: GateNode,
+      messageId: string,
+      data: Record<string, string>,
+      remedy: string,
+    ) =>
+      report(context, node, [
+        { messageId, data, position: positionOf(node), remedy },
+      ]);
+    const onCall = (node: GateNode) => {
+      const call = expr(node);
+      if (call?.type !== "CallExpression") return;
+      const callee = unwrapped(call.callee);
+      const method = callMethod(node);
+      const receiver =
+        callee?.type === "MemberExpression" ? expr(callee.object) : undefined;
+      const args = call.arguments ?? [];
+      if (createsStyleElement(node)) {
+        const parent = node.parent ? unwrapped(node.parent) : undefined;
+        const parentRecord = parent as unknown as { id?: unknown; left?: unknown } | undefined;
+        const bound =
+          parent?.type === "VariableDeclarator"
+            ? nameOf(unwrapped(parentRecord?.id))
+            : parent?.type === "AssignmentExpression"
+              ? nameOf(unwrapped(parentRecord?.left))
+              : undefined;
+        if (bound === undefined) {
+          reportScript(node, "styleConstruction", { what: "document.createElement('style')" }, scriptRemedy);
+        } else {
+          pendingStyleCreations.push({ node, name: bound });
+        }
+        return;
+      }
+      if (method === "setProperty" && receiver !== undefined && isStyleDeclaration(receiver)) {
+        const property = staticText(args[0]);
+        if (
+          property !== undefined &&
+          !property.startsWith("--") &&
+          hasThemeProp(property)
+        ) {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        }
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        memberName(receiver) === "adoptedStyleSheets" &&
+        method !== undefined &&
+        ["push", "splice", "unshift", "pop", "shift", "sort", "reverse", "fill", "copyWithin"].includes(method)
+      ) {
+        reportScript(node, "styleConstruction", { what: "adoptedStyleSheets" }, scriptRemedy);
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        method !== undefined &&
+        ["replaceSync", "insertRule", "deleteRule", "replace"].includes(method)
+      ) {
+        const shot = unwrapped(receiver);
+        const receiverName = shot?.type === "Identifier" ? nameOf(shot) : undefined;
+        if (
+          receiverName !== undefined &&
+          (styleSheets.has(receiverName) || /stylesheet|csssheet/i.test(receiverName))
+        ) {
+          reportScript(node, "stylesheetText", {}, scriptRemedy);
+        }
+        return;
+      }
+      if (
+        receiver !== undefined &&
+        method !== undefined &&
+        ["appendChild", "append", "prepend", "insertBefore", "replaceChildren"].includes(method) &&
+        looksLikeStyleElement(receiver)
+      ) {
+        const arg = args[0];
+        if (
+          callMethod(arg) === "createTextNode" ||
+          staticText(arg) !== undefined ||
+          definiteStyleElement(receiver)
+        ) {
+          reportScript(node, "stylesheetText", {}, scriptRemedy);
+        }
+      }
+    };
+    const onNew = (node: GateNode) => {
+      if (constructsStyleSheet(node)) {
+        reportScript(node, "styleConstruction", { what: "new CSSStyleSheet()" }, scriptRemedy);
+      }
+    };
+    const onAssignment = (node: GateNode) => {
+      const assign = expr(node);
+      if (assign?.type !== "AssignmentExpression") return;
+      const left = unwrapped(assign.left);
+      const right = unwrapped(assign.right);
+      if (left?.type === "Identifier") {
+        const bound = nameOf(left);
+        if (bound !== undefined && createsStyleElement(right)) styleElements.add(bound);
+        if (bound !== undefined && constructsStyleSheet(right)) styleSheets.add(bound);
+      }
+      if (left?.type !== "MemberExpression") return;
+      const property = memberName(left);
+      const receiver = expr(left.object);
+      if (property === "adoptedStyleSheets") {
+        reportScript(node, "styleConstruction", { what: "adoptedStyleSheets" }, scriptRemedy);
+        return;
+      }
+      if (property === "id" && receiver?.type === "Identifier") {
+        const bound = nameOf(receiver);
+        if (bound !== undefined) {
+          exemptStyleNames.add(bound);
+          styleElements.delete(bound);
+        }
+      }
+      // A dataset marker (`style.dataset.draftFont = …`) marks the sheet as
+      // owned plumbing for the file, same as an id (fonts.ts pattern).
+      if (property !== undefined && receiver?.type === "MemberExpression" && memberName(receiver) === "dataset") {
+        const holder = unwrapped(receiver.object);
+        if (holder?.type === "Identifier") {
+          const bound = nameOf(holder);
+          if (bound !== undefined) {
+            exemptStyleNames.add(bound);
+            styleElements.delete(bound);
+          }
+        }
+      }
+      if (receiver !== undefined && isStyleDeclaration(receiver) && property !== undefined) {
+        if (property === "cssText") {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        } else if (!property.startsWith("--") && hasThemeProp(property)) {
+          reportScript(node, "inlineStyle", { property }, "Replace inline theme values with Spin utility classes.");
+        }
+        return;
+      }
+      if (
+        (property === "textContent" || property === "innerHTML") &&
+        receiver !== undefined &&
+        looksLikeStyleElement(receiver) &&
+        (definiteStyleElement(receiver) || staticText(right) !== undefined)
+      ) {
+        reportScript(node, "stylesheetText", {}, scriptRemedy);
+      }
+    };
+    const onDeclaration = (node: GateNode) => {
+      const declared = expr(node) as unknown as { type?: string; id?: unknown; init?: unknown } | undefined;
+      if (declared?.type !== "VariableDeclarator") return;
+      const id = unwrapped(declared.id);
+      const bound = id?.type === "Identifier" ? nameOf(id) : undefined;
+      if (bound === undefined) return;
+      if (createsStyleElement(declared.init)) styleElements.add(bound);
+      if (constructsStyleSheet(declared.init)) styleSheets.add(bound);
+    };
     const onElement = (node: GateNode) => {
       if (elementName(node) !== "style") return;
       const holder = node as GateNode & { attributes?: unknown; startTag?: unknown };
@@ -1480,7 +1492,7 @@ const noHandwrittenTokens: GateRule = {
         markupStrings((node as GateNode & { expression?: unknown }).expression, found);
       }
       if (found.length === 0) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
+      const facts = factsForFile(context.filename ?? "");
       for (const { node: at, text } of found) {
         report(
           context,
@@ -1498,46 +1510,85 @@ const noHandwrittenTokens: GateRule = {
       VElement: onElement,
       SvelteElement: onElement,
       Tag: onElement,
+      CallExpression: onCall,
+      NewExpression: onNew,
+      AssignmentExpression: onAssignment,
+      VariableDeclarator: onDeclaration,
+      "Program:exit": () => {
+        for (const pending of pendingStyleCreations) {
+          if (!exemptStyleNames.has(pending.name)) {
+            reportScript(
+              pending.node,
+              "styleConstruction",
+              { what: "document.createElement('style')" },
+              scriptRemedy,
+            );
+          }
+        }
+      },
     });
   },
 };
 
 /**
- * Disallow an ink the palette does not pair with the fill underneath it.
- *
-  * A fill's foreground is a fact of the palette, not a convention a call site
-  * invents: the languages pair `bg-primary` with `text-on-primary`. A stated
- * ink against a declared pairing contradicts; a missing ink inherits, which
- * may be exactly right, and a fill the palette gives no ink to is the
- * theme's gap, not the author's. An explicitly unpainted box
- * (`bg-transparent` in the same state) opts out; a surface is the page, not
- * a fill, and stays exempt.
+ * A file grown past the size a reader holds in one pass hides its own
+ * structure: interaction logic, skin, and composition fused into one
+ * unreviewable mass. The planes already have homes — machines and `.spin`
+ * components, primitives, host composition — so length is a finding about
+ * placement, not effort. Generated files are exempt: nobody reads them.
  */
-const noUnpairedInk: GateRule = {
+const maxFileLines: GateRule = {
   meta: {
-    type: "problem",
+    type: "suggestion",
     docs: {
       description:
-        "Disallow text ink on a fill the palette pairs with a different ink.",
+        "Disallow authored files longer than the limit; split by plane (machines/`.spin` components, primitives, host composition).",
     },
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          max: { description: "The most lines an authored file may hold (default 300)." },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
-      mismatch:
-        "`bg-{{fill}}` is paired with `{{expected}}`; `{{ink}}` is a different ink on the same fill.",
+      tooLarge:
+        "`{{file}}` is {{lines}} lines, over the {{max}}-line limit. Split by plane: interaction logic into a machine or `.spin` component, skin into primitives, composition in the host.",
     },
   },
   create(context) {
-    const visit = (node: GateNode) => {
-      if (!carriesClasses(node)) return;
-      const facts = factsForFile(context.filename ?? "", context.answers);
-      const base = classFacts(node, facts, context.sourceCode?.text);
-      report(
-        context,
-        node,
-        checkAcrossBranches(base, (probe) => checkNoUnpairedInk(facts, probe)),
-      );
-    };
-    return routedVisitors(context, classAttributeVisitors(visit));
+    return routedVisitors(context, {
+      "Program:exit": (node) => {
+        const filename = context.filename ?? "";
+        if (
+          /\.d\.tsx?$/.test(filename) ||
+          /\.gen\.[a-z]+$/.test(filename) ||
+          /(?:^|[/\\])generated?[/\\]/.test(filename)
+        ) {
+          return;
+        }
+        const text = context.sourceCode?.text;
+        const lines =
+          text !== undefined
+            ? text.split("\n").length
+            : (node.loc as { end?: { line: number } } | undefined)?.end?.line;
+        if (lines === undefined) return;
+        const options = context.options?.[0] as { max?: number } | undefined;
+        const max = options?.max ?? 300;
+        if (lines <= max) return;
+        const file = filename.split(/[/\\]/).pop() ?? filename;
+        report(context, node, [
+          {
+            messageId: "tooLarge",
+            data: { file, lines: String(lines), max: String(max) },
+            position: positionOf(node),
+            remedy: `Split ${file} by plane: interaction logic into a machine or \`.spin\` component, skin into primitives, composition in the host.`,
+          },
+        ]);
+      },
+    });
   },
 };
 
@@ -1550,12 +1601,9 @@ const noUnpairedInk: GateRule = {
  * configuration, whatever the linter calls it.
  */
 export const RULES = {
-  "no-redundant-class": noRedundantClass,
-  "prefer-theme-value": preferThemeValue,
-  "prefer-element": preferElement,
   "closed-vocabulary": closedVocabulary,
   "no-handwritten-tokens": noHandwrittenTokens,
-  "no-unpaired-ink": noUnpairedInk,
+  "max-file-lines": maxFileLines,
 } satisfies Record<string, GateRule>;
 
 /** The name of a rule. */
@@ -1569,15 +1617,12 @@ export const RULE_NAMES = Object.keys(RULES) as RuleName[];
  *
  * `closed-vocabulary` echoes the build's hard gate into the editor for speed:
  * it is a convenience, not the gate itself, and turning it off changes nothing
- * the build enforces. The other five are advisory style checks.
+ * the build enforces. The other rule is an advisory style check.
  */
 export const RULE_ROLES: Record<RuleName, "foundation-mirror" | "advisory"> = {
   "closed-vocabulary": "foundation-mirror",
   "no-handwritten-tokens": "advisory",
-  "no-redundant-class": "advisory",
-  "prefer-theme-value": "advisory",
-  "prefer-element": "advisory",
-  "no-unpaired-ink": "advisory",
+  "max-file-lines": "advisory",
 };
 
 /**

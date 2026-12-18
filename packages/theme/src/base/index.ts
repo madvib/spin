@@ -1,33 +1,33 @@
-/**
- * @spinjs/dev/theme/base — the document a theme makes before any component exists.
- *
- * Everything here spends a token the theme owns, so this is identity rather
- * than taste. Stage-setting that spends nothing — reset, the reduced-motion
- * clamp — is not here; that ships with the preset machinery, because no theme
- * can change it and a theme module that carries it is claiming a decision it
- * does not get to make.
- */
+/** @spinjs/theme/base — the document defaults and fonts a theme contributes. */
 
 import { documentDefaults } from "./css.ts";
-import { fontFaces, readFonts } from "./fonts.ts";
+import { fontFaces, readFonts, type FontFaceOptions, type ManagedFontDeclaration } from "./fonts.ts";
 
 export { documentDefaults } from "./css.ts";
-export { fontFaces, readFonts } from "./fonts.ts";
-export type { FontDeclaration, FontResult } from "./fonts.ts";
+export {
+  fontFaces,
+  fontIntegrityDigestHex,
+  isManagedFont,
+  managedFontKey,
+  managedFontPlaceholder,
+  managedFontSchema,
+  readFonts,
+  replaceManagedFontUrls,
+} from "./fonts.ts";
+export type {
+  FontDeclaration,
+  FontDisplay,
+  FontFaceOptions,
+  FontResult,
+  ManagedFontDeclaration,
+  ManagedFontSource,
+  RawFontDeclaration,
+} from "./fonts.ts";
 
 /**
- * One CSS layer a module contributes to the assembled document.
- *
- * `order` is a number, not a position in an array: UnoCSS re-sorts preflights
- * it does not recognise, so declared order is not a reliable statement of
- * intent. Utilities resolve at 0 and everything below loses to them, which is
- * the property the system leans on — a component is a default, a utility is a
- * decision.
- *
- * There is no `requires`. Modules do not declare what they need from each
- * other; they occupy an order and the cascade arbitrates. The one overlap the
- * cascade cannot arbitrate is two components claiming one element, and that is
- * a uniqueness constraint on the manifest rather than a dependency.
+ * One CSS layer a module contributes. Lower `order` emits first; utilities
+ * are 0, so anything below loses to them. No `requires`: the cascade
+ * arbitrates overlaps.
  */
 export interface PreflightProvider {
   /** Module-scoped name, used for ordering ties and identification. */
@@ -37,15 +37,17 @@ export interface PreflightProvider {
   getCSS(): string;
 }
 
-/**
- * The theme's own document layers.
- *
- * @param doc The theme as raw JSON. `parseTokens` keeps tokens and drops
- * `$extensions`, and the font declarations live there.
- */
+export interface BasePreflightOptions {
+  readonly fontUrl?: (font: ManagedFontDeclaration) => string | undefined;
+}
+
+/** The theme's document layers. Font declarations live in `$extensions`. */
 export function basePreflights(
   doc: Record<string, unknown>,
+  options: BasePreflightOptions = {},
 ): PreflightProvider[] {
+  const faceOptions: FontFaceOptions =
+    options.fontUrl === undefined ? {} : { url: options.fontUrl };
   return [
     {
       name: "theme/document-defaults",
@@ -55,7 +57,7 @@ export function basePreflights(
     {
       name: "theme/fonts",
       order: -90,
-      getCSS: () => fontFaces(readFonts(doc)),
+      getCSS: () => fontFaces(readFonts(doc), faceOptions),
     },
   ];
 }

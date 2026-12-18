@@ -47,22 +47,18 @@ async function project(): Promise<string> {
     `${root}/src/app.tsx`,
     `export const App = () => (
   <div className="not-a-class">
-    <button className="rounded-control">Save</button>
-    <span className="flex flex-col gap-4" />
-    <span className="flex flex-col gap-4" />
+    <button className="text-sm">Save</button>
   </div>
 );
 `,
   );
   await writeFile(
     `${root}/vite.config.ts`,
-    `import { spin } from "@spinjs/preset";
+    `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [
-    spin.vite({
-      shortcuts: {},
-    }),
+    spin.vite(),
   ],
 };
 `,
@@ -83,7 +79,7 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
     deepStrictEqual(unknown.file, "src/app.tsx");
     deepStrictEqual(
       unknown.remedy,
-      "Replace `not-a-class` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+      "Replace `not-a-class` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
     deepStrictEqual(unknown.fixable, false);
     deepStrictEqual(report.files, 2);
@@ -93,95 +89,16 @@ test("the findings cross the wire, grouped by the rule that said them", async ()
   }
 });
 
-test("a fix crosses the wire and lands in the file", async () => {
+test("a script finding crosses the wire with its autofix", async () => {
   const root = await project();
   const { server, client } = serve(root);
   try {
     const report = await client.findings.list({});
     const finding = report.groups.flatMap((group) => group.findings).find(
-      (candidate) => candidate.fixable,
+      (candidate) => candidate.message.includes("text-sm"),
     );
-    assert(finding !== undefined, "there was nothing to fix");
-
-    const fixed = await client.findings.fix({
-      file: finding.file,
-      ruleId: finding.ruleId,
-      line: finding.line,
-      column: finding.column,
-    });
-    deepStrictEqual(fixed.applied, true);
-    deepStrictEqual(fixed.error, null);
-
-    const text = await readFile(`${root}/src/app.tsx`, "utf8");
-    assert(
-      !text.includes("rounded-control"),
-      `the redundant class is still in the file: ${text}`,
-    );
-
-    // The finding is gone because the code changed: the lints are run
-    // again over the file as it now stands.
-    const after = await client.findings.list({});
-    deepStrictEqual(
-      after.groups.flatMap((group) => group.findings).filter((candidate) =>
-        candidate.ruleId === "spin/no-redundant-class"
-      ),
-      [],
-    );
-  } finally {
-    await server.stop();
-    await rm(root, { recursive: true });
-  }
-});
-
-test("the corpus crosses the wire with the actions that settle it", async () => {
-  const root = await project();
-  const { server, client } = serve(root);
-  try {
-    const corpus = await client.findings.corpus({});
-    deepStrictEqual(corpus.repetition.length, 1);
-    const repetition = corpus.repetition[0]!;
-    deepStrictEqual(repetition.classes, ["flex", "flex-col", "gap-4"]);
-    deepStrictEqual(repetition.count, 2);
-    deepStrictEqual(repetition.suggested, "stack");
-
-    // The composition becomes a shortcut the project declares.
-    const declared = await client.findings.shortcut({
-      name: repetition.suggested,
-      classes: repetition.classes,
-    });
-    deepStrictEqual(declared.error, null);
-    deepStrictEqual(declared.file, join("spin", "shortcuts.json"));
-    const table = await readFile(join(root, "spin", "shortcuts.json"), "utf8");
-    assert(
-      table.includes('"stack": "flex flex-col gap-4"'),
-      `the shortcut was not declared: ${table}`,
-    );
-  } finally {
-    await server.stop();
-    await rm(root, { recursive: true });
-  }
-});
-
-test("a file's class lists are written in the order the sheet writes them", async () => {
-  const root = await project();
-  await writeFile(
-    `${root}/src/app.tsx`,
-    `export const App = () => <div className="gap-4 flex" />;
-`,
-  );
-  const { server, client } = serve(root);
-  try {
-    const corpus = await client.findings.corpus({});
-    deepStrictEqual(corpus.order.length, 1);
-    deepStrictEqual(corpus.order[0]?.file, "src/app.tsx");
-
-    const written = await client.findings.order({ file: "src/app.tsx" });
-    deepStrictEqual(written.applied, true);
-    const text = await readFile(`${root}/src/app.tsx`, "utf8");
-    assert(
-      text.includes('className="flex gap-4"'),
-      `the classes are not in order: ${text}`,
-    );
+    assert(finding !== undefined, "the text-sm finding did not cross");
+    deepStrictEqual(finding.fixable, true);
   } finally {
     await server.stop();
     await rm(root, { recursive: true });
@@ -192,7 +109,7 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
   const root = await project();
   const bagFile = `${root}/src/example.spin`;
   const classToken = "zzz-bag-dead";
-  const source = `<button {...s.Trigger({ base: "flex ${classToken}", open: "bg-surface" })}>Go</button>\n`;
+  const source = `<button {...s.Trigger({ base: "${classToken}", open: ui({}) })}>Go</button>\n`;
   await writeFile(bagFile, source);
   const { server, client } = serve(root);
   try {
@@ -201,6 +118,7 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
       .flatMap((group) => group.findings)
       .find((candidate) =>
         candidate.file === "src/example.spin" &&
+        candidate.ruleId === "spin/closed-vocabulary" &&
         candidate.message.includes(classToken)
       );
     assert(finding !== undefined, "the bag finding did not cross the wire");
@@ -215,10 +133,58 @@ test("a bag finding crosses the wire with an applicable fix", async () => {
     deepStrictEqual(fixed.applied, true);
     const text = await readFile(bagFile, "utf8");
     const base = /base: "([^"]*)"/.exec(text)?.[1];
-    deepStrictEqual(base, "flex");
-    assert(text.includes("open: \"bg-surface\""), "the other bag class survived");
+    deepStrictEqual(base, "");
+    assert(text.includes("open: ui({})"), "the other bag entry survived");
   } finally {
     await server.stop();
     await rm(root, { recursive: true });
+  }
+});
+
+test("a typed host-zone finding crosses findings list and has no mechanical fix", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-zone-findings-"));
+  await mkdir(`${root}/spin/brand`, { recursive: true });
+  await writeFile(`${root}/spin/brand/tokens.json`, JSON.stringify(shippedLanguage));
+  await writeFile(
+    `${root}/spin.ts`,
+    `export default ${JSON.stringify({
+      themes: { brand: shippedLanguage },
+      utilities: ["layout", "spacing"],
+    })};\n`,
+  );
+  await mkdir(`${root}/src`, { recursive: true });
+  const source = [
+    'import { ui } from "@spinjs/spinnaret";',
+    'export const Page = () => ui({ display: "flex", color: "red" });',
+    "",
+  ].join("\n");
+  await writeFile(`${root}/src/page.tsx`, source);
+  const { server, client } = serve(root);
+  try {
+    const report = await client.findings.list({});
+    const finding = report.groups
+      .flatMap((group) => group.findings)
+      .find((candidate) =>
+        candidate.file === "src/page.tsx" &&
+        candidate.message.includes('ui() property "color"')
+      );
+    assert(finding !== undefined, "the typed zone finding crosses the wire");
+    deepStrictEqual(finding.ruleId, "spin/closed-vocabulary");
+    deepStrictEqual(finding.line, 2);
+    deepStrictEqual(finding.column, source.split("\n")[1]!.indexOf("color:") + 1);
+    deepStrictEqual(finding.fixable, false);
+
+    const fixed = await client.findings.fix({
+      file: finding.file,
+      ruleId: finding.ruleId,
+      line: finding.line,
+      column: finding.column,
+    });
+    deepStrictEqual(fixed.applied, false);
+    deepStrictEqual(fixed.error, "This finding has no mechanical fix.");
+    deepStrictEqual(await readFile(`${root}/src/page.tsx`, "utf8"), source);
+  } finally {
+    await server.stop();
+    await rm(root, { recursive: true, force: true });
   }
 });

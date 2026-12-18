@@ -1,10 +1,9 @@
-import { createApp, h } from "vue";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import "playground-ui/components";
+import { createApp } from "vue";
+import App from "./subjects/Styles.vue";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  const app = createApp({
-    render: () => h("div", { innerHTML: SUBJECT_HTML[subject] }),
-  });
+export function mount(root: HTMLElement): () => void {
+  const app = createApp(App);
   app.mount(root);
   return () => app.unmount();
 }

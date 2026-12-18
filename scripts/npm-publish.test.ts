@@ -13,10 +13,10 @@ import {
 
 function target(overrides: Partial<PublishTarget> = {}): PublishTarget {
   return {
-    pkg: "@spinjs/components",
+    pkg: "@spinjs/spin",
     version: "0.3.0",
     tag: "latest",
-    tarball: "./dist-tarballs/spinjs-components-0.3.0.tgz",
+    tarball: "./dist-tarballs/spinjs-spin-0.3.0.tgz",
     shasum: "aaa",
     ...overrides,
   };
@@ -61,15 +61,15 @@ test("a missing version publishes under its tag", async () => {
   const f = fake();
   const outcome = await ensurePublishedPackage(f.registry, target());
   assert.deepEqual(f.published, [
-    { tarball: "./dist-tarballs/spinjs-components-0.3.0.tgz", tag: "latest" },
+    { tarball: "./dist-tarballs/spinjs-spin-0.3.0.tgz", tag: "latest" },
   ]);
-  assert.match(outcome, /published @spinjs\/components@0\.3\.0/);
+  assert.match(outcome, /published @spinjs\/spin@0\.3\.0/);
 });
 
 test("a retry skips the version that is already published with the same content", async () => {
   const f = fake({
-    versions: { "@spinjs/components@0.3.0": "aaa" },
-    tags: { "@spinjs/components:latest": "0.3.0" },
+    versions: { "@spinjs/spin@0.3.0": "aaa" },
+    tags: { "@spinjs/spin:latest": "0.3.0" },
   });
   const outcome = await ensurePublishedPackage(f.registry, target());
   assert.equal(f.published.length, 0);
@@ -78,7 +78,7 @@ test("a retry skips the version that is already published with the same content"
 });
 
 test("the same version with different content is refused, never overwritten", async () => {
-  const f = fake({ versions: { "@spinjs/components@0.3.0": "bbb" } });
+  const f = fake({ versions: { "@spinjs/spin@0.3.0": "bbb" } });
   const error = await ensurePublishedPackage(f.registry, target()).then(
     () => null,
     (error: unknown) => error,
@@ -91,7 +91,7 @@ test("the same version with different content is refused, never overwritten", as
 });
 
 test("a backport never moves a newer latest backwards", async () => {
-  const f = fake({ tags: { "@spinjs/components:latest": "0.3.0" } });
+  const f = fake({ tags: { "@spinjs/spin:latest": "0.3.0" } });
   await assert.rejects(
     () => ensurePublishedPackage(f.registry, target({ version: "0.2.1" })),
     /move latest backwards/,
@@ -117,8 +117,8 @@ test("a missing non-latest tag is repaired without republishing", async () => {
 
 test("an old re-run leaves a newer latest where it is", async () => {
   const f = fake({
-    versions: { "@spinjs/components@0.2.0": "aaa" },
-    tags: { "@spinjs/components:latest": "0.3.0" },
+    versions: { "@spinjs/spin@0.2.0": "aaa" },
+    tags: { "@spinjs/spin:latest": "0.3.0" },
   });
   await assert.rejects(
     () => ensurePublishedPackage(f.registry, target({ version: "0.2.0" })),

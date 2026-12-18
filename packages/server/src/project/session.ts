@@ -2,13 +2,8 @@ import type { ThemeDocument } from "@spinjs/theme";
 
 /**
  * The overlay: theme names to the documents the studio is editing.
- *
- * A process-global cell, because the plugin and the preset are the same
- * process but not the same module graph. Vite bundles `vite.config.ts`
- * and inlines its own copy of this module, while `@spinjs/api` resolves a
- * second copy through the import map; a module-scope `let` would give each
- * copy its own overlay, and an RPC write would never reach the generator.
- * State lives on `globalThis` so every copy shares one cell.
+ * State lives on `globalThis` because Vite inlines one copy of this module
+ * and `@spinjs/api` resolves another; a module-scope cell would split them.
  */
 interface OverlayCell {
   overlay: Record<string, ThemeDocument>;
@@ -33,13 +28,6 @@ function cell(): OverlayCell {
   });
 }
 
-/**
- * Who wants to know when the overlay moves.
- *
- * The plugin is the only listener that matters, and it wants to invalidate
- * the generated module so the app re-themes. The cell does not know vite
- * exists — it just announces, and the direction stays one way.
- */
 export function onOverlayChange(listener: () => void): () => void {
   const listeners = cell().listeners;
   listeners.add(listener);
@@ -48,19 +36,31 @@ export function onOverlayChange(listener: () => void): () => void {
   };
 }
 
+/** Deep-copy a document map so neither side aliases the other's objects. */
+function cloneDocuments(
+  documents: Record<string, ThemeDocument>,
+): Record<string, ThemeDocument> {
+  return Object.fromEntries(
+    Object.entries(documents).map(([name, document]) => [name, structuredClone(document)]),
+  );
+}
+
 function announce(): void {
-  for (const listener of cell().listeners) listener();
+  // Snapshot: a listener may unsubscribe itself. One throwing must not
+  // starve the rest, so collect the first error and rethrow after all run.
+  let firstError: unknown;
+  for (const listener of new Set(cell().listeners)) {
+    try {
+      listener();
+    } catch (error) {
+      firstError ??= error;
+    }
+  }
+  if (firstError !== undefined) throw firstError;
 }
 
 export function setOverlay(themes: Record<string, ThemeDocument>): void {
-  // A copy, because the studio hands us a document it may keep mutating, and
-  // an overlay that aliases its caller changes underneath the generator.
-  cell().overlay = Object.fromEntries(
-    Object.entries(themes).map(([name, document]) => [
-      name,
-      structuredClone(document),
-    ]),
-  );
+  cell().overlay = cloneDocuments(themes);
   announce();
 }
 
@@ -71,59 +71,31 @@ export function clearOverlay(): void {
 
 /** The overlay as it stands, or an empty object when nothing is open. */
 export function overlayThemes(): Record<string, ThemeDocument> {
-  return Object.fromEntries(
-    Object.entries(cell().overlay).map(([name, document]) => [
-      name,
-      structuredClone(document),
-    ]),
-  );
+  return cloneDocuments(cell().overlay);
 }
 
-/**
- * True when the overlay is the live source rather than disk.
- *
- * A preset consulted while an overlay is set is editing; one consulted
- * with nothing set is building.
- */
 export function hasOverlay(): boolean {
   return Object.keys(cell().overlay).length > 0;
 }
 
 /**
- * Note the disk documents, from whoever generates from them.
- *
- * The plugin calls this on every generate with the same documents it
- * passes the preset, so the cell always compares the overlay against what
- * "saved" currently means — including after a save rewrites disk. A merge,
- * not a replace: a process can host a plugin whose themes are static (the
- * studio's own) beside project themes a save noted, and a generate landing
- * after the save must not wipe the note the save just made.
+ * Note disk documents by merge, not replace: a generate must not wipe a
+ * note a save just made for a theme this plugin does not know. Copied, so
+ * a caller mutating its documents later cannot rewrite what "saved" means.
  */
 export function noteDiskDocuments(
   documents: Record<string, ThemeDocument>,
 ): void {
-  cell().disk = { ...cell().disk, ...documents };
+  cell().disk = { ...cell().disk, ...cloneDocuments(documents) };
 }
 
-/**
- * Forget one noted document after its file is removed.
- *
- * The merge above never drops a name, so a removal drops it explicitly:
- * without this, a deleted theme would compare against its own ghost and
- * read clean while differing from nothing on disk.
- */
+/** Forget one noted document after its file is removed. */
 export function forgetDiskDocument(name: string): void {
   const { [name]: _forgotten, ...rest } = cell().disk;
   cell().disk = rest;
 }
 
-/**
- * Refresh one noted document after a save rewrites it.
- *
- * The plugin re-notes everything on every generate, but no generate runs
- * on a save — without this, a save would leave the badge lit until the
- * next edit, which is the exact lie the badge exists to prevent.
- */
+/** Refresh one noted document after a save rewrites it. */
 export function noteDiskDocument(name: string, text: string): void {
   try {
     cell().disk = {
@@ -135,41 +107,45 @@ export function noteDiskDocument(name: string, text: string): void {
   }
 }
 
-/**
- * The overlaid names whose documents differ from disk.
- *
- * Compared structurally, not by identity: the overlay holds a copy, so a
- * write followed by no edit still reads dirty until the comparison says
- * otherwise.
- */
+/** Key-sorted stringify, so key order alone never reads as a difference. */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (typeof value === "object" && value !== null) {
+    const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "undefined";
+}
+
+/** The overlaid names whose documents differ from disk. */
 export function overlayDirty(): string[] {
   const { overlay, disk } = cell();
   return Object.keys(overlay).filter((name) => {
     const onDisk = disk[name];
     if (onDisk === undefined) return true;
-    return JSON.stringify(overlay[name]) !== JSON.stringify(onDisk);
+    return stableStringify(overlay[name]) !== stableStringify(onDisk);
   });
 }
 
 /**
- * The theme documents the preset should generate for.
- *
- * The overlay wins when present because the last write was a studio edit;
- * otherwise the caller's own documents, which for a build is disk.
+ * The theme documents the preset should generate for: the overlay merged
+ * per-theme over the caller's documents, so themes being edited win and
+ * the rest still resolve from disk.
  */
 export function resolveThemes(
   documents: Record<string, ThemeDocument>,
 ): Record<string, ThemeDocument> {
-  // Per-theme merge, not replacement: the overlay holds the themes being
-  // edited and disk holds the rest. A studio editing `acme` must not blank
-  // the `default` the app beside it is rendering — the browser proved it
-  // does when the overlay wins wholesale.
   if (!hasOverlay()) return documents;
   return { ...documents, ...overlayThemes() };
 }
 
 export function noteStudioHeartbeat(): void {
   cell().studioLastPing = Date.now();
+}
+
+/** Clear Studio presence, e.g. on a deliberate reset in tests or lifecycle code. */
+export function clearStudioPresence(): void {
+  delete cell().studioLastPing;
 }
 
 export function isStudioActive(ttlMs = 15_000): boolean {

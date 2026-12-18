@@ -1,118 +1,69 @@
 # Spin
 
-Spin styles native HTML elements, adds utility classes for page layout, and provides 38 interactive components. Colors, typefaces, spacing, and element defaults live in a theme, which you can also edit visually in Studio. Classes the build can statically find but the theme cannot produce are reported while you work and fail the production build.
+**A design system your build can check.**
 
-> **Public Alpha · 0.3.0** — Spin includes a theme engine, HTML primitives, layout utilities, and 38 interactive components under the MIT license. Expect API and token refinements before 1.0.
+Ask a coding agent to add a checkout page. It can make a convincing button in a few lines. The harder part is getting *your* button: the right type, spacing, focus ring and dark mode, even if the agent has never seen the rest of the app.
 
-Docs: [spinjs.pages.dev](https://spinjs.pages.dev/) — start with the [Quickstart](https://spinjs.pages.dev/docs/getting-started/quickstart). Try the [live demo](https://spinjs.pages.dev/playground) (no signup).
+Spin turns the choices you make in a visual editor or in code into functions you and your agent can use. Your editor offers the options. Your build catches mistakes like a made-up button variant. Your linter can also flag hardcoded colors. You still decide whether the checkout makes sense.
 
-## When to use Spin
+[Try the playground](https://spinjs.pages.dev/playground) · [Build your first form](https://spinjs.pages.dev/docs/getting-started/quickstart) · [Browse components](https://spinjs.pages.dev/components) · [Work with me](https://micahcotton.com)
 
-Use Spin when you are building a web app and want:
+## Try it in a Vite app
 
-- **Plain HTML that looks right** — Write `<button>`, `<input>`, `<dialog>`, or `<table>` directly. Their default styles come from your theme, without a wrapper component.
-- **Interactive controls you can edit** — Copy a select, menu, dialog, tabs, or one of the other components into your project and edit its markup. Each one works with React, Solid, Vue, Svelte, or plain HTML.
-- **One place for visual decisions** — Change a color, font, or spacing value in the theme and every element, utility class, and component that uses it updates. Run Studio alongside the dev server to edit the same theme files through a visual interface; the hosted Studio on the docs site is a demo.
-- **Mistakes caught early** — A class the build can statically find but your theme cannot produce is flagged in the dev server and fails `npm run build`, so typos and off-scale values in your markup are caught before they ship. (Classes assembled at runtime cannot be checked this way.)
-
-## Quickstart
-
-Run these commands in an existing Vite + React project:
+From the directory with your `package.json`:
 
 ```sh
 npm install -D @spinjs/dev
-npm install @spinjs/components
-npx spin init
+npm install @spinjs/spin
+npx spin init --name your-brand --prefix your-brand --bundler vite --linter none --yes
 ```
 
-Answer the initializer's prompts for your brand and design language, and accept the detected Vite setup. `spin init` creates or updates:
+This example uses `your-brand` for the brand name. Spin adds its plugin and creates `spin.ts` and a `spin/your-brand/` folder. Import the stylesheet once in your app entry:
 
-- `vite.config.ts` with `spin.vite()` already wired. Do not add the plugin again.
-- `spin.ts` with your project scope (the same options object the bundler plugin accepts), plus generated `spin/index.ts` and `spin/manifest.gen.ts` that load your local design system — leave the generated files alone.
-- `spin/<brand>/` with `brand.json` and `tokens.json`, plus `spin/styles.css`.
-- `.mcp.json` for optional agent tooling.
-- `src/spin-components.d.ts` when `src/` exists; builds refresh these generated types.
-
-The initializer may also add a linter config or an optional agent skill based on your answers. Edit your app files and the token overrides in `spin/<brand>/tokens.json` when you want code-level control. Leave the generated manifest, declarations, and plugin wiring alone.
-
-Start the dev server and open Studio to shape the brand visually against real components. You can keep the generated defaults and continue without editing JSON.
-
-Add the virtual stylesheet once in `src/main.tsx`:
-
-```tsx
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "spin/styles.css";
-import App from "./App.tsx";
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+```ts
+import "your-brand-ui/styles.css";
 ```
 
-Replace `src/App.tsx` with a small screen. React uses `className`:
+`your-brand-ui` comes from your project, not npm. Use the brand name you chose followed by `-ui`.
+
+Here’s a React example. The button is still a native submit button. `button()` supplies its appearance, and `ui()` arranges the form.
 
 ```tsx
-export default function App() {
+import { ui } from "@spinjs/spin";
+import { button, field } from "your-brand-ui/primitives";
+import { tokens } from "your-brand-ui/tokens";
+
+export default function Invite() {
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-      <div className="flex flex-col gap-2">
-        <h1>Create a release</h1>
-        <p className="text-muted">
-          Name the release, then hand it to your deploy pipeline.
-        </p>
-      </div>
-      <label className="flex flex-col gap-2">
-        Release name
-        <input defaultValue="Autumn launch" />
-      </label>
-      <div className="flex justify-end gap-3">
-        <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Create release</button>
-      </div>
-    </main>
+    <form className={ui({ display: "grid", gap: tokens.spacing[3] })}>
+      <label htmlFor="email">Teammate’s email</label>
+      <input id="email" name="email" type="email" required className={field()} />
+      <button type="submit" className={button({ tone: "primary" })}>
+        Send invitation
+      </button>
+    </form>
   );
 }
 ```
 
-Run the normal Vite commands:
+Run `npm run dev`. Open Studio from the page and change the primary color. The button follows without an edit to the form. Now try changing `primary` to `primray` in the code and run `npm run build`. Fix the typo and build again.
 
-```sh
-npm run dev
-npm run build
-```
+## Where Spin fits
 
-The dev server reports classes your theme cannot produce. The production build fails on them, so fix the reported file and class before shipping.
+- **Already have an app?** [Start with one route](https://spinjs.pages.dev/docs/getting-started/paths). Keep your framework, existing controls and other stylesheets while you migrate.
+- **Need more than a native control?** [Copy a select or combobox](https://spinjs.pages.dev/docs/components/overview). Edit its markup in your project. Spin supplies keyboard and focus behavior and compiles the result to a web component for React, Solid, Vue, Svelte or plain JavaScript.
+- **Working with a coding agent?** Run `npx spin skill install --brand-skill`. The [optional MCP server](https://spinjs.pages.dev/docs/tooling/mcp) lets the agent look up your actual theme, find components and act on diagnostics. You don’t need an agent to use Spin.
+- **Using another bundler?** See [Bundler setup](https://spinjs.pages.dev/docs/getting-started/install) for webpack, Rspack, Rollup, Rolldown, esbuild and Bun.
+
+Spin works best when you want to reuse design decisions. If you want to write arbitrary CSS inside each component, its build checks will get in the way. The checks cover the source Spin can read, not the usability of a finished screen. Try the result with real content, a keyboard and a narrow window.
 
 ## Packages
 
-| Package | Install as | Description |
-| --- | --- | --- |
-| [`@spinjs/dev`](packages/dev) | `devDependency` | Bundler plugins, UnoCSS preset, theme compiler, Studio, CLI (`spin`), LSP, lints, and MCP server. |
-| [`@spinjs/components`](packages/components) | `dependency` | Headless statechart machines, client runtime, and React, Solid, Vue, Svelte, and DOM adapters. |
+- [`@spinjs/dev`](packages/dev) runs during development and builds. It includes the bundler plugin, Studio, CLI, lints, language server and agent tools.
+- [`@spinjs/spin`](packages/runtime) provides the styling functions and the behavior behind interactive components.
 
-## Repository layout
+## Working on Spin itself
 
-- `packages/dev` & `packages/components` — The two published npm packages (`packages/{theme,preset,diagnostics,server,build}` are internal workspace layers bundled into `@spinjs/dev`).
-- `apps/studio` — Visual brand and theme editor.
-- `apps/docs` — Documentation site, component catalog, and 5-framework interactive Playground.
-- `apps/reference` — Visual regression and contract reference app.
+With [Bun](https://bun.sh) installed, run `bun install`, then `bun run dev:docs` for the docs or `bun run dev` for Studio. `bun run check` checks types and lint rules; `bun run test` runs the workspace tests.
 
-## Local development
-
-Requires [Bun](https://bun.sh) (`>= 1.3`).
-
-```sh
-bun install
-bun run dev:docs     # Start docs site + Playground locally
-bun run dev          # Start standalone Studio + API daemon
-bun run check        # Typecheck all packages/apps + run Spin lints
-bun run test         # Run unit and integration test suites
-bun run build:dist   # Build publishable dist/ bundles and verify export maps
-```
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)

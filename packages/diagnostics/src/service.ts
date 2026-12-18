@@ -1,28 +1,16 @@
 /**
  * The service: the diagnostics, as operations.
  *
- * A module owns its facts, so it owns the operations over them. This is
- * the front door of the package: two operations — the rules over a path,
- * and the rendered checks over a running app — and the answers they give.
- *
- * Neither operation writes. A finding carries the edit that settles it,
- * and applying that edit belongs to whoever holds the file: the editor's
- * fixer, the CLI's writer, the studio's panel. So what leaves this module
- * is data, all the way out.
+ * Neither operation writes: a finding carries the edit that settles it,
+ * and applying that edit belongs to whoever holds the file.
  */
 
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { validateThemedCss } from "@spinjs/preset";
-import { cachedIntegration, SHORTCUTS_FILENAME } from "@spinjs/server/project";
+import { basename, dirname, join, resolve } from "node:path";
+import { loadSpinIntegration } from "@spinjs/server/project/integration";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
-import {
-  candidatesIn,
-  warmVocabulary,
-} from "./generated.ts";
-import { factsForFile, forgetFacts, isFileInScope, judgedRoot, rootOf, themesRootOf } from "./provider.ts";
-import { readProjectShortcuts } from "./shortcuts.ts";
+import { forgetFacts, isFileInScope, judgedRoot } from "./provider.ts";
 import {
   type Diagnostic,
   lintMarkup,
@@ -30,15 +18,10 @@ import {
   parseFile,
   type RuleRun,
 } from "./engine.ts";
-import {
-  checkAppShortcutTiers,
-  projectUtilitiesPolicy,
-  zoneVocabularyFromFacts,
-} from "./zone.ts";
 import type { RenderedFinding, RenderedHarness } from "./check.ts";
 import { RULE_NAMES, type RuleName } from "./rules.ts";
-import type { EngineAnswers } from "./engine-types.ts";
 import { themeGates } from "@spinjs/theme";
+import { typedZoneFindings } from "./typed-zone.ts";
 
 /* -------------------------------------------------------------- the view -- */
 
@@ -80,8 +63,6 @@ export interface LintOptions {
   readonly rules?: readonly RuleName[];
   /** The dials the semantic rules read. */
   readonly semantic?: SemanticOptions;
-  /** What the style engine answers. Defaults to the fallback: the checks abstain. */
-  readonly answers?: EngineAnswers;
 }
 
 /* ------------------------------------------------------------- the report -- */
@@ -110,6 +91,12 @@ export interface CheckReport {
 
 /** The files the CLI reads: the sources, and the markup beside them. */
 const SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|vue|svelte|astro|html?|spin|css)$/;
+
+/** Theme documents beside the sources that `filesUnder` also reads. */
+const THEME_DOCUMENTS = new Set(["tokens.json", "reference.json"]);
+
+/** Markup files the module parser cannot read; walked as components. */
+const MARKUP = /\.(?:html?|vue|svelte|astro|spin)$/;
 
 /** The directories a scan does not walk into. */
 const SKIPPED = new Set([
@@ -168,7 +155,7 @@ export async function filesUnder(path: string): Promise<string[]> {
       // included: a path that names a file is that file.
       if (
         entry.name.endsWith(".json") &&
-        (entry.name === "tokens.json" || entry.name === "reference.json") &&
+        THEME_DOCUMENTS.has(entry.name) &&
         (basename(directory) === "spin" || basename(dirname(directory)) === "spin")
       ) {
         out.push(child);
@@ -231,45 +218,9 @@ export async function lint(
 }
 
 /**
- * The rules over a set of files.
- *
- * The files are given rather than walked: a caller that knows which files
- * the project holds — the source, and not the documents beside it — asks
- * about those files.
- */
-/**
- * What the style engine answers for the files being linted.
- *
- * The service is orchestration: it knows the files, so it fills the
- * engine's answers from the project they belong to. The checks consume
- * them; they never ask for them.
- */
-async function serviceAnswers(files: readonly string[]): Promise<EngineAnswers> {
-  const { engineAnswers } = await import("@spinjs/preset");
-  const { designLanguages } = await import("@spinjs/theme");
-  const { cachedIntegration } = await import("@spinjs/server/project");
-  const { readProjectThemesAt } = await import("./project.ts");
-  const first = files[0];
-  const root = first === undefined ? "" : judgedRoot(first);
-  const loaded = root === "" ? undefined : cachedIntegration(root);
-  const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
-  const diskThemes = first === undefined ? {} : readProjectThemesAt(themesRootOf(first));
-  const themes = usesModule
-    ? { ...loaded.integration.themes, ...diskThemes }
-    : first === undefined
-    ? {}
-    : diskThemes;
-  return engineAnswers([
-    ...Object.values(designLanguages),
-    ...Object.values(themes),
-  ]);
-}
-
-/**
  * The vocabulary of the files' own projects, before they are judged.
  */
-async function warmFiles(files: readonly string[], view: LintView): Promise<void> {
-  const { cachedIntegration, loadSpinIntegration } = await import("@spinjs/server/project");
+async function warmFiles(files: readonly string[]): Promise<void> {
   const byRoot = new Map<string, string[]>();
   for (const file of files) {
     const root = judgedRoot(file);
@@ -277,31 +228,20 @@ async function warmFiles(files: readonly string[], view: LintView): Promise<void
     list.push(file);
     byRoot.set(root, list);
   }
-  for (const [root, group] of byRoot) {
-    if (root !== "") {
-      await loadSpinIntegration(root);
-      forgetFacts(root);
-    }
-    const classes = await candidatesIn(group, (file) => stagedText(view, file));
-    const loaded = root === "" ? undefined : cachedIntegration(root);
-    const usesModule = loaded !== undefined && (loaded.source === "module" || loaded.source === "explicit");
-    if (usesModule) {
-      for (const expansion of Object.values(loaded.integration.shortcuts ?? {})) {
-        for (const part of expansion.split(/\s+/).filter(Boolean)) classes.add(part);
-      }
-    }
-    const themesRoot = themesRootOf(group[0] as string);
-    for (
-      const parts of Object.values(readProjectShortcuts(themesRoot).shortcuts)
-    ) {
-      for (const part of parts) classes.add(part);
-    }
-    if (classes.size === 0) continue;
-    await warmVocabulary(root, classes);
+  for (const root of byRoot.keys()) {
+    if (root === "") continue;
+    await loadSpinIntegration(root);
     forgetFacts(root);
   }
 }
 
+/**
+ * The rules over a set of files.
+ *
+ * The files are given rather than walked: a caller that knows which files
+ * the project holds — the source, and not the documents beside it — asks
+ * about those files.
+ */
 export async function lintFiles(
   files: readonly string[],
   view: LintView = DISK,
@@ -310,63 +250,14 @@ export async function lintFiles(
   // The vocabulary is the files' own before they are judged: a class a
   // file declares and the generator can make is not unknown. Warming here
   // (not at import) keeps the cost on the lint that needs it.
-  await warmFiles(files, view);
+  await warmFiles(files);
   const run: RuleRun = {
     rules: options.rules ?? RULE_NAMES,
     semantic: options.semantic ?? DEFAULT_SEMANTIC_OPTIONS,
-    answers: options.answers ?? (await serviceAnswers(files)),
   };
   const findings: Diagnostic[] = [];
   const unreadable: string[] = [];
   const missing: string[] = [];
-
-  // App shortcuts are declared in spin.ts, so they fail there even when unspent.
-  const appShortcutChecked = new Set<string>();
-  for (const file of files) {
-    if (!isFileInScope(file)) continue;
-    const root = judgedRoot(file);
-    if (root === "" || appShortcutChecked.has(root)) continue;
-    appShortcutChecked.add(root);
-    const loaded = cachedIntegration(root);
-    const appShortcuts = loaded?.integration.appShortcuts;
-    if (appShortcuts === undefined || Object.keys(appShortcuts).length === 0) continue;
-    const policy = projectUtilitiesPolicy(root);
-    if (policy === "*") continue;
-    const vocab = zoneVocabularyFromFacts(factsForFile(file, run.answers));
-    for (const { shortcut, cls } of checkAppShortcutTiers(appShortcuts, policy, vocab)) {
-      findings.push({
-        file: loaded?.file ?? "spin.ts",
-        ruleId: "spin/closed-vocabulary",
-        messageId: "zone",
-        message: `App shortcut "${shortcut}" spends ${cls}, outside the app's utilities tiers.`,
-        line: 1,
-        column: 1,
-        severity: "error",
-      });
-    }
-  }
-
-  // A declaration that names its own error fails the lint at the file that
-  // declares it, once per project — even when no linted file wears a class.
-  const shortcutChecked = new Set<string>();
-  for (const file of files) {
-    if (!isFileInScope(file)) continue;
-    const themesRoot = themesRootOf(file);
-    if (shortcutChecked.has(themesRoot)) continue;
-    shortcutChecked.add(themesRoot);
-    const declared = readProjectShortcuts(themesRoot);
-    if (declared.error !== undefined) {
-      findings.push({
-        file: join(themesRoot, SHORTCUTS_FILENAME),
-        ruleId: "spin/closed-vocabulary",
-        messageId: "shortcutError",
-        message: declared.error,
-        line: 1,
-        column: 1,
-        severity: "error",
-      });
-    }
-  }
 
   for (const file of files) {
     if (!isFileInScope(file)) continue;
@@ -375,60 +266,26 @@ export async function lintFiles(
       unreadable.push(file);
       continue;
     }
-    if (file.endsWith(".css")) {
-      const root = rootOf(file);
-      const rel = root === undefined ? file.replace(/\\/g, "/") : relative(root, file).replace(/\\/g, "/");
-      const rawDirs = root === undefined
-        ? ["spin/primitives"]
-        : [
-            ...(cachedIntegration(root)?.integration.primitivesDirs ?? []),
-            cachedIntegration(root)?.integration.primitivesDir ?? "spin/primitives",
-          ];
-      const isPrimitiveCss = rawDirs.some((dir) => {
-        const relDir = (root !== undefined && isAbsolute(dir) ? relative(root, dir) : dir)
-          .replace(/\\/g, "/")
-          .replace(/\/+$/, "");
-        return rel.startsWith(`${relDir}/`) || (root === undefined && rel.includes(`/${relDir}/`));
-      });
-      if (isPrimitiveCss) {
-        const stem = basename(file, ".css");
-        const cssFindings = validateThemedCss(
-          { root: stem, css: code },
-          run.answers.cssVars,
-          { optionalVars: run.answers.optionalCssVars },
-        );
-        for (const d of cssFindings) {
-          findings.push({
-            file,
-            ruleId: "spin/themed-css",
-            messageId: d.code,
-            message: d.message,
-            line: d.line,
-            column: d.column,
-            severity: "error",
-          });
-        }
-      }
-      continue;
-    }
+    if (file.endsWith(".css")) continue;
     // A theme document is judged by the battery, gate by gate: each gate's
     // issues land as their own findings, located at the token they name. A
     // brand layer is a fragment — the brand's own voice over its language —
     // so it owes soundness, never the parent's declarations: the required
     // set is empty inside a brand directory, the full contract elsewhere.
     if (file.endsWith(".json")) {
-      if (isSpinConfig(code)) {
-        findings.push(...lintConfig(file, code));
+      const parsed = jsonRecord(code);
+      if (parsed !== undefined && isSpinConfig(parsed)) {
+        findings.push(...lintConfig(file, code, parsed));
         continue;
       }
-      const required = isBrandLayer(file) ? [] : undefined;
+      const required = THEME_DOCUMENTS.has(basename(file)) ? [] : undefined;
       findings.push(...lintTheme(file, code, required));
       continue;
     }
     // Markup is walked through the component syntax, not the module parser:
     // an `.html` or `.spin` file is a fragment the module parser cannot read,
     // so it is never handed to it.
-    if (/\.(?:html?|vue|svelte|astro|spin)$/.test(file)) {
+    if (MARKUP.test(file)) {
       findings.push(...(await lintMarkup(file, code, run)));
       continue;
     }
@@ -440,47 +297,39 @@ export async function lintFiles(
       continue;
     }
     findings.push(...lintTree(file, ast, run, code));
+    if (run.rules.includes("closed-vocabulary")) {
+      findings.push(...typedZoneFindings(file, code));
+    }
   }
   return { findings, unreadable, missing };
 }
 
-/**
- * Whether a theme file is a brand layer rather than a composed document.
- *
- * A brand directory holds the brand's own voice in `tokens.json`, and the
- * themes directory holds the global `reference.json` beside the brands —
- * each a fragment over the design language the brand names. Anything else
- * is a composed document, and owes the full contract.
- */
-function isBrandLayer(file: string): boolean {
-  const segments = file.split("/");
-  const name = segments[segments.length - 1] as string;
-  return name === "tokens.json" || name === "reference.json";
-}
-
-/** Whether JSON text is a Spin config rather than a theme document. */
-function isSpinConfig(code: string): boolean {
+/** The JSON text as a record, when it parses to a plain object. */
+function jsonRecord(code: string): Record<string, unknown> | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(code);
   } catch {
-    return false;
+    return undefined;
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
+  return parsed as Record<string, unknown>;
+}
+
+/** Whether a parsed JSON document is a Spin config rather than a theme document. */
+function isSpinConfig(parsed: Record<string, unknown>): boolean {
   const keys = new Set(Object.keys(parsed));
   if (keys.has("$extends") || keys.has("$description")) return false;
   return ["brand", "componentsDir", "primitivesDir", "include", "strictness", "utilities", "icons"]
     .some((key) => keys.has(key));
 }
 
-function lintConfig(file: string, code: string): Diagnostic[] {
+function lintConfig(
+  file: string,
+  code: string,
+  parsed: Record<string, unknown>,
+): Diagnostic[] {
   const out: Diagnostic[] = [];
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(code) as Record<string, unknown>;
-  } catch {
-    return out;
-  }
   const utilities = parsed["utilities"];
   if (utilities !== undefined && utilities !== "layout" && utilities !== "all") {
     const at = locateIssue(code, "utilities");

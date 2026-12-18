@@ -1,30 +1,11 @@
 /**
- * The dist build — compiled JavaScript and declarations, one per package.
+ * Dist build: compiled JS + declarations per publishable package.
  *
- * The packages ship TypeScript today. This turns each publishable package
- * into the shape npm wants: a `dist/` that mirrors the source tree, an export
- * map that says the same thing the `package.json` says, and nothing else.
- *
- * One compiler: `tsdown` writes the JavaScript and the declarations in a
- * single pass (`dts: true`, isolated declarations — the class of emit the
- * old `tsc --emitDeclarationOnly` pass OOMed on). Entries are the export
- * map's source files, keyed so the dist mirrors the source tree; bare
- * specifiers stay external (dependencies, named by the manifest), and
- * tsdown's chunking is pinned to flat `[name].js` so no hashed helper
- * escapes the reachability check. The copy/rewrite around it is the npm
- * shape of the workspace, unchanged:
- *
- * - A relative specifier that leaves the package becomes the sibling
- *   package's own subpath. A specifier with no npm subpath is a build
- *   failure, not a silent copy.
- * - A relative specifier's `.ts` extension becomes `.js`. Node resolves
- *   `./x.js` to `x.d.ts`, so the types still land.
- * - Nothing else moves. A bare specifier stays bare; it is a dependency, and
- *   the package's `package.json` says which.
- *
- * The packages are compiled in dependency order, because a package's
- * declarations are written against its dependencies' declarations — the same
- * order a consumer installs them in.
+ * Invariants: `dist/` mirrors `src/`; export map mirrors `package.json`;
+ * tsdown emits JS and d.ts in one pass with bare specifiers external;
+ * cross-package relative specifiers become the sibling's npm subpath (no
+ * subpath = build failure); compiled `.ts` specifiers become `.js`;
+ * packages compile in dependency order.
  *
  * Usage: `bun run build:dist [package]`
  */
@@ -50,31 +31,19 @@ import {
   resolveIncludes,
   tagForComponentSource,
   transformMarkup,
-} from "../packages/components/src/compiler/transform.ts";
+} from "../packages/runtime/src/compiler/transform.ts";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES_DIR = join(REPO, "packages");
 /** Where the rewritten copy of a package's sources lives while it compiles. */
 const COPY_PREFIX = ".dist-";
-const INTERNAL_PACKAGES = ["theme", "preset", "diagnostics", "server", "build"] as const;
-/**
- * The packages whose skill's checklist is emitted from the contract.
- *
- * The manual a package ships is rendered, not the template it is written in:
- * a template with a hole where the checklist goes is not a manual an agent
- * can follow.
- */
+const INTERNAL_PACKAGES = ["theme", "spinnaret", "primitives", "diagnostics", "server", "build"] as const;
+/** Packages whose shipped skill is rendered (not the raw template). */
 const SKILL_RENDERERS: Record<string, (template: string) => string> = {
   "@spinjs/dev": (template) => renderSkill(template),
 };
 
-/**
- * The authoring skill files the package ships, rendered from the languages.
- *
- * The house skill renders through SKILL_RENDERERS above; the authoring
- * skill's style list is emitted from the languages' style set, so it ships
- * rendered the same way, file by file.
- */
+/** Authoring skill files shipped rendered from the languages. */
 const AUTHORING_SKILL_FILES = ["skill/references/primitives.md"];
 
 /** A package's `package.json`, as far as the build cares. */
@@ -106,18 +75,14 @@ async function exists(path: string): Promise<boolean> {
 /** A package's `package.json`, reduced to what the build reads. */
 async function loadManifest(dir: string): Promise<Manifest> {
   const raw = await readJson(join(dir, "package.json"));
-  // Workspace manifests point at `src` for development; the `default`
-  // condition is the module, `types` the declarations. `publishConfig.exports`
-  // points at `dist` instead — read alongside, never in place of.
+  // `exports` (src) and `publishConfig.exports` (dist) are both read.
   const exports = (raw["exports"] ?? {}) as Record<
     string,
     string | { default?: string; types?: string }
   >;
   const subpaths: Record<string, string> = {};
   for (const [subpath, target] of Object.entries(exports)) {
-    // A types-only export (`.d.ts` with no runtime module) still ships its
-    // declarations; it just has no JavaScript entry to compile. The
-    // `.d.ts` suffix marks it for the declaration path in `prepare`.
+    // Types-only exports (`.d.ts`, no runtime) ship declarations only.
     if (typeof target === "string") subpaths[subpath] = target;
     else if (target.default !== undefined) subpaths[subpath] = target.default;
     else if (target.types !== undefined) subpaths[subpath] = target.types;
@@ -144,12 +109,7 @@ async function loadManifest(dir: string): Promise<Manifest> {
   };
 }
 
-/**
- * The packages that ship.
- *
- * A package ships when its `package.json` carries a non-empty
- * `publishConfig.exports`: the declaration of intent the build follows.
- */
+/** Publishable = non-empty `publishConfig.exports`. */
 async function publishablePackages(): Promise<string[]> {
   const found: string[] = [];
   for (const entry of await readdir(PACKAGES_DIR, { withFileTypes: true })) {
@@ -196,23 +156,29 @@ async function emptyDirs(dir: string): Promise<string[]> {
 /** The import specifiers of a file, with the text around them. */
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*(["'])([^"']+)\1/g;
 
-/**
- * The ranges of comments in a file, so the import scan skips documentation.
- *
- * A doc example names imports its file never resolves — the script block's
- * own example is one — and rewriting those would corrupt the comment while
- * checking a dependency the program does not have.
- */
+/** Comment ranges; the import scan skips them (doc examples name unresolved imports). */
+const REGEX_AFTER = new Set(["", "(", "=", ",", "[", "{", ";", ":", "!", "&", "|", "?", "+", "-", "*", "%", "<", ">", "~", "^"]);
+const REGEX_KEYWORDS = new Set(["return", "typeof", "case", "delete", "void", "in", "of", "new", "yield", "await", "else", "do"]);
+
 function commentRanges(text: string): Array<readonly [number, number]> {
   const out: Array<readonly [number, number]> = [];
   let i = 0;
   let string: string | null = null;
+  // A `/` opens a regex only where a value is expected (operator/punctuator or keyword).
+  let prev = "";
+  let prevWord = "";
+  let word = "";
+  const noteWord = (): void => {
+    if (word !== "") {
+      prevWord = word;
+      word = "";
+    }
+  };
   while (i < text.length) {
     const char = text[i] as string;
-    // A `/** */` doc block is documentation in full: fenced examples name
-    // imports the file never resolves, and backtick-quoting inside the
-    // block must not flip the scanner into string mode.
+    // Doc blocks are skipped whole; backticks inside must not enter string mode.
     if (string === null && char === "/" && text[i + 1] === "*" && text[i + 2] === "*") {
+      noteWord();
       const end = text.indexOf("*/", i + 3);
       const stop = end === -1 ? text.length : end + 2;
       out.push([i, stop]);
@@ -224,16 +190,22 @@ function commentRanges(text: string): Array<readonly [number, number]> {
         i += 2;
         continue;
       }
-      if (char === string) string = null;
+      if (char === string) {
+        string = null;
+        prev = "x";
+        prevWord = "";
+      }
       i += 1;
       continue;
     }
     if (char === '"' || char === "'" || char === "`") {
+      noteWord();
       string = char;
       i += 1;
       continue;
     }
     if (char === "/" && text[i + 1] === "/") {
+      noteWord();
       const end = text.indexOf("\n", i);
       const stop = end === -1 ? text.length : end;
       out.push([i, stop]);
@@ -241,25 +213,49 @@ function commentRanges(text: string): Array<readonly [number, number]> {
       continue;
     }
     if (char === "/" && text[i + 1] === "*") {
+      noteWord();
       const end = text.indexOf("*/", i + 2);
       const stop = end === -1 ? text.length : end + 2;
       out.push([i, stop]);
       i = stop;
       continue;
     }
+    if (char === "/" && (REGEX_AFTER.has(prev) || REGEX_KEYWORDS.has(word) || REGEX_KEYWORDS.has(prevWord))) {
+      i += 1;
+      let inClass = false;
+      while (i < text.length) {
+        const c = text[i] as string;
+        if (c === "\\") {
+          i += 2;
+          continue;
+        }
+        if (c === "[") inClass = true;
+        else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) {
+          i += 1;
+          break;
+        } else if (c === "\n") break;
+        i += 1;
+      }
+      while (i < text.length && /[a-z]/.test(text[i] as string)) i += 1;
+      prev = "x";
+      prevWord = "";
+      word = "";
+      continue;
+    }
+    if (/[A-Za-z0-9_$]/.test(char)) {
+      word += char;
+      prev = char;
+    } else if (!/\s/.test(char)) {
+      noteWord();
+      prev = char;
+    }
     i += 1;
   }
   return out;
 }
 
-/**
- * The npm subpath a sibling package publishes a file under.
- *
- * A file that leaves the package is a workspace import, and npm has no
- * workspace: the file has to be reachable under the sibling's own name. When
- * the sibling does not export it, the build stops — a dist that imports
- * something no consumer can resolve is worse than no dist.
- */
+/** Sibling npm subpath for `target`, or null if not exported (build fails). */
 function siblingSubpath(target: string, siblingDir: string, sibling: Manifest): string | null {
   for (const [subpath, file] of Object.entries(sibling.exports)) {
     if (resolve(siblingDir, file) === target) {
@@ -279,15 +275,8 @@ function owningPackage(target: string, packages: readonly string[]): string | nu
 }
 
 /**
- * The specifier a source import becomes in the dist.
- *
- * A relative import inside the package keeps its shape. A relative import
- * that leaves the package becomes the sibling's npm subpath. A bare import
- * is a dependency and stays exactly as written.
- *
- * `compiled` says which side of the build the file is on: the copy the
- * compiler reads is still TypeScript, and only the emitted file drops the
- * `.ts` extension a Node runtime cannot resolve.
+ * Dist specifier for an import: in-package keeps shape, cross-package
+ * becomes sibling subpath, bare stays bare. `compiled` drops `.ts`->`.js`.
  */
 function rewriteSpecifier(
   specifier: string,
@@ -300,6 +289,8 @@ function rewriteSpecifier(
   compiled: boolean,
   text: string,
 ): string {
+  // Compiled examples run after bundling, which folds the internal barrel into the public runtime.
+  if (compiled && specifier === "@spinjs/spinnaret/runtime") return "@spinjs/spin";
   if (copySrc !== null && specifier.startsWith("@spinjs/")) {
     for (const [internalDir, internal] of internalManifests) {
       if (specifier === internal.name || specifier.startsWith(internal.name + "/")) {
@@ -324,6 +315,18 @@ function rewriteSpecifier(
     return specifier;
   }
   const target = resolve(dirname(fromFile), specifier);
+  if (copySrc !== null) {
+    const internalOwner = owningPackage(target, [...internalManifests.keys()]);
+    if (
+      internalOwner !== null &&
+      target === join(PACKAGES_DIR, internalOwner, "package.json")
+    ) {
+      const destTarget = join(copySrc, "_internal", internalOwner, "package.json");
+      let rel = relative(dirname(toFile), destTarget).replaceAll("\\", "/");
+      if (!rel.startsWith(".")) rel = `./${rel}`;
+      return rel;
+    }
+  }
   if (target.startsWith(boundary + "/")) {
     if (!compiled || !/\.tsx?$/.test(specifier)) return specifier;
     return specifier.replace(/\.tsx?$/, ".js");
@@ -403,18 +406,11 @@ function rewriteFile(
   return out + text.slice(cursor);
 }
 
-/**
- * The bare specifiers a package's manifest declares, as matchers.
- *
- * tsdown leaves sibling subpaths and dependencies external instead of
- * bundling them: the `node_modules` link under the copy resolves them, and
- * without this they (and their transitive files) land in the dist. Each
- * name matches itself and its subpaths (`linkedom`, `linkedom/esm/...`).
- */
+/** External-specifier matchers (name + subpaths) so tsdown does not bundle them. */
 function bareExternals(manifest: Manifest): RegExp[] {
   const workspace = manifest.name === "@spinjs/dev"
-    ? /^@spinjs\/(?:dev(?=\/|$)|components(?=\/|$)(?!\/(?:compiler|runtime(?:\/syntax\/classes)?)$))/
-    : /^@spinjs\/(?:components|dev)(?=\/|$)/;
+    ? /^@spinjs\/(?:dev(?=\/|$)|spin(?=\/|$)(?!\/compiler$))/
+    : /^@spinjs\/(?:spin|dev)(?=\/|$)/;
   const out = [/^node:/, workspace];
   for (const name of manifest.bareDeps) {
     out.push(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`));
@@ -438,13 +434,7 @@ interface Prepared {
   readonly declarationExports: string[];
 }
 
-/**
- * Copy a package's sources and rewrite the imports that leave the package.
- *
- * The copy sits beside the package it came from, so the relative targets in
- * the manifest still resolve to the same files. The rewrite is the one the
- * npm shape needs: a cross-package import becomes the sibling's subpath.
- */
+/** Copy sources beside the package (relative manifest targets still resolve); rewrite cross-package imports. */
 async function prepare(
   name: string,
   manifests: Map<string, Manifest>,
@@ -465,7 +455,7 @@ async function prepare(
     else entryFiles.push(file);
   }
 
-  const internalCopySrc = name === "dev" ? copySrc : null;
+  const internalCopySrc = name === "dev" || name === "runtime" ? copySrc : null;
   // The copy, with the cross-package imports pointed at their subpaths.
   for (const file of await walk(join(dir, "src"))) {
     const from = join(dir, "src", file);
@@ -482,8 +472,10 @@ async function prepare(
     await writeFile(to, rewritten);
   }
 
-  if (name === "dev") {
-    for (const internalName of INTERNAL_PACKAGES) {
+  const internalsFor: readonly string[] =
+    name === "dev" ? INTERNAL_PACKAGES : name === "runtime" ? ["spinnaret", "theme", "primitives"] : [];
+  if (internalsFor.length > 0) {
+    for (const internalName of internalsFor) {
       const internalDir = join(PACKAGES_DIR, internalName);
       for (const file of await walk(join(internalDir, "src"))) {
         if (/\.test\.tsx?$/.test(file)) continue;
@@ -509,10 +501,13 @@ async function prepare(
       }
     }
   }
-  // The package's own `node_modules`: the bare specifiers the sources write
-  // (`hono`, `@iconify-json/*`) resolve through the workspace member, not
-  // the root. The copy sits beside the package, not inside it, so the link
-  // puts the same resolution under the copy for `tsc` and `bun build`.
+  for (const internalName of internalsFor) {
+    await copyFile(
+      join(PACKAGES_DIR, internalName, "package.json"),
+      join(copySrc, "_internal", internalName, "package.json"),
+    );
+  }
+  // Link the package's `node_modules` under the copy (bare deps resolve via the member, not root).
   await rm(join(copyDir, "node_modules"), { recursive: true }).catch(() => {});
   try {
     await symlink(join(dir, "node_modules"), join(copyDir, "node_modules"));
@@ -520,9 +515,7 @@ async function prepare(
     // A package with no installed dependencies needs no link.
   }
 
-  // Sibling trees the sources import as siblings: the house skill's
-  // markdown is read through `../../skill/*.md?raw` from `src/`, so the
-  // copy carries the same directory beside its own `src/`.
+  // Sources read `../../skill/*.md?raw`; carry `skill/` beside the copy's `src/`.
   const skillSrc = join(dir, "skill");
   if (await exists(skillSrc)) {
     const skillDest = join(copyDir, "skill");
@@ -534,10 +527,7 @@ async function prepare(
     }
   }
 
-  // The declaration generator builds a real TS program over the copy, so
-  // the copy carries the tsconfig that program is discovered from: the
-  // entries as roots, with the workspace's module semantics. Without it
-  // the generator finds no project and emits nothing.
+  // Copy carries a tsconfig (entries as roots) or the declaration program emits nothing.
   await writeFile(
     join(copyDir, "tsconfig.json"),
     JSON.stringify(
@@ -559,8 +549,7 @@ async function prepare(
       2,
     ),
   );
-  // tsgo reads the project manifest for module shape; the copy is a root
-  // without one, so it carries a minimal stand-in beside the tsconfig.
+  // Minimal manifest stand-in for tsgo module-shape discovery.
   await writeFile(
     join(copyDir, "package.json"),
     JSON.stringify({ name: manifest.name, private: true, type: "module" }, null, 2),
@@ -569,9 +558,14 @@ async function prepare(
   return { dir, copyDir, copySrc, manifest, entryFiles, declarationExports };
 }
 
-/** The files the package's export map names, as paths under the dist. */
+/** The files the package's publish map names, as paths under the dist. */
 function publishedTargets(prepared: Prepared): string[] {
   const targets: string[] = [];
+  for (const target of Object.values(prepared.manifest.publishExports)) {
+    if (target.default !== undefined) targets.push(target.default.replace(/^\.\/dist\//, ""));
+    if (target.types !== undefined) targets.push(target.types.replace(/^\.\/dist\//, ""));
+  }
+  if (targets.length > 0) return targets;
   for (const file of prepared.entryFiles) {
     const module = file.replace(/^\.\/src\//, "").replace(/\.tsx?$/, ".js");
     targets.push(module);
@@ -588,16 +582,7 @@ interface Built {
   readonly files: number;
 }
 
-/**
- * The `?raw` imports a glob expands to, answered with the file's text.
- *
- * A `import.meta.glob("./x/*.spin", { query: "?raw" })` compiles to one
- * import per match with a `?raw` suffix, and only vite answers those —
- * the dist compiler does not. This loader does: a `?raw` id resolves
- * against its importer to the file, and loads as a default-exported
- * string. The suffix is stripped before the resolve so the module graph
- * holds the file, not the query.
- */
+/** `?raw` loader: resolve against importer, load file text as default export. */
 function rawLoader(): {
   name: string;
   resolveId(id: string, importer: string | undefined): string | undefined;
@@ -658,7 +643,7 @@ async function writeCompiledExamples(
       packageDir,
       manifests,
       internalManifests,
-      null,
+      dist,
       true,
     );
     await mkdir(dirname(target), { recursive: true });
@@ -680,12 +665,7 @@ async function buildPackage(
   const dist = join(dir, "dist");
 
   try {
-    // One compiler: tsdown writes the JavaScript and the declarations in a
-    // single pass. Entries are keyed so the dist mirrors the source tree;
-    // bare specifiers stay external (sibling subpaths and dependencies, as
-    // the copy rewrote them). `preserveModules` keeps one file per module —
-    // a shared helper lands beside its entries instead of under a hash, so
-    // every import the dist names resolves to a file the dist ships.
+    // tsdown: JS + d.ts in one pass; `unbundle` keeps one file per module so every named import resolves in-dist; bare specifiers external.
     const outDir = join(copyDir, "out");
     await mkdir(outDir, { recursive: true });
     const entry = Object.fromEntries(
@@ -704,30 +684,30 @@ async function buildPackage(
       format: ["esm"],
       sourcemap: true,
       outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
+      unbundle: true,
+      // The peer compiler must resolve the same parser as the staged tooling.
+      alias: {
+        "@spinjs/spinnaret/markup": join(copySrc, "_internal", "spinnaret", "markup", "index.ts"),
+      },
       deps: {
         neverBundle: bareExternals(manifest),
         ...(manifest.name === "@spinjs/dev"
           ? {
-              alwaysBundle: [/^@spinjs\/components\/(?:compiler|runtime(?:\/syntax\/classes)?)$/],
+              alwaysBundle: [/^@spinjs\/spin\/compiler$/],
               dts: {
                 alwaysBundle: [],
-                neverBundle: [...bareExternals(manifest), /^@spinjs\/components(?=\/|$)/],
+                neverBundle: [...bareExternals(manifest), /^@spinjs\/spin(?=\/|$)/],
               },
             }
           : {}),
       },
       plugins: [rawLoader()],
-      // The kit's `.tsx` is Solid source, not React: rolldown's default
-      // automatic runtime would emit `react/jsx-runtime` imports no
-      // dependency declares. Preserved, the consumer's own Solid plugin
-      // compiles it — the same transform the workspace apps apply.
+      // `jsx:preserve`: `.tsx` is Solid source; the consumer's Solid plugin compiles it (default runtime would emit undeclared react imports).
       inputOptions: { transform: { jsx: "preserve" } },
     });
     console.error(`  ${name}: tsdown written`);
 
-    // The dist is what tsdown wrote. It is assembled beside the copy and
-    // moved into place at the end: a build that fails leaves no half-written
-    // dist behind.
+    // Assemble beside the copy; a failed build leaves no half-written dist.
     await rm(dist, { recursive: true }).catch(() => {});
     await mkdir(dist, { recursive: true });
     for (const file of await walk(outDir)) {
@@ -736,10 +716,7 @@ async function buildPackage(
       await copyFile(join(outDir, file), target);
     }
 
-    // The house skill, when the package has one: it is a product agents
-    // install, so it ships in place. The manual's checklist is emitted from
-    // the contract, so the copy that ships is the rendered one, not the
-    // template it was written in.
+    // Shipped skill is the rendered copy, written in place.
     const skillFile = join(dir, "skill", "SKILL.md");
     const renderer = SKILL_RENDERERS[manifest.name];
     if (renderer && (await exists(skillFile))) {
@@ -754,9 +731,7 @@ async function buildPackage(
       }
     }
 
-    // Declaration sources (`.d.ts` files with no `.ts` counterpart) are not
-    // compiled by tsdown; copy the already-rewritten declaration sources from
-    // `copySrc` with relative `.d.ts` specifiers turned into `.js`.
+    // `.d.ts` sources tsdown does not compile: copy from the rewritten copy, `.d.ts` specifiers -> `.js`.
     for (const file of await walk(copySrc)) {
       if (!file.endsWith(".d.ts")) continue;
       const target = join(dist, file);
@@ -769,10 +744,7 @@ async function buildPackage(
       await writeFile(target, emittedDts);
     }
 
-    // A declaration with no runtime to write: the source names it (`import
-    // type ... from "./x.d.ts"` becomes `./x.js` in the emit), but tsdown
-    // writes no module for a file with no values. The module ships as the
-    // empty module it is, so the import the declarations name resolves.
+    // Types-only declarations name a `.js` module tsdown never writes; ship it as an empty module.
     for (const file of await walk(dist)) {
       if (!file.endsWith(".d.ts")) continue;
       const js = file.replace(/\.d\.ts$/, ".js");
@@ -795,14 +767,7 @@ async function buildPackage(
       await writeFile(join(dist, js), "export {};\n");
     }
 
-    // The paths the bundle records name the copy, which is a build step:
-    // point them at the source the published file came from. No specifier
-    // scan here — tsdown already emitted final specifiers (bare stays
-    // external, relative stays same-package with `.js`), and scanning
-    // emitted code with the source-oriented tracker misreads constructs
-    // the emitter produces (regex literals carrying quotes, doc comments
-    // carried into chunks). The copy the compiler read was already
-    // rewritten to the npm shape in `prepare`.
+    // Rewrite recorded copy paths to source paths. No specifier scan: tsdown already emitted final specifiers; the copy was rewritten in `prepare`.
     for (const file of await walk(dist)) {
       if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
       const path = join(dist, file);
@@ -813,17 +778,19 @@ async function buildPackage(
       );
     }
 
-    if (manifest.name === "@spinjs/components") {
+    if (manifest.name === "@spinjs/spin") {
       const srcBase = join(dir, "src");
-      const imports = await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
-      const gallery = join(dist, "examples.js");
-      await writeFile(gallery, `${imports.join("\n")}\n${await readFile(gallery, "utf8")}`);
+      await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
     }
 
-    // Nothing extra ships. The graph reaches modules the source imports but
-    // the public surface does not name — a helper the entry imports and
-    // never re-exports — and those are not part of the package.
-    const reachable = await reachableFiles(dist, Object.values(publishedTargets(prepared)));
+    // Prune files unreachable from the public surface. Compiled examples are
+    // addressed by path through the plugin, not the export map, so they seed
+    // reachability themselves.
+    const exampleFiles = (await walk(dist)).filter((f) => /\/examples\/[^/]+\.js$/.test(f));
+    const reachable = await reachableFiles(dist, [
+      ...Object.values(publishedTargets(prepared)),
+      ...exampleFiles,
+    ]);
     for (const file of await walk(dist)) {
       if (reachable.has(file)) continue;
       await rm(join(dist, file));
@@ -831,20 +798,17 @@ async function buildPackage(
     for (const dir of await emptyDirs(dist)) {
       await rm(dir).catch(() => {});
     }
-    // A bin is run, not imported: it says how it is run, and it is allowed
-    // to run. npm links the file into `node_modules/.bin`, and the link is
-    // only as good as the file it points at.
+    // Bins need shebang + exec bit for `node_modules/.bin` links.
     await markBins(dir);
 
-    // The studio bundle, built by `bun run build:studio` in this checkout.
-    // A published `@spinjs/dev` serves `/__spin/studio` from this copy;
-    // shipping without it strands every consumer's Studio, so the build
-    // fails loudly instead of publishing a package that cannot serve it.
+    // `@spinjs/dev` serves `/__spin/studio` from this copy; missing bundle = build failure.
     if (manifest.name === "@spinjs/dev") {
       const built = join(REPO, "apps", "studio", "dist");
       const shipped = join(dist, "studio");
-      if (!(await exists(join(built, "index.html")))) {
-        throw new Error("[spin] studio bundle missing: run bun run build:studio first");
+      if (!(await exists(join(built, "workbench", "workbench.js")))) {
+        throw new Error(
+          "[spin] studio workbench bundle missing: run bun run build:workbench first",
+        );
       }
       await rm(shipped, { recursive: true }).catch(() => {});
       await mkdir(shipped, { recursive: true });
@@ -853,16 +817,21 @@ async function buildPackage(
         await mkdir(dirname(target), { recursive: true });
         await copyFile(join(built, file), target);
       }
+      const runtimeBase = join(REPO, "packages", "runtime", "src");
+      for (const file of await walk(runtimeBase)) {
+        if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
+        const target = join(dist, "spin-examples", file);
+        await mkdir(dirname(target), { recursive: true });
+        await copyFile(join(runtimeBase, file), target);
+      }
     }
-    if (manifest.name === "@spinjs/components") {
-      const srcBase = join(REPO, "packages", "components", "src");
+    if (manifest.name === "@spinjs/spin") {
+      const srcBase = join(REPO, "packages", "runtime", "src");
       for (const file of await walk(srcBase)) {
         if (!/\/examples\/[^/]+\.spin$/.test(file)) continue;
         const target = join(dist, file);
         await mkdir(dirname(target), { recursive: true });
-        // The example's script imports by source paths (`../x.ts`); the
-        // dist beside it is compiled, so the shipped copy names the
-        // emitted modules instead.
+        // Shipped example beside compiled dist: `.ts` imports -> emitted `.js`.
         const text = await readFile(join(srcBase, file), "utf8");
         await writeFile(
           target,
@@ -876,13 +845,7 @@ async function buildPackage(
   }
 }
 
-/**
- * The bins a package ships, ready to be run.
- *
- * The manifest says which file is the bin; the build gives it a shebang
- * and the bit that says it may be run. A bin without them is a file npm
- * links into `node_modules/.bin` and nobody can start.
- */
+/** Give manifest bins a shebang (if absent) and the exec bit. */
 async function markBins(dir: string): Promise<void> {
   const manifest = await readJson(join(dir, "package.json"));
   const bins = manifest["bin"];
@@ -898,17 +861,9 @@ async function markBins(dir: string): Promise<void> {
     await chmod(path, 0o755);
   }
 }
-/**
- * The order the packages compile in.
- *
- * A package's declarations are written against its dependencies' — so the
- * dependency comes first, the same order a consumer installs them in.
- */
+/** Dependency order (deps first), matching install order. */
 function dependencyOrder(names: readonly string[], manifests: Map<string, Manifest>): string[] {
-  // Workspace deps are package names (`@spinjs/preset`); the build walks
-  // directory names (`preset`). The index bridges the two — without it the
-  // filter below matches nothing and the "order" is alphabetical, so a
-  // package compiles against siblings whose dists do not exist yet.
+  // Bridge workspace names (`@spinjs/theme`) to directory names (`theme`).
   const dirOf = new Map([...manifests].map(([dir, manifest]) => [manifest.name, dir] as const));
   const deps = new Map<string, Set<string>>();
   for (const name of names) {
@@ -969,15 +924,8 @@ async function main(): Promise<void> {
 }
 
 /**
- * The manifest a tarball ships, written beside the workspace one.
- *
- * The workspace manifest points at `src/` so development never builds;
- * the packed manifest must point at `dist/` or the installed package
- * resolves subpaths to sources that are not shipped. `bun pm pack`
- * packs `package.json` as written, so packing runs through
- * `scripts/pack.ts`: it swaps each manifest, packs, and restores.
- * Kept here because the swap reads the same `Manifest` shape the
- * build reads — one shape, two writers.
+ * Packed manifest: `publishConfig.exports` promoted to `exports`.
+ * Invariant: packed subpaths resolve to shipped `dist/`, never `src/`.
  */
 export function packManifestOf(
   raw: Record<string, unknown>,
@@ -985,19 +933,20 @@ export function packManifestOf(
 ): Record<string, unknown> | undefined {
   const publishExports = (raw["publishConfig"] as { exports?: unknown } | undefined)?.exports;
   if (publishExports === undefined) return undefined;
+  const internalNames = new Set(INTERNAL_PACKAGES.map((dir) => `@spinjs/${dir}`));
   const pin = (deps: Record<string, string> | undefined): Record<string, string> | undefined => {
     if (deps === undefined) return undefined;
     const out: Record<string, string> = {};
     for (const [dep, range] of Object.entries(deps)) {
+      // Internal layers bundle in-dist; never depend on unpublished packages.
+      if (internalNames.has(dep)) continue;
       out[dep] = range === "workspace:*" && versions.has(dep) ? versions.get(dep)! : range;
     }
     return out;
   };
   const next: Record<string, unknown> = { ...raw };
   next["exports"] = publishExports;
-  // The exports map ships promoted, but access travels with the
-  // package: a scoped tarball without `access: public` publishes as
-  // restricted, which the registry refuses without a paid org.
+  // `access: public` travels with the package (scoped tarballs default restricted).
   const { exports: _exports, ...publishRest } =
     (raw["publishConfig"] as Record<string, unknown> | undefined) ?? {};
   if (Object.keys(publishRest).length > 0) {

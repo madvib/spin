@@ -1,182 +1,298 @@
-/**
- * Surfaces: semantic color roles, opacity, and scoped modes.
- */
 import { A } from "@solidjs/router";
-import { createSignal, For } from "solid-js";
-import type { JSX } from "solid-js";
-import { mode, theme } from "@spinjs/kit";
-import { PageHeader, Section, Specimen } from "../../../ui/index.ts";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { mode } from "@spinjs/kit";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { mix, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button } from "minimal-ui/primitives";
+import { surfaceGuide } from "./surface-guide.ts";
 
-const SURFACE_CARDS: readonly {
-  readonly name: string;
-  readonly usage: string;
-  readonly boxClass: string;
-  readonly classes: readonly string[];
-}[] = [
-  {
-    name: "Page canvas",
-    usage: "The default ground for the application and its reading ink.",
-    boxClass: "border bg-surface",
-    classes: ["bg-surface", "border"],
-  },
-  {
-    name: "Raised surface",
-    usage: "Cards, headers, menus, and floating panels above the page.",
-    boxClass: "border bg-surface-raised shadow-sm",
-    classes: ["bg-surface-raised", "shadow-sm"],
-  },
-  {
-    name: "Sunken well",
-    usage: "Segmented tracks, code wells, and recessed toolbars.",
-    boxClass: "border bg-surface-sunken",
-    classes: ["bg-surface-sunken", "text-muted"],
-  },
-];
+const TILE_TITLE = ui({ textStyle: "label" });
+const MUTED_CODE = ui({ textStyle: "code", color: tokens.color.text_muted });
 
-const ALPHA_STEPS: readonly {
-  readonly utility: string;
-  readonly swatchClass: string;
-  readonly pct: string;
-}[] = [
-  { utility: "bg-primary/10", swatchClass: "bg-primary/10", pct: "10%" },
-  { utility: "bg-primary/20", swatchClass: "bg-primary/20", pct: "20%" },
-  { utility: "bg-primary/40", swatchClass: "bg-primary/40", pct: "40%" },
-  { utility: "bg-primary/60", swatchClass: "bg-primary/60", pct: "60%" },
-  { utility: "bg-primary/80", swatchClass: "bg-primary/80", pct: "80%" },
-  { utility: "bg-primary", swatchClass: "bg-primary", pct: "100%" },
-];
+const LAYER_FRAME = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const LAYER_PAGE = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  color: tokens.color.text,
+});
+const LAYER_RAISED = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  boxShadow: tokens.shadow.sm,
+});
+const LAYER_WELL = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  padding: tokens.spacing[3],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_sunken,
+});
+const LAYER_LABEL_ROW = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "baseline",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+});
+const LAYER_OVERLINE = ui({ textStyle: "overline", color: tokens.color.text_muted });
+const LAYER_NOTE = ui({
+  textStyle: "body-sm",
+  color: tokens.color.text_muted,
+});
 
-const SCOPED_MODE_SNIPPET = `<div data-mode="dark" class="rounded-lg border bg-surface p-4">
-  <div class="flex items-center justify-between gap-3 rounded-md border bg-surface-raised p-3">
-    <div>
-      <strong>Scoped dark preview</strong>
-      <small class="block">Same utility classes, inverted subtree</small>
+function SurfaceLayerPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Surface layers in the current theme"
+      class={LAYER_FRAME}
+    >
+      <div class={LAYER_PAGE}>
+        <div class={LAYER_LABEL_ROW}>
+          <span class={LAYER_OVERLINE}>Page canvas</span>
+          <code class={MUTED_CODE}>color.surface</code>
+        </div>
+        <div class={LAYER_RAISED}>
+          <div class={LAYER_LABEL_ROW}>
+            <span class={TILE_TITLE}>Raised panel</span>
+            <code class={MUTED_CODE}>color.surface-raised</code>
+          </div>
+          <div class={LAYER_LABEL_ROW}>
+            <span class={ui({ textStyle: "body-sm", color: tokens.color.text })}>
+              Primary copy
+            </span>
+            <span class={LAYER_NOTE}>Secondary label</span>
+          </div>
+          <div class={LAYER_WELL}>
+            <span class={TILE_TITLE}>Sunken well</span>
+            <code class={MUTED_CODE}>color.surface-sunken</code>
+          </div>
+        </div>
+      </div>
     </div>
-    <badge class="badge-success">Live</badge>
-  </div>
-</div>`;
+  );
+}
 
-export default function StylingSurfaces(): JSX.Element {
-  const [scopedMode, setScopedMode] = createSignal<"light" | "dark" | null>(null);
-  const activeScopedMode = (): "light" | "dark" =>
-    scopedMode() ?? (mode() === "dark" ? "light" : "dark");
+const ALPHA_FRAME = ui({
+  display: "grid",
+  gap: tokens.spacing[4],
+  gridTemplateColumns: { sm: 2 },
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const ALPHA_COLUMN = ui({
+  display: "grid",
+  gap: tokens.spacing[2],
+  alignContent: "start",
+});
+const ALPHA_LABEL = ui({
+  textStyle: "code",
+  color: tokens.color.text_muted,
+  overflowWrap: "anywhere",
+});
+const OPACITY_TILE = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.primary,
+  color: tokens.color.on_primary,
+  padding: tokens.spacing[3],
+  opacity: 0.4,
+});
+const MIX_TILE = ui({
+  display: "grid",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: mix(tokens.color.primary, "transparent", 40),
+  backgroundColor: mix(tokens.color.primary, "transparent", 12),
+  color: tokens.color.text,
+  padding: tokens.spacing[3],
+});
+
+function OpacityPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Opacity compared with a tinted background"
+      class={ALPHA_FRAME}
+    >
+      <div class={ALPHA_COLUMN}>
+        <div class={OPACITY_TILE}>
+          <strong class={TILE_TITLE}>Panel title</strong>
+          <span class={ui({ textStyle: "body-sm" })}>
+            Text and border fade with the element.
+          </span>
+        </div>
+        <code class={ALPHA_LABEL}>opacity: 0.4</code>
+      </div>
+      <div class={ALPHA_COLUMN}>
+        <div class={MIX_TILE}>
+          <strong class={TILE_TITLE}>Panel title</strong>
+          <span class={ui({ textStyle: "body-sm" })}>
+            Text stays opaque while the fill tints.
+          </span>
+        </div>
+        <code class={ALPHA_LABEL}>
+          mix(tokens.color.primary, "transparent", 12)
+        </code>
+      </div>
+    </div>
+  );
+}
+
+const SCOPED_WRAP = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  marginBlock: tokens.spacing[4],
+});
+const SCOPED_CONTROLS = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+});
+const SCOPED_PANEL = ui({
+  display: "grid",
+  gap: tokens.spacing[3],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  color: tokens.color.text,
+  padding: tokens.spacing[4],
+});
+const SCOPED_ROW = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[3],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[3],
+});
+
+function ScopedModePreview(): JSX.Element {
+  const [chosen, setChosen] = createSignal<"light" | "dark" | null>(null);
+  const active = (): "light" | "dark" =>
+    chosen() ?? (mode() === "dark" ? "light" : "dark");
 
   return (
-    <main class="flex flex-col">
+    <div class={SCOPED_WRAP}>
+      <div role="group" aria-label="Scoped mode controls" class={SCOPED_CONTROLS}>
+        <For each={["light", "dark"] as const}>
+          {(candidate) => (
+            <button
+              type="button"
+              aria-pressed={active() === candidate}
+              class={
+                active() === candidate
+                  ? button({ tone: "primary", size: "sm" })
+                  : button({ tone: "secondary", size: "sm" })
+              }
+              onClick={() => setChosen(candidate)}
+            >
+              {candidate === "light" ? "Light" : "Dark"}
+            </button>
+          )}
+        </For>
+        <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+          Page mode: {mode()}
+        </span>
+      </div>
+      <div
+        role="group"
+        aria-label="Scoped mode preview"
+        data-mode={active()}
+        class={SCOPED_PANEL}
+      >
+        <div class={SCOPED_ROW}>
+          <div>
+            <strong class={TILE_TITLE}>Scoped preview</strong>
+            <small
+              class={ui({
+                display: "block",
+                textStyle: "caption",
+                color: tokens.color.text_muted,
+              })}
+            >
+              Same classes, {active()} token values
+            </small>
+          </div>
+          <badge class={badge({ tone: "success" })}>Live</badge>
+        </div>
+        <code class={MUTED_CODE}>data-mode="{active()}"</code>
+      </div>
+    </div>
+  );
+}
+
+export default function StylingSurfaces(): JSX.Element {
+  return (
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Surfaces"
-        lede="Compose color roles without guessing raw values."
+        lede="Layer backgrounds, borders, text, and transparency from theme color roles."
       />
-
-      <Section id="layers" title="Surfaces create hierarchy">
-        <p class="max-w-prose">
-          Most interfaces need three grounds: the page canvas, raised surfaces
-          above it, and sunken wells inside it. Spin names those roles so markup
-          stays semantic and the theme can change the geometry of the hierarchy.
-        </p>
-        <p class="max-w-prose">
-          Body text inherits the default foreground. Add <code>text-muted</code>{" "}
-          for secondary labels, or pair a colored fill with its declared{" "}
-          <code>text-on-*</code> role.
-        </p>
-        <div class="my-3 grid gap-3 sm:grid-cols-3">
-          <For each={SURFACE_CARDS}>
-            {(item) => (
-              <div class="flex flex-col justify-between gap-2 rounded-lg border bg-surface p-2">
-                <div
-                  class={`flex min-h-24 flex-col justify-between rounded-md p-3 ${item.boxClass}`}
-                >
-                  <span class="type-body-emphasized">{item.name}</span>
-                  <span class="type-caption text-muted">{item.usage}</span>
-                </div>
-                <div class="flex flex-wrap gap-1 px-1 pb-1">
-                  <For each={item.classes}>
-                    {(className) => <code>{className}</code>}
-                  </For>
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
-      </Section>
-
-      <Section id="alpha" title="Opacity modifies a role; it does not invent one">
-        <p class="max-w-prose">
-          Add a percentage from <code>/0</code> to <code>/100</code> to a color
-          utility. Use <code>bg-surface/80</code> for a translucent header or{" "}
-          <code>bg-primary/10</code> for a quiet highlight. The underlying role
-          still comes from the theme.
-        </p>
-        <div class="my-3 grid grid-cols-2 gap-2 rounded-lg border bg-surface-raised p-4 sm:grid-cols-3 lg:grid-cols-6">
-          <For each={ALPHA_STEPS}>
-            {(step) => (
-              <div class="flex flex-col gap-2 rounded-md border bg-surface p-2">
-                <div class={`h-12 w-full rounded-sm border ${step.swatchClass}`} />
-                <div class="flex items-center justify-between gap-1">
-                  <code>{step.utility}</code>
-                  <small>{step.pct}</small>
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
-      </Section>
-
-      <Section id="modes" title="Modes change the values, not the markup">
-        <p class="max-w-prose">
-          Write each color role once. Light and dark mode resolve it differently
-          through <code>data-mode</code>, so there is no second set of{" "}
-          <code>dark:</code> classes to maintain.
-        </p>
-        <p class="max-w-prose">
-          Set <code>data-mode</code> on a container when one part of the page needs
-          the opposite appearance. The same utilities repaint inside that subtree.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="Scoped subtree mode"
-            code={SCOPED_MODE_SNIPPET}
-            controls={
-              <>
-                <button
-                  type="button"
-                  class={activeScopedMode() === "light" ? "primary s-sm" : "secondary s-sm"}
-                  onClick={() => setScopedMode("light")}
-                >
-                  Light
-                </button>
-                <button
-                  type="button"
-                  class={activeScopedMode() === "dark" ? "primary s-sm" : "secondary s-sm"}
-                  onClick={() => setScopedMode("dark")}
-                >
-                  Dark
-                </button>
-              </>
-            }
-            preview={
-              <div
-                data-theme={theme()}
-                data-mode={activeScopedMode()}
-                class="w-full max-w-md rounded-lg border bg-surface p-4"
-              >
-                <div class="flex items-center justify-between gap-3 rounded-md border bg-surface-raised p-3">
-                  <div>
-                    <strong>Scoped {activeScopedMode()} preview</strong>
-                    <small class="block">Same utilities, different resolution</small>
-                  </div>
-                  <badge class="badge-success">Live</badge>
-                </div>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <p class="max-w-prose text-muted">
-        Change the roles themselves in <A href="/docs/theme/palettes">Colors</A>.
-        Browse every surface utility in the{" "}
-        <A href="/docs/utilities/catalog">Utility Catalog</A>.
+      <For each={surfaceGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "layers"}>
+              <SurfaceLayerPreview />
+            </Show>
+            <Show when={section.id === "alpha"}>
+              <OpacityPreview />
+            </Show>
+            <Show when={section.id === "modes"}>
+              <ScopedModePreview />
+            </Show>
+          </Section>
+        )}
+      </For>
+      <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>
+        Change the color values in <A href="/docs/theme/palettes">Colors</A>. Browse every
+        property in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
       </p>
     </main>
   );

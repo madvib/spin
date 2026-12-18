@@ -1,30 +1,19 @@
-/**
- * components/[id] — one primitive's contract, from the same two sources
- * of truth as the index. The id arrives as a route param.
- *
- * Each example renders as a live `<Specimen>`: the component as a consumer
- * writes it, the markup behind it, and the copy control for the markup.
- */
-import { createMemo, createSignal, For, Show } from "solid-js";
+/** One catalog entry's detail page; the id is the docs route param. */
+import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import {
-  examplesFor,
-  type PrimitiveContract,
-  primitiveContracts,
-  type ClassDoc,
-} from "@spinjs/preset";
+import type { ClassDoc } from "@spinjs/primitives/fixtures";
 import { ELEMENT_ROLES } from "@spinjs/theme";
-import { exampleSources } from "@spinjs/components/examples";
-import "@spinjs/components/examples";
-import * as library from "@spinjs/components";
+import * as library from "@spinjs/spin/machines";
 import { A, Navigate, useParams } from "@solidjs/router";
-import { Specimen } from "@spinjs/kit";
-import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
-import { COMPONENT_ALIASES, COMPONENT_GROUPS } from "../../shell/nav.ts";
-import { Chip, Section } from "../../ui/index.ts";
-import { ExampleRow } from "../../playground/example-row.tsx";
+import { EXAMPLE_DESIGN_SYSTEM, primitiveExampleSource, Specimen, type CatalogEntry } from "@spinjs/kit";
+import { CATALOG } from "../../shell/catalog.ts";
+import { Chip, Section } from "@docs/ui/page-header.tsx";
+import { Code } from "@docs/ui/code-frame.tsx";
+import { Markdown } from "../../markdown/markdown.tsx";
 
-/** A machine or controller export, read off the library namespace. */
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { table } from "minimal-ui/primitives";
 interface ComponentHandle {
   readonly fields?: readonly string[];
   readonly events?: Readonly<Record<string, { readonly on: string }>>;
@@ -38,190 +27,182 @@ interface ComponentHandle {
   };
 }
 
-/** The library's export name for a kebab-case machine id. */
-function exportOf(name: string): string {
-  if (name === "tags-input") return "tags";
-  if (name === "cascade-select") return "cascade";
-  return name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-}
-
-/** The live contract handle for a machine id, if the library exports it. */
-function handleOf(name: string): ComponentHandle | undefined {
-  const handle = (library as unknown as Record<string, unknown>)[exportOf(name)];
+/** Library export named by the entry's `exportName`. */
+function handleOf(entry: CatalogEntry): ComponentHandle | undefined {
+  if (entry.exportName === undefined) return undefined;
+  const handle = (library as unknown as Record<string, unknown>)[entry.exportName];
   if (handle === undefined || handle === null) return undefined;
   if (typeof handle !== "function" && typeof handle !== "object") return undefined;
   return handle as ComponentHandle;
 }
 
-/** Every component id in rail order, for the prev/next footer. */
-const RAIL_ORDER: readonly string[] = COMPONENT_GROUPS.flatMap((group) =>
-  group.items.map((item) =>
-    item.href.includes("/machine-") ? `machine-${item.name}` : item.name
-  )
+/** Docs route params in rail order, for the prev/next footer. */
+const RAIL_ORDER: readonly string[] = CATALOG.groups.flatMap((group) =>
+  group.entries.map((entry) => entry.docsParam),
 );
 
-const ELEMENT_SUMMARIES: Readonly<Record<string, string>> = {
-  button: "Actions and form triggers with semantic variants, three sizes, and theme-driven press physics.",
-  badge: "Compact status labels and counts in neutral, brand, and semantic tones.",
-  alert: "Inline callouts for status updates, warnings, and actionable notices.",
-  dialog: "Modal and non-modal native <dialog> overlays with focus trapping and backdrop scrim.",
-  panel: "Elevated floating surfaces and selectable item lists for menus, popovers, and command palettes.",
-  field: "Single-line inputs, textareas, and native selects sharing one height and focus ring.",
-  checkbox: "Binary and indeterminate selection boxes styled directly on native <input type=\"checkbox\">.",
-  radio: "Mutually exclusive option controls on native <input type=\"radio\">.",
-  switch: "Immediate on/off toggle state built on <input type=\"checkbox\" role=\"switch\">.",
-  range: "Continuous and stepped numeric sliders on native <input type=\"range\">.",
-  progress: "Determinate and indeterminate completion bars on native <progress>.",
-  meter: "Capacity and threshold gauges on native <meter>.",
-  table: "Data tables with tabular alignment, sticky headers, and optional zebra rows.",
-  details: "Collapsible native <details> and <summary> sections with animated disclosure markers.",
-  fieldset: "Grouped form controls inside a bordered <fieldset> with a <legend> title and shared disabled state.",
-  hr: "Horizontal, dashed, and vertical section dividers on native <hr>.",
-  breadcrumbs: "Hierarchical trail navigation using semantic ordered lists.",
-  join: " horizontally attached button and input groups with shared borders and outer radii.",
-  kbd: "Keyboard shortcut caps styled for inline hints and command menus.",
-  stat: "Key metric readouts pairing a headline figure with label and trend context.",
-  skeleton: "Loading placeholders that pulse smoothly while content resolves.",
-  label: "Accessible form field captions with automatic inline alignment for checkboxes and radios.",
-  icon: "Sized vector glyphs aligned to text and button heights.",
-  prose: "Long-form article typography for headings, paragraphs, lists, blockquotes, and code blocks.",
-  swatch: "Compact color sample chips driven by the --swatch custom property.",
-  tooltip: "Lightweight floating hint boxes triggered by native popover state.",
-};
+const PAGE_CLASS = ui({
+  marginInline: "auto",
+  minWidth: 0,
+  width: "full",
+  maxWidth: tokens.breakpoint.lg,
+  paddingInline: tokens.spacing[6],
+  paddingBlock: tokens.spacing[8],
+});
+const OVERLINE_CLASS = ui({
+  display: "block",
+  textStyle: "overline",
+  textTransform: "uppercase",
+  color: tokens.color.text_muted,
+});
+const HEADER_ROW_CLASS = ui({
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  color: tokens.color.text_muted,
+});
+const BODY_ROW_CLASS = ui({
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  states: { last: { borderBottomWidth: 0 } },
+});
+const TABLE_CLASS = cx(table({ wrap: "true" }), ui({ width: "full", borderCollapse: "collapse", textAlign: "left" }));
+const NAV_LINK_CLASS = ui({
+  color: tokens.color.text_muted,
+  textDecorationLine: "none",
+  states: { hover: { color: tokens.color.primary } },
+});
+
+function TableBox(props: { readonly children: JSX.Element; readonly marginTop?: boolean }): JSX.Element {
+  return (
+    <div
+      class={cx(
+        props.marginTop === true ? ui({ marginTop: tokens.spacing[3] }) : "",
+        ui({
+          overflowX: "auto",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+        }),
+      )}
+    >
+      <table class={TABLE_CLASS}>{props.children}</table>
+    </div>
+  );
+}
+
+function TokenTable(props: {
+  readonly rows: readonly { readonly path: string; readonly type: string; readonly value: string | number | boolean }[];
+}): JSX.Element {
+  return (
+    <TableBox marginTop>
+      <thead>
+        <tr class={HEADER_ROW_CLASS}>
+          <th>Token</th>
+          <th>Type</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={props.rows}>
+          {(token) => (
+            <tr class={BODY_ROW_CLASS}>
+              <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
+                <code class={ui({ textStyle: "code" })}>{token.path}</code>
+              </td>
+              <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{token.type}</td>
+              <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{token.value}</td>
+            </tr>
+          )}
+        </For>
+      </tbody>
+    </TableBox>
+  );
+}
+
 
 export default function ComponentPage(): JSX.Element {
   const params = useParams<{ id: string }>();
-  const [copiedPrimitiveCli, setCopiedPrimitiveCli] = createSignal(false);
-  const copyPrimitiveCli = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(`npx spin primitive copy ${params.id}`);
-    }
-    setCopiedPrimitiveCli(true);
-    window.setTimeout(() => setCopiedPrimitiveCli(false), 1200);
-  };
-  const sources = exampleSources();
-  const contract = createMemo<PrimitiveContract | undefined>(
-    () => primitiveContracts[params.id],
+  const entry = createMemo(() => CATALOG.docsEntryFor(params.id));
+  const position = createMemo(() =>
+    RAIL_ORDER.indexOf(entry()?.docsParam ?? params.id),
   );
-  const machineId = createMemo(() => {
-    if (params.id.startsWith("machine-")) return params.id.slice("machine-".length);
-    if (primitiveContracts[params.id] === undefined && sources.has(params.id)) return params.id;
-    return null;
-  });
-  const examples = createMemo(() => examplesFor(params.id));
-  const known = createMemo(() => !!contract() || machineId() !== null);
-  const position = createMemo(() => RAIL_ORDER.indexOf(params.id));
-  const prev = createMemo(() =>
-    position() > 0 ? RAIL_ORDER[position() - 1] : undefined
-  );
+  const prev = createMemo(() => (position() > 0 ? RAIL_ORDER[position() - 1] : undefined));
   const next = createMemo(() =>
-    position() >= 0 && position() < RAIL_ORDER.length - 1
-      ? RAIL_ORDER[position() + 1]
-      : undefined
+    position() >= 0 && position() < RAIL_ORDER.length - 1 ? RAIL_ORDER[position() + 1] : undefined,
   );
-  const category = createMemo(() =>
-    COMPONENT_GROUPS.find((group) =>
-      group.items.some((item) => item.name === params.id)
-    )?.label
-  );
-  const alias = createMemo(() => COMPONENT_ALIASES[params.id]);
-  const summary = createMemo(
-    () => ELEMENT_SUMMARIES[params.id]?.trim() ?? examples()?.note ?? "",
-  );
+  const alias = createMemo(() => CATALOG.docsAliasFor(params.id));
 
   const page = (
-    <Show when={known()} fallback={<NotFound id={params.id} />}>
+    <Show when={entry()} fallback={<NotFound id={params.id} />}>
       <Show
-        when={machineId() === null}
-        fallback={<MachineDetail name={machineId() ?? ""} prev={prev()} next={next()} />}
+        when={entry()?.kind === "primitive"}
+        fallback={<MachineDetail entry={entry()!} prev={prev()} next={next()} />}
       >
-        <main class="mx-auto w-full max-w-screen-lg px-6 py-8">
-          <span class="block type-overline uppercase text-muted">
-            {category() ? `${category()} · HTML Element` : "HTML Element"}
+        <main class={PAGE_CLASS}>
+          <span class={OVERLINE_CLASS}>
+            {`${entry()!.groupLabel} · Primitive`}
           </span>
-          <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <h1>{params.id}</h1>
-            <div class="flex flex-wrap items-center gap-2">
-              <Show when={contract()!.tags.length > 0}>
-                <For each={contract()!.tags}>
-                  {(tag) => <code>&lt;{tag}&gt;</code>}
-                </For>
-              </Show>
-              <Show when={params.id !== "icon"}>
-                <button
-                  type="button"
-                  onClick={copyPrimitiveCli}
-                  aria-label="Copy CLI primitive command"
-                  class="subtle s-xs inline-flex h-8 items-center gap-2 type-code text-muted transition-colors"
-                >
-                  <span class="text-primary">$</span>
-                  <span>npx spin primitive copy {params.id}</span>
-                  <span
-                    class={
-                      copiedPrimitiveCli()
-                        ? "i-lucide-check icon-sm text-semantic-success"
-                        : "i-lucide-copy icon-sm"
-                    }
-                    aria-hidden="true"
-                  />
-                </button>
-              </Show>
-            </div>
+          <div
+            class={ui({
+              marginTop: tokens.spacing[1],
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "between",
+              gap: tokens.spacing[3],
+            })}
+          >
+            <h1 class={ui({ textStyle: "display" })}>{entry()!.title}</h1>
           </div>
-          <Show when={summary() !== ""}>
-            <p class="max-w-prose text-muted">{summary()}</p>
+          <Show when={entry()!.note.trim() !== ""}>
+            <Markdown text={entry()!.note} class={ui({ marginTop: tokens.spacing[3], marginBottom: 0 })} />
+          </Show>
+          <Show when={(entry()!.tags ?? []).length > 0}>
+            <p class={ui({ textStyle: "caption", color: tokens.color.text_muted, marginTop: tokens.spacing[2] })}>
+              {(entry()!.tags ?? []).slice(0, 8).map((tag) => `<${tag}>`).join(" ")}
+              {(entry()!.tags ?? []).length > 8 ? ` +${(entry()!.tags ?? []).length - 8} more` : ""}
+            </p>
           </Show>
 
-          <div class="mt-6 flex flex-col gap-2">
-            <For each={examples()?.rows}>
-              {(row) => (
-                <Specimen
-                  name={row.name}
-                  html={row.html}
-                  onLoad={examples()?.onLoad}
-                />
-              )}
+          <Section title="In your app">
+            <Markdown text={`Open **Code** for the imports and markup. Replace \`${EXAMPLE_DESIGN_SYSTEM}\` with [your design system’s import name](/docs/getting-started/design-systems). ${entry()!.id === "icon" ? "Choose an icon name available in your brand." : "The examples use .spin syntax. In React, use the same calls with `className`."}`} />
+            <For each={entry()!.examples}>
+              {(row) => {
+                const source = row.source === undefined ? undefined : primitiveExampleSource(row.source);
+                return (
+                  <Specimen
+                    name={row.name}
+                    html={row.html}
+                    source={source}
+                    onLoad={row.onLoad ?? entry()!.onLoad}
+                    overlay={entry()!.overlay}
+                  />
+                );
+              }}
             </For>
-          </div>
+          </Section>
 
-          <Show when={(examples()?.classes ?? []).length > 0}>
-            <Section title="Classes & elements">
-              <div class="mt-3 overflow-x-auto rounded-lg border bg-surface">
-                <ClassTable classes={examples()?.classes ?? []} />
-              </div>
+          <Show when={entry()!.id !== "icon"}>
+            <Section title="Customize the definition">
+              <Markdown text="To change how this primitive looks everywhere, [copy its definition](/docs/primitives/custom-css#copy) into your local design system. Your copy replaces the built-in definition for every use. The imports stay the same." />
+              <Code lang="bash" code={`npx spin primitive copy ${entry()!.id}`} />
             </Section>
           </Show>
 
-          <Show when={contract()!.component.length > 0}>
+          <Show when={(entry()!.classes ?? []).length > 0}>
+            <Section title="Style reference">
+              <StyleReference entries={entry()!.classes ?? []} />
+            </Section>
+          </Show>
+
+          <Show when={(entry()!.contractTokens ?? []).length > 0}>
             <Section title="Theme tokens">
-              <div class="mt-3 overflow-x-auto rounded-lg border bg-surface">
-                <table class="w-full border-collapse text-left wrap">
-                  <thead>
-                    <tr class="border-b bg-surface-raised text-muted">
-                      <th>Token</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <For each={contract()!.component}>
-                      {(token) => (
-                        <tr class="border-b last:border-b-0">
-                          <td class="type-code text-primary">
-                            <code>{token.path}</code>
-                          </td>
-                          <td class="type-code text-muted">
-                            {token.type}
-                          </td>
-                          <td class="type-code text-muted">
-                            {token.value}
-                          </td>
-                        </tr>
-                      )}
-                    </For>
-                  </tbody>
-                </table>
-              </div>
+              <TokenTable rows={entry()!.contractTokens ?? []} />
             </Section>
           </Show>
 
@@ -239,23 +220,32 @@ export default function ComponentPage(): JSX.Element {
 }
 
 function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
-  const labelOf = (id: string): string =>
-    id.startsWith("machine-") ? id.slice("machine-".length) : id;
+  const labelOf = (slug: string): string => CATALOG.docsEntryFor(slug)?.title ?? slug;
   return (
     <nav
-      class="mt-10 flex items-center justify-between gap-4 border-t pt-6"
+      class={ui({
+        marginTop: tokens.spacing[10],
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "between",
+        gap: tokens.spacing[4],
+        borderTopWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        paddingTop: tokens.spacing[6],
+      })}
       aria-label="more components"
     >
       <Show when={props.prev} fallback={<span />}>
         {(name) => (
-          <A href={`/components/${name()}`} class="text-muted no-underline hover:text-primary">
+          <A href={`/components/${name()}`} class={NAV_LINK_CLASS}>
             ← {labelOf(name())}
           </A>
         )}
       </Show>
       <Show when={props.next} fallback={<span />}>
         {(name) => (
-          <A href={`/components/${name()}`} class="text-muted no-underline hover:text-primary">
+          <A href={`/components/${name()}`} class={NAV_LINK_CLASS}>
             {labelOf(name())} →
           </A>
         )}
@@ -263,188 +253,171 @@ function PrevNextNav(props: { prev?: string; next?: string }): JSX.Element {
     </nav>
   );
 }
-function ClassTable(props: { classes: readonly ClassDoc[] }): JSX.Element {
+function StyleReference(props: { entries: readonly ClassDoc[] }): JSX.Element {
   return (
-    <table class="w-full border-collapse text-left wrap">
-      <thead>
-        <tr class="border-b bg-surface-raised text-muted">
-          <th>Class / Tag</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <For each={props.classes}>
-          {(item) => (
-            <tr class="border-b last:border-b-0">
-              <td class="shrink-0 whitespace-nowrap type-code text-primary">
-                <code>{item.name}</code>
-              </td>
-              <td class="shrink-0 whitespace-nowrap type-code text-muted">
-                <span class="inline-flex items-center rounded-sm border bg-surface-raised px-2 py-0 type-code">
-                  {item.kind}
-                </span>
-              </td>
-              <td class="text-muted">
-                {item.description}
-              </td>
-            </tr>
-          )}
-        </For>
-      </tbody>
-    </table>
+    <dl class={ui({ maxWidth: rem(46), margin: 0, marginBlockStart: tokens.spacing[2] })}>
+      <For each={props.entries}>
+        {(entry) => (
+          <div class={ui({
+            display: "grid",
+            gridTemplateColumns: { md: 2 },
+            gap: { base: tokens.spacing[1], md: tokens.spacing[4] },
+            paddingBlock: tokens.spacing[3],
+            borderBottomWidth: tokens.border.width,
+            borderStyle: "solid",
+            borderColor: tokens.color.border,
+            states: { last: { borderBottomWidth: 0 } },
+          })}>
+            <dt class={ui({ minWidth: 0 })}>
+              <code class={ui({ textStyle: "code", whiteSpace: "normal", overflowWrap: "anywhere" })}>
+                {entry.name}
+              </code>
+            </dt>
+            <dd class={ui({ margin: 0, textStyle: "body-sm", color: tokens.color.text_muted })}>
+              {entry.description}
+            </dd>
+          </div>
+        )}
+      </For>
+    </dl>
   );
 }
 
-function MachineDetail(props: { name: string; prev?: string; next?: string }): JSX.Element {
-  const rows = () => exampleSources().get(props.name) ?? [];
-  const handle = () => handleOf(props.name);
+function MachineDetail(props: { entry: CatalogEntry; prev?: string; next?: string }): JSX.Element {
+  const handle = () => handleOf(props.entry);
   const manifest = () => handle()?.manifest;
-  const category = () =>
-    COMPONENT_GROUPS.find((group) =>
-      group.items.some((item) => item.name === props.name)
-    )?.label;
   const events = (): readonly (readonly [string, string])[] =>
     Object.entries(handle()?.events ?? {}).map(([dom, contract]) => [dom, contract.on] as const);
   const componentTokens = () =>
-    ELEMENT_ROLES
-      .filter((role) => role.group === props.name)
-      .map((role) => ({ path: role.path, type: role.type, value: role.value }));
-  const [copiedCli, setCopiedCli] = createSignal(false);
-  const cliCommand = () => `npx spin component copy ${props.name} basic`;
-  const copyCli = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(cliCommand());
-    }
-    setCopiedCli(true);
-    window.setTimeout(() => setCopiedCli(false), 1200);
-  };
+    ELEMENT_ROLES.filter((role) => role.group === props.entry.id).map((role) => ({
+      path: role.path,
+      type: role.type,
+      value: role.value,
+    }));
+  const cliCommand = () =>
+    `npx spin component copy ${props.entry.id} ${props.entry.examples[0]?.stem ?? "basic"}`;
 
   return (
-    <main class="mx-auto min-w-0 w-full max-w-screen-lg px-6 py-8">
-      <span class="block type-overline uppercase text-muted">
-        {category() ? `${category()} · Interactive UI` : "Interactive UI"}
+    <main class={PAGE_CLASS}>
+      <span class={OVERLINE_CLASS}>
+        {`${props.entry.groupLabel} · Component`}
       </span>
-      <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <h1>{props.name}</h1>
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={copyCli}
-            aria-label="Copy CLI scaffold command"
-            class="subtle s-xs inline-flex h-8 items-center gap-2 type-code text-muted transition-colors"
-          >
-            <span class="text-primary">$</span>
-            <span>{cliCommand()}</span>
-            <span
-              class={copiedCli() ? "i-lucide-check icon-sm text-semantic-success" : "i-lucide-copy icon-sm"}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+      <div
+        class={ui({
+          marginTop: tokens.spacing[1],
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[3],
+        })}
+      >
+        <h1 class={ui({ textStyle: "display" })}>{props.entry.title}</h1>
       </div>
 
-      <div class="mt-6">
-        <For each={rows()}>
+
+      <Section title="In your app">
+        <Markdown text="Copy the first example into your design system. The command prints the element’s tag." />
+        <Code lang="bash" code={cliCommand()} />
+        <Markdown
+          class={ui({ marginTop: tokens.spacing[3] })}
+          text={`[Register your components](/docs/components/overview#how-the-app-gets-a-custom-element) once before using the tag. In the examples, replace \`${EXAMPLE_DESIGN_SYSTEM}\` with your design system’s import name.`}
+        />
+        <For each={props.entry.examples}>
           {(row) => (
-            <ExampleRow
-              name={row.stem}
-              overlay
-              html={`<${props.name}-${row.stem} class="flex w-full min-w-0 flex-col items-center"></${props.name}-${row.stem}>`}
-              source={row.html}
-              onLoad={EXAMPLE_ONLOAD[`${props.name}/${row.stem}`]}
+            <Specimen
+              name={row.name}
+              overlay={props.entry.overlay}
+              html={row.html}
+              source={row.source}
+              onLoad={row.onLoad}
+              brandPrefix={EXAMPLE_DESIGN_SYSTEM}
             />
           )}
         </For>
-      </div>
+      </Section>
 
       <Show when={handle() !== undefined}>
-        <Section title="Props & events">
-          <Show when={(handle()?.fields ?? []).length > 0}>
-            <h3>Props</h3>
-            <div class="flex flex-wrap gap-2">
-              <For each={handle()?.fields ?? []}>
-                {(field) => <Chip>{field}</Chip>}
-              </For>
+        <Show when={(handle()?.fields ?? []).length > 0}>
+          <Section title="Props">
+            <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
+              <For each={handle()?.fields ?? []}>{(field) => <Chip>{field}</Chip>}</For>
             </div>
-          </Show>
-          <Show when={events().length > 0}>
-            <h3>Events</h3>
-            <div class="overflow-x-auto rounded-lg border bg-surface">
-              <table class="w-full border-collapse text-left wrap">
-                <thead>
-                  <tr class="border-b bg-surface-raised text-muted">
-                    <th>DOM event</th>
-                    <th>Callback prop</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <For each={events()}>
-                    {([dom, prop]) => (
-                      <tr class="border-b last:border-b-0">
-                        <td class="type-code text-primary"><code>{dom}</code></td>
-                        <td class="type-code text-muted"><code>{prop}</code></td>
-                      </tr>
-                    )}
-                  </For>
-                </tbody>
-              </table>
-            </div>
-          </Show>
-          <Show when={(manifest()?.parts ?? []).length > 0 || (manifest()?.slots ?? []).length > 0}>
-            <h3>Template anatomy</h3>
-            <div class="overflow-x-auto rounded-lg border bg-surface">
-              <table class="w-full border-collapse text-left wrap">
-                <tbody>
-                  <Show when={(manifest()?.parts ?? []).length > 0}>
-                    <tr class="border-b last:border-b-0">
-                      <th>Parts</th>
-                      <td class="type-code text-muted">
-                        {(manifest()?.parts ?? []).join(", ")}
-                      </td>
-                    </tr>
-                  </Show>
-                  <Show when={(manifest()?.slots ?? []).length > 0}>
-                    <tr class="border-b last:border-b-0">
-                      <th>Slots</th>
-                      <td class="type-code text-muted">
-                        {(manifest()?.slots ?? []).join(", ")}
-                      </td>
-                    </tr>
-                  </Show>
-                </tbody>
-              </table>
-            </div>
-          </Show>
-        </Section>
-      </Show>
-
-      <Show when={componentTokens().length > 0}>
-        <Section title="Theme tokens">
-          <div class="mt-3 overflow-x-auto rounded-lg border bg-surface">
-            <table class="w-full border-collapse text-left wrap">
+          </Section>
+        </Show>
+        <Show when={events().length > 0}>
+          <Section title="Events">
+            <TableBox>
               <thead>
-                <tr class="border-b bg-surface-raised text-muted">
-                  <th>Token</th>
-                  <th>Type</th>
-                  <th>Default</th>
+                <tr class={HEADER_ROW_CLASS}>
+                  <th>DOM event</th>
+                  <th>Callback prop</th>
                 </tr>
               </thead>
               <tbody>
-                <For each={componentTokens()}>
-                  {(token) => (
-                    <tr class="border-b last:border-b-0">
-                      <td class="type-code text-primary">
-                        <code>{token.path}</code>
+                <For each={events()}>
+                  {([dom, prop]) => (
+                    <tr class={BODY_ROW_CLASS}>
+                      <td class={ui({ textStyle: "code", color: tokens.color.primary })}>
+                        <code class={ui({ textStyle: "code" })}>{dom}</code>
                       </td>
-                      <td class="type-code text-muted">{token.type}</td>
-                      <td class="type-code text-muted">{token.value}</td>
+                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                        <code class={ui({ textStyle: "code" })}>{prop}</code>
+                      </td>
                     </tr>
                   )}
                 </For>
               </tbody>
-            </table>
-          </div>
+            </TableBox>
+          </Section>
+        </Show>
+        <Show when={(manifest()?.commands ?? []).length > 0 || (manifest()?.readers ?? []).length > 0}>
+          <Section title="Commands & readers">
+            <Show when={(manifest()?.commands ?? []).length > 0}>
+              <h3 class={ui({ textStyle: "heading" })}>Commands</h3>
+              <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
+                <For each={manifest()?.commands ?? []}>{(name) => <Chip>{name}</Chip>}</For>
+              </div>
+            </Show>
+            <Show when={(manifest()?.readers ?? []).length > 0}>
+              <h3 class={ui({ textStyle: "heading", marginTop: tokens.spacing[3] })}>Readers</h3>
+              <div class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}>
+                <For each={manifest()?.readers ?? []}>{(name) => <Chip>{name}</Chip>}</For>
+              </div>
+            </Show>
+          </Section>
+        </Show>
+        <Show when={(manifest()?.parts ?? []).length > 0 || (manifest()?.slots ?? []).length > 0}>
+          <Section title="Template anatomy">
+            <TableBox>
+              <tbody>
+                <For
+                  each={[
+                    ...(manifest()?.parts ?? []).length > 0
+                      ? [{ label: "Parts", value: (manifest()?.parts ?? []).join(", ") }]
+                      : [],
+                    ...(manifest()?.slots ?? []).length > 0
+                      ? [{ label: "Slots", value: (manifest()?.slots ?? []).join(", ") }]
+                      : [],
+                  ]}
+                >
+                  {(row) => (
+                    <tr class={BODY_ROW_CLASS}>
+                      <th>{row.label}</th>
+                      <td class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{row.value}</td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </TableBox>
+          </Section>
+        </Show>
+      </Show>
+
+
+      <Show when={componentTokens().length > 0}>
+        <Section title="Theme tokens">
+          <TokenTable rows={componentTokens()} />
         </Section>
       </Show>
 
@@ -455,10 +428,21 @@ function MachineDetail(props: { name: string; prev?: string; next?: string }): J
 
 function NotFound(props: { id: string }): JSX.Element {
   return (
-    <main class="mx-auto max-w-screen-md px-4 py-24 text-center">
-      <p class="text-muted">
-        No primitive is named <code>{props.id}</code>.{" "}
-        <A href="/components" class="text-primary underline">
+    <main
+      class={ui({
+        marginInline: "auto",
+        maxWidth: tokens.breakpoint.md,
+        paddingInline: tokens.spacing[4],
+        paddingBlock: tokens.spacing[24],
+        textAlign: "center",
+      })}
+    >
+      <p class={ui({ color: tokens.color.text_muted })}>
+        No primitive is named <code class={ui({ textStyle: "code" })}>{props.id}</code>.{" "}
+        <A
+          href="/components"
+          class={ui({ color: tokens.color.primary, textDecorationLine: "underline" })}
+        >
           See the index.
         </A>
       </p>

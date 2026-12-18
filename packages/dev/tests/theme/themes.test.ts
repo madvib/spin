@@ -100,10 +100,10 @@ function varsInMode(
   mode: "light" | "dark",
 ): Record<string, string> {
   const base = blockWithSelector(css, ":root").declarations;
-  if (mode === "light") return { ...base };
   return {
     ...base,
-    ...blockWithSelector(css, ':root[data-mode="dark"]').declarations,
+    ...blockWithSelector(css, `:root[data-mode="${mode}"], :where([data-mode="${mode}"])`)
+      .declarations,
   };
 }
 
@@ -251,16 +251,6 @@ test("the example theme's light document parses into a token tree", async () => 
       `the example theme must state the \`${group}\` group`,
     );
   }
-  // Components own their own tokens; each is a group named after the
-  // component.
-  for (
-    const component of ["card", "alert", "badge", "table", "icon", "checkbox", "switch", "tooltip"]
-  ) {
-    assert(
-      present.has(component),
-      `the example theme must state \`${component}\` component tokens`,
-    );
-  }
 });
 
 /**
@@ -329,6 +319,7 @@ const DECLARED_MODES = {
   neobrutalist: ["light", "dark"],
   neumorphic: ["light", "dark"],
   glassmorphic: ["light", "dark"],
+  cyberpunk: ["light", "dark"],
 } satisfies Record<DesignLanguageName, readonly ("light" | "dark")[]>;
 
 test("a theme states its modes at the root", async () => {
@@ -410,7 +401,11 @@ test("the example theme's stylesheet is a light block and a dark block", async (
 
   deepStrictEqual(
     blocks(css).map((block) => block.selector),
-    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"]'],
+    [
+      '[data-theme="minimal"]',
+      '[data-theme="minimal"][data-mode="light"], :where([data-mode="light"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="light"]',
+      '[data-theme="minimal"][data-mode="dark"], :where([data-mode="dark"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
+    ],
   );
 });
 
@@ -428,14 +423,22 @@ test("the light block of the example theme carries the light document's values",
   deepStrictEqual(root.declarations["--spacing-4"], "1rem");
   deepStrictEqual(
     root.declarations["--font-family-sans"],
-    "Inter, ui-sans-serif, system-ui, sans-serif",
+    'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   );
   deepStrictEqual(root.declarations["--font-size-md"], "1rem");
   deepStrictEqual(root.declarations["--font-weight-bold"], "700");
   deepStrictEqual(root.declarations["--radius-full"], "9999px");
   deepStrictEqual(root.declarations["--breakpoint-lg"], "64rem");
   deepStrictEqual(root.declarations["--z-index-modal"], "2000");
-  deepStrictEqual(root.declarations["--motion-duration-base"], "250ms");
+  // Relationships, not literals: the scale must order fast < base < slow < loop.
+  const ms = (v: string): number =>
+    v.endsWith("ms") ? Number.parseFloat(v) : Number.parseFloat(v) * 1000;
+  const durs = ["fast", "base", "slow", "loop"].map(
+    (k) => root.declarations[`--motion-duration-${k}`],
+  );
+  assert.ok(durs.every((v) => typeof v === "string" && v.length > 0), "every duration step is declared");
+  const nums = durs.map((v) => ms(v as string));
+  assert.ok(nums[0]! < nums[1]! && nums[1]! < nums[2]! && nums[2]! < nums[3]!, `durations ascend: ${nums.join(", ")}`);
   deepStrictEqual(
     root.declarations["--motion-easing-standard"],
     "cubic-bezier(0.2, 0, 0, 1)",
@@ -449,7 +452,7 @@ test("every dark declaration lands on a property the light theme declares", asyn
   );
   const css = generateCss(tree);
   const lightVars = varsInMode(css, "light");
-  const darkBlock = blockWithSelector(css, ':root[data-mode="dark"]');
+  const darkBlock = blockWithSelector(css, ':root[data-mode="dark"], :where([data-mode="dark"])');
 
   const names = Object.keys(darkBlock.declarations);
   assert(names.length > 0);
@@ -467,7 +470,7 @@ test("the dark block emits every token the dark document declares", async () => 
     "minimal.json",
   );
   const css = generateCss(tree);
-  const darkBlock = blockWithSelector(css, ':root[data-mode="dark"]');
+  const darkBlock = blockWithSelector(css, ':root[data-mode="dark"], :where([data-mode="dark"])');
   // Every leaf the document gives a dark value, whatever spelling it uses:
   // a `$modes.dark` entry on the token, which is the spelling the shipped
   // themes now carry.
@@ -521,7 +524,7 @@ test("roles that reference the neutral ramp follow it into dark mode", async () 
   deepStrictEqual(resolve(lightVars, "--color-surface"), "#f7f8fb");
   deepStrictEqual(resolve(darkVars, "--color-surface"), "#0d121a");
   deepStrictEqual(resolve(lightVars, "--color-text"), "#050d1c");
-  deepStrictEqual(resolve(darkVars, "--color-text"), "#f3f5f8");
+  deepStrictEqual(resolve(darkVars, "--color-text"), "#e8ebf2");
   deepStrictEqual(resolve(lightVars, "--color-border"), "#e4e8ef");
   deepStrictEqual(resolve(darkVars, "--color-border"), "#1d242f");
 });
@@ -719,7 +722,11 @@ test("the example theme is addressable as the named 'minimal' theme", async () =
 
   deepStrictEqual(
     blocks(css).map((block) => block.selector),
-    ['[data-theme="minimal"]', '[data-theme="minimal"][data-mode="dark"]'],
+    [
+      '[data-theme="minimal"]',
+      '[data-theme="minimal"][data-mode="light"], :where([data-mode="light"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="light"]',
+      '[data-theme="minimal"][data-mode="dark"], :where([data-mode="dark"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
+    ],
   );
   deepStrictEqual(
     blockWithSelector(
@@ -731,7 +738,7 @@ test("the example theme is addressable as the named 'minimal' theme", async () =
   deepStrictEqual(
     blockWithSelector(
       css,
-      '[data-theme="minimal"][data-mode="dark"]',
+      '[data-theme="minimal"][data-mode="dark"], :where([data-mode="dark"]) [data-theme="minimal"], [data-theme="minimal"] [data-mode="dark"]',
     ).declarations["--color-primary"],
     "#8db9fa",
   );

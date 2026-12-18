@@ -25,8 +25,8 @@
       "spin/components/*.spin": [
         "./spin/components/*.spin"
       ],
-      "@spinjs/components/examples": [
-        "../../packages/components/src/examples.ts"
+      "@spinjs/spin/examples": [
+        "../../packages/runtime/src/examples.ts"
       ],
       "@spinjs/theme": [
         "../../packages/theme/src/index.ts"
@@ -43,23 +43,17 @@
       "@spinjs/dev/api/client": [
         "../../packages/dev/src/api/client.ts"
       ],
-      "@spinjs/dev/vite": [
-        "../../packages/dev/src/plugin/plugin.ts"
+      "@spinjs/dev/plugin": [
+        "../../packages/dev/src/plugin/index.ts"
       ],
       "@spinjs/diagnostics": [
         "../../packages/diagnostics/src/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
-      ],
       "@spinjs/theme/base": [
         "../../packages/theme/src/base/index.ts"
       ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
-      ],
-      "@spinjs/preset/elements/solid": [
-        "../../packages/preset/src/elements-solid.d.ts"
+      "@spinjs/build/*": [
+        "../../packages/build/src/*"
       ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"
@@ -68,7 +62,7 @@
   },
   "include": [
     "src",
-    "vite.config.ts",
+    "tooling",
     "spin.ts"
   ]
 }

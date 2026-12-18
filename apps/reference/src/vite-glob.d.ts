@@ -1,6 +1,6 @@
 /**
  * `import.meta.glob` is a vite compile-time macro — real at dev/build,
- * unknown to the checker. Declared here the way `uno.css` is.
+ * unknown to the checker. Declared here.
  */
 declare global {
   interface ImportMeta {

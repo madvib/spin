@@ -1,16 +1,9 @@
-/**
- * The CLI: a client of the service.
- *
- * Project scaffolding, brand reads, component reads, the studio, the agent
- * server, and the language server. The rules live in `@spinjs/diagnostics`
- * behind the oxlint and ESLint plugins — the CLI no longer walks source
- * itself.
- */
+/** The CLI: a client of the service. */
 
 import { realpathSync } from "node:fs";
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { BundlerKind, SkillStatusEntry } from "@spinjs/server/project";
 import {
   analyzeContract,
   contractInsertions,
@@ -29,28 +22,88 @@ const FORMATS = ["text", "json"] as const;
 /** How the findings are printed. */
 export type Format = (typeof FORMATS)[number];
 
+/** The RPC mount the standalone daemon serves. */
+const RPC_BASE = "/rpc";
+
+const BRAND_ACTIONS = ["list", "analyze", "rename"] as const;
+const COMPONENT_ACTIONS = ["list", "contract", "copy"] as const;
+const PRIMITIVE_ACTIONS = ["list", "copy"] as const;
+const SKILL_ACTIONS = ["install", "status"] as const;
+const ICONS_ACTIONS = ["audit"] as const;
+const LINTERS = ["oxlint", "eslint", "none"] as const;
+
+/** The linter the generated config wires. */
+export type Linter = (typeof LINTERS)[number];
+
+/** The resolved `--format` value, or a usage error naming the choices. */
+function parseFormat(value: string | undefined): Format {
+  if (value !== "text" && value !== "json") {
+    throw new CliUsageError(`--format takes ${FORMATS.join(" or ")} — not "${value}".`);
+  }
+  return value;
+}
+
+/** Reject an argument the command does not take. */
+function unknownArgument(argument: Argument): never {
+  throw new CliUsageError(
+    argument.option
+      ? `Unknown option "${argument.raw}".`
+      : `Unexpected argument "${argument.raw}".`,
+  );
+}
+
+/** The choices a list of names reads as, for a usage error. */
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 2) return names.join(" or ");
+  return `${names.slice(0, -1).join(", ")}, or ${names[names.length - 1]}`;
+}
+
+/** An action positional, validated against the command's actions. */
+function parseAction<A extends string>(name: string, actions: readonly A[], noun: string): A {
+  const action = actions.find((candidate) => candidate === name);
+  if (action === undefined) {
+    throw new CliUsageError(`${noun} takes ${joinNames(actions)} — not "${name}".`);
+  }
+  return action;
+}
+
+/** The action a command was given, or a usage error naming the choices. */
+function requireAction<A extends string>(
+  action: A | undefined,
+  actions: readonly A[],
+  noun: string,
+): A {
+  if (action === undefined) {
+    throw new CliUsageError(`${noun} needs an action: ${joinNames(actions)}.`);
+  }
+  return action;
+}
+
 /** What the CLI was asked to do: make a project. */
 export interface InitCommand {
   readonly kind: "init";
   /** The root to make the project in. */
   readonly root: string;
   /** The name of the first theme — the file stem it is written under. */
-  readonly name: string;
+  readonly name?: string;
   /** The design language to seed the theme from. */
-  readonly language: string;
+  readonly language?: string;
   /** The bundler the generated build config wires. Defaults to `"vite"`. */
   readonly bundler?: string;
   readonly prefix?: string;
+  /** Package-mode DS: import prefix of the generated modules (e.g. `@<your-design-system>`). */
+  readonly specifierPrefix?: string;
   /** Vendor the full design language text instead of a sparse `$extends` document. */
   readonly vendor?: boolean;
-  /** The linter the generated config wires. Defaults to detected, else `"oxlint"` when prompting. */
-  readonly linter?: "oxlint" | "eslint" | "none";
-  /** Write the project agent skill under `skillDir` (defaults to `.agents/skills`). */
+  /** The linter the generated config wires. Defaults to detected, else `"none"`. */
+  readonly linter?: Linter;
   readonly skill?: boolean;
   /** Target directory (relative to root) for project agent skills. */
   readonly skillDir?: string;
   /** Generate the `<brand>-brand` skill alongside the general `spin` skill. */
   readonly brandSkill?: boolean;
+  /** Primitive seed: "all" (default), "none", or comma-separated names. */
+  readonly primitives?: string;
   /** The daemon to dial, when the procedures live elsewhere. */
   readonly url?: string;
   /** Seed from an existing brand directory instead of a design language. */
@@ -89,7 +142,7 @@ export interface LspCommand {
 /** What the CLI was asked to do: read or rename a brand. */
 export interface BrandCommand {
   readonly kind: "brand";
-  readonly action: "list" | "analyze" | "rename";
+  readonly action: (typeof BRAND_ACTIONS)[number];
   /** The brand the action reads, for `analyze`. */
   readonly name?: string;
   /** The name the brand takes, for `rename`. */
@@ -111,7 +164,7 @@ export interface BrandCommand {
 /** What the CLI was asked to do: read the components. */
 export interface ComponentCommand {
   readonly kind: "component";
-  readonly action: "list" | "contract" | "copy";
+  readonly action: (typeof COMPONENT_ACTIONS)[number];
   /** The component the action reads, for `contract` and `copy`. */
   readonly name?: string;
   /** The example to copy, for `copy`. */
@@ -124,10 +177,10 @@ export interface ComponentCommand {
   readonly format: Format;
 }
 
-/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+/** Manage CSS primitives. */
 export interface PrimitiveCommand {
   readonly kind: "primitive";
-  readonly action: "list" | "expand" | "copy" | "diff" | "update";
+  readonly action: (typeof PRIMITIVE_ACTIONS)[number];
   readonly name?: string;
   readonly root?: string;
   readonly url?: string;
@@ -136,11 +189,20 @@ export interface PrimitiveCommand {
 
 export interface SkillCommand {
   readonly kind: "skill";
-  readonly action: "install";
+  readonly action: (typeof SKILL_ACTIONS)[number];
   readonly root?: string;
   readonly url?: string;
-  readonly skillDir: string;
+  /** Skill folder; unset resolves to the first known skill dir. */
+  readonly skillDir?: string;
   readonly brandSkill: boolean;
+}
+
+/** What the CLI was asked to do: read the brand icons. */
+export interface IconsCommand {
+  readonly kind: "icons";
+  readonly action: (typeof ICONS_ACTIONS)[number];
+  readonly root?: string;
+  readonly format: Format;
 }
 
 /** What the CLI was asked to do. */
@@ -153,7 +215,9 @@ export type Command =
   | ComponentCommand
   | PrimitiveCommand
   | SkillCommand
+  | IconsCommand
   | HelpCommand;
+
 /** What the CLI was asked to do when it was asked what it does. */
 export interface HelpCommand {
   readonly kind: "help";
@@ -167,8 +231,9 @@ Usage:
   spin lsp [options]
   spin brand <list|analyze|rename> [name] [options]
   spin component <list|contract|copy> [name] [example] [options]
-  spin primitive <list|expand|copy|diff|update> [name] [options]
-  spin skill install [options]
+  spin primitive <list|copy> [name] [options]
+  spin skill <install|status> [options]
+  spin icons audit [options]
 Commands:
   init        scaffold a project, its first brand, and its bundler wiring
   studio      open the standalone theme editor: the API, and the studio beside it
@@ -176,16 +241,19 @@ Commands:
   lsp         run the language server over stdio
   brand       read the brands: list; analyze one document, or the corpus across all; rename one
   component   read the components: list, contract, or copy an example
-  primitive   manage CSS primitives: list, expand imports, copy locally, diff, or update
-  skill       install or refresh the project agent skill
+  primitive   manage typed primitives: list, copy locally
+  skill       install, refresh, or inspect the project agent skill
+  icons       read the brand icons: usage, dead aliases, style coverage
 Options for init:
   --root <dir>           the project root (default: the current directory)
   --name <name>          the first theme's file stem (default: default)
-  --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic (default: editorial)
-  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun | unocss (default: detected)
+  --language <language>  minimal | editorial | material | neobrutalist | neumorphic | glassmorphic | cyberpunk (default: minimal)
+  --bundler <bundler>    vite | rspack | webpack | rollup | rolldown | esbuild | bun (default: detected; manual when none)
   --prefix <prefix>      custom-element prefix for project components
+  --specifier-prefix <pkg>  package-mode DS import prefix (e.g. @<your-design-system>)
   --vendor               vendor the full design language text instead of a sparse document
-  --linter <linter>      oxlint | eslint | none (default: detected, else oxlint)
+  --linter <linter>      oxlint | eslint | none (default: detected, else none)
+  --primitives <set>     all | none | comma-separated names (default: all)
   --skill                write the project agent skill (default: .agents/skills/spin)
   --skill-dir <dir>      skill folder (.agents/skills | .claude/skills | .cursor/skills | custom)
   --brand-skill          generate <brand>-brand/SKILL.md beside the spin skill
@@ -230,11 +298,16 @@ Options for primitive:
   --format <text|json>   how the answer is printed (default: text)
   -h, --help             this text
 
-Options for skill install:
+Options for icons:
+  --root <dir>           the project root (default: the current directory)
+  --format <text|json>   how the answer is printed (default: text)
+  -h, --help             this text
+
+Options for skill:
   --root <dir>           the project root (default: the current directory)
   --url <url>            the daemon to dial (default: in-process)
   --skill-dir <dir>      skill folder (default: .agents/skills)
-  --brand-skill          also generate the project-specific brand skill
+  --brand-skill          also generate the project-specific brand skill (install only)
   -h, --help             this text
 
 Exit codes:
@@ -249,7 +322,7 @@ export function parseArgs(argv: readonly string[]): Command {
   const [command, ...rest] = argv[0] === "--" ? argv.slice(1) : argv;
   if (command === undefined) {
     throw new CliUsageError(
-      "Name a command: init, studio, mcp, lsp, brand, component, primitive, or skill.",
+      "Name a command: init, studio, mcp, lsp, brand, component, primitive, skill, or icons.",
     );
   }
   if (command === "-h" || command === "--help" || command === "help") {
@@ -267,6 +340,7 @@ export function parseArgs(argv: readonly string[]): Command {
   if (command === "component") return parseComponent(rest);
   if (command === "primitive") return parsePrimitive(rest);
   if (command === "skill") return parseSkill(rest);
+  if (command === "icons") return parseIcons(rest);
   throw new CliUsageError(`Unknown command "${command}".`);
 }
 /** Make a project: a theme, and a build config that wires spin. */
@@ -276,11 +350,13 @@ function parseInit(argv: readonly string[]): Command {
   let language: string | undefined;
   let bundler: string | undefined;
   let prefix: string | undefined;
+  let specifierPrefix: string | undefined;
   let vendor: boolean | undefined;
-  let linter: "oxlint" | "eslint" | "none" | undefined;
+  let linter: Linter | undefined;
   let skill: boolean | undefined;
   let skillDir: string | undefined;
   let brandSkill: boolean | undefined;
+  let primitives: string | undefined;
   let url: string | undefined;
   let from: string | undefined;
   let yes = false;
@@ -304,15 +380,19 @@ function parseInit(argv: readonly string[]): Command {
       case "prefix":
         prefix = argument.value as string;
         break;
+      case "specifier-prefix":
+        specifierPrefix = argument.value as string;
+        break;
       case "vendor":
         vendor = true;
         break;
       case "linter": {
         const value = argument.value as string;
-        if (value !== "oxlint" && value !== "eslint" && value !== "none") {
-          throw new CliUsageError(`--linter takes oxlint, eslint, or none — not "${value}".`);
+        const parsed = LINTERS.find((candidate) => candidate === value);
+        if (parsed === undefined) {
+          throw new CliUsageError(`--linter takes ${LINTERS.join(", ")} — not "${value}".`);
         }
-        linter = value;
+        linter = parsed;
         break;
       }
       case "skill":
@@ -325,6 +405,9 @@ function parseInit(argv: readonly string[]): Command {
       case "brand-skill":
         brandSkill = true;
         skill ??= true;
+        break;
+      case "primitives":
+        primitives = argument.value as string;
         break;
       case "no-skill":
         skill = false;
@@ -339,25 +422,23 @@ function parseInit(argv: readonly string[]): Command {
         yes = true;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
     kind: "init",
     root,
-    name: name ?? "default",
-    language: language ?? "editorial",
+    ...(name === undefined ? {} : { name }),
+    ...(language === undefined ? {} : { language }),
     ...(bundler === undefined ? {} : { bundler }),
     ...(prefix === undefined ? {} : { prefix }),
+    ...(specifierPrefix === undefined ? {} : { specifierPrefix }),
     ...(vendor === undefined ? {} : { vendor }),
     ...(linter === undefined ? {} : { linter }),
     ...(skill === undefined ? {} : { skill }),
     ...(skillDir === undefined ? {} : { skillDir }),
     ...(brandSkill === undefined ? {} : { brandSkill }),
+    ...(primitives === undefined ? {} : { primitives }),
     ...(url === undefined ? {} : { url }),
     ...(from === undefined ? {} : { from }),
     yes,
@@ -389,11 +470,7 @@ function parseStudio(argv: readonly string[]): Command {
         host = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -420,11 +497,7 @@ function parseMcp(argv: readonly string[]): Command {
         url = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -446,11 +519,7 @@ function parseLsp(argv: readonly string[]): Command {
         root = argument.value as string;
         break;
       default:
-        throw new CliUsageError(
-          argument.option
-            ? `Unknown option "${argument.raw}".`
-            : `Unexpected argument "${argument.raw}".`,
-        );
+        unknownArgument(argument);
     }
   }
   return {
@@ -471,6 +540,13 @@ function parseBrand(argv: readonly string[]): Command {
   let root: string | undefined;
   let url: string | undefined;
   let format: Format = "text";
+  const addContractThemes = (value: string): void => {
+    contractThemes ??= [];
+    for (const entry of value.split(",")) {
+      const theme = entry.trim();
+      if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
+    }
+  };
 
   for (const argument of read(argv)) {
     switch (argument.name) {
@@ -482,53 +558,26 @@ function parseBrand(argv: readonly string[]): Command {
       case "url":
         url = argument.value as string;
         break;
-      case "format": {
-        const value = argument.value as string;
-        if (!FORMATS.includes(value as Format)) {
-          throw new CliUsageError(`--format takes ${FORMATS.join(" or ")}, not "${value}".`);
-        }
-        format = value as Format;
+      case "format":
+        format = parseFormat(argument.value);
         break;
-      }
-      case "contract": {
-        // Bare `--contract` takes the shipped set from the project config;
-        // `--contract=a,b` names it on the line.
+      case "contract":
         contract = true;
-        if (argument.value !== undefined) {
-          contractThemes ??= [];
-          for (const entry of (argument.value as string).split(",")) {
-            const theme = entry.trim();
-            if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
-          }
-        }
+        if (argument.value !== undefined) addContractThemes(argument.value);
         break;
-      }
       case "migrate":
         migrate = true;
         break;
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
-          if (
-            argument.name !== "list" &&
-            argument.name !== "analyze" &&
-            argument.name !== "rename"
-          ) {
-            throw new CliUsageError(
-              `brand takes list, analyze, or rename — not "${argument.name}".`,
-            );
-          }
-          action = argument.name;
+          action = parseAction(argument.name, BRAND_ACTIONS, "brand");
         } else {
           positionals.push(argument.name);
         }
     }
   }
-  if (action === undefined) {
-    throw new CliUsageError("brand needs an action: list, analyze, or rename.");
-  }
+  action = requireAction(action, BRAND_ACTIONS, "brand");
   if (action === "rename") {
     // Rename takes exactly two names: the brand's, and the name it takes.
     if (positionals.length !== 2 || positionals[0] === undefined || positionals[1] === undefined) {
@@ -537,19 +586,11 @@ function parseBrand(argv: readonly string[]): Command {
     name = positionals[0];
     to = positionals[1];
   } else if (action === "analyze" && contract) {
-    for (const positional of positionals) {
-      contractThemes ??= [];
-      for (const entry of positional.split(",")) {
-        const theme = entry.trim();
-        if (theme !== "" && !contractThemes.includes(theme)) contractThemes.push(theme);
-      }
-    }
+    for (const positional of positionals) addContractThemes(positional);
   } else if (positionals.length === 1 && name === undefined) {
     name = positionals[0];
   } else if (positionals.length > 0) {
-    throw new CliUsageError(
-      `Unexpected argument "${positionals.length === 1 ? positionals[0] : positionals[positionals.length - 1]}".`,
-    );
+    throw new CliUsageError(`Unexpected argument "${positionals[positionals.length - 1]}".`);
   }
   return {
     kind: "brand",
@@ -584,29 +625,13 @@ function parseComponent(argv: readonly string[]): Command {
       case "url":
         url = argument.value as string;
         break;
-      case "format": {
-        const value = argument.value as string;
-        if (!FORMATS.includes(value as Format)) {
-          throw new CliUsageError(`--format takes ${FORMATS.join(" or ")}, not "${value}".`);
-        }
-        format = value as Format;
+      case "format":
+        format = parseFormat(argument.value);
         break;
-      }
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
-          if (
-            argument.name !== "list" &&
-            argument.name !== "contract" &&
-            argument.name !== "copy"
-          ) {
-            throw new CliUsageError(
-              `component takes list, contract, or copy — not "${argument.name}".`,
-            );
-          }
-          action = argument.name;
+          action = parseAction(argument.name, COMPONENT_ACTIONS, "component");
         } else if (name === undefined) {
           name = argument.name;
         } else if (example === undefined) {
@@ -616,9 +641,7 @@ function parseComponent(argv: readonly string[]): Command {
         }
     }
   }
-  if (action === undefined) {
-    throw new CliUsageError("component needs an action: list, contract, or copy.");
-  }
+  action = requireAction(action, COMPONENT_ACTIONS, "component");
   return {
     kind: "component",
     action,
@@ -634,7 +657,7 @@ function parseSkill(argv: readonly string[]): Command {
   let action: SkillCommand["action"] | undefined;
   let root: string | undefined;
   let url: string | undefined;
-  let skillDir = ".agents/skills";
+  let skillDir: string | undefined;
   let brandSkill = false;
   for (const argument of read(argv)) {
     switch (argument.name) {
@@ -653,19 +676,19 @@ function parseSkill(argv: readonly string[]): Command {
         brandSkill = true;
         break;
       default:
-        if (argument.option) throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        if (action !== undefined || argument.name !== "install") {
-          throw new CliUsageError(`skill takes install — not "${argument.raw}".`);
+        if (argument.option) unknownArgument(argument);
+        if (action !== undefined) {
+          throw new CliUsageError(`skill takes install or status — not "${argument.raw}".`);
         }
-        action = "install";
+        action = parseAction(argument.name, SKILL_ACTIONS, "skill");
     }
   }
-  if (action === undefined) throw new CliUsageError("skill needs an action: install.");
+  action = requireAction(action, SKILL_ACTIONS, "skill");
   return {
     kind: "skill",
     action,
-    skillDir,
     brandSkill,
+    ...(skillDir === undefined ? {} : { skillDir }),
     ...(root === undefined ? {} : { root }),
     ...(url === undefined ? {} : { url }),
   };
@@ -688,28 +711,12 @@ function parsePrimitive(argv: readonly string[]): Command {
         url = argument.value;
         break;
       case "format":
-        if (argument.value !== "text" && argument.value !== "json") {
-          throw new CliUsageError(`--format takes text or json — not "${argument.value}".`);
-        }
-        format = argument.value;
+        format = parseFormat(argument.value);
         break;
       default:
-        if (argument.option) {
-          throw new CliUsageError(`Unknown option "${argument.raw}".`);
-        }
+        if (argument.option) unknownArgument(argument);
         if (action === undefined) {
-          if (
-            argument.name !== "list" &&
-            argument.name !== "expand" &&
-            argument.name !== "copy" &&
-            argument.name !== "diff" &&
-            argument.name !== "update"
-          ) {
-            throw new CliUsageError(
-              `primitive takes list, expand, copy, diff, or update — not "${argument.name}".`,
-            );
-          }
-          action = argument.name;
+          action = parseAction(argument.name, PRIMITIVE_ACTIONS, "primitive");
         } else if (name === undefined) {
           name = argument.name;
         } else {
@@ -717,9 +724,7 @@ function parsePrimitive(argv: readonly string[]): Command {
         }
     }
   }
-  if (action === undefined) {
-    throw new CliUsageError("primitive needs an action: list, expand, copy, diff, or update.");
-  }
+  action = requireAction(action, PRIMITIVE_ACTIONS, "primitive");
   return {
     kind: "primitive",
     action,
@@ -730,6 +735,58 @@ function parsePrimitive(argv: readonly string[]): Command {
   };
 }
 
+/** Read the brand icons to audit. */
+function parseIcons(argv: readonly string[]): Command {
+  let action: IconsCommand["action"] | undefined;
+  let root: string | undefined;
+  let format: Format = "text";
+  for (const argument of read(argv)) {
+    switch (argument.name) {
+      case "help":
+        return { kind: "help" };
+      case "root":
+        root = argument.value;
+        break;
+      case "url":
+        throw new CliUsageError("icons audit reads the local project and does not accept --url.");
+      case "format":
+        format = parseFormat(argument.value);
+        break;
+      default:
+        if (argument.option) unknownArgument(argument);
+        if (action !== undefined) {
+          throw new CliUsageError(`icons takes audit — not "${argument.raw}".`);
+        }
+        action = parseAction(argument.name, ICONS_ACTIONS, "icons");
+    }
+  }
+  action = requireAction(action, ICONS_ACTIONS, "icons");
+  return {
+    kind: "icons",
+    action,
+    format,
+    ...(root === undefined ? {} : { root }),
+  };
+}
+
+/** Options that take the following argument as their value. */
+const VALUE_OPTIONS: Record<string, true> = {
+  format: true,
+  root: true,
+  url: true,
+  name: true,
+  language: true,
+  bundler: true,
+  prefix: true,
+  "specifier-prefix": true,
+  linter: true,
+  "skill-dir": true,
+  primitives: true,
+  from: true,
+  port: true,
+  host: true,
+};
+
 /**
  * The arguments, as name and value.
  *
@@ -738,33 +795,6 @@ function parsePrimitive(argv: readonly string[]): Command {
  */
 function read(argv: readonly string[]): Argument[] {
   const out: Argument[] = [];
-  const takesValue = new Set([
-    "format",
-    "config",
-    "harness",
-    "root",
-    "url",
-    "name",
-    "language",
-    "bundler",
-    "themes-dir",
-    "components-dir",
-    "prefix",
-    "linter",
-    "skill-dir",
-    "from",
-    "port",
-    "host",
-    // they carry are theirs, not the command's.
-    "route",
-    "themes",
-    "modes",
-    "out",
-    "baseline",
-    "write-baseline",
-    "chrome",
-    "viewport",
-  ]);
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index] as string;
     if (argument === "--") {
@@ -791,7 +821,7 @@ function read(argv: readonly string[]): Argument[] {
     }
     const short = argument.replace(/^--?/, "");
     const name = short === "y" ? "yes" : short === "h" ? "help" : short;
-    if (!takesValue.has(name)) {
+    if (!Object.hasOwn(VALUE_OPTIONS, name)) {
       out.push({ name, option: true, raw: argument });
       continue;
     }
@@ -819,6 +849,35 @@ interface Argument {
 
 /* ------------------------------------------------------------------ the run -- */
 
+/** A thrown value as the message a script reads on stderr. */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Warn a thrown error; the CLI could not read what it was asked to read: exit 2. */
+function warnError(warn: (line: string) => void, error: unknown): number {
+  warn(errorMessage(error));
+  return 2;
+}
+
+/** The project root a command serves: its `--root`, else the working directory. */
+function rootOf(command: { readonly root?: string }): string {
+  return command.root ?? process.cwd();
+}
+
+/** The root argument a procedure takes, when the command named one. */
+function rootArg(
+  command: { readonly root?: string },
+): { readonly root: string } | Record<string, never> {
+  return command.root === undefined ? {} : { root: command.root };
+}
+
+/** The spin client a command dials, loaded lazily like the other handler imports. */
+async function clientFor(command: { readonly root?: string; readonly url?: string }) {
+  const { resolveSpinClient } = await import("../api/index.ts");
+  return resolveSpinClient({ root: command.root, url: command.url });
+}
+
 /**
  * Run the CLI.
  *
@@ -834,8 +893,8 @@ export async function run(
   try {
     command = parseArgs(argv);
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    write(USAGE);
+    warn(errorMessage(error));
+    warn(USAGE);
     return 2;
   }
   if (command.kind === "help") {
@@ -859,6 +918,62 @@ export async function run(
       return await runPrimitive(command, write, warn);
     case "skill":
       return await runSkill(command, write, warn);
+    case "icons":
+      return await runIcons(command, write, warn);
+  }
+}
+
+async function runIcons(
+  command: IconsCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  const { auditBrandIcons } = await import("./icons-audit.ts");
+  try {
+    const report = await auditBrandIcons(rootOf(command));
+    if (command.format === "json") {
+      write(JSON.stringify(report, null, 2));
+      return 0;
+    }
+    if (report.brands.length === 0) {
+      warn("No brands with icon maps found.");
+      return 2;
+    }
+    for (const brand of report.brands) {
+      write(`${brand.name} (${brand.library}, ${brand.style}): ${brand.used.length} used, ${brand.dead.length} dead`);
+      for (const name of brand.dead) write(`  dead: ${name}`);
+      for (const name of brand.unmapped) write(`  unmapped use: ${name}`);
+    }
+    return 0;
+  } catch (error) {
+    return warnError(warn, error);
+  }
+}
+
+function skillDifferenceSummary(entry: SkillStatusEntry): string {
+  const differences = entry.files
+    .filter((file) => file.state !== "current")
+    .map((file) => `${file.path} (${file.state})`);
+  return differences.length > 0 ? differences.join(", ") : "metadata";
+}
+
+function formatSkillStatus(entry: SkillStatusEntry): string {
+  const supplied = entry.installedSource ?? entry.source;
+  switch (entry.state) {
+    case "missing": {
+      const files = entry.files.map((file) => file.path).join(", ");
+      return `${entry.dir}: spin skill not installed — running ${entry.availableVersion} (${entry.source}); would write: ${files}; ${entry.nextStep ?? ""}`.trim();
+    }
+    case "current":
+      return `${entry.dir}: spin skill current at ${entry.installedVersion} (supplied by ${supplied}); running ${entry.availableVersion}`;
+    case "update-available":
+      return `${entry.dir}: spin skill update available — installed ${entry.installedVersion} (supplied by ${supplied}), running ${entry.availableVersion} (${entry.source}); differs: ${skillDifferenceSummary(entry)}; ${entry.nextStep ?? ""}`.trim();
+    case "modified":
+      return `${entry.dir}: spin skill modified — installed ${entry.installedVersion} (supplied by ${supplied}); differs: ${skillDifferenceSummary(entry)}; ${entry.nextStep ?? ""}`.trim();
+    case "unrecognized":
+      return `${entry.dir}: spin skill unrecognized legacy install — no Spin ownership metadata; ${entry.nextStep ?? ""}`.trim();
+    case "newer":
+      return `${entry.dir}: spin skill newer than running ${entry.availableVersion} — installed ${entry.installedVersion} (supplied by ${supplied}); ${entry.nextStep ?? ""}`.trim();
   }
 }
 
@@ -867,18 +982,27 @@ async function runSkill(
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const client = resolveSpinClient({ root: command.root, url: command.url });
+  const { KNOWN_SKILL_DIRS } = await import("@spinjs/server/project");
+  const client = await clientFor(command);
   try {
+    if (command.action === "status") {
+      const result = await client.project.skills.status({
+        ...rootArg(command),
+        ...(command.skillDir === undefined ? {} : { customDir: command.skillDir }),
+      });
+      for (const entry of result.dirs) write(formatSkillStatus(entry));
+      return 0;
+    }
     const result = await client.project.skills.install({
-      ...(command.root === undefined ? {} : { root: command.root }),
-      skillDir: command.skillDir,
+      ...rootArg(command),
+      skillDir: command.skillDir ?? KNOWN_SKILL_DIRS[0],
       brandSkill: command.brandSkill,
     });
     if (result.error !== null) {
       warn(result.error);
       return 2;
     }
+    if (result.written.length === 0) write("Spin skill is current.");
     for (const file of result.written) write(file);
     if (command.brandSkill && !result.written.some((file) => file.endsWith("-brand/SKILL.md"))) {
       warn("Cannot generate the brand skill: no project brand with readable tokens was found.");
@@ -886,8 +1010,71 @@ async function runSkill(
     }
     return 0;
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
+    return warnError(warn, error);
+  }
+}
+
+/** Open the local Studio setup session and keep serving until apply, open, cancel, or interrupt. */
+async function runInteractiveInit(
+  command: InitCommand,
+  write: (line: string) => void,
+  warn: (line: string) => void,
+): Promise<number> {
+  const { startDaemon } = await import("@spinjs/server/daemon");
+  const { createSpinApp } = await import("../api/index.ts");
+  const { endSetupSession, onSetupCancel, startSetupSession } = await import(
+    "@spinjs/server/project"
+  );
+  const { resolve } = await import("node:path");
+  const root = resolve(rootOf(command));
+  try {
+    const session = await startSetupSession(root);
+    const daemon = await startDaemon({
+      root,
+      app: createSpinApp({ root, base: RPC_BASE }),
+      port: 0,
+    });
+    const studioUrl = new URL(
+      `/studio/init?cap=${encodeURIComponent(session.capability)}`,
+      daemon.url,
+    ).toString();
+    write(`${studioUrl} — open Spin Studio to configure this project`);
+    const { spawn } = await import("node:child_process");
+    const opener: readonly [string, readonly string[]] =
+      process.platform === "darwin"
+        ? ["open", [studioUrl]]
+        : process.platform === "win32"
+          ? ["cmd", ["/c", "start", "", studioUrl]]
+          : ["xdg-open", [studioUrl]];
+    try {
+      const child = spawn(opener[0], [...opener[1]], { detached: true, stdio: "ignore" });
+      child.on("error", () => {
+        write(`Open this link in your browser: ${studioUrl}`);
+      });
+      child.unref();
+    } catch {
+      write(`Open this link in your browser: ${studioUrl}`);
+    }
+    return await new Promise<number>((resolvePromise) => {
+      let finished = false;
+      const finish = (code: number): void => {
+        if (finished) return;
+        finished = true;
+        onSetupCancel(undefined);
+        process.off("SIGINT", onSigint);
+        process.off("SIGTERM", onSigterm);
+        endSetupSession();
+        daemon.close();
+        resolvePromise(code);
+      };
+      const onSigint = (): void => finish(130);
+      const onSigterm = (): void => finish(130);
+      process.on("SIGINT", onSigint);
+      process.on("SIGTERM", onSigterm);
+      onSetupCancel(() => finish(0));
+    });
+  } catch (error) {
+    return warnError(warn, error);
   }
 }
 
@@ -897,93 +1084,55 @@ async function runInit(
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const { detectBundler } = await import("@spinjs/server/project");
-  let { name, language, bundler, linter, skill, skillDir, brandSkill } = command;
-  const interactive = process.stdin.isTTY && !command.yes;
-  if (interactive) {
-    const { createInterface } = await import("node:readline/promises");
-    const io = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      const detected = bundler ?? (await detectBundler(command.root));
-      if (command.name === "default") {
-        const answer = (await io.question(`theme name (default): `)).trim();
-        if (answer !== "") name = answer;
-      }
-      if (command.language === "editorial" && command.from === undefined) {
-        const answer = (await io.question(`design language (editorial): `)).trim();
-        if (answer !== "") language = answer;
-      }
-      if (command.bundler === undefined) {
-        const answer = (await io.question(`bundler (${detected}): `)).trim();
-        bundler = answer === "" ? detected : answer;
-      }
-      const { detectLinter } = await import("@spinjs/server/project");
-      if (command.linter === undefined) {
-        const detectedLinter = await detectLinter(command.root);
-        const fallback = detectedLinter ?? "oxlint";
-        const answer = (await io.question(`linter (oxlint, eslint, none) (${fallback}): `)).trim();
-        const picked = answer === "" ? fallback : answer;
-        if (picked !== "oxlint" && picked !== "eslint" && picked !== "none") {
-          io.close();
-          warn(`--linter takes oxlint, eslint, or none — not "${picked}".`);
-          return 2;
-        }
-        linter = picked;
-      }
-      if (command.skill === undefined) {
-        const answer = (
-          await io.question(
-            "agent skill dir (.agents/skills | .claude/skills | .cursor/skills | custom | skip): ",
-          )
-        ).trim();
-        const lower = answer.toLowerCase();
-        if (lower === "skip" || lower === "no" || lower === "n") {
-          skill = false;
-        } else {
-          skill = true;
-          if (answer !== "" && lower !== "y" && lower !== "yes") {
-            skillDir = answer;
-          }
-          if (command.brandSkill === undefined) {
-            const brandAnswer = (await io.question(`generate ${name}-brand skill? (y/N): `))
-              .trim()
-              .toLowerCase();
-            brandSkill = brandAnswer === "y" || brandAnswer === "yes";
-          }
-        }
-      }
-    } finally {
-      io.close();
-    }
-  }
-  bundler ??= await detectBundler(command.root);
-  const client = resolveSpinClient({ root: command.root, url: command.url });
+  const interactive = process.stdin.isTTY === true && !command.yes && command.url === undefined;
+  if (interactive) return await runInteractiveInit(command, write, warn);
+  const { detectBundler, PROJECT_DIR } = await import("@spinjs/server/project");
+  const name = command.name ?? "default";
+  const language = command.language ?? "minimal";
+  const { linter, skill, skillDir, brandSkill } = command;
+  const bundler = command.bundler ?? (await detectBundler(command.root));
+  const client = await clientFor(command);
   const fail = (error: string): number => {
     warn(error);
     return 2;
   };
+  let manual: readonly string[] = [];
   try {
-    // One flow, one owner: the project service creates the brand, writes the
-    // build files, and stamps the design language — the CLI only prompts.
     const inited = await client.project.init({
       root: command.root,
       name,
       language,
-      ...(bundler === undefined ? {} : { bundler: bundler as "vite" }),
+      ...(bundler === undefined ? {} : { bundler: bundler as BundlerKind }),
       ...(command.prefix === undefined ? {} : { prefix: command.prefix }),
+      ...(command.specifierPrefix === undefined
+        ? {}
+        : { specifierPrefix: command.specifierPrefix }),
       ...(command.vendor === undefined ? {} : { vendor: command.vendor }),
       ...(linter === undefined ? {} : { linter }),
       ...(skill === undefined ? {} : { skill }),
       ...(skillDir === undefined ? {} : { skillDir }),
       ...(brandSkill === undefined ? {} : { brandSkill }),
       ...(command.from === undefined ? {} : { from: command.from }),
+      ...(command.primitives === undefined
+        ? {}
+        : {
+            primitives:
+              command.primitives === "none"
+                ? []
+                : command.primitives === "all"
+                  ? Object.keys(
+                      (await import("@spinjs/primitives/primitive-sources")).PRIMITIVE_SOURCES,
+                    )
+                  : command.primitives.split(",").map((n) => n.trim()).filter(Boolean),
+          }),
     });
     if (inited.error !== null) return fail(inited.error);
+    manual = inited.manual ?? [];
   } catch (error) {
-    return fail(error instanceof Error ? error.message : String(error));
+    return warnError(warn, error);
   }
-  write(`Initialized spin/${name}/tokens.json (${language}, ${bundler})`);
+  write(`Initialized ${PROJECT_DIR}/${name}/tokens.json (${language}, ${bundler ?? "manual"})`);
+  for (const line of manual) write(line);
   return 0;
 }
 
@@ -991,20 +1140,62 @@ async function runInit(
 async function runStudio(
   command: StudioCommand,
   write: (line: string) => void,
-  _warn: (line: string) => void,
+  warn: (line: string) => void,
 ): Promise<number> {
   const { startDaemon } = await import("@spinjs/server/daemon");
   const { createSpinApp } = await import("../api/index.ts");
+  const { randomUUID } = await import("node:crypto");
+  const {
+    canonicalProjectRoot,
+    isLoopbackHost,
+    registerStudioSession,
+  } = await import("@spinjs/server");
+  const root = canonicalProjectRoot(command.root);
+  const sessionId = randomUUID();
   const daemon = await startDaemon({
-    root: command.root,
-    app: createSpinApp({ root: command.root, base: "/rpc" }),
+    root,
+    app: createSpinApp({ root, base: RPC_BASE, sessionId }),
     ...(command.port === undefined ? {} : { port: command.port }),
     ...(command.host === undefined ? {} : { hostname: command.host }),
   });
+  const host = command.host ?? "127.0.0.1";
+  const registration = isLoopbackHost(host)
+    ? await registerStudioSession({
+        sessionId,
+        projectRoot: root,
+        rpcUrl: daemon.url,
+      })
+    : {
+        sessionId,
+        published: false,
+        reason: `Studio is bound to non-loopback host ${host}`,
+        remove: async (): Promise<void> => {},
+      };
+
   write(`${daemon.url} — rpc`);
-  write(`${new URL("/studio/", daemon.url)} — studio`);
-  // The process stays up serving: never resolve while the daemon lives.
-  return await new Promise<never>(() => {});
+  write(`${new URL("/studio/?library", daemon.url)} — studio`);
+  if (!registration.published) {
+    warn(
+      `Studio discovery disabled: ${registration.reason}. Use --url ${daemon.url} to connect explicitly.`,
+    );
+  }
+  return await new Promise<number>((resolvePromise) => {
+    let finished = false;
+    const finish = (code: number): void => {
+      if (finished) return;
+      finished = true;
+      process.off("SIGINT", onSigint);
+      process.off("SIGTERM", onSigterm);
+      void registration.remove().finally(() => {
+        daemon.close();
+        resolvePromise(code);
+      });
+    };
+    const onSigint = (): void => finish(130);
+    const onSigterm = (): void => finish(130);
+    process.on("SIGINT", onSigint);
+    process.on("SIGTERM", onSigterm);
+  });
 }
 
 /** Run the language server over stdio. */
@@ -1013,19 +1204,17 @@ async function runLsp(
   _write: (line: string) => void,
   _warn: (line: string) => void,
 ): Promise<number> {
-  const { handleMessage, createState } = await import("../lsp/index.ts");
-  const { encodeFrame, readFrames } = await import("../lsp/index.ts");
-  const state = createState(command.root ?? process.cwd());
+  const { handleMessage, createState, encodeFrame, readFrames } = await import("../lsp/index.ts");
+  const state = createState(rootOf(command));
   let shutdown = false;
-  process.stdin.on("end", () => process.exit(shutdown ? 0 : 1));
   for await (const message of readFrames(process.stdin)) {
     for (const reply of await handleMessage(state, message)) {
       process.stdout.write(encodeFrame(reply));
     }
     if (message.method === "shutdown") shutdown = true;
-    if (message.method === "exit") process.exit(shutdown ? 0 : 1);
+    if (message.method === "exit") break;
   }
-  return 0;
+  return shutdown ? 0 : 1;
 }
 
 /** Run the agent server over stdio. */
@@ -1034,11 +1223,14 @@ async function runMcp(
   _write: (line: string) => void,
   _warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
   const { createSpinMcpServer } = await import("../mcp/index.ts");
+  const { resolveMcpClient } = await import("../mcp/resolve.ts");
   const { StdioServerTransport } = await import("@modelcontextprotocol/server/stdio");
-  const server = await createSpinMcpServer(
-    resolveSpinClient({ root: command.root, url: command.url }),
+  const server = await createSpinMcpServer(() =>
+    resolveMcpClient({
+      ...(command.root === undefined ? {} : { root: command.root }),
+      ...(command.url === undefined ? {} : { url: command.url }),
+    }),
   );
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -1048,59 +1240,6 @@ async function runMcp(
     process.stdin.once("end", done);
   });
   return 0;
-}
-
-/** The cross-theme report: every worn class, under every shipped theme. */
-async function runCrossTheme(
-  command: BrandCommand,
-  entries: Array<{ name: string; text?: string | null }>,
-  write: (line: string) => void,
-  warn: (line: string) => void,
-): Promise<number> {
-  const { analyzeCrossTheme, crossThemeJson, formatCrossThemeText } =
-    await import("../plugin/index.ts");
-  const { readConfiguration } = await import("@spinjs/server/project");
-  const root = command.root ?? process.cwd();
-  const themes: Record<string, unknown> = {};
-  for (const entry of entries) {
-    const text = entry.text !== undefined && entry.text !== null ? entry.text : null;
-    if (text === null) {
-      warn(`no brand named "${entry.name}" in this project.`);
-      return 2;
-    }
-    try {
-      themes[entry.name] = JSON.parse(text);
-    } catch {
-      warn(`${entry.name}: not a JSON document this run can compare.`);
-      return 2;
-    }
-  }
-  let shortcuts: Record<string, readonly string[]> = {};
-  try {
-    const { readConfiguration, readProjectShortcutsFile } = await import("@spinjs/server/project");
-    const { join } = await import("node:path");
-    const config = await readConfiguration(root);
-    shortcuts = readProjectShortcutsFile(join(root, config.themesDir)).shortcuts;
-  } catch {
-    // No configuration: no project compositions to judge.
-  }
-  let report;
-  try {
-    report = await analyzeCrossTheme({ root, themes, shortcuts });
-  } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
-  }
-  if (command.format === "json") {
-    write(JSON.stringify(crossThemeJson(report), null, 2));
-  } else {
-    for (const line of formatCrossThemeText(report)) write(line);
-    if (!report.clean)
-      write(
-        `${report.gaps.length} cross-theme gap${report.gaps.length === 1 ? "" : "s"} — switching themes unstyles these classes.`,
-      );
-  }
-  return report.clean ? 0 : 1;
 }
 
 /** The shared-scale key contract: the keys the shipped set owes each other. */
@@ -1115,7 +1254,7 @@ async function runContract(
   const themes: Record<string, unknown> = {};
   for (const name of wanted) {
     const entry = entries.find((candidate) => candidate.name === name);
-    const text = entry?.text !== undefined && entry?.text !== null ? entry.text : null;
+    const text = entry?.text ?? null;
     if (text === null) {
       warn(`no brand named "${name}" in this project.`);
       return 2;
@@ -1145,19 +1284,19 @@ async function runContract(
   return report.clean ? 0 : 1;
 }
 
-/** Read the brands: list or analyze one. */
+/** Warn about code files inside the themes directory. */
 async function warnForeignFiles(root: string, warn: (line: string) => void): Promise<void> {
   try {
-    const { foreignFiles, readConfiguration, resolveProjectDir } =
+    const { PROJECT_DIR, foreignFiles, readConfiguration, resolveProjectDir } =
       await import("@spinjs/server/project");
     const { join } = await import("node:path");
     const config = await readConfiguration(root).catch(() => null);
-    const value = config?.themesDir ?? "spin";
+    const value = config?.themesDir ?? PROJECT_DIR;
     const resolved = await resolveProjectDir(root, value, "themes").catch(() => null);
     if (resolved === null || resolved.file) return;
     for (const file of foreignFiles(resolved.path)) {
       warn(
-        `${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, shortcuts.json, styles.css, and icons/ — move it out.`,
+        `${join(value, file)} is code inside the themes directory: themes hold DTCG JSON, styles.css, and icons/ — move it out.`,
       );
     }
   } catch {
@@ -1171,31 +1310,21 @@ async function runBrandRead(
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
+  const client = await clientFor(command);
   try {
+    const listThemes = () => client.project.themes.list(rootArg(command));
     if (command.action === "list") {
-      const listed = await client.project.themes.list({
-        ...(command.root === undefined ? {} : { root: command.root }),
-      });
-      print(listed.map((entry) => entry.name));
+      const listed = await listThemes();
+      printValue(command.format, write, listed.map((entry) => entry.name));
       return 0;
     }
-    await warnForeignFiles(command.root ?? process.cwd(), warn);
-    // `--contract` answers the per-pair question: whether the shipped set
-    // declares the same scale keys. `--migrate` needs that question asked:
-    // without it there is no gap to place.
+    await warnForeignFiles(rootOf(command), warn);
     if (command.migrate && !command.contract) {
       warn("--migrate lists the contract's missing keys: pass --contract with it.");
       return 2;
     }
+    const listed = await listThemes();
     if (command.contract) {
-      const listed = await client.project.themes.list({
-        ...(command.root === undefined ? {} : { root: command.root }),
-      });
       const names = [...(command.contractThemes ?? [])];
       if (names.length === 0) {
         warn("the contract compares a shipped set: name themes with --contract=a,b.");
@@ -1203,20 +1332,10 @@ async function runBrandRead(
       }
       return await runContract(command, listed, names, write, warn);
     }
-    // A name answers the single-theme question: whether that document
-    // validates. No name answers the cross-theme one: whether the corpus
-    // the project wears survives every shipped theme. The listing carries
-    // the text, so no second read is needed.
     const entries =
       command.name === undefined
-        ? await client.project.themes.list({
-            ...(command.root === undefined ? {} : { root: command.root }),
-          })
-        : await client.project.themes
-            .list({
-              ...(command.root === undefined ? {} : { root: command.root }),
-            })
-            .then((listed) => listed.filter((entry) => entry.name === command.name));
+        ? listed
+        : listed.filter((entry) => entry.name === command.name);
     if (command.name === undefined && entries.length === 0) {
       warn("no brands in this project.");
       return 2;
@@ -1224,9 +1343,6 @@ async function runBrandRead(
     if (command.name !== undefined && entries.length === 0) {
       warn(`no brand named "${command.name}" in this project.`);
       return 2;
-    }
-    if (command.name === undefined) {
-      return await runCrossTheme(command, entries, write, warn);
     }
     const results: Array<{
       name: string;
@@ -1237,10 +1353,7 @@ async function runBrandRead(
       const read =
         entry.text !== undefined && entry.text !== null
           ? { text: entry.text as string }
-          : await client.project.themes.read({
-              name: entry.name,
-              ...(command.root === undefined ? {} : { root: command.root }),
-            });
+          : await client.project.themes.read({ name: entry.name, ...rootArg(command) });
       if (read.text === null) {
         warn(`no brand named "${entry.name}" in this project.`);
         return 2;
@@ -1253,18 +1366,35 @@ async function runBrandRead(
       });
     }
     if (command.format === "json") {
-      write(
-        JSON.stringify(
-          {
-            name: results[0]?.name,
-            valid: (results[0]?.error ?? null) === null && (results[0]?.issues.length ?? 1) === 0,
-            error: results[0]?.error ?? null,
-            issues: results[0]?.issues ?? [],
-          },
-          null,
-          2,
-        ),
-      );
+      if (command.name === undefined) {
+        write(
+          JSON.stringify(
+            {
+              brands: results.map((result) => ({
+                name: result.name,
+                valid: result.error === null && result.issues.length === 0,
+                error: result.error,
+                issues: result.issues,
+              })),
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        write(
+          JSON.stringify(
+            {
+              name: results[0]?.name,
+              valid: (results[0]?.error ?? null) === null && (results[0]?.issues.length ?? 1) === 0,
+              error: results[0]?.error ?? null,
+              issues: results[0]?.issues ?? [],
+            },
+            null,
+            2,
+          ),
+        );
+      }
     } else {
       for (const result of results) {
         if (result.error !== null) {
@@ -1283,8 +1413,7 @@ async function runBrandRead(
     }
     return results.some((result) => result.error !== null || result.issues.length > 0) ? 1 : 0;
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
+    return warnError(warn, error);
   }
 }
 
@@ -1294,15 +1423,11 @@ async function runComponent(
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
+  const client = await clientFor(command);
   try {
     if (command.action === "list") {
       const listed = await client.components.list({});
-      print(listed);
+      printValue(command.format, write, listed);
       return 0;
     }
     if (command.name === undefined) {
@@ -1311,79 +1436,50 @@ async function runComponent(
     }
     if (command.action === "contract") {
       const resolved = await client.components.contract({ name: command.name });
-      print(resolved);
+      printValue(command.format, write, resolved);
       return 0;
     }
     const copied = await client.components.copy({
       name: command.name,
       ...(command.example === undefined ? {} : { example: command.example }),
-      ...(command.root === undefined ? {} : { root: command.root }),
+      ...rootArg(command),
     });
     if (copied.error !== null) {
       warn(copied.error);
       return 2;
     }
-    print(copied);
+    printValue(command.format, write, copied);
     return 0;
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
+    return warnError(warn, error);
   }
 }
 
-/** Manage CSS primitives in spin/styles.css and spin/primitives/. */
+/** Manage CSS primitives. */
 async function runPrimitive(
   command: PrimitiveCommand,
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
   // Subcommand handlers load heavy preset/server/api modules lazily so `spin --help` stays instant.
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const { PRIMITIVE_SHEETS } = await import("@spinjs/preset");
-  const { expandPrimitivesEntry, listProjectPrimitives, readConfiguration } =
+  const { PRIMITIVE_SOURCES } = await import("@spinjs/primitives/primitive-sources");
+  const { listProjectPrimitives, readConfiguration } =
     await import("@spinjs/server/project");
-  const root = command.root ?? process.cwd();
-  const client = resolveSpinClient({ root: command.root, url: command.url });
-  const shipped = Object.fromEntries(
-    Object.entries(PRIMITIVE_SHEETS).map(([name, sheet]) => [name, sheet.css]),
-  );
-  const manifest = createRequire(import.meta.url)("@spinjs/dev/package.json") as {
-    version?: unknown;
-  };
-  const shippedVersion = typeof manifest.version === "string" ? manifest.version : "0.0.0";
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
+  const root = rootOf(command);
+  const client = await clientFor(command);
+  const action = command.action;
   try {
-    if (command.action === "list") {
+    if (action === "list") {
       const config = await readConfiguration(root);
-      const rows = await listProjectPrimitives(root, shipped, shippedVersion, config.themesDir);
+      const rows = await listProjectPrimitives(root, PRIMITIVE_SOURCES, config.themesDir);
       if (command.format === "json") {
-        print(rows);
+        printValue(command.format, write, rows);
       } else {
         for (const row of rows) {
-          const flags = [
-            row.origin,
-            row.active ? "active" : "inactive",
-            ...(row.updateAvailable ? ["update available"] : []),
-            ...(row.modified ? ["modified"] : []),
-          ].join(", ");
+          const flags = [row.origin, row.active ? "active" : "inactive"].join(", ");
           write(`${row.name} (${flags})${row.file ? ` -> ${row.file}` : ""}`);
         }
       }
-      return 0;
-    }
-
-    if (command.action === "expand") {
-      const config = await readConfiguration(root);
-      const res = await expandPrimitivesEntry(root, Object.keys(shipped), config.themesDir);
-      if (command.format === "json") print(res);
-      else
-        write(
-          res.expanded
-            ? `Expanded primitive imports in ${res.path}`
-            : `No barrel import to expand in ${res.path}`,
-        );
       return 0;
     }
 
@@ -1392,54 +1488,19 @@ async function runPrimitive(
       return 2;
     }
 
-    if (command.action === "copy") {
-      const res = await client.components.copyPrimitive({
-        name: command.name,
-        ...(command.root === undefined ? {} : { root: command.root }),
-      });
-      if (res.error !== null) {
-        warn(res.error);
-        return 2;
-      }
-      if (command.format === "json") print(res);
-      else write(`Copied ${command.name} to ${res.file} (imported in ${res.stylesFile})`);
-      return 0;
-    }
-
-    if (command.action === "diff") {
-      const res = await client.components.primitiveDiff({
-        name: command.name,
-        ...(command.root === undefined ? {} : { root: command.root }),
-      });
-      if (res.error !== null) {
-        warn(res.error);
-        return 2;
-      }
-      if (res.file === null) {
-        warn(
-          `Primitive "${command.name}" has not been copied to spin/primitives/${command.name}.css.`,
-        );
-        return 2;
-      }
-      if (command.format === "json") print(res);
-      else write(res.diff === "" ? `${command.name}: matches upstream` : res.diff);
-      return 0;
-    }
-
-    const updated = await client.components.updatePrimitive({
+    const res = await client.components.copyPrimitive({
       name: command.name,
-      ...(command.root === undefined ? {} : { root: command.root }),
+      ...rootArg(command),
     });
-    if (updated.error !== null) {
-      warn(updated.error);
+    if (res.error !== null) {
+      warn(res.error);
       return 2;
     }
-    if (command.format === "json") print(updated);
-    else write(`Updated ${command.name} in ${updated.file} (${updated.version})`);
+    if (command.format === "json") printValue(command.format, write, res);
+    else write(`Copied ${command.name} to ${res.file}`);
     return 0;
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
+    return warnError(warn, error);
   }
 }
 
@@ -1459,13 +1520,9 @@ async function runBrandRename(
   write: (line: string) => void,
   warn: (line: string) => void,
 ): Promise<number> {
-  const { resolveSpinClient } = await import("../api/index.ts");
-  const client = resolveSpinClient({ root: command.root, url: command.url });
-  const print = (value: unknown): void => {
-    write(command.format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
-  };
+  const client = await clientFor(command);
   try {
-    const root = command.root ?? process.cwd();
+    const root = rootOf(command);
     const renamed = await client.project.brand.rename({
       root,
       brand: command.name as string,
@@ -1475,12 +1532,16 @@ async function runBrandRename(
       warn(renamed.error);
       return 2;
     }
-    print({ brand: command.to, renamedFrom: command.name });
+    printValue(command.format, write, { brand: command.to, renamedFrom: command.name });
     return 0;
   } catch (error) {
-    warn(error instanceof Error ? error.message : String(error));
-    return 2;
+    return warnError(warn, error);
   }
+}
+
+/** Print a value as JSON or text, per format. */
+function printValue(format: Format, write: (line: string) => void, value: unknown): void {
+  write(format === "json" ? JSON.stringify(value, null, 2) : textOf(value));
 }
 
 /** A value as text: one line per string, JSON for the rest. */
@@ -1492,16 +1553,9 @@ function textOf(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-/* ------------------------------------------------------------------ the run -- */
+/* ------------------------------------------------------------ invocation -- */
 
-/**
- * Whether this module is the one that was run.
- *
- * `import.meta.main` is the answer on Deno, on Bun, and on the Node
- * versions that have it; the command line is the answer everywhere else,
- * and a bin installed by npm is run through a link — so the two paths are
- * compared as they resolve.
- */
+/** Whether this module is the one that was run. */
 function invokedDirectly(): boolean {
   const meta = import.meta as { main?: boolean };
   if (meta.main === true) return true;
@@ -1520,5 +1574,10 @@ function sameFile(left: string, right: string): boolean {
 }
 
 if (invokedDirectly()) {
-  process.exit(await run(process.argv.slice(2)));
+  try {
+    process.exit(await run(process.argv.slice(2)));
+  } catch (error) {
+    console.error(errorMessage(error));
+    process.exit(2);
+  }
 }

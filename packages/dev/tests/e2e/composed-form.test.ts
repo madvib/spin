@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright-core";
 import { build } from "vite";
-import { initProject } from "@spinjs/server/project";
+import { initProject, writeNewProjectComponent } from "@spinjs/server/project";
 import { spin } from "../../src/plugin/plugin.ts";
 
 const repo = resolve(import.meta.dir, "../../../..");
@@ -20,24 +20,16 @@ test("Spin selection components preserve updated application data and submit wit
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
     const made = await initProject({ root, name: "brand", language: "editorial", bundler: "vite" });
     assert.equal(made.error, null, made.error ?? "");
-    const source = await readFile(join(repo, "packages/components/src/select/examples/basic.spin"), "utf8");
-    await mkdir(join(root, "spin/components/select"), { recursive: true });
-    await writeFile(
-      join(root, "spin/components/select/basic.spin"),
-      source
-        .replace('from "../select.presentation.ts"', 'from "@spinjs/components"')
-        .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
-    );
-    const comboSource = await readFile(join(repo, "packages/components/src/combobox/examples/basic.spin"), "utf8");
-    await mkdir(join(root, "spin/components/combobox"), { recursive: true });
-    await writeFile(
-      join(root, "spin/components/combobox/basic.spin"),
-      comboSource
-        .replace('from "../combobox.presentation.ts"', 'from "@spinjs/components"')
-        .replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
-    );
-    await writeFile(join(root, "src/main.ts"), `import "spin/styles.css";
-import "spin/components";
+    for (const name of ["select", "combobox"]) {
+      const source = await readFile(join(repo, "packages/runtime/src", name, "examples/basic.spin"), "utf8");
+      await writeNewProjectComponent(
+        root,
+        `spin/components/${name}/basic.spin`,
+        source.replaceAll("{row.label}</span>", "{row.label} {row.note}</span>"),
+      );
+    }
+    await writeFile(join(root, "src/main.ts"), `import "brand-ui/styles.css";
+import "brand-ui/components";
 const form = document.querySelector("form")!;
 const result = document.querySelector("output")!;
 const select = document.querySelector("form-check-select-basic") as HTMLElement & { items: unknown[] };

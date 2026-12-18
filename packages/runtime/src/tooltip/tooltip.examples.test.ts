@@ -1,0 +1,45 @@
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+
+const read = (stem: string): string =>
+  readFileSync(new URL(`./examples/${stem}.spin`, import.meta.url), "utf8");
+
+const STEMS = readdirSync(new URL("./examples/", import.meta.url))
+  .filter((file) => file.endsWith(".spin"))
+  .map((file) => file.slice(0, -".spin".length))
+  .sort();
+
+test("every specimen renders from the tooltip surface", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    assert.ok(
+      html.includes("{...t.Content("),
+      `${stem} must spread the content bag that owns the position`,
+    );
+  }
+});
+
+test("every specimen zeros the UA margin and anchors free of the layout", () => {
+  for (const stem of STEMS) {
+    const html = read(stem);
+    const at = html.indexOf("{...t.Content(");
+    assert.ok(at !== -1, `${stem} must spread the content bag`);
+    const tag = html.slice(at, html.indexOf(">", at));
+    assert.ok(
+      tag.includes('position: "fixed"') && tag.includes("margin: 0"),
+      `${stem} must pin the tip to the measured origin, not the UA auto margin`,
+    );
+  }
+});
+
+test("the arrow specimen shows only its two outer edges", () => {
+  const html = read("with-arrow");
+  assert.ok(
+    html.includes("borderBottomWidth: 0") &&
+      html.includes("borderRightWidth: 0") &&
+      html.includes("borderLeftWidth:") &&
+      html.includes("borderTopWidth:"),
+    "with-arrow must open the inner corner so the seam never paints",
+  );
+});

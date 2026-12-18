@@ -1,102 +1,72 @@
-/**
- * Typography: named styles, font loading, and hierarchy.
- */
-import { A } from "@solidjs/router";
-import type { JSX } from "solid-js";
-import { Code, PageHeader, Section } from "../../../ui/index.ts";
-import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { For, Show, type JSX } from "solid-js";
+import { mode } from "@spinjs/kit";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { typographyGuide } from "./typography-guide.ts";
 
-const TEXT_UTILITY_EXAMPLE = `<header class="flex flex-col gap-1">
-  <span class="type-overline text-primary">Release 2.4</span>
-  <h1>Faster regional edge builds</h1>
-  <p class="type-lead text-muted">
-    Zero-downtime rollouts across all twelve regions.
-  </p>
-</header>`;
+const samples = [
+  { name: "label", style: ui({ textStyle: "label" }) },
+  { name: "label-regular", style: ui({ textStyle: "label-regular" }) },
+  { name: "body-sm", style: ui({ textStyle: "body-sm" }) },
+];
+
+function TypeComparison(): JSX.Element {
+  return (
+    <figure
+      data-theme="minimal"
+      data-mode={mode()}
+      class={ui({
+        display: "grid",
+        gap: tokens.spacing[4],
+        marginBlock: tokens.spacing[4],
+        padding: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        color: tokens.color.text,
+      })}
+    >
+      <figcaption class={ui({ textStyle: "body-emphasized" })}>Minimal</figcaption>
+      <For each={samples}>
+        {(sample) => (
+          <div
+            class={ui({
+              display: "grid",
+              gridTemplateColumns: { sm: 2 },
+              alignItems: "baseline",
+              gap: tokens.spacing[2],
+            })}
+          >
+            <span class={ui({ textStyle: "code", color: tokens.color.text_muted })}>{sample.name}</span>
+            <span class={sample.style}>Collect your tickets at the box office from 6:30 pm on the day of the show.</span>
+          </div>
+        )}
+      </For>
+    </figure>
+  );
+}
 
 export default function ThemesFonts(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Typography"
-        lede="A hierarchy of named styles, not a collection of one-off utilities."
+        lede="Choose a type style, change the font behind it and check what the browser renders."
       />
-
-      <Section id="styles" title="Spend a complete type style at once">
-        <p class="max-w-prose">
-          A heading is more than a font size. It is a family, weight, size,
-          tracking, and line height that work together. Spin declares that tuple
-          as a named style and exposes it as one <code>type-*</code> utility.
-        </p>
-        <p class="max-w-prose">
-          Native elements already read their default style. Use a named class when
-          a component needs a different level of hierarchy.
-        </p>
-        <div class="my-3">
-          <Code
-            code={TEXT_UTILITY_EXAMPLE}
-            lang="html"
-            title="Using named type styles"
-          />
-        </div>
-        <p class="max-w-prose text-muted">
-          Common styles include <code>type-display</code>, <code>type-title</code>,{" "}
-          <code>type-heading</code>, <code>type-subtitle</code>,{" "}
-          <code>type-lead</code>, <code>type-body</code>,{" "}
-          <code>type-body-emphasized</code>, <code>type-label</code>,{" "}
-          <code>type-caption</code>, <code>type-overline</code>, and{" "}
-          <code>type-code</code>. See live specimens in{" "}
-          <A href="/docs/theme/long-form">Long-form content</A>.
-        </p>
-      </Section>
-
-      <Section id="loading" title="Load fonts through the theme">
-        <p class="max-w-prose">
-          Studio can preview Fontsource faces and write their declarations for
-          you. In code, declare self-hosted or remote <code>.woff2</code> sources
-          under <code>$extensions.spin.fonts</code>, then map them to semantic
-          family roles.
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.webFonts}
-            lang="json"
-            title="spin/acme/tokens.json"
-          />
-        </div>
-        <p class="max-w-prose">
-          Roles such as <code>sans</code>, <code>heading</code>, <code>mono</code>,{" "}
-          <code>serif</code>, and <code>brand</code> keep the rest of the theme
-          independent from a particular font file.
-        </p>
-      </Section>
-
-      <Section id="customizing" title="Change the hierarchy, not every element">
-        <p class="max-w-prose">
-          Adjust a named style when the whole product should change. Re-point an
-          element's <code>.type</code> alias when only one semantic element should
-          use another style.
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.compositeStyle}
-            lang="json"
-            title="Customizing a named type style"
-          />
-        </div>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.typeAlias}
-            lang="json"
-            title="Assigning styles to elements"
-          />
-        </div>
-      </Section>
-
-      <p class="max-w-prose text-muted">
-        The complete list of named styles and token paths lives in{" "}
-        <A href="/docs/theme/reference">Token Reference</A>.
-      </p>
+      <For each={typographyGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "compare"}>
+              <TypeComparison />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

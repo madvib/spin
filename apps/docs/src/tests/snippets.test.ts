@@ -2,10 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spin } from "../../../../packages/dev/src/plugin/plugin.ts";
-import { describeCatalog, PRIMITIVE_SHEETS, spinPreset } from "@spinjs/preset";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 import {
   indexTree,
-  ownedStyleNames,
   parseTokens,
   resolveAliases,
   designLanguages,
@@ -15,7 +14,6 @@ import { parseArgs } from "../../../../packages/dev/src/cli/main.ts";
 import { mountSpinApp } from "../../../../packages/dev/src/api/index.ts";
 import { GETTING_STARTED_SNIPPETS } from "../pages/docs/getting-started/getting-started.snippets.ts";
 import { THEMES_SNIPPETS } from "../pages/docs/theme/themes.snippets.ts";
-import { AUTHORING_SNIPPETS } from "../pages/docs/components/authoring.snippets.ts";
 import { TOOLING_SNIPPETS } from "../pages/docs/tooling/tooling.snippets.ts";
 import { PAIRS } from "../pages/docs/tooling/lints.specimens.ts";
 import {
@@ -23,20 +21,20 @@ import {
   lintMarkup,
   RULE_NAMES,
 } from "../../../../packages/diagnostics/src/index.ts";
-import { engineAnswers } from "../../../../packages/preset/src/index.ts";
 
 const ALL_SNIPPETS = {
   ...GETTING_STARTED_SNIPPETS,
   ...THEMES_SNIPPETS,
-  ...AUTHORING_SNIPPETS,
   ...TOOLING_SNIPPETS,
 } as const;
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 const PACKAGES: Readonly<Record<string, string>> = {
   "@spinjs/dev": "packages/dev",
-  "@spinjs/components/runtime": "packages/components",
-  "@spinjs/components": "packages/components",
+  "@spinjs/spin": "packages/runtime",
+  "@spinjs/spinnaret": "packages/spinnaret",
+  "@spinjs/primitives": "packages/primitives",
+  "@spinjs/theme": "packages/theme",
 };
 
 function specifiers(): readonly string[] {
@@ -63,18 +61,12 @@ function isVirtualStylesheet(subpath: string): boolean {
   if (
     subpath === "reset.css" ||
     subpath === "theme.css" ||
-    subpath === "utilities.css" ||
-    subpath === "primitives.css" ||
-    subpath === "primitives/class.css"
+    subpath === "utilities.css"
   ) {
     return true;
   }
-  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
-  if (classSheet !== null) {
-    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
-  }
-  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
-  return tagSheet !== null && PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
+  const definition = /^primitives\/([^/]+)\.primitive\.ts$/.exec(subpath);
+  return definition !== null && PRIMITIVE_SOURCES[definition[1] ?? ""] !== undefined;
 }
 
 describe("Per-subgroup docs snippets", () => {
@@ -120,7 +112,6 @@ describe("Per-subgroup docs snippets", () => {
       expect(typeof spin[shape]).toBe("function");
     }
     expect(typeof mountSpinApp).toBe("function");
-    expect(typeof spinPreset).toBe("function");
     expect(typeof themeGates).toBe("function");
   });
 
@@ -210,7 +201,7 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
   for (const text of sources) {
     for (const m of text.matchAll(path)) {
       const candidate = (m[1] ?? "").replace(/\.+$/, "");
-      if (candidate === "" || /\.(?:css|json)$/i.test(candidate)) continue;
+      if (candidate === "" || /\.(?:css|json|ts)$/i.test(candidate)) continue;
       found.add(candidate);
     }
   }
@@ -218,30 +209,17 @@ function statedTokenPaths(sources: readonly string[]): ReadonlySet<string> {
 }
 
 describe("docs-to-catalog currency", () => {
-  test("every worn type-<name> is an owned type style in the live catalog", () => {
+  test("docs spend typed text styles and wear no literal type classes", () => {
     const sources = [
       ...stylingPages(),
       ...Object.values(THEMES_SNIPPETS),
     ];
-    const worn = wornTypeClasses(sources);
-    expect(worn.size).toBeGreaterThan(0);
-    const owned = new Set(ownedStyleNames());
-    const parsed = parseTokens(
-      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
+    const typed = sources.reduce(
+      (n, source) => n + (source.match(/textStyle:\s*"/g)?.length ?? 0),
+      0,
     );
-    if (!parsed.ok) throw new Error(parsed.error);
-    const catalog = new Set(
-      describeCatalog(parsed.tree).flatMap((section) => section.utilities),
-    );
-    for (const cls of worn) {
-      const name = cls.slice("type-".length);
-      if (!owned.has(name)) {
-        throw new Error(
-          `${cls} is worn by the docs but is not an owned type style (${[...owned].join(", ")})`,
-        );
-      }
-      expect(catalog.has(cls)).toBe(true);
-    }
+    expect(typed).toBeGreaterThan(0);
+    expect([...wornTypeClasses(sources)]).toEqual([]);
   });
 
   test("every stated token path resolves in the live theme tree", () => {
@@ -275,15 +253,9 @@ describe("docs-to-catalog currency", () => {
 
 describe("lints page specimens", () => {
   test("every bad specimen trips its rule and every good specimen is clean", async () => {
-    const parsed = parseTokens(
-      designLanguages.editorial as unknown as Parameters<typeof parseTokens>[0],
-    );
-    if (!parsed.ok) throw new Error(parsed.error);
-    const answers = engineAnswers([designLanguages.editorial]);
     const run = {
       rules: RULE_NAMES,
       semantic: DEFAULT_SEMANTIC_OPTIONS,
-      answers,
     };
     expect(PAIRS.length).toBeGreaterThan(0);
     for (const pair of PAIRS) {

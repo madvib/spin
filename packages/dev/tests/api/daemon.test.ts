@@ -1,4 +1,4 @@
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import {
   copyFileSync,
@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
+import { registerProjectRoot } from "@spinjs/server/procedures";
 import { parseTokens, themeModes, validateTokens } from "@spinjs/theme";
 import {
   createSpinApp,
@@ -116,6 +117,7 @@ describe("daemon project.themes over HTTP", () => {
     // A second root, named per call: the fixture's own root stays
     // config-free so the detect test keeps proving what it proves.
     const branded = mkdtempSync(join(tmpdir(), "spin-branded-"));
+    registerProjectRoot(branded);
     mkdirSync(join(branded, "spin"));
     copyFileSync(
       join(fixture.pathname, "acme", "tokens.json"),
@@ -187,6 +189,7 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(report.themes, ["acme", "birch"]);
 
     const bare = mkdtempSync(join(tmpdir(), "spin-bare-"));
+    registerProjectRoot(bare);
     const empty = await client.project.detect({ root: bare });
     deepStrictEqual(empty.spin, false, "a root without spin is not a project");
     deepStrictEqual(empty.themes, []);
@@ -197,7 +200,7 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(noPlugin.wired, false, "a build config without the preset");
     writeFileSync(
       join(bare, "vite.config.ts"),
-      'import { spin } from "@spinjs/dev/vite";\nspin.vite();',
+      'import { spin } from "@spinjs/dev/plugin";\nspin.vite();',
     );
     const wired = await client.project.detect({ root: bare });
     deepStrictEqual(wired.wired, true, "a build config naming the plugin");
@@ -221,6 +224,7 @@ describe("daemon project.themes over HTTP", () => {
     // what a shared module root would do — and this test failed until the
     // root became a per-call answer.
     const other = mkdtempSync(join(tmpdir(), "spin-other-"));
+    registerProjectRoot(other);
     mkdirSync(join(other, "spin", "solo"), { recursive: true });
     copyFileSync(
       join(fixture.pathname, "acme", "tokens.json"),
@@ -246,10 +250,12 @@ describe("daemon project.themes over HTTP", () => {
     // Its own daemon, because the fixture's daemon is pointed elsewhere and
     // a project's themes resolve against the root it was started with.
     const fresh = mkdtempSync(join(tmpdir(), "spin-init-"));
+    registerProjectRoot(fresh);
     const init = await client.project.init({
       root: fresh,
       name: "first",
       language: "minimal",
+      bundler: "vite",
     });
     deepStrictEqual(init.error, null);
     const detect = await client.project.detect({ root: fresh });
@@ -283,6 +289,7 @@ describe("daemon project.themes over HTTP", () => {
     // made on the way rather than demanded of the caller — the failure this
     // replaces was an ENOENT surfacing as a dialog on a fresh checkout.
     const fresh = mkdtempSync(join(tmpdir(), "spin-write-"));
+    registerProjectRoot(fresh);
     const source = await client.project.themes.read({ name: "birch" });
     const written = await client.project.themes.write({
       name: "first",
@@ -348,6 +355,23 @@ describe("daemon project.themes over HTTP", () => {
     );
   });
 
+  it("refuses an unrelated caller-supplied root without writing", async () => {
+    const unrelated = mkdtempSync(join(tmpdir(), "spin-unrelated-"));
+    try {
+      const written = await client.project.themes.write({
+        name: "intruder",
+        text: "{}",
+        root: unrelated,
+      });
+      assert(written.error !== null && written.error.includes("not this daemon's project"));
+      await assert.rejects(client.project.themes.list({ root: unrelated }));
+      await assert.rejects(client.project.detect({ root: unrelated }));
+      deepStrictEqual(readdirSync(unrelated), []);
+    } finally {
+      rmSync(unrelated, { recursive: true, force: true });
+    }
+  });
+
   it("serves the same app the dev server mounts", async () => {
     // One Hono app, every host: the daemon's procedures answer at the same
     // path the middleware claims, so a client written against one works
@@ -360,70 +384,47 @@ describe("daemon project.themes over HTTP", () => {
     deepStrictEqual(res.status, 200, "the daemon answers its own procedures");
   });
 
-  it("serves the studio entry with mount-absolute assets on a nested route", async () => {
-    // The bundle's asset references are relative (`./assets/…`): served
-    // verbatim on `/studio/themes/type`, the browser resolves them against
-    // the nested route and the page loads no script. The fallback rewrites
-    // them to the mount, so a nested studio route boots from anywhere.
-    // The daemon's own bundle serves when one is built; absent, the mount
-    // skips it — so this builds the smallest bundle that proves the rule.
+  it("serves the studio host and the workbench under one mount", async () => {
     const studio = join(dir, "studio-fixture");
-    mkdirSync(join(studio, "assets"), { recursive: true });
-    writeFileSync(
-      join(studio, "index.html"),
-      '<script src="./assets/app.js"></script><link href="./assets/app.css">',
-    );
-    writeFileSync(join(studio, "assets", "app.js"), "ok");
+    mkdirSync(join(studio, "workbench"), { recursive: true });
+    writeFileSync(join(studio, "workbench", "workbench.js"), "console.log('workbench')");
+    writeFileSync(join(studio, "workbench", "workbench.css"), "body{}");
     const { createSpinApp } = await import("../../src/api/index.ts");
     const app = createSpinApp({ root: dir, base: "/rpc", studioDir: studio });
-    const res = await app.request("/studio/themes/type");
-    deepStrictEqual(res.status, 200);
-    deepStrictEqual(
-      await res.text(),
-      '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
-    );
-    const root = await app.request("/studio/");
-    deepStrictEqual(root.status, 200);
-    deepStrictEqual(
-      await root.text(),
-      '<script src="/studio/assets/app.js"></script><link href="/studio/assets/app.css">',
-    );
-    const asset = await app.request("/studio/assets/app.js");
-    deepStrictEqual(await asset.text(), "ok");
-    for (const response of [res, root, asset]) {
-      deepStrictEqual(
-        response.headers.get("cross-origin-resource-policy"),
-        "cross-origin",
-        "studio resources load inside a cross-origin-isolated parent",
-      );
-      deepStrictEqual(
-        response.headers.get("access-control-allow-origin"),
-        "*",
-        "cross-origin studio navigation is allowed",
-      );
-      deepStrictEqual(
-        response.headers.get("cross-origin-opener-policy"),
-        "same-origin",
-        "the studio keeps its opener relationship isolated",
-      );
-      deepStrictEqual(
-        response.headers.get("cross-origin-embedder-policy"),
-        "require-corp",
-        "the studio opts into the isolated embedding context",
-      );
-    }
+
+    const host = await app.request("/studio/");
+    deepStrictEqual(host.status, 200);
+    deepStrictEqual((await host.text()).includes("/workbench/workbench.js?library"), true);
+    const hostIndex = await app.request("/studio/index.html");
+    deepStrictEqual((await hostIndex.text()).includes("/workbench/workbench.js?library"), true);
+    const init = await app.request("/studio/init?cap=x");
+    deepStrictEqual(init.status, 200);
+    deepStrictEqual((await init.text()).includes("/workbench/workbench.js?library"), true);
+    const initSlash = await app.request("/studio/init/?cap=x");
+    deepStrictEqual((await initSlash.text()).includes("/workbench/workbench.js?library"), true);
+
+    const unknown = await app.request("/studio/themes/type?tab=color");
+    deepStrictEqual(unknown.status, 404);
+    const editor = await app.request("/editor/themes/type");
+    deepStrictEqual(editor.status, 404);
+
+    const script = await app.request("/workbench/workbench.js");
+    deepStrictEqual(script.status, 200);
+    deepStrictEqual(await script.text(), "console.log('workbench')");
+    const style = await app.request("/workbench/workbench.css");
+    deepStrictEqual(await style.text(), "body{}");
   });
 
   it("finds dist/studio from both flat dist/ chunks and nested dist/api/ modules", () => {
     // Published `@spinjs/dev` bundles flat chunks directly into `dist/` (e.g.
     // `dist/plugin.js`), while `dist/api/index.js` sits one level deeper. Both
-    // must locate `dist/studio/index.html` without falling through to 404.
+    // must locate `dist/studio/workbench/workbench.js` without falling through to 404.
     const pkg = mkdtempSync(join(tmpdir(), "spin-studio-dir-"));
     try {
       const studio = join(pkg, "dist", "studio");
       mkdirSync(join(pkg, "dist", "api"), { recursive: true });
-      mkdirSync(studio, { recursive: true });
-      writeFileSync(join(studio, "index.html"), "<!doctype html>");
+      mkdirSync(join(studio, "workbench"), { recursive: true });
+      writeFileSync(join(studio, "workbench", "workbench.js"), "console.log('workbench')");
       deepStrictEqual(
         defaultStudioDir(pathToFileURL(join(pkg, "dist", "plugin.js")).href),
         studio,
@@ -448,5 +449,138 @@ describe("daemon project.themes over HTTP", () => {
       refused = true;
     }
     deepStrictEqual(refused, true, "a name with a separator must be refused");
+  });
+});
+
+describe("setup session over HTTP", () => {
+  it("guards inspect/plan/apply by capability and same-origin, and consumes a review once", async () => {
+    const { RPCLink } = await import("@orpc/client/fetch");
+    const { createORPCClient } = await import("@orpc/client");
+    const { endSetupSession, startSetupSession, onSetupCancel } = await import("@spinjs/server/project");
+    const dir = mkdtempSync(join(tmpdir(), "spin-setup-daemon-"));
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "daemon-setup", private: true, scripts: { build: "vite build" }, dependencies: { vite: "^8.0.0" } }),
+    );
+    writeFileSync(join(dir, "index.html"), '<script type="module" src="/src/main.ts"></script>');
+    mkdirSync(join(dir, "src"), { recursive: true });
+    writeFileSync(join(dir, "src/main.ts"), "console.log(1);\n");
+    const session = await startSetupSession(dir);
+    const daemon = await startDaemon({ root: dir, app: createSpinApp({ root: dir, base: "/rpc" }), port: 0 });
+    const origin = new URL(daemon.url).origin;
+    const withOrigin = (headers?: Record<string, string>) => {
+      const link = new RPCLink({
+        url: daemon.url,
+        headers: () => ({ origin, ...(headers ?? {}) }),
+      });
+      return createORPCClient(link) as SpinClient;
+    };
+    const normalClient = createSpinClient(daemon.url);
+    try {
+      // No session active is refused even with a matching origin.
+      endSetupSession();
+      await assert.rejects(
+        withOrigin().project.setup.inspect({ root: dir, capability: session.capability }),
+      );
+      // Restart the session for the real flow.
+      const session2 = await startSetupSession(dir);
+      // Missing origin is refused.
+      await assert.rejects(normalClient.project.setup.inspect({ root: dir, capability: session2.capability }));
+      // Wrong capability is refused with the right origin.
+      await assert.rejects(
+        withOrigin().project.setup.inspect({ root: dir, capability: "wrong" }),
+      );
+      const client = withOrigin();
+      const inspected = await client.project.setup.inspect({
+        root: dir,
+        capability: session2.capability,
+      });
+      deepStrictEqual(inspected.target, dir);
+      deepStrictEqual(inspected.host.name, "vite");
+      deepStrictEqual(
+        await import("node:fs").then((fs) => fs.existsSync(join(dir, "spin.ts"))),
+        false,
+      );
+      const choices = {
+        mode: "app" as const,
+        system: "orbit",
+        brand: "daylight",
+        preset: "minimal",
+        linter: "none" as const,
+        install: "manual" as const,
+        wiring: { stylesheet: "auto" as const },
+      };
+      const preview = await client.project.setup.preview({
+        root: dir,
+        capability: session2.capability,
+        choices,
+      });
+      deepStrictEqual(preview.valid, true);
+      const plan = await client.project.setup.plan({
+        root: dir,
+        capability: session2.capability,
+        choices,
+      });
+      deepStrictEqual(plan.canApply, true);
+      deepStrictEqual(
+        await import("node:fs").then((fs) => fs.existsSync(join(dir, "spin.ts"))),
+        false,
+      );
+      const applied = await client.project.setup.apply({
+        reviewId: plan.reviewId,
+        capability: session2.capability,
+      });
+      deepStrictEqual(applied.status, "action_required");
+      deepStrictEqual(applied.written.includes("spin/daylight/tokens.json"), true);
+      const again = await client.project.setup.apply({
+        reviewId: plan.reviewId,
+        capability: session2.capability,
+      });
+      deepStrictEqual(again.status, "stale");
+      const opened = await client.project.setup.open({
+        reviewId: plan.reviewId,
+        capability: session2.capability,
+      });
+      deepStrictEqual(opened.url, "/studio/");
+      // Opening ends the session; setup calls are refused afterwards.
+      await assert.rejects(
+        client.project.setup.inspect({ root: dir, capability: session2.capability }),
+      );
+    } finally {
+      daemon.close();
+      endSetupSession();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("cancel notifies the launcher and leaves the fixture unchanged", async () => {
+    const { RPCLink } = await import("@orpc/client/fetch");
+    const { createORPCClient } = await import("@orpc/client");
+    const { endSetupSession, startSetupSession, onSetupCancel } = await import("@spinjs/server/project");
+    const dir = mkdtempSync(join(tmpdir(), "spin-setup-cancel-"));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "cancelled-app", private: true }));
+    const session = await startSetupSession(dir);
+    const daemon = await startDaemon({ root: dir, app: createSpinApp({ root: dir, base: "/rpc" }), port: 0 });
+    const link = new RPCLink({
+      url: daemon.url,
+      headers: () => ({ origin: new URL(daemon.url).origin }),
+    });
+    const client = createORPCClient(link) as SpinClient;
+    let notified = false;
+    onSetupCancel(() => {
+      notified = true;
+    });
+    try {
+      const result = await client.project.setup.cancel({ capability: session.capability });
+      deepStrictEqual(result.cancelled, true);
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      deepStrictEqual(notified, true);
+      deepStrictEqual(readdirSync(dir).sort(), ["package.json"]);
+    } finally {
+      onSetupCancel(undefined);
+      daemon.close();
+      endSetupSession();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

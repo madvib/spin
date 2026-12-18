@@ -14,7 +14,7 @@ type ViteOptions = {
 
 async function stylesheetStage(stages: readonly ViteOptions[]): Promise<ViteOptions> {
   for (const stage of stages) {
-    if ((await stage.resolveId?.("uno.css")) != null) return stage;
+    if ((await stage.resolveId?.("spin/styles.css")) != null) return stage;
   }
   return stages[0]!;
 }
@@ -37,7 +37,7 @@ test("spin.ts include negation shields legacy files from strictClasses and lintF
     "src/legacy/MantineWidget.tsx":
       'export const MantineWidget = () => <div className="mantine-Button-root">legacy</div>;\n',
     "src/App.tsx":
-      'export const App = () => <div className="bg-surface p-4">ok</div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "local-ui/tokens";\nexport const App = () => <div className={ui({ backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}>ok</div>;\n',
   });
   try {
     const stages = spin.vite({
@@ -45,7 +45,7 @@ test("spin.ts include negation shields legacy files from strictClasses and lintF
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id);
     assert.equal(typeof css, "string");
@@ -73,7 +73,7 @@ test("governed unknown class fails strictClasses and lintFiles offers a non-dest
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     await assert.rejects(() => Promise.resolve(plugin.load!(id!)), /mantine-Button-root/);
 
@@ -82,35 +82,13 @@ test("governed unknown class fails strictClasses and lintFiles offers a non-dest
     deepStrictEqual(lintReport.findings[0]?.fix, undefined);
     assert.deepStrictEqual(
       lintReport.findings[0]?.remedy,
-      "Replace `mantine-Button-root` with Spin utilities or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
+      "Replace `mantine-Button-root` with a typed ui() call or a semantic primitive. If this file contains legacy non-Spin UI, exclude its path via `!` negations in `include` in `spin.ts` instead of suppressing with shortcuts.",
     );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("empty shortcut in spin/shortcuts.json fails plugin load immediately", async () => {
-  const root = await fixture({
-    "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
-    "spin/shortcuts.json": JSON.stringify({ "mantine-Button-root": "   " }),
-    "src/App.tsx": 'export const App = () => <div className="p-4">ok</div>;\n',
-  });
-  try {
-    const stages = spin.vite({
-      content: { filesystem: [`${root}/src/**/*.tsx`] },
-    }) as unknown as ViteOptions[];
-    const plugin = await stylesheetStage(stages);
-    plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
-    assert(id);
-    await assert.rejects(
-      () => Promise.resolve(plugin.load!(id!)),
-      /Empty shortcut "mantine-Button-root"/,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
 
 test("spin.ts opt-in include governs migrated files and spin components while legacy files stay out of extraction", async () => {
   const root = await fixture({
@@ -121,9 +99,9 @@ test("spin.ts opt-in include governs migrated files and spin components while le
     "src/legacy/legacy.spin":
       '<div class="mantine-Button-root">legacy</div>\n',
     "src/migrated/Ok.tsx":
-      'export const Ok = () => <div className="bg-surface p-4"><probe-menu /></div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "local-ui/tokens";\nexport const Ok = () => <div className={ui({ backgroundColor: tokens.color.surface, padding: tokens.spacing[4] })}><probe-menu /></div>;\n',
     "spin/components/menu.spin":
-      '<button type="button" class="bg-surface-raised p-4">Menu</button>\n',
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "local-ui/tokens";</script>\n<button type="button" class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>Menu</button>\n',
   });
   const loadUnoCss = async (): Promise<string> => {
     const stages = spin.vite({
@@ -131,7 +109,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     const css = await plugin.load!(id!);
     assert.equal(typeof css, "string");
@@ -139,8 +117,7 @@ test("spin.ts opt-in include governs migrated files and spin components while le
   };
   try {
     const css = await loadUnoCss();
-    assert.match(css, /bg-surface-raised/);
-    assert.match(css, /bg-surface/);
+    assert.match(css, /\.u-backgroundColor_color\\\.surface/);
     await rm(join(root, "src/legacy"), { recursive: true, force: true });
     deepStrictEqual(await loadUnoCss(), css);
     await writeFile(
@@ -159,14 +136,14 @@ test("spin.ts opt-in include governs migrated files and spin components while le
   }
 });
 
-test("spin.ts utilities:layout gates skin to components and never hides behind dead classes", async () => {
+test("spin.ts utilities policy leaves component skin compiling; dead classes still fail beside it", async () => {
   const root = await fixture({
     "spin/local/tokens.json": JSON.stringify(designLanguages.minimal),
     "spin.ts": 'export default { themes: {}, utilities: ["layout", "spacing"] };\n',
     "spin/components/panel.spin":
-      '<div class="bg-surface-raised p-4 rounded-surface"><slot></slot></div>\n',
+      '<script lang="ts">import { ui } from "@spinjs/spin";\nimport { tokens } from "local-ui/tokens";</script>\n<div class={ui({ backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}><slot></slot></div>\n',
     "src/Host.tsx":
-      'export const Host = () => <div className="flex gap-4"><probe-panel><button className="primary">Go</button></probe-panel></div>;\n',
+      'import { ui } from "@spinjs/spinnaret";\nimport { tokens } from "local-ui/tokens";\nexport const Host = () => <div className={ui({ display: "flex", gap: tokens.spacing[4] })}><probe-panel><button>Go</button></probe-panel></div>;\n',
   });
   const loadCss = async (): Promise<string> => {
     const stages = spin.vite({
@@ -174,14 +151,13 @@ test("spin.ts utilities:layout gates skin to components and never hides behind d
     }) as unknown as ViteOptions[];
     const plugin = await stylesheetStage(stages);
     plugin.configResolved?.({ root, command: "build" });
-    const id = await plugin.resolveId!("uno.css");
+    const id = await plugin.resolveId!("spin/styles.css");
     assert(id);
     return (await plugin.load!(id!)) as string;
   };
   try {
-    const css = await loadCss();
-    assert.match(css, /bg-surface-raised/);
-    // A skin utility in host markup fails even alongside a dead class (no short-circuit).
+    await loadCss();
+    // Dead classes fail even beside skin styling (no short-circuit).
     await writeFile(
       join(root, "src/Host.tsx"),
       'export const Host = () => <div className="bg-primary not-a-class">bad</div>;\n',

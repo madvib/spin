@@ -1,10 +1,7 @@
 /**
- * The docs' live playground: a Jibe embed running Spin + SolidJS/React/Vue/Svelte/Vanilla.
- *
- * Mounted through `createJibeEmbed` from `@jibe/embed/sdk`. `vent.config.ts`
- * runs the framework plugin and `spin:stylesheet` using `@spinjs/preset`
- * inside the Jibe workspace; COOP/COEP headers on the docs server enable
- * `SharedArrayBuffer` for Rolldown inside the Jibe iframe.
+ * The docs' live playground: a Jibe embed running Spin across five frameworks.
+ * COOP/COEP headers on the docs server enable `SharedArrayBuffer` for Rolldown
+ * inside the Jibe iframe.
  */
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
@@ -19,9 +16,35 @@ import {
   mergeThemeDocuments,
   resolveTheme,
 } from "@spinjs/theme";
-import { SUBJECT_HTML, type Subject } from "../../examples/shared.ts";
-import { spinEmbedPluginModule } from "./spin-embed-plugin.ts";
-export type PlaygroundFramework = "vanilla" | "solid" | "react" | "vue" | "svelte";
+import type { PlaygroundFramework, Subject } from "../../examples/subjects.ts";
+import solidMainSource from "../../examples/solid/main.tsx?raw";
+import reactMainSource from "../../examples/react/main.tsx?raw";
+import vueMainSource from "../../examples/vue/main.ts?raw";
+import svelteMainSource from "../../examples/svelte/main.ts?raw";
+import vanillaMainSource from "../../examples/vanilla/main.ts?raw";
+import capacityMeterSource from "../../examples/shared/capacity-meter.spin?raw";
+import dialogComponentSource from "../../examples/shared/dialog.spin?raw";
+import selectComponentSource from "../../examples/shared/select.spin?raw";
+import capacityPrimitiveSource from "../../examples/shared/capacity.primitive.ts?raw";
+import solidStylesSource from "../../examples/solid/subjects/Styles.tsx?raw";
+import solidPrimitivesSource from "../../examples/solid/subjects/Primitives.tsx?raw";
+import solidComponentSource from "../../examples/solid/subjects/Component.tsx?raw";
+import reactStylesSource from "../../examples/react/subjects/Styles.tsx?raw";
+import reactPrimitivesSource from "../../examples/react/subjects/Primitives.tsx?raw";
+import reactComponentSource from "../../examples/react/subjects/Component.tsx?raw";
+import vanillaStylesSource from "../../examples/vanilla/subjects/styles.ts?raw";
+import vanillaPrimitivesSource from "../../examples/vanilla/subjects/primitives.ts?raw";
+import vanillaComponentSource from "../../examples/vanilla/subjects/component.ts?raw";
+import vueStylesSource from "../../examples/vue/subjects/Styles.vue?raw";
+import vuePrimitivesSource from "../../examples/vue/subjects/Primitives.vue?raw";
+import vueComponentSource from "../../examples/vue/subjects/Component.vue?raw";
+import svelteStylesSource from "../../examples/svelte/subjects/Styles.svelte?raw";
+import sveltePrimitivesSource from "../../examples/svelte/subjects/Primitives.svelte?raw";
+import svelteComponentSource from "../../examples/svelte/subjects/Component.svelte?raw";
+import { embedShell } from "./embed-shell.ts";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
 interface FrameworkWiring {
   readonly ext: "ts" | "tsx";
@@ -35,8 +58,18 @@ interface FrameworkWiring {
   readonly deps: Readonly<Record<string, string>>;
 }
 
-/** The Spin release the playground installs and pins: bump deliberately per release, then re-check /playground. */
-const SPIN_VERSION = "0.3.1";
+/**
+ * The Spin release the playground installs and pins: bump deliberately per
+ * release, then re-check /playground. A local scoped registry overrides it
+ * so a pre-release build runs without being on npm.
+ */
+const SPIN_VERSION = envString("VITE_SPIN_VERSION") ?? "0.4.0";
+
+/** Startup budget for one embed mount/update round. */
+const STARTUP_TIMEOUT_MS = 30_000;
+
+/** No exact z-index token exists for the failure overlay's slot above the embed. */
+const FAILURE_OVERLAY_Z_INDEX = 10;
 
 const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> = {
   vanilla: { ext: "ts", plugin: undefined, deps: {} },
@@ -53,8 +86,8 @@ const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> =
     ext: "tsx",
     plugin: undefined,
     deps: {
-      react: "19.0.0",
-      "react-dom": "19.0.0",
+      react: "19.3.1",
+      "react-dom": "19.3.1",
     },
   },
   vue: {
@@ -62,7 +95,9 @@ const FRAMEWORK_WIRING: Readonly<Record<PlaygroundFramework, FrameworkWiring>> =
     plugin: {
       pkg: "@vitejs/plugin-vue",
       statement: 'import vue from "@vitejs/plugin-vue";\n',
-      call: "vue()",
+      // `badge` is both a primitive export and a custom-element tag: without
+      // isCustomElement, Vue resolves <badge> to the imported binding.
+      call: 'vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag === "badge" || tag.startsWith("spin-") || tag.startsWith("playground-") } } })',
     },
     deps: { vue: "3.5.13", "@vitejs/plugin-vue": "6.0.1" },
   },
@@ -81,8 +116,20 @@ export function ventConfig(framework: PlaygroundFramework): string {
   const wiring = FRAMEWORK_WIRING[framework];
   const pluginImport = wiring.plugin?.statement ?? "";
   const pluginCall = wiring.plugin === undefined ? "" : `${wiring.plugin.call},\n    `;
+  // A scoped registry (VITE_SPIN_SCOPED_REGISTRY) serves @spinjs tarballs
+  // under `${registry}/npm:<pkg>@<ver>/<file>`; import by exact URL there.
+  // Without one, the public CDN by exact URL is the only source for a
+  // freshly released version.
+  const scopedRegistry = envString("VITE_SPIN_SCOPED_REGISTRY");
+  const spinImport =
+    scopedRegistry === undefined
+      ? `import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";`
+      : `import { spinVent } from "${scopedRegistry.replace(/\/+$/, "")}/npm:@spinjs/dev@${SPIN_VERSION}/dist/plugin/vent.js";`;
   return `import { defineVentConfig } from "vent/config";
-${pluginImport}import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";
+${pluginImport}${spinImport}
+// Browser hosts must hand spinVent the wasm oxc parser (usage proofing
+// hard-throws without one); pin matches @spinjs/dev's oxc-parser dep.
+import { parseSync } from "oxc-parser";
 import { readdir, readFile } from "node:fs/promises";
 
 // The sandbox externalizes @spinjs/dev to a CDN, where node:fs is a stub:
@@ -113,7 +160,9 @@ export default defineVentConfig({
   plugins: [
     ${pluginCall}spinVent({
       files,
+      elementPrefix: "playground",
       themes: { playground: JSON.parse(tokensText) },
+      parseSync,
       strictClasses: false,
       content: {
         filesystem: ["index.html", "src/**/*.{ts,tsx,vue,svelte,html}"],
@@ -125,9 +174,52 @@ export default defineVentConfig({
 `;
 }
 
-const STUDIO_ORIGIN = typeof window === "undefined" ? "" : window.location.origin;
+const SOLID_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: solidStylesSource,
+  primitives: solidPrimitivesSource,
+  component: solidComponentSource,
+};
+const REACT_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: reactStylesSource,
+  primitives: reactPrimitivesSource,
+  component: reactComponentSource,
+};
+const VANILLA_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: vanillaStylesSource,
+  primitives: vanillaPrimitivesSource,
+  component: vanillaComponentSource,
+};
+const VUE_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: vueStylesSource,
+  primitives: vuePrimitivesSource,
+  component: vueComponentSource,
+};
+const SVELTE_SUBJECT_SOURCES: Record<Subject, string> = {
+  styles: svelteStylesSource,
+  primitives: sveltePrimitivesSource,
+  component: svelteComponentSource,
+};
 
-export function activeFileForFramework(framework: PlaygroundFramework): string {
+/** Authored source for one subject in one framework, as the docs examples ship it. */
+export function subjectSource(framework: PlaygroundFramework, subject: Subject): string {
+  switch (framework) {
+    case "solid":
+      return SOLID_SUBJECT_SOURCES[subject];
+    case "react":
+      return REACT_SUBJECT_SOURCES[subject];
+    case "vue":
+      return VUE_SUBJECT_SOURCES[subject];
+    case "svelte":
+      return SVELTE_SUBJECT_SOURCES[subject];
+    case "vanilla":
+      return VANILLA_SUBJECT_SOURCES[subject];
+  }
+}
+
+const HOST_ONLY = /(^|\/)vent\.config\.ts$|(^|\/)vent\.json$|(^|\/)index\.html$|(^|\/)main\.(ts|tsx)$/;
+
+/** The one example file a snippet project contains for `subject`. */
+export function subjectFilePath(framework: PlaygroundFramework, subject: Subject): string {
   switch (framework) {
     case "solid":
     case "react":
@@ -137,32 +229,11 @@ export function activeFileForFramework(framework: PlaygroundFramework): string {
     case "svelte":
       return "src/App.svelte";
     case "vanilla":
-      return "index.html";
+      return `src/${subject}.ts`;
   }
 }
 
-function indentMarkup(markup: string, spaces: number): string {
-  const pad = " ".repeat(spaces);
-  return markup
-    .trim()
-    .split("\n")
-    .map((line) => `${pad}${line}`)
-    .join("\n");
-}
-
-function jsxMarkup(markup: string, framework: "solid" | "react"): string {
-  let out = markup
-    .trim()
-    .replace(
-      `onclick="this.closest('fieldset').querySelector('dialog').showModal()"`,
-      `onClick={(e) => e.currentTarget.closest("fieldset")?.querySelector("dialog")?.showModal()}`,
-    );
-  if (framework === "react") {
-    const attr = "class" + "Name=";
-    out = out.replace(/\bfor=/g, "htmlFor=").replace(/(^|\s)class=/g, `$1${attr}`);
-  }
-  return indentMarkup(out, 4);
-}
+export const DIALOG_FILE = "spin/components/dialog.spin";
 
 export function workspaceFiles(
   framework: PlaygroundFramework,
@@ -170,9 +241,14 @@ export function workspaceFiles(
   entry: string,
 ): Record<string, string> {
   const wiring = FRAMEWORK_WIRING[framework];
-  const markup = SUBJECT_HTML[subject];
-  const prelude = `import "spin/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const prelude = `import "playground-ui/styles.css";\ndocument.documentElement.dataset.runtime = ${JSON.stringify(framework)};\n`;
+  const mainSource = (source: string, from: string, to: string): string =>
+    source.replace(from, to);
   const common = {
+    "spin/primitives/capacity.primitive.ts": capacityPrimitiveSource,
+    "spin/components/capacity-meter.spin": capacityMeterSource,
+    [DIALOG_FILE]: dialogComponentSource,
+    "spin/components/select.spin": selectComponentSource,
     "package.json": `${JSON.stringify(
       {
         name: "spin-playground",
@@ -182,8 +258,9 @@ export function workspaceFiles(
           // Exact pins: the live demo installs whatever npm serves, so a
           // caret would silently adopt the next release before it is
           // verified here.
-          "@spinjs/components": SPIN_VERSION,
+          "@spinjs/spin": SPIN_VERSION,
           "@spinjs/dev": SPIN_VERSION,
+          "oxc-parser": "0.126.0",
           ...wiring.deps,
         },
       },
@@ -196,45 +273,82 @@ export function workspaceFiles(
     case "solid":
       return {
         ...common,
-        [entry]: `${prelude}import { render } from "solid-js/web";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) render(() => <App />, root);\n`,
-        "src/App.tsx": `export function App() {\n  return (\n${jsxMarkup(markup, "solid")}\n  );\n}\n`,
+        [entry]: `${prelude}${mainSource(solidMainSource, "./subjects/Styles.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        "src/App.tsx": SOLID_SUBJECT_SOURCES[subject],
       };
     case "react":
       return {
         ...common,
-        [entry]: `${prelude}import { createRoot } from "react-dom/client";\nimport { App } from "./App.tsx";\n\nconst root = document.getElementById("app");\nif (root !== null) createRoot(root).render(<App />);\n`,
-        "src/App.tsx": `export function App() {\n  return (\n${jsxMarkup(markup, "react")}\n  );\n}\n`,
+        [entry]: `${prelude}${mainSource(reactMainSource, "./subjects/Styles.tsx", "./App.tsx")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        "src/App.tsx": REACT_SUBJECT_SOURCES[subject],
       };
     case "vue":
       return {
         ...common,
-        [entry]: `${prelude}import { createApp } from "vue";\nimport App from "./App.vue";\n\nconst root = document.getElementById("app");\nif (root !== null) createApp(App).mount(root);\n`,
-        "src/App.vue": `<template>\n${indentMarkup(markup, 2)}\n</template>\n`,
+        [entry]: `${prelude}${mainSource(vueMainSource, "./subjects/Styles.vue", "./App.vue")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        "src/App.vue": VUE_SUBJECT_SOURCES[subject],
       };
     case "svelte":
       return {
         ...common,
-        [entry]: `${prelude}import { mount } from "svelte";\nimport App from "./App.svelte";\n\nconst root = document.getElementById("app");\nif (root !== null) mount(App, { target: root });\n`,
-        "src/App.svelte": `${markup.trim()}\n`,
+        [entry]: `${prelude}${mainSource(svelteMainSource, "./subjects/Styles.svelte", "./App.svelte")}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        "src/App.svelte": SVELTE_SUBJECT_SOURCES[subject],
       };
     case "vanilla":
       return {
         ...common,
-        [entry]: prelude,
+        [entry]: `${prelude}${mainSource(vanillaMainSource, "./subjects/styles.ts", `./${subject}.ts`)}\n\nconst root = document.getElementById("app");\nif (root !== null) mount(root);\n`,
+        [`src/${subject}.ts`]: VANILLA_SUBJECT_SOURCES[subject],
       };
   }
 }
 
+function envString(key: string): string | undefined {
+  const value: unknown = import.meta.env[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 function hostSeedFiles(): Record<string, string> {
-  const scopedRegistry = import.meta.env["VITE_SPIN_SCOPED_REGISTRY"] as string | undefined;
-  if (scopedRegistry === undefined || scopedRegistry === "") return {};
+  const scopedRegistry = envString("VITE_SPIN_SCOPED_REGISTRY");
+  if (scopedRegistry === undefined) return {};
+  const base = scopedRegistry.replace(/\/+$/, "");
   return {
     "vent.json": `${JSON.stringify(
-      { scopedRegistries: { "@spinjs": scopedRegistry } },
+      {
+        scopedRegistries: { "@spinjs": scopedRegistry },
+        importMap: {
+          "@spinjs/spin": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/index.js`,
+          "@spinjs/spin/primitives": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/primitives.js`,
+          "@spinjs/dev/vent": `${base}/npm:@spinjs/dev@${SPIN_VERSION}/dist/plugin/vent.js`,
+          // Third-party bare deps of the traced vent graph, pinned to the
+          // same versions @spinjs/dev depends on.
+          valibot: "https://esm.sh/valibot@^1.0.0",
+          "oxc-parser": "https://esm.sh/oxc-parser@0.126.0",
+          "@iconify-json/carbon/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/carbon@1.2.28/icons.json",
+          "@iconify-json/carbon/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/carbon@1.2.28/info.json",
+          "@iconify-json/lucide/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/lucide@1.2.0/icons.json",
+          "@iconify-json/lucide/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/lucide@1.2.0/info.json",
+          "@iconify-json/material-symbols/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/material-symbols@1.2.95/icons.json",
+          "@iconify-json/material-symbols/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/material-symbols@1.2.95/info.json",
+          "@iconify-json/ph/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/ph@1.2.2/icons.json",
+          "@iconify-json/ph/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/ph@1.2.2/info.json",
+          "@iconify-json/tabler/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/tabler@1.2.42/icons.json",
+          "@iconify-json/tabler/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/tabler@1.2.42/info.json",
+        },
+      },
       null,
       2,
     )}\n`,
   };
+}
+
+function themeDocument(themeName: string, paletteName: string, spacingName: string) {
+  let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.minimal;
+  const paletteFacet = demoPalettes[paletteName];
+  if (paletteFacet !== undefined) doc = mergeThemeDocuments(doc, paletteFacet);
+  const spacingFacet = demoSpacings[spacingName];
+  if (spacingFacet !== undefined) doc = mergeThemeDocuments(doc, spacingFacet);
+  return doc;
 }
 
 export function resolveSpinJibeTheme(
@@ -243,18 +357,8 @@ export function resolveSpinJibeTheme(
   activePalette = "",
   activeSpacing = "",
 ) {
-  let doc = isDesignLanguage(activeTheme)
-    ? designLanguages[activeTheme]
-    : designLanguages.editorial;
-  if (activePalette !== "") {
-    const facet = demoPalettes[activePalette];
-    if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
-  }
-  if (activeSpacing !== "") {
-    const facet = demoSpacings[activeSpacing];
-    if (facet !== undefined) doc = mergeThemeDocuments(doc, facet);
-  }
-  const fallback = resolveTheme(designLanguages.editorial, activeMode).values;
+  const doc = themeDocument(activeTheme, activePalette, activeSpacing);
+  const fallback = resolveTheme(designLanguages.minimal, activeMode).values;
   const resolved = resolveTheme(doc, activeMode);
   const str = (key: string): string => {
     const val = resolved.values[key];
@@ -274,15 +378,12 @@ export function resolveSpinJibeTheme(
   };
 }
 
-type LiveJibeEmbedHandle = JibeEmbedHandle;
-
 export interface SpinEmbedProps {
   readonly files: Readonly<Record<string, string>>;
   readonly activeFile?: string;
   readonly visibleFiles?: ReadonlyArray<string>;
   readonly view?: "split" | "preview" | "code";
   readonly chrome?: EmbedChrome;
-  readonly studio?: boolean;
   readonly framework?: PlaygroundFramework;
   readonly subject?: Subject;
   readonly height?: string;
@@ -290,11 +391,10 @@ export interface SpinEmbedProps {
 }
 
 export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
-  const embedOrigin =
-    (import.meta.env["VITE_JIBE_EMBED_ORIGIN"] as string | undefined) ?? "https://embed.jibe.run";
+  const embedOrigin = envString("VITE_JIBE_EMBED_ORIGIN") ?? "https://embed.jibe.run";
   let container: HTMLDivElement | undefined;
-  let activeHandle: LiveJibeEmbedHandle | undefined;
-  const [liveHandle, setLiveHandle] = createSignal<LiveJibeEmbedHandle | undefined>(undefined);
+  let activeHandle: JibeEmbedHandle | undefined;
+  const [liveHandle, setLiveHandle] = createSignal<JibeEmbedHandle | undefined>(undefined);
   const themedFiles = (
     framework: PlaygroundFramework,
     subject: Subject,
@@ -304,14 +404,8 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     spacingName: string,
   ): Record<string, string> => {
     const wiring = FRAMEWORK_WIRING[framework];
-    let doc = isDesignLanguage(themeName) ? designLanguages[themeName] : designLanguages.editorial;
-    const activePalette = demoPalettes[paletteName];
-    if (activePalette !== undefined) doc = mergeThemeDocuments(doc, activePalette);
-    const activeSpacing = demoSpacings[spacingName];
-    if (activeSpacing !== undefined) doc = mergeThemeDocuments(doc, activeSpacing);
-    const themeJson = JSON.stringify(doc, null, 2);
-    const inner =
-      framework === "vanilla" ? `\n${indentMarkup(SUBJECT_HTML[subject], 6)}\n    ` : "";
+    const themeJson = JSON.stringify(themeDocument(themeName, paletteName, spacingName), null, 2);
+    const inner = "";
     const entryKey = `src/main.${wiring.ext}`;
     const generated = workspaceFiles(framework, subject, entryKey);
     const paletteAttr = paletteName === "" ? "" : ` data-palette="${paletteName}"`;
@@ -321,7 +415,6 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ...props.files,
       "vent.config.ts": ventConfig(framework),
       "spin.ts": `export default {
-  themes: {},
   brand: "playground",
   strictness: "balanced",
   icons: { collection: "lucide" },
@@ -329,18 +422,16 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
 `,
       "spin/playground/brand.json": `${JSON.stringify({ name: "Playground" }, null, 2)}\n`,
       "spin/playground/tokens.json": `${themeJson}\n`,
-      "index.html": `<!doctype html>
-<html lang="en" data-theme="playground" data-mode="${modeName}"${paletteAttr}${spacingAttr}>
-  <body>
-    <div id="app" class="min-h-dvh bg-surface p-6 type-body">${inner}</div>
-    <script type="module" src="/${entryKey}"></script>
-  </body>
-</html>
-`,
+      "index.html": embedShell(
+        entryKey,
+        inner,
+        ` data-mode="${modeName}"${paletteAttr}${spacingAttr}`,
+      ),
     };
   };
   let appliedFiles: Record<string, string> = {};
   let appliedSignature = "";
+  let mountInFlight: Promise<void> | undefined;
   let disposed = false;
   let updateTail: Promise<void> = Promise.resolve();
   let updateDepth = 0;
@@ -352,24 +443,36 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   const [attempt, setAttempt] = createSignal(0);
   const [failure, setFailure] = createSignal<string | null>(null);
 
-  /** Drop the dead session and mount again: the attempt re-runs the effect below. */
-  const retry = (): void => {
+  /** Drop the live session: clears the handle/signal/files and destroys it. */
+  const teardownHandle = (): void => {
     const previous = activeHandle;
     activeHandle = undefined;
     setLiveHandle(undefined);
     appliedFiles = {};
-    setFailure(null);
+    appliedSignature = "";
     previous?.destroy();
+  };
+
+  /** Drop the dead session and mount again: the attempt re-runs the effect below. */
+  const retry = (): void => {
+    teardownHandle();
+    setFailure(null);
     setAttempt((n) => n + 1);
   };
   onCleanup(() => {
     disposed = true;
-    const handle = activeHandle;
-    activeHandle = undefined;
-    setLiveHandle(undefined);
-    appliedFiles = {};
-    handle?.destroy();
+    teardownHandle();
   });
+
+  const withHidden = (
+    record: Record<string, string>,
+  ): Record<string, string | { code: string; hidden: boolean }> =>
+    Object.fromEntries(
+      Object.entries(record).map(([path, code]) => [
+        path,
+        HOST_ONLY.test(path) ? { code, hidden: true } : code,
+      ]),
+    );
 
   const mount = async (
     node: HTMLDivElement,
@@ -382,21 +485,14 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       return;
     }
     const fw = props.framework ?? "solid";
-    const defaultActive = activeFileForFramework(fw);
+    const activeFile = props.activeFile ?? subjectFilePath(fw, props.subject ?? "styles");
     const mounted = await createJibeEmbed(node, {
       embedOrigin,
-      files: { ...files, ...seed },
+      files: withHidden({ ...files, ...seed }),
       theme: resolveSpinJibeTheme(theme(), mode(), palette(), spacing()),
-      activeFile: props.activeFile ?? defaultActive,
-      visibleFiles: props.visibleFiles ?? [
-        defaultActive,
-        "spin/playground/tokens.json",
-        "vent.config.ts",
-        "package.json",
-      ],
+      activeFile,
+      visibleFiles: props.visibleFiles ?? Object.keys(files).filter((path) => !HOST_ONLY.test(path)),
       chrome: props.chrome ?? "studio",
-      pluginModules:
-        props.studio === false ? [] : [spinEmbedPluginModule({ studioOrigin: STUDIO_ORIGIN })],
     });
     if (disposed) {
       mounted.destroy();
@@ -405,6 +501,8 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     }
     activeHandle = mounted;
     setLiveHandle(mounted);
+    // Temporary diagnostic hook for timing probes; removed after use.
+    (window as unknown as { __spinEmbed?: unknown }).__spinEmbed = mounted;
     appliedFiles = { ...files, ...seed };
     appliedSignature = signature;
   };
@@ -416,16 +514,29 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
   ): Promise<void> => {
     if (disposed) return;
     if (activeHandle === undefined) {
-      await mount(node, files, signature);
+      mountInFlight ??= mount(node, files, signature).finally(() => {
+        mountInFlight = undefined;
+      });
+      await mountInFlight;
       return;
     }
     if (signature !== appliedSignature) {
-      const previous = activeHandle;
-      activeHandle = undefined;
-      setLiveHandle(undefined);
-      appliedFiles = {};
-      previous.destroy();
-      await mount(node, files, signature);
+      const seed = hostSeedFiles();
+      const full = { ...files, ...seed };
+      setUpdating(true);
+      try {
+        await activeHandle.reset({
+          files: withHidden(full),
+          activeFile: props.activeFile ?? subjectFilePath(props.framework ?? "solid", props.subject ?? "styles"),
+        });
+        appliedFiles = full;
+        appliedSignature = signature;
+      } catch {
+        teardownHandle();
+        await mount(node, files, signature);
+      } finally {
+        setUpdating(false);
+      }
       return;
     }
     const seed = hostSeedFiles();
@@ -437,7 +548,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (!changed) return;
     setUpdating(true);
     try {
-      await activeHandle.client.apply({ write: full, remove });
+      await activeHandle.apply({ write: withHidden(full), remove });
       appliedFiles = full;
     } finally {
       setUpdating(false);
@@ -449,7 +560,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     if (node === undefined) return undefined;
     const files = themedFiles(
       props.framework ?? "solid",
-      props.subject ?? "fieldset",
+      props.subject ?? "styles",
       theme(),
       mode(),
       palette(),
@@ -466,7 +577,7 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       .then(() =>
         withStartupTimeout(
           run(node, files, signature),
-          30_000,
+          STARTUP_TIMEOUT_MS,
           "The playground took too long to start.",
         ),
       )
@@ -491,17 +602,24 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
     const h = liveHandle();
     const view = props.view ?? "split";
     const chrome = props.chrome ?? "studio";
-    const activeFile = props.activeFile;
     const nextTheme = resolveSpinJibeTheme(theme(), mode(), palette(), spacing());
     const configure = h === undefined ? undefined : h.configure;
     if (typeof configure !== "function") return;
     void configure({
       view,
       chrome,
-      ...(activeFile === undefined ? {} : { activeFile }),
       theme: nextTheme,
     }).catch((error: unknown) => {
       console.error("jibe embed configure failed", error);
+    });
+  });
+
+  createEffect(() => {
+    const handle = liveHandle();
+    const file = props.activeFile;
+    if (handle === undefined || file === undefined) return;
+    void handle.setActiveFile(file).catch((error: unknown) => {
+      console.error("jibe embed file selection failed", error);
     });
   });
 
@@ -510,21 +628,46 @@ export function SpinEmbed(props: SpinEmbedProps): JSX.Element {
       ref={(node) => {
         container = node;
       }}
-      class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? "h-[28rem]"
-      }`}
+      class={cx(
+        ui({
+          position: "relative",
+          width: "full",
+          overflow: "hidden",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.height ?? ui({ height: rem(28) }),
+      )}
     >
       <Show when={failure()}>
         {(message) => (
-          <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
-            <div class="type-title">The playground didn't start</div>
-            <p class="max-w-prose text-muted">{message()}</p>
-            <button type="button" class="primary" onClick={retry}>
+          <div
+            class={ui({
+              position: "absolute",
+              inset: 0,
+              zIndex: FAILURE_OVERLAY_Z_INDEX,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: tokens.spacing[3],
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[6],
+              textAlign: "center",
+            })}
+          >
+            <div class={ui({ textStyle: "title" })}>The playground didn't start</div>
+            <p class={ui({ maxWidth: tokens.prose.measure, color: tokens.color.text_muted })}>{message()}</p>
+            <button type="button" class={button({ tone: "primary" })} onClick={retry}>
               Try again
             </button>
-            <div class="type-caption text-muted">
+            <div class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
               Or run the same example locally — see the{" "}
-              <a href="/docs/getting-started/quickstart">Quickstart</a>.
+              <a href="/docs/getting-started/quickstart" class={ui({ color: tokens.color.link, textDecorationLine: "underline", textDecorationThickness: tokens.link.underline, textUnderlineOffset: tokens.link.offset })}>Quickstart</a>.
             </div>
           </div>
         )}

@@ -1,553 +1,375 @@
-import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
-import { PRIMITIVES_DIR, PRIMITIVES_FILENAME, PROJECT_DIR, STYLES_FILENAME } from "./facts.ts";
-
-export interface PrimitiveRegistryEntry {
-  readonly file: string;
-  readonly version: string;
-  readonly sourceHash: string;
-}
-
-export type PrimitiveRegistry = Record<string, PrimitiveRegistryEntry>;
-
-export interface ParsedStylesEntry {
-  readonly reset: boolean;
-  readonly theme: boolean;
-  readonly utilities: boolean;
-  readonly primitivesBarrel: "tag" | "class" | null;
-  readonly shippedTag: readonly string[];
-  readonly shippedClass: readonly string[];
-  readonly localImports: readonly string[];
-  readonly unknownImports: readonly string[];
-  readonly extraCss: string;
-}
+/** Project primitives: vendored `*.primitive.ts` definitions under the themes dir. */
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, join, relative, sep } from "node:path";
+import { PRIMITIVES_DIR, PROJECT_DIR, STYLES_FILENAME } from "./facts.ts";
+import { designSystemPrefixes, loadSpinIntegration, rewriteShippedSpecifiers } from "./integration.ts";
+import { resolveProjectDir } from "./resolve-dir.ts";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 
 export interface ProjectPrimitiveStatus {
   readonly name: string;
   readonly origin: "shipped" | "copied" | "custom";
+  /**
+   * Whether the build's effective registry carries this row: an adopted
+   * shipped primitive, the winning vendored/custom file, or — with no
+   * explicit selection — every shipped primitive, as the compiler seeds
+   * them. A shadowed duplicate or an unadopted shipped name is available
+   * for install, not active.
+   */
   readonly active: boolean;
-  readonly mode: "tag" | "class";
+  /** Typed recipes emit classes; kept for the wire's older shape. */
+  readonly mode: "class";
   readonly file?: string;
-  readonly version?: string;
-  readonly modified: boolean;
-  readonly updateAvailable: boolean;
+  /** The resolved primitives dir the file lives in, relative to the root when inside it. */
+  readonly dir?: string;
+  /** The winning file's path when a later resolved dir defines the same name. */
+  readonly shadowedBy?: string;
 }
 
-export interface PrimitiveDiffResult {
-  readonly name: string;
-  readonly file: string | null;
-  readonly currentCss: string | null;
-  readonly upstreamCss: string;
-  readonly modified: boolean;
-  readonly updateAvailable: boolean;
-  readonly diff: string;
+const RUNTIME_PRIMITIVES_SPECIFIER = "@spinjs/spin/primitives";
+const LIB_PRIMITIVES_DIR = join("lib", PRIMITIVES_DIR);
+const PRIMITIVE_INDEX_FILES = ["index.ts", "index.js"] as const;
+
+/** The primitive name a definition file actually declares, else its stem. */
+function definedPrimitiveName(source: string, stem: string): string {
+  const defined =
+    typeof source === "string" ? /define(?:Slot)?Primitive\(\s*["']([^"']+)["']/.exec(source) : null;
+  return defined?.[1] ?? stem;
 }
 
-export function hashPrimitiveCss(css: string): string {
-  return `sha256:${createHash("sha256").update(css.replace(/\r\n/g, "\n")).digest("hex")}`;
+/** The barrel export name a shipped primitive is adopted under. */
+export function shippedExportName(name: string, source: string): string {
+  const text = typeof source === "string" ? source : "";
+  const defined = /export const ([A-Za-z_$][\w$]*) = define(?:Slot)?Primitive\(/.exec(text);
+  if (defined !== null) return defined[1]!;
+  const anyExport = /export (?:const|function) ([A-Za-z_$][\w$]*)/.exec(text);
+  return anyExport?.[1] ?? name;
 }
 
-export function defaultStylesCss(mode: "tag" | "class" = "tag"): string {
-  const primitivesImport = mode === "class"
-    ? '@import "@spinjs/dev/primitives/class.css";'
-    : '@import "@spinjs/dev/primitives.css";';
-  return [
-    '@import "@spinjs/dev/reset.css";',
-    '@import "@spinjs/dev/theme.css";',
-    primitivesImport,
-    '@import "@spinjs/dev/utilities.css";',
-    "",
-  ].join("\n");
-}
+/** Shipped-barrel specifiers an adoption index may re-export from. */
+const SHIPPED_BARRELS: Record<string, true> = {
+  [RUNTIME_PRIMITIVES_SPECIFIER]: true,
+  "@spinjs/primitives": true,
+  "@spinjs/spin": true,
+};
 
-function stripCssComments(css: string): string {
-  return css.replace(/\/\*[\s\S]*?\*\//g, "");
-}
-
-const IMPORT_RE = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s;)]+))\s*\)?[^;]*;/g;
-
-export function parseStylesEntry(css: string): ParsedStylesEntry {
-  const clean = stripCssComments(css);
-  let reset = false;
-  let theme = false;
-  let utilities = false;
-  let primitivesBarrel: "tag" | "class" | null = null;
-  const shippedTag: string[] = [];
-  const shippedClass: string[] = [];
-  const localImports: string[] = [];
-  const unknownImports: string[] = [];
-
-  const leftover = clean.replace(IMPORT_RE, (_full, d?: string, s?: string, bare?: string) => {
-    const spec = (d ?? s ?? bare ?? "").trim();
-    if (spec === "@spinjs/dev/reset.css") {
-      reset = true;
-    } else if (spec === "@spinjs/dev/theme.css") {
-      theme = true;
-    } else if (spec === "@spinjs/dev/utilities.css") {
-      utilities = true;
-    } else if (spec === "@spinjs/dev/primitives.css") {
-      primitivesBarrel = "tag";
-    } else if (spec === "@spinjs/dev/primitives/class.css") {
-      primitivesBarrel = "class";
-    } else if (spec.startsWith("@spinjs/dev/primitives/class/") && spec.endsWith(".css")) {
-      shippedClass.push(spec.slice("@spinjs/dev/primitives/class/".length, -".css".length));
-    } else if (spec.startsWith("@spinjs/dev/primitives/") && spec.endsWith(".css")) {
-      shippedTag.push(spec.slice("@spinjs/dev/primitives/".length, -".css".length));
-    } else if (/^\.\/primitives\/[^/\\]+\.css$/.test(spec)) {
-      localImports.push(spec);
-    } else {
-      unknownImports.push(spec);
-    }
-    return "";
-  });
-
-  return {
-    reset,
-    theme,
-    utilities,
-    primitivesBarrel,
-    shippedTag,
-    shippedClass,
-    localImports,
-    unknownImports,
-    extraCss: leftover.trim(),
-  };
-}
-
-export async function readPrimitiveSheet(dir: string, file: string): Promise<string> {
-  const path = join(dir, file);
-  const parent = await realpath(dirname(dir));
-  const expected = join(parent, basename(dir), file);
-  const actual = await realpath(path);
-  if (actual !== expected) {
-    throw new Error(
-      `stylesheet must be stored in the primitive directory — move "${file}" there and import "./primitives/${file}"`,
-    );
-  }
-  return readFile(actual, "utf8");
-}
-
-export async function readStylesEntry(
-  root: string,
-  explicitFile?: string,
-  themesDir: string = PROJECT_DIR,
-): Promise<{ path: string; css: string } | null> {
-  const candidates: string[] = [];
-  if (explicitFile !== undefined && explicitFile !== "") {
-    candidates.push(resolve(root, explicitFile));
-  }
-  candidates.push(join(root, themesDir, STYLES_FILENAME));
-  for (const path of candidates) {
-    try {
-      return { path, css: await readFile(path, "utf8") };
-    } catch {
+/**
+ * The explicit adoption a primitives `index.ts` states: shipped export
+ * names re-exported from the shipped barrel, or every shipped name when
+ * the barrel is star re-exported. Local definition files are not part of
+ * the selection — their presence in a resolved dir is what adopts them.
+ */
+export function parsePrimitiveIndex(source: string): { readonly exports: string[]; readonly all: boolean } {
+  const exports: string[] = [];
+  let all = false;
+  for (const match of source.matchAll(/export\s+(?:\{([^}]*)\}|\*)\s*from\s*["']([^"']+)["']/g)) {
+    if (SHIPPED_BARRELS[match[2]!] !== true) continue;
+    if (match[1] === undefined) {
+      all = true;
       continue;
     }
-  }
-  return null;
-}
-
-export async function readPrimitivesRegistry(
-  root: string,
-  themesDir: string = PROJECT_DIR,
-): Promise<PrimitiveRegistry> {
-  const path = join(root, themesDir, PRIMITIVES_FILENAME);
-  try {
-    const parsed = JSON.parse(await readFile(path, "utf8")) as unknown;
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-    const out: PrimitiveRegistry = {};
-    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof val !== "object" || val === null || Array.isArray(val)) continue;
-      const rec = val as Record<string, unknown>;
-      if (
-        typeof rec["file"] === "string" &&
-        typeof rec["version"] === "string" &&
-        typeof rec["sourceHash"] === "string"
-      ) {
-        out[key] = {
-          file: rec["file"],
-          version: rec["version"],
-          sourceHash: rec["sourceHash"],
-        };
-      }
+    for (const part of match[1].split(",")) {
+      const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]?.trim();
+      if (name !== undefined && name !== "") exports.push(name);
     }
-    return out;
-  } catch {
-    return {};
   }
+  return { exports, all };
 }
 
-async function writePrimitivesRegistry(
+/** The resolved selection: explicit when any primitives dir carries an index. */
+export interface ProjectPrimitiveSelection {
+  readonly explicit: boolean;
+  readonly all: boolean;
+  /** Shipped primitive names the index adopts. */
+  readonly adopted: readonly string[];
+  /** The resolved primitives dirs, in resolution order. */
+  readonly dirs: readonly string[];
+}
+
+/**
+ * Build resolution order (later dirs win a duplicate name): integration
+ * dirs, then themes-dir `primitives/`, then app-local `lib/primitives`.
+ */
+export async function resolveProjectPrimitiveDirs(
   root: string,
-  registry: PrimitiveRegistry,
   themesDir: string = PROJECT_DIR,
-): Promise<void> {
-  const dir = join(root, themesDir);
-  await mkdir(dir, { recursive: true });
-  const ordered = Object.fromEntries(
-    Object.entries(registry).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  await writeFile(
-    join(dir, PRIMITIVES_FILENAME),
-    `${JSON.stringify(ordered, null, 2)}\n`,
-    "utf8",
-  );
+): Promise<string[]> {
+  const declared: string[] = [];
+  let dsRoot: string | undefined;
+  try {
+    const { integration } = await loadSpinIntegration(root);
+    const dirs = Array.isArray(integration.primitivesDirs)
+      ? integration.primitivesDirs.filter((entry): entry is string => typeof entry === "string")
+      : [];
+    dsRoot =
+      typeof integration.dsRoot === "string" && integration.dsRoot !== ""
+        ? integration.dsRoot
+        : undefined;
+    declared.push(
+      ...dirs,
+      ...(dirs.length === 0 && typeof integration.primitivesDir === "string" && integration.primitivesDir !== ""
+        ? [integration.primitivesDir]
+        : []),
+    );
+  } catch {
+    // No readable integration: the local conventions below still resolve.
+  }
+  if (declared.length === 0 && dsRoot !== undefined) {
+    declared.push(join(dsRoot, PRIMITIVES_DIR));
+  }
+  declared.push(join(themesDir, PRIMITIVES_DIR));
+  if (existsSync(join(root, LIB_PRIMITIVES_DIR))) declared.push(LIB_PRIMITIVES_DIR);
+  const out: string[] = [];
+  for (const dir of declared) {
+    const resolved = (await resolveProjectDir(root, dir, "components")).path;
+    if (!out.includes(resolved)) out.push(resolved);
+  }
+  return out;
 }
 
-function resolveLocalImport(stylesDir: string, root: string, spec: string): string | null {
-  const target = resolve(stylesDir, spec);
-  const normalizedRoot = resolve(root);
-  if (target !== normalizedRoot && !target.startsWith(`${normalizedRoot}/`)) return null;
-  return target;
+/** Read the adoption selection across the resolved dirs. */
+export async function resolveProjectPrimitiveSelection(
+  root: string,
+  shipped: Readonly<Record<string, string>>,
+  themesDir: string = PROJECT_DIR,
+): Promise<ProjectPrimitiveSelection> {
+  const dirs = await resolveProjectPrimitiveDirs(root, themesDir);
+  const byExport = new Map(
+    Object.entries(shipped).map(([name, source]) => [shippedExportName(name, source), name]),
+  );
+  const adopted = new Set<string>();
+  let explicit = false;
+  let all = false;
+  for (const dir of dirs) {
+    let source: string | undefined;
+    for (const index of PRIMITIVE_INDEX_FILES) {
+      try {
+        source = await readFile(join(dir, index), "utf8");
+        break;
+      } catch {}
+    }
+    if (source === undefined) continue;
+    explicit = true;
+    const parsed = parsePrimitiveIndex(source);
+    if (parsed.all) all = true;
+    for (const name of parsed.exports) {
+      const primitive = byExport.get(name);
+      if (primitive !== undefined) adopted.add(primitive);
+    }
+  }
+  return { explicit, all, adopted: [...adopted].sort(), dirs };
 }
 
+/** The seeded user stylesheet: layers and theme variables are generated. */
+export function defaultStylesCss(): string {
+  return `/* ${PROJECT_DIR}/${STYLES_FILENAME} — your global styles. Theme variables, layers, and\n   primitive styles are generated by the Spin plugin. */\n`;
+}
+
+/** One primitive definition file found in a resolved dir. */
+export interface ProjectPrimitiveFile {
+  readonly name: string;
+  readonly file: string;
+  readonly dir: string;
+  readonly source: string;
+}
+
+const relPosix = (root: string, abs: string): string =>
+  relative(root, abs).split(sep).join("/");
+
+/** Project-authored primitive definitions in build resolution order. */
 export async function readProjectPrimitiveFiles(
   root: string,
   themesDir: string = PROJECT_DIR,
-): Promise<Array<{ name: string; file: string; css: string }>> {
-  const out: Array<{ name: string; file: string; css: string }> = [];
-  const seen = new Set<string>();
-  const entry = await readStylesEntry(root, undefined, themesDir);
-
-  if (entry !== null) {
-    const parsed = parseStylesEntry(entry.css);
-    const stylesDir = dirname(entry.path);
-    for (const spec of parsed.localImports) {
-      const target = resolveLocalImport(stylesDir, root, spec);
-      if (target === null) continue;
+): Promise<ProjectPrimitiveFile[]> {
+  const out: ProjectPrimitiveFile[] = [];
+  for (const dir of await resolveProjectPrimitiveDirs(root, themesDir)) {
+    const files = (await readdir(dir).catch(() => [] as string[]))
+      .filter((file) => file.endsWith(".primitive.ts"))
+      .sort();
+    for (const file of files) {
       try {
-        const css = await readPrimitiveSheet(dirname(target), basename(target));
-        const rel = target.slice(resolve(root).length + 1).replace(/\\/g, "/");
-        seen.add(rel);
-        out.push({ name: basename(target, ".css"), file: rel, css });
+        const source = await readFile(join(dir, file), "utf8");
+        out.push({
+          name: definedPrimitiveName(source, basename(file, ".primitive.ts")),
+          file: relPosix(root, join(dir, file)),
+          dir: relPosix(root, dir),
+          source,
+        });
       } catch {
-        // Missing local import is reported by the bundler when compiling styles.css.
+        // Unreadable file ignored here; the compiler reports it when building.
       }
     }
   }
+  return out;
+}
 
-  const primDir = join(root, themesDir, PRIMITIVES_DIR);
-  const files = (await readdir(primDir).catch(() => [] as string[]))
-    .filter((file) => file.endsWith(".css"))
-    .sort();
-  for (const file of files) {
-    const rel = `${themesDir}/${PRIMITIVES_DIR}/${file}`.replace(/\\/g, "/");
-    if (seen.has(rel)) continue;
-    try {
-      const css = await readPrimitiveSheet(primDir, file);
-      out.push({ name: basename(file, ".css"), file: rel, css });
-    } catch {
-      // Unreadable file ignored here.
-    }
-  }
-
-  return out.sort((a, b) => a.name.localeCompare(b.name));
+function vendoredPath(themesDir: string, name: string): string {
+  return join(themesDir, PRIMITIVES_DIR, `${name}.primitive.ts`).split(sep).join("/");
 }
 
 export async function listProjectPrimitives(
   root: string,
   shipped: Readonly<Record<string, string>>,
-  _version: string,
   themesDir: string = PROJECT_DIR,
 ): Promise<ProjectPrimitiveStatus[]> {
-  const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, undefined, themesDir);
-  const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
   const projectFiles = await readProjectPrimitiveFiles(root, themesDir);
-  const byFile = new Map(projectFiles.map((f) => [f.file, f]));
-  const byName = new Map(projectFiles.map((f) => [f.name, f]));
-
-  const importedLocalFiles = new Set<string>();
-  if (entry !== null && parsed !== null) {
-    const stylesDir = dirname(entry.path);
-    for (const spec of parsed.localImports) {
-      const target = resolveLocalImport(stylesDir, root, spec);
-      if (target !== null) {
-        importedLocalFiles.add(target.slice(resolve(root).length + 1).replace(/\\/g, "/"));
-      }
-    }
+  const selection = await resolveProjectPrimitiveSelection(root, shipped, themesDir);
+  const adopted = new Set(selection.adopted);
+  const byName = new Map<string, ProjectPrimitiveFile[]>();
+  for (const file of projectFiles) {
+    const group = byName.get(file.name) ?? [];
+    group.push(file);
+    byName.set(file.name, group);
   }
+  const fileRows = (name: string, origin: "copied" | "custom"): ProjectPrimitiveStatus[] => {
+    const group = byName.get(name) ?? [];
+    const winner = group.at(-1);
+    return group.map((file) => ({
+      name,
+      origin,
+      active: file === winner,
+      mode: "class",
+      file: file.file,
+      dir: file.dir,
+      ...(file === winner ? {} : { shadowedBy: winner!.file }),
+    }));
+  };
 
   const out: ProjectPrimitiveStatus[] = [];
-  const coveredCustomFiles = new Set<string>();
-
   for (const name of Object.keys(shipped).sort()) {
-    const upstreamCss = shipped[name]!;
-    const reg = registry[name];
-    const localMatch = reg !== undefined ? byFile.get(reg.file) : byName.get(name);
-    const isCopied = reg !== undefined || localMatch !== undefined;
-
-    if (isCopied) {
-      const file = reg?.file ?? localMatch?.file;
-      if (file !== undefined) coveredCustomFiles.add(file);
-      const active = parsed === null
-        ? localMatch !== undefined
-        : (file !== undefined && importedLocalFiles.has(file)) ||
-          parsed.primitivesBarrel !== null ||
-          parsed.shippedTag.includes(name) ||
-          parsed.shippedClass.includes(name);
-      const mode: "tag" | "class" =
-        parsed?.primitivesBarrel === "class" || parsed?.shippedClass.includes(name)
-          ? "class"
-          : "tag";
-      const currentHash = localMatch !== undefined ? hashPrimitiveCss(localMatch.css) : undefined;
-      const upstreamHash = hashPrimitiveCss(upstreamCss);
-      const modified = reg !== undefined && currentHash !== undefined
-        ? currentHash !== reg.sourceHash
-        : localMatch !== undefined && currentHash !== upstreamHash;
-      const updateAvailable = reg !== undefined
-        ? reg.sourceHash !== upstreamHash
-        : localMatch !== undefined && currentHash !== upstreamHash;
-
-      out.push({
-        name,
-        origin: "copied",
-        active,
-        mode,
-        ...(file !== undefined ? { file } : {}),
-        ...(reg !== undefined ? { version: reg.version } : {}),
-        modified,
-        updateAvailable,
-      });
+    if (byName.has(name)) {
+      out.push(...fileRows(name, "copied"));
       continue;
     }
-
-    const active = parsed === null
-      ? true
-      : parsed.primitivesBarrel !== null ||
-        parsed.shippedTag.includes(name) ||
-        parsed.shippedClass.includes(name);
-    const mode: "tag" | "class" =
-      parsed?.primitivesBarrel === "class" || parsed?.shippedClass.includes(name)
-        ? "class"
-        : "tag";
-
     out.push({
       name,
       origin: "shipped",
-      active,
-      mode,
-      modified: false,
-      updateAvailable: false,
+      // No explicit selection: every shipped name is active (build seeds all).
+      active: selection.explicit ? selection.all || adopted.has(name) : true,
+      mode: "class",
     });
   }
 
-  for (const fileInfo of projectFiles) {
-    if (coveredCustomFiles.has(fileInfo.file)) continue;
-    const active = parsed === null ? true : importedLocalFiles.has(fileInfo.file);
-    out.push({
-      name: fileInfo.name,
-      origin: "custom",
-      active,
-      mode: "tag",
-      file: fileInfo.file,
-      modified: false,
-      updateAvailable: false,
-    });
+  for (const name of byName.keys()) {
+    if (name in shipped) continue;
+    out.push(...fileRows(name, "custom"));
   }
 
   return out;
 }
 
-export async function expandPrimitivesEntry(
-  root: string,
-  shippedNames: readonly string[],
-  themesDir: string = PROJECT_DIR,
-): Promise<{ path: string; expanded: boolean }> {
-  const existing = await readStylesEntry(root, undefined, themesDir);
-  const stylesPath = join(root, themesDir, STYLES_FILENAME);
-  const source = existing?.css ?? defaultStylesCss();
-  const parsed = parseStylesEntry(source);
-
-  if (parsed.primitivesBarrel === null) {
-    if (existing === null) {
-      await mkdir(dirname(stylesPath), { recursive: true });
-      await writeFile(stylesPath, source, "utf8");
-    }
-    return { path: stylesPath, expanded: false };
-  }
-
-  const prefix = parsed.primitivesBarrel === "class"
-    ? "@spinjs/dev/primitives/class/"
-    : "@spinjs/dev/primitives/";
-  const barrelSpec = parsed.primitivesBarrel === "class"
-    ? "@spinjs/dev/primitives/class.css"
-    : "@spinjs/dev/primitives.css";
-
-  const expandedLines = [...shippedNames]
-    .sort()
-    .map((name) => `@import "${prefix}${name}.css";`)
-    .join("\n");
-
-  const nextCss = source.replace(
-    new RegExp(`@import\\s+(?:url\\(\\s*)?["']${barrelSpec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']\\s*\\)?[^;]*;`),
-    expandedLines,
-  );
-  await mkdir(dirname(stylesPath), { recursive: true });
-  await writeFile(stylesPath, nextCss.endsWith("\n") ? nextCss : `${nextCss}\n`, "utf8");
-  return { path: stylesPath, expanded: true };
-}
-
+/** Copy a shipped definition into the primitives dir, as plain owned source. */
 export async function copyProjectPrimitive(
   root: string,
   name: string,
-  shippedCss: string,
-  shippedNames: readonly string[],
-  version: string,
-  options?: {
-    readonly themesDir?: string;
-    readonly toClassMode?: (css: string, root: string) => string;
-  },
-): Promise<{ file: string; stylesFile: string }> {
-  const themesDir = options?.themesDir ?? PROJECT_DIR;
-  const existing = await readStylesEntry(root, undefined, themesDir);
-  const parsedBefore = existing !== null ? parseStylesEntry(existing.css) : null;
-  const isClassMode =
-    parsedBefore?.primitivesBarrel === "class" ||
-    (parsedBefore?.shippedClass.includes(name) ?? false);
-
-  await expandPrimitivesEntry(root, shippedNames, themesDir);
-  const updatedEntry = (await readStylesEntry(root, undefined, themesDir))!;
-  const stylesDir = dirname(updatedEntry.path);
-  const relToRoot = `${themesDir}/${PRIMITIVES_DIR}/${name}.css`;
-  const targetPath = join(root, relToRoot);
-  const content = isClassMode && options?.toClassMode !== undefined
-    ? options.toClassMode(shippedCss, name)
-    : shippedCss;
-
-  await mkdir(dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, content.endsWith("\n") ? content : `${content}\n`, "utf8");
-
-  const localImportSpec = `./${PRIMITIVES_DIR}/${name}.css`;
-  const shippedPattern = new RegExp(
-    `@import\\s+(?:url\\(\\s*)?["']@spinjs/dev/primitives/(?:class/)?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.css["']\\s*\\)?[^;]*;`,
-  );
-  let nextStyles = updatedEntry.css;
-  if (shippedPattern.test(nextStyles)) {
-    nextStyles = nextStyles.replace(shippedPattern, `@import "${localImportSpec}";`);
-  } else if (!nextStyles.includes(localImportSpec)) {
-    const utilImport = '@import "@spinjs/dev/utilities.css";';
-    if (nextStyles.includes(utilImport)) {
-      nextStyles = nextStyles.replace(utilImport, `@import "${localImportSpec}";\n${utilImport}`);
-    } else {
-      nextStyles = `${nextStyles.trimEnd()}\n@import "${localImportSpec}";\n`;
-    }
+  shippedSource: string,
+  options?: { readonly themesDir?: string },
+): Promise<{ file: string }> {
+  if (
+    typeof name !== "string" ||
+    typeof shippedSource !== "string" ||
+    name === "" ||
+    name.includes("/") ||
+    name.includes("\\") ||
+    name.includes("..")
+  ) {
+    throw new Error(`[spin] cannot copy primitive "${String(name)}": invalid name or source`);
   }
-  await mkdir(stylesDir, { recursive: true });
-  await writeFile(updatedEntry.path, nextStyles.endsWith("\n") ? nextStyles : `${nextStyles}\n`, "utf8");
-
-  const registry = await readPrimitivesRegistry(root, themesDir);
-  registry[name] = {
-    file: relToRoot,
-    version,
-    sourceHash: hashPrimitiveCss(content),
-  };
-  await writePrimitivesRegistry(root, registry, themesDir);
-
-  return { file: relToRoot, stylesFile: `${themesDir}/${STYLES_FILENAME}` };
-}
-
-function buildLineDiff(before: string, after: string, labelA: string, labelB: string): string {
-  const a = before.replace(/\r\n/g, "\n").split("\n");
-  const b = after.replace(/\r\n/g, "\n").split("\n");
-  const out: string[] = [`--- ${labelA}`, `+++ ${labelB}`];
-  const max = Math.max(a.length, b.length);
-  for (let i = 0; i < max; i++) {
-    const la = a[i];
-    const lb = b[i];
-    if (la === lb) continue;
-    if (la !== undefined) out.push(`- ${i + 1}: ${la}`);
-    if (lb !== undefined) out.push(`+ ${i + 1}: ${lb}`);
-  }
-  return out.length === 2 ? "" : out.join("\n");
-}
-
-export async function diffProjectPrimitive(
-  root: string,
-  name: string,
-  shippedCss: string,
-  options?: {
-    readonly themesDir?: string;
-    readonly toClassMode?: (css: string, root: string) => string;
-  },
-): Promise<PrimitiveDiffResult> {
   const themesDir = options?.themesDir ?? PROJECT_DIR;
-  const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, undefined, themesDir);
-  const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
-  const isClassMode =
-    parsed?.primitivesBarrel === "class" ||
-    (parsed?.shippedClass.includes(name) ?? false);
-  const upstreamCss = isClassMode && options?.toClassMode !== undefined
-    ? options.toClassMode(shippedCss, name)
-    : shippedCss;
-
-  const reg = registry[name];
-  const file = reg?.file ?? `${themesDir}/${PRIMITIVES_DIR}/${name}.css`;
-  let currentCss: string | null = null;
+  const relToRoot = vendoredPath(themesDir, name);
+  await mkdir(join(root, themesDir, PRIMITIVES_DIR), { recursive: true });
+  const loaded = await loadSpinIntegration(root).catch(() => undefined);
+  const rewritten =
+    loaded === undefined
+      ? shippedSource
+      : rewriteShippedSpecifiers(shippedSource, designSystemPrefixes(loaded.integration));
   try {
-    currentCss = await readFile(join(root, file), "utf8");
-  } catch {
+    await writeFile(
+      join(root, relToRoot),
+      rewritten.endsWith("\n") ? rewritten : `${rewritten}\n`,
+      { encoding: "utf8", flag: "wx" },
+    );
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+      throw new Error(
+        `Primitive already exists at ${relToRoot}; edit it in place or remove it before copying again.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+  return { file: relToRoot };
+}
+
+export interface ProjectPrimitiveExport {
+  readonly name: string;
+  readonly binding: string;
+  readonly exported: string;
+  readonly file?: string;
+}
+
+/** The bindings exported by `spin/primitives`, with the same winners as the project inventory. */
+export async function projectPrimitiveExports(root: string): Promise<readonly ProjectPrimitiveExport[]> {
+  const selection = await resolveProjectPrimitiveSelection(root, PRIMITIVE_SOURCES);
+  const adopted = new Set(selection.adopted);
+  const rows = new Map<string, ProjectPrimitiveExport>();
+  for (const [name, source] of Object.entries(PRIMITIVE_SOURCES)) {
+    if (selection.explicit && !selection.all && !adopted.has(name)) continue;
+    const binding = shippedExportName(name, source);
+    rows.set(name, { name, binding, exported: binding });
+  }
+  for (const { name, file, source } of await readProjectPrimitiveFiles(root)) {
+    const shipped = PRIMITIVE_SOURCES[name];
+    const exported = shippedExportName(name, source);
+    const binding = shipped === undefined ? exported : shippedExportName(name, shipped);
+    rows.set(name, { name, binding, exported, file });
+  }
+  return [...rows.values()];
+}
+
+/** The shipped primitive definition names, sorted. */
+export function shippedPrimitiveNames(): string[] {
+  return Object.keys(PRIMITIVE_SOURCES).sort();
+}
+
+/** The index text adopting exactly `names`; empty means adopt none, omitted means leave the default. */
+export function primitiveIndexContent(
+  names: readonly string[],
+): { error: string | null; text: string | null } {
+  const unknown = names.filter((name) => PRIMITIVE_SOURCES[name] === undefined);
+  if (unknown.length > 0) {
     return {
-      name,
-      file: null,
-      currentCss: null,
-      upstreamCss,
-      modified: false,
-      updateAvailable: false,
-      diff: "",
+      error: `unknown primitives: ${unknown.join(", ")} (shipped: ${shippedPrimitiveNames().join(", ")})`,
+      text: null,
     };
   }
-
-  const currentHash = hashPrimitiveCss(currentCss);
-  const upstreamHash = hashPrimitiveCss(upstreamCss);
-  const modified = reg !== undefined ? currentHash !== reg.sourceHash : currentHash !== upstreamHash;
-  const updateAvailable = reg !== undefined ? reg.sourceHash !== upstreamHash : currentHash !== upstreamHash;
-  const diff = buildLineDiff(currentCss, upstreamCss, file, `@spinjs/dev/primitives/${name}.css`);
-
-  return {
-    name,
-    file,
-    currentCss,
-    upstreamCss,
-    modified,
-    updateAvailable,
-    diff,
-  };
+  const chosen = [...new Set(names)].sort();
+  const bindings = chosen.map((name) => shippedExportName(name, PRIMITIVE_SOURCES[name]!));
+  const exports = bindings.length === 0
+    ? "export {};"
+    : `export { ${bindings.join(", ")} } from "${RUNTIME_PRIMITIVES_SPECIFIER}";`;
+  const body = `// Spin's shipped primitives, adopted by this design system.\n// Vendor one with \`spin primitive copy <name>\` to customize it.\n${exports}\n`;
+  return { error: null, text: body };
 }
 
-export async function updateProjectPrimitive(
+/**
+ * Seed `<themesDir>/primitives/index.ts` re-exporting chosen shipped names.
+ * `undefined` states no selection decision — the default (all) stays in force
+ * and no file is written; an explicit empty array adopts none.
+ */
+export async function seedPrimitiveReexports(
   root: string,
-  name: string,
-  shippedCss: string,
-  version: string,
-  options?: {
-    readonly themesDir?: string;
-    readonly toClassMode?: (css: string, root: string) => string;
-  },
-): Promise<{ file: string; version: string }> {
-  const themesDir = options?.themesDir ?? PROJECT_DIR;
-  const registry = await readPrimitivesRegistry(root, themesDir);
-  const entry = await readStylesEntry(root, undefined, themesDir);
-  const parsed = entry !== null ? parseStylesEntry(entry.css) : null;
-  const isClassMode =
-    parsed?.primitivesBarrel === "class" ||
-    (parsed?.shippedClass.includes(name) ?? false);
-  const upstreamCss = isClassMode && options?.toClassMode !== undefined
-    ? options.toClassMode(shippedCss, name)
-    : shippedCss;
-
-  const file = registry[name]?.file ?? `${themesDir}/${PRIMITIVES_DIR}/${name}.css`;
-  const targetPath = join(root, file);
-  await mkdir(dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, upstreamCss.endsWith("\n") ? upstreamCss : `${upstreamCss}\n`, "utf8");
-
-  registry[name] = {
-    file,
-    version,
-    sourceHash: hashPrimitiveCss(upstreamCss),
-  };
-  await writePrimitivesRegistry(root, registry, themesDir);
-  return { file, version };
+  names: readonly string[] | undefined,
+  themesDir: string = PROJECT_DIR,
+): Promise<{ error: string | null }> {
+  if (names === undefined) return { error: null };
+  const planned = primitiveIndexContent(names);
+  if (planned.error !== null || planned.text === null) {
+    return { error: planned.error ?? "primitive index could not be generated" };
+  }
+  const dir = join(root, themesDir, PRIMITIVES_DIR);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "index.ts"), planned.text, "utf8");
+  return { error: null };
 }

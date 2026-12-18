@@ -1,4 +1,7 @@
 export * from "./theme-state.ts";
+export * from "./token-values.ts";
+export * from "./catalog.ts";
+export * from "./primitive-example.ts";
 export * from "./theme-picker.tsx";
 export * from "./section.tsx";
 export * from "./specimen.tsx";

@@ -1,3221 +1,8283 @@
-var __defProp = Object.defineProperty;
-var __typeError = (msg) => {
-  throw TypeError(msg);
+// ../../node_modules/.bun/alien-signals@3.2.1/node_modules/alien-signals/esm/system.mjs
+function createReactiveSystem({ update, notify, unwatched }) {
+	return {
+		link,
+		unlink,
+		propagate,
+		checkDirty,
+		shallowPropagate
+	};
+	function link(dep, sub, version) {
+		const prevDep = sub.depsTail;
+		if (prevDep !== void 0 && prevDep.dep === dep) return;
+		const nextDep = prevDep !== void 0 ? prevDep.nextDep : sub.deps;
+		if (nextDep !== void 0 && nextDep.dep === dep) {
+			nextDep.version = version;
+			sub.depsTail = nextDep;
+			return;
+		}
+		const prevSub = dep.subsTail;
+		if (prevSub !== void 0 && prevSub.version === version && prevSub.sub === sub) return;
+		const newLink = sub.depsTail = dep.subsTail = {
+			version,
+			dep,
+			sub,
+			prevDep,
+			nextDep,
+			prevSub,
+			nextSub: void 0
+		};
+		if (nextDep !== void 0) nextDep.prevDep = newLink;
+		if (prevDep !== void 0) prevDep.nextDep = newLink;
+		else sub.deps = newLink;
+		if (prevSub !== void 0) prevSub.nextSub = newLink;
+		else dep.subs = newLink;
+	}
+	function unlink(link, sub = link.sub) {
+		const { dep, prevDep, nextDep, nextSub, prevSub } = link;
+		if (nextDep !== void 0) nextDep.prevDep = prevDep;
+		else sub.depsTail = prevDep;
+		if (prevDep !== void 0) prevDep.nextDep = nextDep;
+		else sub.deps = nextDep;
+		if (nextSub !== void 0) nextSub.prevSub = prevSub;
+		else dep.subsTail = prevSub;
+		if (prevSub !== void 0) prevSub.nextSub = nextSub;
+		else if ((dep.subs = nextSub) === void 0) unwatched(dep);
+		return nextDep;
+	}
+	function propagate(link, innerWrite) {
+		let next = link.nextSub;
+		let stack;
+		top: do {
+			const sub = link.sub;
+			let flags = sub.flags;
+			if (!(flags & 60)) {
+				sub.flags = flags | 32;
+				if (innerWrite) sub.flags |= 8;
+			} else if (!(flags & 12)) flags = 0;
+			else if (!(flags & 4)) sub.flags = flags & -9 | 32;
+			else if (!(flags & 48) && isValidLink(link, sub)) {
+				sub.flags = flags | 40;
+				flags &= 1;
+			} else flags = 0;
+			if (flags & 2) notify(sub);
+			if (flags & 1) {
+				const subSubs = sub.subs;
+				if (subSubs !== void 0) {
+					const nextSub = (link = subSubs).nextSub;
+					if (nextSub !== void 0) {
+						stack = {
+							value: next,
+							prev: stack
+						};
+						next = nextSub;
+					}
+					continue;
+				}
+			}
+			if ((link = next) !== void 0) {
+				next = link.nextSub;
+				continue;
+			}
+			while (stack !== void 0) {
+				link = stack.value;
+				stack = stack.prev;
+				if (link !== void 0) {
+					next = link.nextSub;
+					continue top;
+				}
+			}
+			break;
+		} while (true);
+	}
+	function checkDirty(link, sub) {
+		let stack;
+		let checkDepth = 0;
+		let dirty = false;
+		top: do {
+			const dep = link.dep;
+			const flags = dep.flags;
+			if (sub.flags & 16) dirty = true;
+			else if ((flags & 17) === 17) {
+				const subs = dep.subs;
+				if (update(dep)) {
+					if (subs.nextSub !== void 0) shallowPropagate(subs);
+					dirty = true;
+				}
+			} else if ((flags & 33) === 33) {
+				stack = {
+					value: link,
+					prev: stack
+				};
+				link = dep.deps;
+				sub = dep;
+				++checkDepth;
+				continue;
+			}
+			if (!dirty) {
+				const nextDep = link.nextDep;
+				if (nextDep !== void 0) {
+					link = nextDep;
+					continue;
+				}
+			}
+			while (checkDepth--) {
+				link = stack.value;
+				stack = stack.prev;
+				if (dirty) {
+					const subs = sub.subs;
+					if (update(sub)) {
+						if (subs.nextSub !== void 0) shallowPropagate(subs);
+						sub = link.sub;
+						continue;
+					}
+					dirty = false;
+				} else sub.flags &= -33;
+				sub = link.sub;
+				const nextDep = link.nextDep;
+				if (nextDep !== void 0) {
+					link = nextDep;
+					continue top;
+				}
+			}
+			return dirty && !!sub.flags;
+		} while (true);
+	}
+	function shallowPropagate(link) {
+		do {
+			const sub = link.sub;
+			const flags = sub.flags;
+			if ((flags & 48) === 32) {
+				sub.flags = flags | 16;
+				if ((flags & 6) === 2) notify(sub);
+			}
+		} while ((link = link.nextSub) !== void 0);
+	}
+	function isValidLink(checkLink, sub) {
+		let link = sub.depsTail;
+		while (link !== void 0) {
+			if (link === checkLink) return true;
+			link = link.prevDep;
+		}
+		return false;
+	}
+}
+// ../../node_modules/.bun/alien-signals@3.2.1/node_modules/alien-signals/esm/index.mjs
+var HasChildEffect = 64;
+var cycle = 0;
+var runDepth = 0;
+var batchDepth = 0;
+var notifyIndex = 0;
+var queuedLength = 0;
+var activeSub;
+var queued = [];
+var { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
+	update(node) {
+		if ("getter" in node) return updateComputed(node);
+		if ("currentValue" in node) return updateSignal(node);
+		node.flags = 1;
+		return true;
+	},
+	notify(effect) {
+		let insertIndex = queuedLength;
+		let firstInsertedIndex = insertIndex;
+		do {
+			queued[insertIndex++] = effect;
+			effect.flags &= -3;
+			effect = effect.subs?.sub;
+			if (effect === void 0 || !(effect.flags & 2)) break;
+		} while (true);
+		queuedLength = insertIndex;
+		while (firstInsertedIndex < --insertIndex) {
+			const left = queued[firstInsertedIndex];
+			queued[firstInsertedIndex++] = queued[insertIndex];
+			queued[insertIndex] = left;
+		}
+	},
+	unwatched(node) {
+		if ("getter" in node) {
+			if (node.depsTail !== void 0) {
+				node.flags = 17;
+				disposeAllDepsInReverse(node);
+			}
+		} else if ("currentValue" in node) {} else if ("fn" in node) effectOper.call(node);
+		else effectScopeOper.call(node);
+	}
+});
+function setActiveSub(sub) {
+	const prevSub = activeSub;
+	activeSub = sub;
+	return prevSub;
+}
+function startBatch() {
+	++batchDepth;
+}
+function endBatch() {
+	if (!--batchDepth) flush();
+}
+function signal(initialValue) {
+	return signalOper.bind({
+		currentValue: initialValue,
+		pendingValue: initialValue,
+		subs: void 0,
+		subsTail: void 0,
+		flags: 1
+	});
+}
+function computed(getter) {
+	return computedOper.bind({
+		value: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		deps: void 0,
+		depsTail: void 0,
+		flags: 0,
+		getter
+	});
+}
+function effect$1(fn) {
+	const e = {
+		fn,
+		cleanup: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		deps: void 0,
+		depsTail: void 0,
+		flags: 6
+	};
+	const prevSub = setActiveSub(e);
+	if (prevSub !== void 0) {
+		link(e, prevSub, 0);
+		prevSub.flags |= HasChildEffect;
+	}
+	try {
+		++runDepth;
+		e.cleanup = e.fn();
+	} finally {
+		--runDepth;
+		activeSub = prevSub;
+		e.flags &= -5;
+	}
+	return effectOper.bind(e);
+}
+function effectScope(fn) {
+	const e = {
+		deps: void 0,
+		depsTail: void 0,
+		subs: void 0,
+		subsTail: void 0,
+		flags: 1
+	};
+	const prevSub = setActiveSub(e);
+	if (prevSub !== void 0) {
+		link(e, prevSub, 0);
+		prevSub.flags |= HasChildEffect;
+	}
+	try {
+		fn();
+	} finally {
+		activeSub = prevSub;
+	}
+	return effectScopeOper.bind(e);
+}
+function updateComputed(c) {
+	if (c.flags & HasChildEffect) {
+		let link = c.depsTail;
+		while (link !== void 0) {
+			const prev = link.prevDep;
+			const dep = link.dep;
+			if (!("getter" in dep) && !("currentValue" in dep)) unlink(link, c);
+			link = prev;
+		}
+	}
+	c.depsTail = void 0;
+	c.flags = 5;
+	const prevSub = setActiveSub(c);
+	try {
+		++cycle;
+		const oldValue = c.value;
+		return oldValue !== (c.value = c.getter(oldValue));
+	} finally {
+		activeSub = prevSub;
+		c.flags &= -5;
+		purgeDeps(c);
+	}
+}
+function updateSignal(s) {
+	s.flags = 1;
+	return s.currentValue !== (s.currentValue = s.pendingValue);
+}
+function run$1(e) {
+	const flags = e.flags;
+	if (flags & 16 || flags & 32 && checkDirty(e.deps, e)) {
+		if (flags & HasChildEffect) {
+			let link = e.depsTail;
+			while (link !== void 0) {
+				const prev = link.prevDep;
+				const dep = link.dep;
+				if (!("getter" in dep) && !("currentValue" in dep)) unlink(link, e);
+				link = prev;
+			}
+		}
+		if (e.cleanup) {
+			runCleanup(e);
+			if (!e.flags) return;
+		}
+		e.depsTail = void 0;
+		e.flags = 6;
+		const prevSub = setActiveSub(e);
+		try {
+			++cycle;
+			++runDepth;
+			e.cleanup = e.fn();
+		} finally {
+			--runDepth;
+			activeSub = prevSub;
+			e.flags &= -5;
+			purgeDeps(e);
+		}
+	} else if (e.deps !== void 0) e.flags = 2 | flags & HasChildEffect;
+}
+function flush() {
+	try {
+		while (notifyIndex < queuedLength) {
+			const effect = queued[notifyIndex];
+			queued[notifyIndex++] = void 0;
+			run$1(effect);
+		}
+	} finally {
+		while (notifyIndex < queuedLength) {
+			const effect = queued[notifyIndex];
+			queued[notifyIndex++] = void 0;
+			effect.flags |= 10;
+		}
+		notifyIndex = 0;
+		queuedLength = 0;
+	}
+}
+function computedOper() {
+	const flags = this.flags;
+	if (flags & 16 || flags & 32 && (checkDirty(this.deps, this) || (this.flags = flags & -33, false))) {
+		if (updateComputed(this)) {
+			const subs = this.subs;
+			if (subs !== void 0) shallowPropagate(subs);
+		}
+	} else if (!flags) {
+		this.flags = 5;
+		const prevSub = setActiveSub(this);
+		try {
+			this.value = this.getter();
+		} finally {
+			activeSub = prevSub;
+			this.flags &= -5;
+		}
+	}
+	const sub = activeSub;
+	if (sub !== void 0) link(this, sub, cycle);
+	return this.value;
+}
+function signalOper(...value) {
+	if (value.length) {
+		if (this.pendingValue !== (this.pendingValue = value[0])) {
+			this.flags = 17;
+			const subs = this.subs;
+			if (subs !== void 0) {
+				propagate(subs, !!runDepth);
+				if (!batchDepth) flush();
+			}
+		}
+	} else {
+		if (this.flags & 16) {
+			if (updateSignal(this)) {
+				const subs = this.subs;
+				if (subs !== void 0) shallowPropagate(subs);
+			}
+		}
+		const sub = activeSub;
+		if (sub !== void 0) link(this, sub, cycle);
+		return this.currentValue;
+	}
+}
+function runCleanup(e) {
+	const cleanup = e.cleanup;
+	e.cleanup = void 0;
+	const prevSub = activeSub;
+	activeSub = void 0;
+	try {
+		cleanup();
+	} finally {
+		activeSub = prevSub;
+	}
+}
+function effectOper() {
+	effectScopeOper.call(this);
+	if (this.cleanup) runCleanup(this);
+}
+function effectScopeOper() {
+	this.flags = 0;
+	disposeAllDepsInReverse(this);
+	const sub = this.subs;
+	if (sub !== void 0) unlink(sub);
+}
+function disposeAllDepsInReverse(sub) {
+	let link = sub.depsTail;
+	while (link !== void 0) {
+		const prev = link.prevDep;
+		unlink(link, sub);
+		link = prev;
+	}
+}
+function purgeDeps(sub) {
+	const depsTail = sub.depsTail;
+	let dep = depsTail !== void 0 ? depsTail.nextDep : sub.deps;
+	while (dep !== void 0) dep = unlink(dep, sub);
+}
+// ../../packages/runtime/src/runtime/core/signal.ts
+/** `dispose` reaches every effect created under `run`: a binding must not outlive its element. */
+/** Run `fn` with writes deferred, then flush once. */
+function batch(fn) {
+	startBatch();
+	try {
+		return fn();
+	} finally {
+		endBatch();
+	}
+}
+/** Read without subscribing. */
+function untrack$1(fn) {
+	const prevSub = setActiveSub(void 0);
+	try {
+		return fn();
+	} finally {
+		setActiveSub(prevSub);
+	}
+}
+/** The scope whose `run` is currently executing, if any. */
+var activeScope;
+/**
+* The object form of alien-signals' `effectScope`. Teardown runs
+* newest-first, effects before `own`ed teardown.
+*/
+function scope(parent = activeScope) {
+	const groups = [];
+	const teardowns = [];
+	let disposed = false;
+	const self = {
+		parent,
+		run(fn) {
+			if (disposed) throw new Error("scope.run: the scope is disposed");
+			const prevScope = activeScope;
+			activeScope = self;
+			try {
+				let value;
+				groups.push(effectScope(() => {
+					value = fn();
+				}));
+				return value;
+			} finally {
+				activeScope = prevScope;
+			}
+		},
+		own(dispose) {
+			if (disposed) {
+				dispose();
+				return;
+			}
+			teardowns.push(dispose);
+		},
+		dispose() {
+			if (disposed) return;
+			disposed = true;
+			let failure;
+			let failed = false;
+			const drain = (fns) => {
+				for (let i = fns.length - 1; i >= 0; i--) try {
+					fns[i]?.();
+				} catch (error) {
+					if (!failed) {
+						failed = true;
+						failure = error;
+					}
+				}
+				fns.length = 0;
+			};
+			drain(groups);
+			drain(teardowns);
+			if (failed) throw failure;
+		}
+	};
+	return self;
+}
+/**
+* Registers teardown with the scope currently running. Outside a scope
+* there is nothing to defer to, so this throws rather than dropping it.
+*/
+function own(dispose) {
+	if (activeScope === void 0) throw new Error("own: called outside of scope.run");
+	activeScope.own(dispose);
+}
+// ../../packages/runtime/src/runtime/scope/table.ts
+/** Maps each element to its connection ScopeTable. */
+var elementTables = /* @__PURE__ */ new WeakMap();
+function apiOf(value) {
+	if (value !== null && typeof value === "object" && "api" in value) return value.api;
+	return value;
+}
+/**
+* Creates a scope table for the given owner scope, optionally bound to an
+* element for DOM-ancestor chain lookup.
+*
+* The table is registered with the scope via `own()`, so when the scope is
+* disposed, all instances created in it are destroyed.
+*/
+function createScopeTable(owner, el) {
+	const instances = /* @__PURE__ */ new Map();
+	function named(handle) {
+		let byName = instances.get(handle);
+		if (byName === void 0) instances.set(handle, byName = /* @__PURE__ */ new Map());
+		return byName;
+	}
+	function firstEntry(byName) {
+		if (byName === void 0) return void 0;
+		return byName.get("") ?? byName.values().next().value;
+	}
+	owner.own(() => {
+		if (el !== void 0) elementTables.delete(el);
+		for (const byName of instances.values()) for (const [, instance] of byName) instance.dispose?.();
+		instances.clear();
+	});
+	function findLocal(handle) {
+		return firstEntry(instances.get(handle));
+	}
+	function findAncestor(handle) {
+		for (let current = el?.parentElement ?? null; current !== null; current = current.parentElement) {
+			const found = elementTables.get(current)?.entry(handle);
+			if (found !== void 0) return found;
+		}
+	}
+	function resolve(handle) {
+		return (findLocal(handle) ?? findAncestor(handle))?.api;
+	}
+	function consume(handle) {
+		const found = resolve(handle);
+		if (found === void 0) throw new Error(`[spin] consume: no provider found for ${handle.name ?? "machine"}`);
+		return found;
+	}
+	function watch(handle, factory, name) {
+		const key = name ?? "";
+		const byName = named(handle);
+		const existing = byName.get(key);
+		if (existing !== void 0) return existing.value;
+		const value = factory();
+		const entry = {
+			value,
+			api: apiOf(value),
+			dispose: getDispose(value)
+		};
+		byName.set(key, entry);
+		return value;
+	}
+	function entry(handle) {
+		return findLocal(handle);
+	}
+	function hasNamed(handle, name) {
+		return instances.get(handle)?.has(name) ?? false;
+	}
+	function namesOf(handle) {
+		return [...instances.get(handle)?.keys() ?? []];
+	}
+	function dispose() {
+		if (el !== void 0) elementTables.delete(el);
+		for (const byName of instances.values()) for (const [, instance] of byName) instance.dispose?.();
+		instances.clear();
+	}
+	function getDispose(value) {
+		if (typeof value !== "object" || value === null) return void 0;
+		if (!("dispose" in value)) return void 0;
+		const disposeFn = value.dispose;
+		if (typeof disposeFn !== "function") return void 0;
+		return () => disposeFn();
+	}
+	const table = {
+		resolve,
+		watch,
+		consume,
+		dispose,
+		entry,
+		hasNamed,
+		namesOf
+	};
+	if (el !== void 0) elementTables.set(el, table);
+	return table;
+}
+// ../../packages/runtime/src/runtime/props.ts
+/** Prop-text coercion: the one implementation every boundary calls. Pure — no signals, no DOM. */
+/** The initial-value twin of a prop: `value` -> `defaultValue`. Host writing `value` owns it; writing only `defaultValue` seeds it. */
+function defaultTwin(prop) {
+	return `default${prop.charAt(0).toUpperCase()}${prop.slice(1)}`;
+}
+/** Resolve twins in a prop bag: each `defaultX` seeds `X` unless the host wrote `X`. Returns a copy. */
+function resolveTwins(props, authored) {
+	const out = { ...props };
+	for (const key of Object.keys(props)) {
+		if (!key.startsWith("default")) continue;
+		const twin = key.charAt(7).toLowerCase() + key.slice(8);
+		if (authored !== void 0 && authored(twin)) continue;
+		out[twin] = props[key];
+	}
+	return out;
+}
+/** A plain record: an object, not null, not an array. */
+function isRecord(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+/** bool: `""`/`"true"` is true, `"false"` is false, anything else (incl. absence) is the fallback. */
+function coerceBool(raw, fallback) {
+	if (raw === null || raw === void 0) return fallback;
+	if (raw === "" || raw === "true") return true;
+	if (raw === "false") return false;
+	return fallback;
+}
+/** string: absent is empty. */
+function coerceString(raw) {
+	return raw ?? "";
+}
+/** int: absent or malformed is the fallback, never NaN. */
+function coerceInt(raw, fallback) {
+	if (raw === null || raw === void 0) return fallback;
+	const n = parseInt(raw, 10);
+	return Number.isNaN(n) ? fallback : n;
+}
+/** A JSON-encoded array; malformed or non-array is the fallback. */
+function coerceJsonArray(raw, fallback) {
+	if (raw === null || raw === void 0 || raw === "") return fallback;
+	try {
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? parsed : fallback;
+	} catch {
+		return fallback;
+	}
+}
+/**
+* Object-array items: plain objects survive, the rest drop; declared `int`
+* fields coerce, malformed becoming `undefined`.
+*/
+function coerceObjectArrayItems(value, fallback, fields) {
+	if (!Array.isArray(value)) return fallback;
+	const out = [];
+	for (const item of value) {
+		if (item === null || typeof item !== "object" || Array.isArray(item)) continue;
+		const obj = { ...item };
+		if (fields) {
+			for (const field of fields) if (field.type === "int") {
+				const v = obj[field.name];
+				const n = typeof v === "number" ? v : parseInt(String(v), 10);
+				obj[field.name] = Number.isNaN(n) ? void 0 : n;
+			}
+		}
+		out.push(obj);
+	}
+	return out;
+}
+/** An HTML attribute to a prop value: JSON when bracketed, raw otherwise. */
+function coerceAttrValue(raw) {
+	if (raw === null) return void 0;
+	if (raw === "") return "";
+	const first = raw[0];
+	if (first === "[" || first === "{") try {
+		return JSON.parse(raw);
+	} catch {
+		return raw;
+	}
+	return raw;
+}
+/**
+* The `props()` script binding's runtime half: hosts write element props,
+* the element reads them merged over the script's declared defaults.
+* Reads stay live — each declared key is a getter over the host bag, so
+* template expressions subscribe to the same signals the bridge reads.
+* String values written through attributes coerce by declared type;
+* property writes (already typed) pass through.
+*/
+function resolveSfcProps(decl, defaults, read) {
+	const out = {};
+	for (const field of decl) {
+		if (Object.prototype.hasOwnProperty.call(out, field.name)) continue;
+		Object.defineProperty(out, field.name, {
+			enumerable: true,
+			configurable: true,
+			get: () => {
+				const raw = resolveTwins(read())[field.name];
+				const fallback = defaults[field.name];
+				if (raw === void 0) return fallback;
+				if (typeof raw !== "string") return raw;
+				const type = field.type ?? "";
+				if (type === "boolean") return coerceBool(raw, fallback === true);
+				if (type === "number") return coerceInt(raw, fallback);
+				if (type === "string") return raw;
+				if (type === "string[]") return coerceJsonArray(raw, []);
+				if (type.endsWith("[]")) return coerceObjectArrayItems(coerceJsonArray(raw, []), []);
+				return raw;
+			}
+		});
+	}
+	return out;
+}
+// ../../packages/runtime/src/runtime/aria.ts
+var ARIA_IDREF_ATTRIBUTES = [
+	"aria-activedescendant",
+	"aria-controls",
+	"aria-describedby",
+	"aria-details",
+	"aria-errormessage",
+	"aria-flowto",
+	"aria-labelledby",
+	"aria-owns"
+];
+var desiredAriaRefs = /* @__PURE__ */ new WeakMap();
+var internalAriaWrites = /* @__PURE__ */ new WeakMap();
+var ariaObservers = /* @__PURE__ */ new WeakMap();
+var ariaRoots = /* @__PURE__ */ new WeakMap();
+function isAriaIdrefAttribute(name) {
+	return ARIA_IDREF_ATTRIBUTES.includes(name);
+}
+function desiredRefsFor(node, create) {
+	let refs = desiredAriaRefs.get(node);
+	if (refs === void 0 && create) {
+		refs = /* @__PURE__ */ new Map();
+		desiredAriaRefs.set(node, refs);
+	}
+	return refs;
+}
+function idOwners(host) {
+	const owners = /* @__PURE__ */ new Map();
+	if (host.id !== "") owners.set(host.id, host);
+	for (const node of host.querySelectorAll("[id]")) if (node.id !== "" && !owners.has(node.id)) owners.set(node.id, node);
+	return owners;
+}
+function ownedPrefixes(host, node, desired, owners) {
+	const scopeName = node.getAttribute("data-scope");
+	if (scopeName === null || scopeName === "" || desired === void 0) return [];
+	const base = `${scopeName}:`;
+	const roots = /* @__PURE__ */ new Set();
+	let byScope = ariaRoots.get(host);
+	if (byScope === void 0) {
+		byScope = /* @__PURE__ */ new Map();
+		ariaRoots.set(host, byScope);
+	}
+	const known = byScope.get(scopeName) ?? /* @__PURE__ */ new Set();
+	for (const root of known) roots.add(root);
+	if (host.id.startsWith(base)) roots.add(host.id);
+	for (const id of owners.keys()) {
+		if (!id.startsWith(base)) continue;
+		const owner = owners.get(id);
+		if (owner === void 0) continue;
+		const part = owner.getAttribute("data-part") ?? "";
+		if (part === "root") {
+			roots.add(id);
+			continue;
+		}
+		if (part !== "") {
+			const suffix = `:${part}`;
+			if (id.endsWith(suffix)) roots.add(id.slice(0, -suffix.length));
+			else {
+				const at = id.lastIndexOf(`${suffix}:`);
+				if (at > base.length) roots.add(id.slice(0, at));
+			}
+			continue;
+		}
+		const at = id.lastIndexOf(":");
+		if (at > base.length) roots.add(id.slice(0, at));
+	}
+	byScope.set(scopeName, roots);
+	return [...roots];
+}
+function isOwnedToken(token, roots) {
+	return roots.some((root) => token === root || token.startsWith(`${root}:`));
+}
+function writeAriaRef(node, attribute, desired, host, owners) {
+	let next = desired;
+	const roots = ownedPrefixes(host, node, desired, owners);
+	if (next !== void 0 && roots.length > 0) {
+		const kept = next.trim().split(/\s+/).filter((token) => token !== "" && (!isOwnedToken(token, roots) || owners.has(token)));
+		next = kept.length > 0 ? kept.join(" ") : void 0;
+	}
+	if (node.getAttribute(attribute) === next) return;
+	if (ariaObservers.has(host)) {
+		let writes = internalAriaWrites.get(node);
+		if (writes === void 0) {
+			writes = /* @__PURE__ */ new Map();
+			internalAriaWrites.set(node, writes);
+		}
+		const queue = writes.get(attribute) ?? [];
+		queue.push({
+			oldValue: node.getAttribute(attribute),
+			newValue: next ?? null
+		});
+		writes.set(attribute, queue);
+	}
+	if (next === void 0) node.removeAttribute(attribute);
+	else node.setAttribute(attribute, next);
+}
+function syncAriaRefs(node, props, host) {
+	let refs = desiredRefsFor(node, false);
+	if (!ARIA_IDREF_ATTRIBUTES.some((attribute) => attribute in props || refs?.has(attribute) === true)) return;
+	refs ??= desiredRefsFor(node, true);
+	const owners = idOwners(host);
+	for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+		if (!(attribute in props)) {
+			const previous = refs.get(attribute);
+			if (previous?.adopted === true && previous.managed === false) continue;
+			refs.delete(attribute);
+			writeAriaRef(node, attribute, void 0, host, owners);
+			continue;
+		}
+		const value = props[attribute];
+		const desired = value === void 0 || value === null || value === false ? void 0 : value === true ? "" : String(value);
+		const previous = refs.get(attribute);
+		if (previous?.adopted === true && previous.managed === true && previous.machineValue === desired) continue;
+		refs.set(attribute, {
+			value: desired,
+			adopted: false,
+			managed: true,
+			machineValue: desired
+		});
+		writeAriaRef(node, attribute, desired, host, owners);
+	}
+}
+function adoptAriaRefs(host) {
+	reconcileAriaRefs(host, true);
+}
+function partNodes(host) {
+	return host.matches("[data-scope]") ? [host, ...host.querySelectorAll("[data-scope]")] : [...host.querySelectorAll("[data-scope]")];
+}
+function clearAriaRefs(host) {
+	ariaObservers.get(host)?.disconnect();
+	ariaObservers.delete(host);
+	ariaRoots.delete(host);
+	for (const node of partNodes(host)) {
+		desiredAriaRefs.delete(node);
+		internalAriaWrites.delete(node);
+	}
+}
+function observeAriaRefs(host) {
+	const Observer = host.ownerDocument?.defaultView?.MutationObserver;
+	if (Observer === void 0 || ariaObservers.has(host)) return;
+	const observer = new Observer((records) => {
+		const owners = idOwners(host);
+		for (const [index, record] of records.entries()) {
+			if (record.type !== "attributes" || record.attributeName === null) continue;
+			if (!isAriaIdrefAttribute(record.attributeName)) continue;
+			const node = record.target;
+			const attribute = record.attributeName;
+			const next = records.slice(index + 1).find((candidate) => candidate.type === "attributes" && candidate.target === node && candidate.attributeName === attribute);
+			const value = next?.type === "attributes" ? next.oldValue : node.getAttribute(attribute);
+			const nodeWrites = internalAriaWrites.get(node);
+			const writes = nodeWrites?.get(attribute);
+			const expected = writes?.[0];
+			if (writes !== void 0 && expected !== void 0 && expected.oldValue === record.oldValue && expected.newValue === value) {
+				writes.shift();
+				if (writes.length === 0) nodeWrites?.delete(attribute);
+				continue;
+			}
+			const refs = desiredRefsFor(node, false);
+			const state = refs?.get(attribute);
+			if (refs !== void 0 && state !== void 0) refs.set(attribute, {
+				value: value ?? void 0,
+				adopted: true,
+				managed: state.managed,
+				machineValue: state.machineValue
+			});
+			else if (value !== null) {
+				const roots = ownedPrefixes(host, node, value, owners);
+				if (value.split(/\s+/).some((token) => isOwnedToken(token, roots))) desiredRefsFor(node, true)?.set(attribute, {
+					value,
+					adopted: true,
+					managed: false,
+					machineValue: void 0
+				});
+			}
+		}
+		reconcileAriaRefs(host, true, owners);
+	});
+	observer.observe(host, {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeOldValue: true,
+		attributeFilter: [
+			"id",
+			"data-scope",
+			...ARIA_IDREF_ATTRIBUTES
+		]
+	});
+	ariaObservers.set(host, observer);
+}
+function reconcileAriaRefs(host, adopt = false, owners = idOwners(host)) {
+	const nodes = partNodes(host);
+	for (const node of nodes) for (const attribute of ARIA_IDREF_ATTRIBUTES) {
+		let refs = desiredRefsFor(node, false);
+		if (refs === void 0 || !refs.has(attribute)) {
+			if (!adopt) continue;
+			const raw = node.getAttribute(attribute);
+			if (raw === null) continue;
+			const roots = ownedPrefixes(host, node, raw, owners);
+			if (!raw.split(/\s+/).some((token) => isOwnedToken(token, roots))) continue;
+			refs = desiredRefsFor(node, true);
+			refs.set(attribute, {
+				value: raw,
+				adopted: true,
+				managed: false,
+				machineValue: void 0
+			});
+		}
+		const state = refs.get(attribute);
+		if (state === void 0) continue;
+		writeAriaRef(node, attribute, state.value, host, owners);
+	}
+}
+/** The id an ARIA relation points at. */
+function targetId(scope, target) {
+	if (target === void 0) return void 0;
+	if ("id" in target) return target.id;
+	if ("parts" in target) {
+		const ids = target.parts.map((ref) => scope.id(ref.part, ref.slot));
+		return ids.length > 0 ? ids.join(" ") : void 0;
+	}
+	return scope.id(target.part, target.slot);
+}
+/** A part the user cannot act on. */
+function ariaDisabled(state) {
+	return { "aria-disabled": state };
+}
+/** A part that is not in the page for a reader. */
+function ariaHidden(state) {
+	return { "aria-hidden": state };
+}
+/** A part whose value is not valid. */
+function ariaInvalid(state) {
+	return { "aria-invalid": state };
+}
+/** A prop's truth, as an ARIA state: only true states anything. */
+function ariaFlag(value) {
+	return value ? true : void 0;
+}
+/** Whether a part must be filled in. */
+function ariaRequired(state) {
+	return { "aria-required": state };
+}
+/** The element that names a part. */
+function ariaLabelledBy(scope, target) {
+	return { "aria-labelledby": targetId(scope, target) };
+}
+/** A control that opens a region. */
+function disclosureTrigger(scope, init) {
+	return {
+		..."expanded" in init ? { "aria-expanded": init.expanded } : {},
+		..."hasPopup" in init ? { "aria-haspopup": init.hasPopup } : {},
+		..."controls" in init ? { "aria-controls": targetId(scope, init.controls) } : {}
+	};
+}
+/** A surface that holds rows. */
+function listSurface(scope, init) {
+	return {
+		..."labelledBy" in init ? { "aria-labelledby": targetId(scope, init.labelledBy) } : {},
+		..."activeDescendant" in init ? { "aria-activedescendant": targetId(scope, init.activeDescendant) } : {},
+		..."multiSelectable" in init ? { "aria-multiselectable": init.multiSelectable } : {},
+		..."required" in init ? { "aria-required": init.required } : {},
+		..."readOnly" in init ? { "aria-readonly": init.readOnly } : {}
+	};
+}
+/** A row inside a set. */
+function optionRow(init) {
+	return {
+		..."selected" in init ? { "aria-selected": init.selected } : {},
+		..."checked" in init ? { "aria-checked": init.checked } : {},
+		..."posInSet" in init ? { "aria-posinset": init.posInSet } : {},
+		..."setSize" in init ? { "aria-setsize": init.setSize } : {},
+		..."level" in init ? { "aria-level": init.level } : {},
+		..."disabled" in init ? ariaDisabled(init.disabled) : {}
+	};
+}
+// ../../packages/runtime/src/runtime/scope/element.ts
+/** Props are properties, not attributes; string attributes land in the same live prop. */
+/** One parser per declared prop type; an attribute lands in the same live prop a property write reaches. */
+var attrParsers = {
+	bool: (value) => coerceBool(value, false),
+	string: (value) => coerceString(value),
+	int: (value) => coerceInt(value, void 0),
+	"string[]": (value) => coerceJsonArray(value, []),
+	"object[]": (value) => coerceObjectArrayItems(coerceJsonArray(value, []), [])
 };
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
-var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
-var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
-var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
-var _commit_callbacks, _discard_callbacks, _pending, _blocking_pending, _deferred, _scheduled, _new_effects, _dirty_reactions, _skipped_branches, _unskipped_branches, _decrement_queued, _Batch_instances, is_deferred_fn, is_skipped_fn, resolve_fn, process_fn, traverse_fn, find_earlier_batch_fn, intersects_fn, merge_fn, defer_effects_fn, commit_fn, unlink_fn, _a, _anchor, _hydrate_open, _props, _children, _effect, _main_effect, _pending_effect, _failed_effect, _offscreen_fragment, _local_pending_count, _pending_count, _pending_count_update_queued, _dirty_reactions2, _effect_pending, _effect_pending_subscriber, _Boundary_instances, hydrate_resolved_content_fn, hydrate_failed_content_fn, create_reset_fn, is_destroyed_fn, hydrate_pending_content_fn, render_fn, resolve_fn2, run_fn, update_pending_count_fn, handle_error_fn, _b;
-const DEV = false;
+/** Host-written prop names, vs coerced defaults (the controlled/uncontrolled split). */
+var authoredProps$1 = /* @__PURE__ */ new WeakMap();
+/** Each element's connection scope, entered by work running after the build. */
+var elementScopes = /* @__PURE__ */ new WeakMap();
+/** Per-element prop writers, so `writeProp` reaches names with no declared accessor. */
+var writers = /* @__PURE__ */ new WeakMap();
+function ownerElement(node) {
+	for (let current = node; current !== null; current = current.parentElement) if (elementScopes.has(current)) return current;
+}
+/** The scope of the element owning `node` (a bag spread on an inner node belongs there). */
+function scopeOf(node) {
+	const owner = ownerElement(node);
+	return owner === void 0 ? void 0 : elementScopes.get(owner);
+}
+/** Run `fn` in the owning element's scope; a detached fragment has none and runs as-is. */
+function runInElement(el, fn) {
+	const owner = scopeOf(el);
+	return owner === void 0 ? fn() : owner.run(fn);
+}
+function hostOfPart(node) {
+	return ownerElement(node) ?? node;
+}
+function authoredFor(el) {
+	let set = authoredProps$1.get(el);
+	if (!set) authoredProps$1.set(el, set = /* @__PURE__ */ new Set());
+	return set;
+}
+/** Per-tag counters for generated ids: uniqueness per load is what part-id scoping needs. */
+var idCounters = /* @__PURE__ */ new Map();
+/** A unique id for a `tag` instance, used when the author sets no `id`. */
+function uniqueId(tag) {
+	const next = (idCounters.get(tag) ?? 0) + 1;
+	idCounters.set(tag, next);
+	return `${tag}-${next}`;
+}
+/** Register `tag`; `build` runs in the element's scope on every connection. */
+function define(tag, spec) {
+	if (typeof customElements === "undefined" || typeof HTMLElement === "undefined") return;
+	const propNames = spec.props ?? [];
+	const propNameSet = new Set(propNames);
+	const parsers = spec.attributes ?? {};
+	const observed = {};
+	for (const [prop, parser] of Object.entries(parsers)) {
+		observed[prop] = {
+			prop,
+			parser
+		};
+		const lower = prop.toLowerCase();
+		if (lower !== prop) observed[lower] = {
+			prop,
+			parser
+		};
+		const kebab = prop.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+		if (kebab !== prop && kebab !== lower) observed[kebab] = {
+			prop,
+			parser
+		};
+	}
+	const stores = /* @__PURE__ */ new WeakMap();
+	function storeFor(el) {
+		let store = stores.get(el);
+		if (!store) stores.set(el, store = /* @__PURE__ */ new Map());
+		return store;
+	}
+	function seedProps(el) {
+		const store = storeFor(el);
+		for (const name of propNames) if (!store.has(name)) store.set(name, signal(void 0));
+	}
+	function propFor(el, name) {
+		const store = storeFor(el);
+		let value = store.get(name);
+		if (!value) store.set(name, value = signal(void 0));
+		return value;
+	}
+	function propsFor(el) {
+		return new Proxy({}, {
+			get: (_target, key) => typeof key === "string" ? propFor(el, key)() : void 0,
+			has: (_target, key) => typeof key === "string" && storeFor(el).has(key),
+			ownKeys: () => {
+				const store = storeFor(el);
+				const out = [];
+				for (const name of propNames) {
+					const sig = store.get(name);
+					if (sig !== void 0 && sig() !== void 0) out.push(name);
+				}
+				for (const name of store.keys()) if (!propNameSet.has(name)) out.push(name);
+				return out;
+			},
+			getOwnPropertyDescriptor: () => ({
+				configurable: true,
+				enumerable: true
+			})
+		});
+	}
+	class Component extends HTMLElement {
+		#scope;
+		constructor() {
+			super();
+			for (const name of propNames) {
+				const own = Object.getOwnPropertyDescriptor(this, name);
+				if (own === void 0 || own.get !== void 0 || own.set !== void 0) continue;
+				const value = own.value;
+				delete this[name];
+				authoredFor(this).add(name);
+				propFor(this, name)(coerceWrite(name, value));
+			}
+			writers.set(this, (name, next) => {
+				authoredFor(this).add(name);
+				propFor(this, name)(coerceWrite(name, next));
+			});
+		}
+		connectedCallback() {
+			if (this.#scope !== void 0) return;
+			if (this.style.display === "") {
+				const view = this.ownerDocument.defaultView;
+				if ((typeof view?.getComputedStyle === "function" ? view.getComputedStyle(this).display : "inline") === "inline") this.style.display = "block";
+			}
+			const owner = scope(this.parentElement !== null ? scopeOf(this.parentElement) : void 0);
+			this.#scope = owner;
+			elementScopes.set(this, owner);
+			const table = createScopeTable(owner, this);
+			for (const [attr, entry] of Object.entries(observed)) {
+				if (authoredFor(this).has(entry.prop)) continue;
+				if (!this.hasAttribute(attr)) continue;
+				authoredFor(this).add(entry.prop);
+				propFor(this, entry.prop)(entry.parser(this.getAttribute(attr)));
+			}
+			owner.run(() => {
+				seedProps(this);
+				spec.build({
+					el: this,
+					props: propsFor(this),
+					scope: owner,
+					resolve: (handle) => table.resolve(handle),
+					watch: (handle, factory, name) => {
+						const peers = table.namesOf(handle);
+						if ((name ?? "") === "" && peers.length > 0 && !peers.includes("")) throw new Error(`[spin] ${tag}: two bindings share one machine; pass a binding name`);
+						return table.watch(handle, factory, name);
+					},
+					consume: (handle) => table.consume(handle),
+					authored: (name) => authoredFor(this).has(name)
+				});
+			});
+			adoptAriaRefs(this);
+			observeAriaRefs(this);
+		}
+		disconnectedCallback() {
+			queueMicrotask(() => {
+				if (this.isConnected) return;
+				this.#scope?.dispose();
+				this.#scope = void 0;
+				clearAriaRefs(this);
+			});
+		}
+		attributeChangedCallback(name, _previous, next) {
+			const entry = observed[name];
+			if (entry === void 0) return;
+			authoredFor(this).add(entry.prop);
+			propFor(this, entry.prop)(entry.parser(next));
+		}
+	}
+	/** Coerce a host write by the prop's parser: strings take the attribute grammar; a non-string `object[]` write keeps only plain objects. */
+	function coerceWrite(name, next) {
+		const parser = parsers[name];
+		if (parser === void 0) return next;
+		if (typeof next === "string") return parser(next);
+		if (parser !== attrParsers["object[]"]) return next;
+		return coerceObjectArrayItems(next, []);
+	}
+	for (const name of propNames) Object.defineProperty(Component.prototype, name, {
+		get() {
+			return propFor(this, name)();
+		},
+		set(next) {
+			authoredFor(this).add(name);
+			propFor(this, name)(coerceWrite(name, next));
+		},
+		configurable: true,
+		enumerable: true
+	});
+	Object.defineProperty(Component, "observedAttributes", {
+		value: Object.keys(observed),
+		configurable: true
+	});
+	if (customElements.get(tag) !== void 0) return;
+	customElements.define(tag, Component);
+}
+// ../../packages/runtime/src/runtime/component/ids.ts
+/** Focus a part by id: a missing node is a no-op, never a throw (the
+* element may not be in the document). */
+function focuser(id) {
+	return (part, slot) => {
+		if (typeof document === "undefined") return;
+		document.getElementById(id(part, slot))?.focus({ preventScroll: true });
+	};
+}
+/** Measure a part by id: a missing node reports null, never a throw (the
+* element may not be in the document yet). Framework-core owned, so defs and
+* bags read geometry through this instead of touching `document` directly;
+* the node resolves through the same identity path `focuser` uses. */
+function measurer(id) {
+	return (part, slot) => {
+		if (typeof document === "undefined") return null;
+		const node = document.getElementById(id(part, slot));
+		if (!(node instanceof Element)) return null;
+		try {
+			return node.getBoundingClientRect();
+		} catch {
+			return null;
+		}
+	};
+}
+function ids(name, id) {
+	const root = id.startsWith(`${name}:`) ? id : `${name}:${id}`;
+	return (part, slot) => {
+		if (part === "") return root;
+		return slot === void 0 || slot === null ? `${root}:${part}` : `${root}:${part}:${String(slot)}`;
+	};
+}
+// ../../packages/runtime/src/runtime/machine/fsm/machine.ts
+/** Config-first FSM forked from @xstate/fsm 2.1.0 (MIT, © Stately); headless — no props, markup, or DOM. */
+var INIT = { type: "xstate.init" };
+function stateOf(value, context) {
+	return {
+		value,
+		context,
+		matches: (v) => v === value
+	};
+}
+/** `Array.isArray` does not narrow a readonly array, so the test is named. */
+function isList(value) {
+	return Array.isArray(value);
+}
+var EMPTY = [];
+function normalize(entry) {
+	if (entry === void 0) return EMPTY;
+	return (isList(entry) ? entry : [entry]).flatMap((candidate) => {
+		if (typeof candidate === "string") return [{
+			target: candidate,
+			cond: void 0,
+			assign: void 0
+		}];
+		if (candidate === null || typeof candidate !== "object") return [];
+		return [{
+			target: candidate.target,
+			cond: candidate.cond,
+			assign: candidate.assign
+		}];
+	});
+}
+function isMatch(candidate, ctx, event) {
+	return candidate.cond === void 0 || candidate.cond(ctx, event);
+}
+/** Apply assigns in order; each sees the context the previous one wrote. Malformed entries are skipped. */
+function fold(assigns, startContext, event) {
+	if (assigns === void 0 || startContext === void 0 || startContext === null) return startContext;
+	let context = startContext;
+	for (const entry of assigns) {
+		const assign = typeof entry === "function" ? entry : entry?.assign;
+		if (typeof assign !== "function") continue;
+		context = {
+			...context,
+			...assign(context, event)
+		};
+	}
+	return context;
+}
+function createMachine(spec) {
+	const compile = (on) => {
+		const table = /* @__PURE__ */ new Map();
+		for (const [name, entry] of Object.entries(on ?? {})) table.set(name, normalize(entry));
+		return table;
+	};
+	const config = {
+		...spec.id === void 0 ? {} : { id: spec.id },
+		initial: spec.initial,
+		context: spec.context,
+		...spec.on === void 0 ? {} : { on: spec.on },
+		states: spec.states ?? {}
+	};
+	const rootTable = compile(spec.on);
+	const stateTables = /* @__PURE__ */ new Map();
+	for (const [stateName, stateDef] of Object.entries(spec.states ?? {})) stateTables.set(stateName, compile(stateDef?.on));
+	const initial = fold(config.states[config.initial]?.entry, config.context ?? {}, INIT);
+	return {
+		config,
+		fields: spec.fields ?? {},
+		initialState: {
+			value: config.initial,
+			context: initial,
+			matches: (v) => v === config.initial
+		},
+		transition(stateOrValue, eventOrType) {
+			const event = eventOrType;
+			const from = typeof stateOrValue === "string" ? stateOf(stateOrValue, config.context ?? {}) : stateOrValue ?? stateOf(config.initial, config.context ?? {});
+			const current = from.value;
+			const ctx = from.context ?? config.context ?? {};
+			const name = event?.type;
+			if (typeof name !== "string") return stateOf(current, ctx);
+			const stateDef = config.states[current];
+			const empty = EMPTY;
+			const tiers = [stateTables.get(current)?.get(name) ?? empty, rootTable.get(name) ?? empty];
+			const applyAssign = (assign, start) => fold(assign === void 0 ? void 0 : isList(assign) ? assign : [assign], start, event);
+			for (const list of tiers) for (const candidate of list) {
+				const { target, assign } = candidate;
+				if (!isMatch(candidate, ctx, event)) continue;
+				if (target === void 0) return {
+					value: current,
+					context: applyAssign(assign, ctx),
+					matches: (v) => v === current
+				};
+				const nextDef = config.states[target];
+				const written = applyAssign(assign, fold(stateDef?.exit, ctx, event));
+				return {
+					value: target,
+					context: fold(nextDef?.entry, written, event),
+					matches: (v) => v === target
+				};
+			}
+			return stateOf(current, ctx);
+		}
+	};
+}
+function interpret(machine) {
+	let rawState = machine.initialState.value;
+	let rawContext = { ...machine.initialState.context };
+	let stopped = false;
+	const stateSig = signal(rawState);
+	const fieldSignals = /* @__PURE__ */ new Map();
+	const reactiveContext = {};
+	const ensureField = (key, initialValue) => {
+		let sig = fieldSignals.get(key);
+		if (sig !== void 0) return sig;
+		sig = signal(initialValue);
+		fieldSignals.set(key, sig);
+		Object.defineProperty(reactiveContext, key, {
+			enumerable: true,
+			configurable: true,
+			get() {
+				return sig();
+			},
+			set(next) {
+				const rec = rawContext;
+				if (!Object.is(rec[key], next)) {
+					rec[key] = next;
+					sig(next);
+				}
+			}
+		});
+		return sig;
+	};
+	for (const [key, val] of Object.entries(rawContext)) ensureField(key, val);
+	const commitState = (nextValue, nextContext) => {
+		batch(() => {
+			if (nextValue !== rawState) {
+				rawState = nextValue;
+				stateSig(nextValue);
+			}
+			const prevRec = rawContext;
+			const nextRec = nextContext;
+			rawContext = { ...nextContext };
+			for (const key of Object.keys(prevRec)) if (!(key in nextRec)) {
+				fieldSignals.delete(key);
+				delete reactiveContext[key];
+			}
+			for (const key of Object.keys(nextRec)) {
+				const val = nextRec[key];
+				const sig = fieldSignals.get(key);
+				if (sig === void 0) ensureField(key, val);
+				else if (!Object.is(prevRec[key], val)) sig(val);
+			}
+		});
+	};
+	const stateView = {
+		get value() {
+			return stateSig();
+		},
+		get context() {
+			return reactiveContext;
+		},
+		matches: (v) => stateSig() === v
+	};
+	const service = {
+		setContext(patch) {
+			commitState(rawState, {
+				...rawContext,
+				...patch
+			});
+		},
+		send(event) {
+			if (stopped) return;
+			const next = untrack$1(() => machine.transition({
+				value: rawState,
+				context: rawContext,
+				matches: (v) => v === rawState
+			}, event));
+			commitState(next.value, next.context);
+		},
+		start(next) {
+			stopped = false;
+			if (next !== void 0) {
+				const value = typeof next === "string" ? next : next?.value;
+				if (typeof value !== "string") return service;
+				const context = typeof next === "string" ? machine.initialState.context : next.context ?? machine.initialState.context;
+				const seeded = fold(machine.config.states[value]?.entry, context, INIT);
+				commitState(value, seeded);
+			} else commitState(machine.initialState.value, machine.initialState.context);
+			return service;
+		},
+		stop() {
+			stopped = true;
+			return service;
+		},
+		get state() {
+			return stateView;
+		},
+		get stopped() {
+			return stopped;
+		}
+	};
+	return service;
+}
+// ../../packages/runtime/src/runtime/component/define.ts
+/** Present (`""`) when the condition holds and absent (`undefined`) otherwise. */
+function dataAttr(value) {
+	return value ? "" : void 0;
+}
+/** True when a keystroke is part of an active IME composition session. */
+function isComposing(event) {
+	return event.isComposing === true || event.keyCode === 229;
+}
+// ../../packages/runtime/src/runtime/directives/bind.ts
+var COMMENT_NODE = 8;
+var TEXT_NODE = 3;
+var BG_RE = /^bg-(.+)$/;
+/** Resolve strings/condition-objects to a class string. Last write wins per CSS-property family, so `["px-2", {"px-4": on}]` never strands both. */
+function classOf(classes) {
+	const out = [];
+	const keys = [];
+	const groupOf = (core) => {
+		let match;
+		if (core.startsWith("u-")) {
+			const cut = core.indexOf("_", 2);
+			if (cut > 2) return `u:${core.slice(2, cut)}`;
+		}
+		if (BG_RE.exec(core) !== null) return "bg";
+		if (/^text-(left|center|right|justify|start|end)$/.exec(core) !== null) return "text-align";
+		if (/^text-(.+)$/.exec(core) !== null) return "text-color";
+		if (/^type-(.+)$/.exec(core) !== null) return "type";
+		if (/^opacity-\d+$/.exec(core) !== null) return "opacity";
+		if (/^cursor-(.+)$/.exec(core) !== null) return "cursor";
+		if (/^-?scale-(.+)$/.exec(core) !== null) return "scale";
+		if (/^-?rotate-(.+)$/.exec(core) !== null) return "rotate";
+		if (/^shadow(?:-(.+))?$/.exec(core) !== null) return "shadow";
+		if (/^rounded(?:-(none|sm|md|lg|xl|2xl|3xl|full))?$/.exec(core) !== null) return "rounded";
+		if (/^border(?:-(0|2|4|8))?$/.exec(core) !== null) return "border-width";
+		if (/^border-(solid|dashed|dotted|double|none)$/.exec(core) !== null) return "border-style";
+		if (/^border-(?!t$|r$|b$|l$|x$|y$|s$|e$|t-|r-|b-|l-|x-|y-|s-|e-)(.+)$/.exec(core) !== null) return "border-color";
+		match = /^(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|w|h|min-w|max-w|min-h|max-h|z)-(.+)$/.exec(core);
+		if (match !== null) return match[1];
+		if (/^(block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden)$/.exec(core) !== null) return "display";
+		if (/^(static|relative|absolute|fixed|sticky)$/.exec(core) !== null) return "position";
+		return null;
+	};
+	const push = (text) => {
+		for (const token of text.split(/\s+/)) {
+			if (token.length === 0) continue;
+			const cut = token.lastIndexOf(":");
+			const variant = cut === -1 ? "" : token.slice(0, cut + 1);
+			const core = cut === -1 ? token : token.slice(cut + 1);
+			const group = groupOf(core);
+			if (group === null) {
+				out.push(token);
+				keys.push(null);
+				continue;
+			}
+			const conflictKey = variant + group;
+			const fill = BG_RE.exec(core)?.[1];
+			for (let index = out.length - 1; index >= 0; index--) if (keys[index] === conflictKey) {
+				if (fill !== void 0 && group === "bg" && (fill === "surface" || fill.startsWith("surface-") || fill === "transparent")) {
+					const prevFill = BG_RE.exec(out[index].slice(variant.length))?.[1];
+					if (prevFill !== void 0) {
+						const inkKey = `${variant}text-on-${prevFill}`;
+						const at = out.indexOf(inkKey);
+						if (at !== -1) {
+							out.splice(at, 1);
+							keys.splice(at, 1);
+							if (at <= index) index -= 1;
+						}
+					}
+				}
+				out.splice(index, 1);
+				keys.splice(index, 1);
+			}
+			out.push(token);
+			keys.push(conflictKey);
+		}
+	};
+	const part = (value) => {
+		if (typeof value === "string") {
+			push(value);
+			return;
+		}
+		if (Array.isArray(value)) {
+			for (const item of value) part(item);
+			return;
+		}
+		if (value !== null && typeof value === "object") for (const [name, condition] of Object.entries(value)) {
+			if (!condition) continue;
+			push(name);
+		}
+	};
+	part(classes);
+	return out.join(" ");
+}
+function bindAttr(el, name, get) {
+	let last = Symbol("init");
+	effect$1(() => {
+		const v = get();
+		if (Object.is(v, last)) return;
+		last = v;
+		if (v === void 0 || v === null || v === false) el.removeAttribute(name);
+		else if (v === true) el.setAttribute(name, "");
+		else el.setAttribute(name, String(v));
+	});
+}
+var projectedSlots = /* @__PURE__ */ new WeakMap();
+function projectSlots(el) {
+	const cached = projectedSlots.get(el);
+	if (cached !== void 0) {
+		for (const node of [...el.childNodes]) {
+			if (node.nodeType === COMMENT_NODE) continue;
+			el.removeChild(node);
+		}
+		return cached;
+	}
+	const groups = /* @__PURE__ */ new Map();
+	for (const node of [...el.childNodes]) {
+		if (node.nodeType === COMMENT_NODE) continue;
+		const name = node instanceof Element ? node.getAttribute("slot") ?? "" : "";
+		const group = groups.get(name);
+		if (group !== void 0) group.push(node);
+		else groups.set(name, [node]);
+		el.removeChild(node);
+	}
+	for (const [name, list] of groups) if (list.every((node) => node.nodeType === TEXT_NODE && (node.textContent ?? "").trim() === "")) groups.delete(name);
+	projectedSlots.set(el, groups);
+	return groups;
+}
+// ../../packages/runtime/src/runtime/component/synthesize.ts
+/** Resolve a part style config against active variant predicates using `classOf` eviction. */
+function resolvePartStyle(style, variants) {
+	if (style === void 0) return void 0;
+	const parts = [];
+	if (style.base !== void 0) parts.push(style.base);
+	if (variants !== void 0) for (const [key, active] of Object.entries(variants)) {
+		if (!active) continue;
+		const entry = style[key];
+		if (entry !== void 0) parts.push(entry);
+	}
+	if (parts.length === 0) return void 0;
+	const resolved = classOf(parts);
+	return resolved.length > 0 ? resolved : void 0;
+}
+function isStyleConfig(value, variantsFn, view) {
+	if (!isRecord(value)) return false;
+	let variantKeys;
+	for (const key of Object.keys(value)) {
+		if (key === "base") continue;
+		if (variantsFn === void 0) return false;
+		if (variantKeys === void 0) try {
+			variantKeys = variantsFn(view, void 0);
+		} catch {
+			return false;
+		}
+		if (!Object.hasOwn(variantKeys, key)) return false;
+	}
+	return true;
+}
+function styleHasVariantKeys(style) {
+	for (const key of Object.keys(style)) if (key !== "base") return true;
+	return false;
+}
+function attachPartClass(bag, cls) {
+	if (cls === void 0) return bag;
+	const existing = typeof bag["class"] === "string" ? bag["class"] : void 0;
+	const merged = existing === void 0 ? cls : classOf([existing, cls]);
+	if (merged.length === 0) return bag;
+	const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(bag));
+	copy["class"] = merged;
+	return copy;
+}
+/** Host-written predicate carrier: tells a live prop from a coerced default. */
+function authoredProps(props) {
+	return (name) => {
+		const predicate = props()["@@authored"];
+		return typeof predicate === "function" ? predicate(name) : false;
+	};
+}
+/** A callback prop, when the host wrote a function for it. */
+function pickCallback(props, name) {
+	const value = props[name];
+	return typeof value === "function" ? value : void 0;
+}
+function applyContract(svc, fields, props, authored, cursor, send) {
+	if (Object.keys(fields).length === 0) return {
+		moved: false,
+		events: []
+	};
+	const parsed = props();
+	const context = svc.state.context;
+	const events = [];
+	let moved = false;
+	for (const [field, contract] of Object.entries(fields)) {
+		const raw = parsed[field];
+		if (raw === void 0 || raw === null) continue;
+		if (!authored(field)) continue;
+		if (Object.is(cursor.get(field), raw)) continue;
+		cursor.set(field, raw);
+		if (contract.event === void 0) {
+			const value = contract.parse === void 0 ? raw : contract.parse(raw);
+			if (context[field] !== value) {
+				svc.setContext({ [field]: value });
+				moved = true;
+			}
+			continue;
+		}
+		const event = {
+			type: contract.event,
+			[field]: raw
+		};
+		events.push(event);
+		moved = true;
+		send(event);
+	}
+	return {
+		moved,
+		events
+	};
+}
+var sameWatch = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** Bridge for attach-backed components: the attach api is the template surface, unchanged. */
+function createAttachBridge(attach, root) {
+	let apiCache;
+	const apiOf = () => apiCache ??= attach(root());
+	return {
+		api: new Proxy({}, {
+			get: (_target, key) => Reflect.get(apiOf(), key),
+			has: (_target, key) => Reflect.has(apiOf(), key),
+			ownKeys: () => Reflect.ownKeys(apiOf()),
+			getOwnPropertyDescriptor: (_target, key) => {
+				const descriptor = Reflect.getOwnPropertyDescriptor(apiOf(), key);
+				return descriptor === void 0 ? void 0 : {
+					...descriptor,
+					configurable: true
+				};
+			}
+		}),
+		dispose: () => {}
+	};
+}
+function defineComponent(def) {
+	const segments = /* @__PURE__ */ new Map();
+	for (const [key, partDef] of Object.entries(def.parts)) segments.set(key, partDef.id ?? key);
+	for (const [key, slotDef] of Object.entries(def.slots ?? {})) segments.set(key, slotDef.id ?? key);
+	const createBridge = (props, root = () => {
+		throw new Error("[spin] bridge needs a root element");
+	}, id) => {
+		if (def.attach !== void 0) return createAttachBridge(def.attach.attach, root);
+		if (def.machine === void 0) throw new Error(`[spin] ${def.name} has no machine`);
+		const owner = scope();
+		const lastContract = /* @__PURE__ */ new Map();
+		const lastWatched = /* @__PURE__ */ new Map();
+		const authored = authoredProps(props);
+		const names = ids(def.name, id);
+		const resolveId = (part, slot) => names(segments.get(part) ?? part, slot);
+		const focusPart = focuser(names);
+		const measurePart = measurer(names);
+		let machine;
+		const machineOf = () => {
+			if (machine !== void 0) return machine;
+			const resolved = resolveTwins(props(), authored);
+			const args = def.args === void 0 ? resolved : def.args(resolved);
+			machine = def.machine(args, authored);
+			return machine;
+		};
+		const refresh = (svc) => {
+			if (def.scalars === void 0 && def.scalarsOf === void 0) return false;
+			const parsed = props();
+			const writable = svc.state.context;
+			const patch = {};
+			if (def.scalarsOf !== void 0) {
+				const merge = def.scalarsOf(parsed, authored);
+				for (const [key, value] of Object.entries(merge)) if (writable[key] !== value) patch[key] = value;
+			} else for (const name of def.scalars ?? []) {
+				if (parsed[name] === null || parsed[name] === void 0) continue;
+				if (writable[name] !== parsed[name]) patch[name] = parsed[name];
+			}
+			if (Object.keys(patch).length === 0) return false;
+			svc.setContext(patch);
+			return true;
+		};
+		const readCallbacks = () => {
+			const raw = props();
+			const out = {};
+			for (const event of Object.values(def.events)) {
+				const found = pickCallback(raw, event.prop);
+				if (found !== void 0) out[event.prop] = found;
+			}
+			return out;
+		};
+		const notify = (svc, callbacks, kind, event, beforeSnapshot, parsed, source) => {
+			const context = svc.state.context;
+			const state = svc.state.value;
+			for (const [name, defEvent] of Object.entries(def.events)) {
+				if (defEvent.on === "commit" && kind !== "commit") continue;
+				const watched = defEvent.watch(context, state);
+				const last = lastWatched.get(name);
+				lastWatched.set(name, watched);
+				if (defEvent.select !== void 0) {
+					const before = beforeSnapshot?.context;
+					if (event === void 0 || before === void 0) continue;
+					const beforeState = beforeSnapshot?.state ?? state;
+					const payload = defEvent.select(event, before, context, {
+						was: beforeState,
+						is: state
+					}, source);
+					if (payload !== null) {
+						if (Array.isArray(payload)) for (const report of payload) callbacks[defEvent.prop]?.(report);
+						else callbacks[defEvent.prop]?.(payload);
+					}
+					continue;
+				}
+				if (defEvent.on !== "commit" && last !== void 0 && sameWatch(last, watched)) continue;
+				callbacks[defEvent.prop]?.(defEvent.detail(watched, event, parsed, context));
+			}
+		};
+		let service;
+		const transmit = (event) => {
+			const svc = ensureService();
+			refresh(svc);
+			const before = {
+				context: { ...svc.state.context },
+				state: svc.state.value
+			};
+			svc.send(event);
+			def.settled?.({
+				event,
+				before,
+				after: {
+					context: svc.state.context,
+					state: svc.state.value
+				},
+				props: props(),
+				root,
+				id: resolveId,
+				focus: focusPart,
+				measure: measurePart,
+				send: (report) => send(report)
+			});
+			return {
+				svc,
+				before
+			};
+		};
+		const kindOf = (type) => def.commitEvents?.includes(type) === true ? "commit" : "move";
+		const send = (event) => {
+			const { svc, before } = transmit(event);
+			notify(svc, readCallbacks(), kindOf(event.type), event, before, props());
+		};
+		const ensureService = () => {
+			if (service !== void 0) return service;
+			const startState = typeof def.start === "function" ? def.start(props(), authored) : def.start;
+			service = owner.run(() => {
+				const svc = interpret(machineOf()).start(startState);
+				refresh(svc);
+				return svc;
+			});
+			for (const event of def.establish?.(props(), authored) ?? []) transmit(event);
+			notify(service, {}, "move", void 0, void 0, props());
+			return service;
+		};
+		const dispatch = (event) => {
+			send(def.dispatch !== void 0 ? def.dispatch(event, props()) : event);
+		};
+		let disposed = false;
+		let api;
+		let mounted = false;
+		const ensureConnect = () => {
+			if (api !== void 0) return api;
+			const svc = ensureService();
+			const built = {};
+			for (const [name, command] of Object.entries(def.commands)) {
+				if (command.view !== void 0) {
+					const view = command.view;
+					built[name] = (...args) => view({
+						args,
+						id: resolveId,
+						focus: focusPart,
+						measure: measurePart,
+						root
+					});
+					continue;
+				}
+				const toEvent = command.event;
+				built[name] = (...args) => dispatch(toEvent(args, svc.state.context, resolveId));
+			}
+			for (const [name, reader] of Object.entries(def.readers ?? {})) Object.defineProperty(built, name, {
+				get: () => reader.read(svc.state.context, svc.state.value, props(), root),
+				enumerable: true
+			});
+			if (def.readers?.["state"] === void 0) Object.defineProperty(built, "state", {
+				get: () => svc.state.value,
+				enumerable: true
+			});
+			for (const [name, method] of Object.entries(def.methods ?? {})) built[name] = (...args) => method.call(svc.state.context, svc.state.value, args, props(), resolveId);
+			const liveProps = new Proxy({}, {
+				get: (_target, key) => props()[key],
+				has: (_target, key) => typeof key === "string" && key in props()
+			});
+			const viewFor = (slot) => {
+				const view = {
+					props: liveProps,
+					context: svc.state.context,
+					root,
+					id: resolveId,
+					measure: measurePart,
+					send: dispatch,
+					attr: dataAttr,
+					slot
+				};
+				Object.defineProperty(view, "state", {
+					get: () => svc.state.value,
+					enumerable: true
+				});
+				return view;
+			};
+			const baseView = viewFor(void 0);
+			const zeroArgBags = /* @__PURE__ */ new Map();
+			for (const [part, partDef] of Object.entries(def.parts)) {
+				const cap = `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`;
+				const segment = partDef.id ?? part;
+				const buildPart = (...callArgs) => {
+					let raw;
+					let style;
+					if (callArgs.length >= 2) {
+						raw = callArgs[0];
+						style = callArgs[1];
+					} else if (callArgs.length === 1) {
+						const first = callArgs[0];
+						if (isStyleConfig(first, partDef.variants, baseView)) style = first;
+						else raw = first;
+					}
+					if (raw === void 0) {
+						let cached = zeroArgBags.get(part);
+						if (cached === void 0) {
+							const run = computed(() => ({
+								id: resolveId(part === "root" ? "" : part),
+								"data-scope": def.name,
+								"data-part": segment,
+								...partDef.attrs === void 0 ? {} : partDef.attrs(baseView, void 0)
+							}));
+							cached = () => run();
+							zeroArgBags.set(part, cached);
+						}
+						const bag = cached();
+						if (style === void 0) return bag;
+						const variants = partDef.variants !== void 0 && styleHasVariantKeys(style) ? partDef.variants(baseView, void 0) : void 0;
+						return attachPartClass(bag, resolvePartStyle(style, variants));
+					}
+					const stamped = {
+						id: resolveId(part === "root" ? "" : part),
+						"data-scope": def.name,
+						"data-part": segment
+					};
+					const view = viewFor(raw);
+					const bag = partDef.attrs === void 0 ? stamped : {
+						...stamped,
+						...partDef.attrs(view, raw)
+					};
+					if (style === void 0) return bag;
+					const variants = partDef.variants !== void 0 && styleHasVariantKeys(style) ? partDef.variants(view, raw) : void 0;
+					return attachPartClass(bag, resolvePartStyle(style, variants));
+				};
+				built[cap] = buildPart;
+			}
+			for (const [slotName, slotDef] of Object.entries(def.slots ?? {})) {
+				const cap = `${slotName[0]?.toUpperCase() ?? ""}${slotName.slice(1)}`;
+				const segment = slotDef.id ?? slotName;
+				const buildSlot = (slot, ...callArgs) => {
+					const view = viewFor(slot);
+					const argOrStyle = callArgs[0];
+					const hasExplicitStyle = callArgs.length >= 2;
+					const attrArg = hasExplicitStyle ? argOrStyle : void 0;
+					const style = hasExplicitStyle ? callArgs[1] : isStyleConfig(argOrStyle, slotDef.variants, view) ? argOrStyle : void 0;
+					const attrs = slotDef.attrs(view, attrArg);
+					const bag = slotDef.stamp === false ? attrs : {
+						"data-scope": def.name,
+						"data-part": segment,
+						...attrs
+					};
+					if (style === void 0) return bag;
+					return attachPartClass(bag, resolvePartStyle(style, slotDef.variants !== void 0 && styleHasVariantKeys(style) ? slotDef.variants(view, attrArg) : void 0));
+				};
+				built[cap] = buildSlot;
+				const indexesMemo = computed(() => slotDef.indexes(svc.state.context, props()));
+				built[`get${cap}Indexes`] = () => indexesMemo();
+			}
+			api = built;
+			if (!mounted) {
+				mounted = true;
+				def.mounted?.({
+					props: props(),
+					root,
+					id: resolveId,
+					focus: focusPart,
+					measure: measurePart
+				});
+			}
+			return api;
+		};
+		owner.run(() => effect$1(() => {
+			props();
+			untrack$1(() => {
+				const svc = ensureService();
+				const beforeContext = {
+					context: { ...svc.state.context },
+					state: svc.state.value
+				};
+				refresh(svc);
+				const syncResult = applyContract(svc, machineOf().fields, props, authored, lastContract, (event) => transmit(event));
+				const parsed = props();
+				const reconciled = [];
+				const derivedMoved = def.reconcile?.({
+					context: svc.state.context,
+					state: svc.state.value,
+					parsed,
+					authored,
+					send: (event) => {
+						const typed = event;
+						reconciled.push(typed);
+						transmit(typed);
+					}
+				}) ?? false;
+				for (const event of syncResult.events) notify(svc, readCallbacks(), kindOf(event.type), event, beforeContext, props());
+				if (reconciled.length > 0) {
+					const last = reconciled[reconciled.length - 1];
+					if (last !== void 0) notify(svc, readCallbacks(), kindOf(last.type), last, beforeContext, props(), "reconcile");
+				}
+				if (syncResult.events.length === 0 && reconciled.length === 0 && derivedMoved) notify(svc, readCallbacks(), "commit", void 0, beforeContext, props());
+			});
+		}));
+		return {
+			api: new Proxy({}, {
+				get: (_target, key) => Reflect.get(ensureConnect(), key),
+				has: (_target, key) => Reflect.has(ensureConnect(), key),
+				ownKeys: () => Reflect.ownKeys(ensureConnect()),
+				getOwnPropertyDescriptor: (_target, key) => {
+					const descriptor = Reflect.getOwnPropertyDescriptor(ensureConnect(), key);
+					if (descriptor === void 0) return void 0;
+					return {
+						...descriptor,
+						configurable: true
+					};
+				}
+			}),
+			dispose: () => {
+				if (disposed) return;
+				disposed = true;
+				service?.stop();
+				owner.dispose();
+			}
+		};
+	};
+	const events = {};
+	for (const [name, event] of Object.entries(def.events)) events[name] = {
+		on: event.prop,
+		detail: (change) => change
+	};
+	const fieldSet = new Set(Object.keys(def.elementProps ?? {}));
+	for (const event of Object.values(def.events)) fieldSet.add(event.prop);
+	const attributes = {};
+	for (const [key, parser] of Object.entries(def.elementProps ?? {})) if (parser !== null) attributes[key] = parser;
+	const manifest = {
+		parts: def.attach?.parts ?? Object.keys(def.parts),
+		slots: Object.keys(def.slots ?? {}),
+		readers: def.attach !== void 0 ? [...def.attach.readers ?? []] : [...Object.keys(def.readers ?? {}), ...def.readers?.["state"] === void 0 ? ["state"] : []],
+		methods: def.attach?.methods ?? Object.keys(def.methods ?? {}),
+		commands: def.attach?.commands ?? Object.keys(def.commands ?? {}),
+		events: Object.keys(def.events ?? {})
+	};
+	const component = (_args) => {
+		throw new Error(`[spin] ${def.name}() is a <script> binding compiled by spin-components; use ${def.name}.createBridge() for imperative bridges`);
+	};
+	Object.defineProperty(component, "name", { value: def.name });
+	return Object.assign(component, {
+		fields: [...fieldSet],
+		elementProps: Object.keys(def.elementProps ?? {}),
+		attributes,
+		createBridge,
+		commands: def.attach?.commands ? [...def.attach.commands] : Object.keys(def.commands),
+		events,
+		manifest
+	});
+}
+// ../../packages/runtime/src/runtime/actions/action.ts
+/**
+* Wrap an action so its setup does not track reactive reads: whatever the
+* action reads at mount must not subscribe the surrounding effect. Params
+* still flow through `update`, re-run by `runAction`'s effect.
+*/
+function createAction(fn) {
+	return (node, param) => untrack$1(() => fn(node, param) ?? void 0);
+}
+/**
+* Attach an action with full lifecycle. The compiler target for
+* `use:name={param}` and for bag-carried `use:` entries.
+*
+* The param is a thunk, not a value: an action that wanted it once would be
+* a reaction to a value, and reactive re-params are the whole point. A
+* missing thunk runs the action exactly once with `undefined`.
+*
+* The setup effect is owned by the surrounding scope, so it — and the
+* destroy cleanup — release when the component unmounts. An action that
+* outlived its element would be a leak nothing else can see; the scope is
+* what makes that impossible rather than unlikely.
+*
+* A non-function is inert rather than fatal: a directive that threw because
+* an action was not found would take the tree down, which tells an author
+* less than a behavior that simply did not happen.
+*/
+function runAction(node, action, paramThunk) {
+	if (typeof action !== "function") return;
+	let result;
+	let started = false;
+	effect$1(() => {
+		const param = paramThunk === void 0 ? void 0 : paramThunk();
+		if (!started) {
+			started = true;
+			result = action(node, param) ?? void 0;
+		} else result?.update?.(param);
+	});
+	own(() => {
+		result?.destroy?.();
+	});
+}
+// ../../packages/runtime/src/runtime/actions/form-control.ts
+var formControl = createAction((node, param) => {
+	const stops = [];
+	let observer;
+	const reportFieldset = (fieldset) => {
+		param?.onDisabledChange?.(fieldset !== null && fieldset.disabled);
+	};
+	const onReset = (event) => {
+		event.preventDefault();
+		param?.onFormReset?.();
+	};
+	queueMicrotask(() => {
+		const fieldset = node.closest("fieldset");
+		const form = node.closest("form");
+		reportFieldset(fieldset);
+		if (fieldset !== null && typeof MutationObserver === "function") {
+			observer = new MutationObserver(() => reportFieldset(fieldset));
+			observer.observe(fieldset, {
+				attributes: true,
+				attributeFilter: ["disabled"]
+			});
+		}
+		if (form !== null) {
+			form.addEventListener("reset", onReset);
+			stops.push(() => form.removeEventListener("reset", onReset));
+		}
+	});
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			observer?.disconnect();
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/anchor.ts
+var anchor = createAction((node, param) => {
+	let current = param;
+	let last;
+	const resolveAnchor = () => {
+		const bound = typeof current?.anchor === "function" ? current.anchor() : current?.anchor;
+		return bound instanceof Element ? bound : node.previousElementSibling;
+	};
+	const resolveHost = () => node instanceof HTMLElement ? node.offsetParent ?? node.parentElement : null;
+	const measure = () => {
+		const anchorEl = resolveAnchor();
+		if (!(anchorEl instanceof HTMLElement)) return;
+		if (!(node instanceof HTMLElement)) return;
+		const topLayer = (() => {
+			try {
+				return node.matches(":popover-open");
+			} catch {
+				return false;
+			}
+		})();
+		const host = topLayer ? null : resolveHost();
+		if (!topLayer && host === null) return;
+		const gap = current?.offset ?? 8;
+		const want = current?.placement ?? "bottom";
+		const anchorRect = anchorEl.getBoundingClientRect();
+		const hostRect = host?.getBoundingClientRect();
+		const hostLeft = hostRect?.left ?? 0;
+		const hostTop = hostRect?.top ?? 0;
+		const hostBottom = hostRect?.bottom ?? globalThis.innerHeight ?? 0;
+		const panelHeight = node.offsetHeight;
+		const panelWidth = node.offsetWidth;
+		const viewportBottom = Number.isFinite(globalThis.innerHeight) ? globalThis.innerHeight : hostBottom;
+		const roomBelow = Math.max(hostBottom - anchorRect.bottom - gap, viewportBottom - anchorRect.bottom - gap);
+		const roomAbove = Math.max(anchorRect.top - hostTop - gap, anchorRect.top - gap);
+		const hostRight = hostRect?.right ?? globalThis.innerWidth ?? 0;
+		const viewportRight = Number.isFinite(globalThis.innerWidth) ? globalThis.innerWidth : hostRight;
+		const roomRight = Math.max(hostRight, viewportRight) - anchorRect.right - gap;
+		const hostLeftEdge = hostRect?.left ?? 0;
+		const viewportLeftRoom = Number.isFinite(globalThis.innerWidth) ? anchorRect.left : 0;
+		const roomLeft = Math.max(anchorRect.left - hostLeftEdge, viewportLeftRoom) - gap;
+		const horizontal = want === "left" || want === "right";
+		const placement = horizontal ? want === "right" ? roomRight < panelWidth && roomLeft > roomRight ? "left" : "right" : roomLeft < panelWidth && roomRight > roomLeft ? "right" : "left" : want === "bottom" ? roomBelow < panelHeight && roomAbove > roomBelow ? "top" : "bottom" : roomAbove < panelHeight && roomBelow > roomAbove ? "bottom" : "top";
+		const viewportWidth = globalThis.innerWidth;
+		const shiftX = (x) => {
+			if (!Number.isFinite(viewportWidth) || !Number.isFinite(panelWidth)) return x;
+			const viewX = hostLeft + x;
+			const overflowRight = viewX + panelWidth + gap - viewportWidth;
+			if (overflowRight > 0) return Math.max(-hostLeft + gap, x - overflowRight);
+			const overflowLeft = gap - viewX;
+			if (overflowLeft > 0) return x + overflowLeft;
+			return x;
+		};
+		const shiftY = (y) => {
+			if (!Number.isFinite(viewportBottom) || !Number.isFinite(panelHeight)) return y;
+			const overflowBottom = hostTop + y + panelHeight + gap - viewportBottom;
+			if (overflowBottom > 0) y -= overflowBottom;
+			const overflowTop = gap - (hostTop + y);
+			if (overflowTop > 0) y += overflowTop;
+			return y;
+		};
+		const geometry = horizontal ? {
+			x: placement === "right" ? anchorRect.right - hostLeft + gap : anchorRect.left - hostLeft - panelWidth - gap,
+			y: shiftY(anchorRect.top - hostTop + (anchorRect.height - panelHeight) / 2),
+			w: anchorRect.width,
+			h: anchorRect.height,
+			placement
+		} : {
+			x: shiftX(anchorRect.left - hostLeft),
+			y: placement === "bottom" ? anchorRect.bottom - hostTop + gap : anchorRect.top - hostTop - panelHeight - gap,
+			w: anchorRect.width,
+			h: anchorRect.height,
+			placement
+		};
+		const key = `${geometry.x},${geometry.y},${geometry.w},${geometry.h},${panelWidth},${panelHeight},${geometry.placement}`;
+		if (key === last) return;
+		last = key;
+		if (node instanceof HTMLElement) {
+			if (node.style.position === "") node.style.position = topLayer ? "fixed" : "absolute";
+			node.style.left = `${geometry.x}px`;
+			node.style.top = `${geometry.y}px`;
+			node.style.minWidth = current?.matchWidth ?? true ? `${geometry.w}px` : "";
+		}
+		current?.onGeometry?.(geometry);
+	};
+	const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => measure()) : void 0;
+	ro?.observe(node);
+	const scrollRoot = node.ownerDocument;
+	const onScroll = () => measure();
+	const onResize = () => measure();
+	const view = scrollRoot.defaultView;
+	scrollRoot.addEventListener("scroll", onScroll, {
+		capture: true,
+		passive: true
+	});
+	view?.addEventListener("resize", onResize);
+	measure();
+	const visibly = () => {
+		if (!(node instanceof HTMLElement)) return false;
+		if (node.hasAttribute("hidden")) return false;
+		try {
+			if (node.closest("[hidden]") !== null) return false;
+		} catch {
+			return false;
+		}
+		return true;
+	};
+	let shown = visibly();
+	const Mutation = (node.ownerDocument?.defaultView)?.MutationObserver ?? (typeof MutationObserver === "function" ? MutationObserver : void 0);
+	const watcher = Mutation !== void 0 ? new Mutation(() => {
+		const now = visibly();
+		if (now && !shown) measure();
+		shown = now;
+	}) : void 0;
+	if (watcher !== void 0 && node instanceof HTMLElement) {
+		watcher.observe(node, {
+			attributes: true,
+			attributeFilter: ["hidden"]
+		});
+		watcher.observe(node.parentElement ?? node.ownerDocument.documentElement, {
+			attributes: true,
+			attributeFilter: ["hidden"],
+			subtree: true
+		});
+	}
+	return {
+		update: (next) => {
+			current = next;
+			measure();
+		},
+		destroy: () => {
+			ro?.disconnect();
+			watcher?.disconnect();
+			scrollRoot.removeEventListener("scroll", onScroll, true);
+			view?.removeEventListener("resize", onResize);
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/drag.ts
+/** The handle's direction, read where the gesture is reported: direction
+* is platform truth (inherited, settable above the component), so it is
+* read at gesture time, never stored, never passed as a prop. */
+var directionOf = (node) => {
+	try {
+		return node.ownerDocument?.defaultView?.getComputedStyle(node).direction === "rtl" ? "rtl" : "ltr";
+	} catch {
+		return "ltr";
+	}
+};
+/** The handle's box, read where the gesture is reported: a handle that
+* measures itself is the action's job, not the caller's. */
+var boxOf = (node) => {
+	if (typeof node.getBoundingClientRect !== "function") return null;
+	try {
+		return node.getBoundingClientRect();
+	} catch {
+		return null;
+	}
+};
+var drag = createAction((node, param) => {
+	let originX = 0;
+	let originY = 0;
+	let pointerId = -1;
+	let captured = false;
+	let stop;
+	const end = (cancelled) => {
+		stop?.();
+		stop = void 0;
+		if (captured) {
+			captured = false;
+			const release = node.releasePointerCapture;
+			if (typeof release === "function") try {
+				release.call(node, pointerId);
+			} catch {}
+		}
+		param?.onEnd?.({ cancelled });
+	};
+	const arm = (event) => {
+		if (stop !== void 0) return;
+		if (param?.enabled === false) return;
+		if (event.button !== 0) return;
+		const target = event.target;
+		const control = target instanceof Element ? target.closest("button, a, input, select, textarea") : null;
+		if (control !== null && control !== node && node.contains(control)) return;
+		if (param?.preventDefault !== false) event.preventDefault();
+		if (param?.stopPropagation === true) event.stopPropagation();
+		originX = event.clientX;
+		originY = event.clientY;
+		pointerId = event.pointerId;
+		const press = {
+			altKey: event.altKey,
+			shiftKey: event.shiftKey,
+			ctrlKey: event.ctrlKey,
+			metaKey: event.metaKey,
+			x: event.clientX,
+			y: event.clientY,
+			pointerId: event.pointerId,
+			pressure: event.pressure,
+			target,
+			rect: boxOf(node),
+			direction: directionOf(node)
+		};
+		if (param?.capture !== false) {
+			const capture = node.setPointerCapture;
+			if (typeof capture === "function") try {
+				capture.call(node, event.pointerId);
+				captured = true;
+			} catch {}
+		}
+		param?.onStart?.(press);
+		const doc = node.ownerDocument;
+		const onMove = (moveEvent) => {
+			if (param?.preventDefault !== false) moveEvent.preventDefault();
+			param?.onMove?.({
+				altKey: moveEvent.altKey || press.altKey,
+				shiftKey: moveEvent.shiftKey || press.shiftKey,
+				x: moveEvent.clientX,
+				y: moveEvent.clientY,
+				pointerId: moveEvent.pointerId,
+				pressure: moveEvent.pressure,
+				target: moveEvent.target,
+				rect: boxOf(node),
+				direction: directionOf(node),
+				dx: moveEvent.clientX - originX,
+				dy: moveEvent.clientY - originY
+			});
+		};
+		const onUp = () => end(false);
+		const onKey = (keyEvent) => {
+			if (keyEvent.key !== "Escape") return;
+			if (param?.cancelOnEscape === false) return;
+			end(true);
+		};
+		doc.addEventListener("pointermove", onMove);
+		doc.addEventListener("pointerup", onUp);
+		doc.addEventListener("keydown", onKey);
+		stop = () => {
+			doc.removeEventListener("pointermove", onMove);
+			doc.removeEventListener("pointerup", onUp);
+			doc.removeEventListener("keydown", onKey);
+		};
+	};
+	node.addEventListener("pointerdown", arm);
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			end(true);
+			node.removeEventListener("pointerdown", arm);
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/hover-delay.ts
+/** Listen with automatic removal on destroy. Shared with the index's own actions. */
+function listen$1(node, type, handler) {
+	const listener = (event) => handler(event);
+	node.addEventListener(type, listener);
+	return () => node.removeEventListener(type, listener);
+}
+var hoverDelay = createAction((node, param) => {
+	let openTimer;
+	let closeTimer;
+	const clearOpen = () => {
+		clearTimeout(openTimer);
+		openTimer = void 0;
+	};
+	const clearClose = () => {
+		clearTimeout(closeTimer);
+		closeTimer = void 0;
+	};
+	const enter = (event) => {
+		if (event.pointerType === "touch") return;
+		clearClose();
+		if (openTimer !== void 0 || param?.onOpen === void 0) return;
+		const delay = param?.openDelay ?? 150;
+		if (delay <= 0) {
+			param?.onOpen?.();
+			return;
+		}
+		openTimer = setTimeout(() => {
+			openTimer = void 0;
+			param?.onOpen?.();
+		}, delay);
+	};
+	const leave = () => {
+		clearOpen();
+		if (closeTimer !== void 0 || param?.onClose === void 0) return;
+		const delay = param?.closeDelay ?? 100;
+		if (delay <= 0) {
+			param?.onClose?.();
+			return;
+		}
+		closeTimer = setTimeout(() => {
+			closeTimer = void 0;
+			param?.onClose?.();
+		}, delay);
+	};
+	const stops = [listen$1(node, "pointerenter", enter), listen$1(node, "pointerleave", leave)];
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			clearOpen();
+			clearClose();
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/observe.ts
+var observe = createAction((node, param) => {
+	if (typeof MutationObserver !== "function") return;
+	const filter = param?.attributes ?? [];
+	const observer = new MutationObserver((records) => {
+		for (const record of records) {
+			if (record.type === "attributes") {
+				param?.onAttributes?.(node);
+				continue;
+			}
+			for (const removed of record.removedNodes) if (removed instanceof Element) param?.onRemove?.(removed);
+		}
+	});
+	observer.observe(node, {
+		childList: true,
+		attributes: true,
+		attributeFilter: [...filter]
+	});
+	param?.onAttach?.();
+	return { destroy: () => observer.disconnect() };
+});
+// ../../packages/runtime/src/runtime/actions/scroll-into-view.ts
+var scrollIntoView = (_node, param) => {
+	let last;
+	const reveal = (next) => {
+		const id = next?.activeId() ?? "";
+		if (id.length === 0) {
+			if (last !== void 0) {
+				for (const list of _node.querySelectorAll("[role=\"group\"]")) list.scrollTop = 0;
+				last = void 0;
+			}
+			return;
+		}
+		if (id === last) return;
+		last = id;
+		if (next?.reveal !== void 0) {
+			next.reveal();
+			return;
+		}
+		const target = document.getElementById(id);
+		if (!(target instanceof HTMLElement)) return;
+		target.scrollIntoView({
+			block: next?.edge ?? "nearest",
+			inline: "nearest"
+		});
+	};
+	reveal(param);
+	return {
+		update: (next) => reveal(next),
+		destroy: () => {
+			last = void 0;
+		}
+	};
+};
+// ../../packages/runtime/src/runtime/actions/interact-outside.ts
+var FOCUSABLE = "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),details,[tabindex]:not([tabindex=\"-1\"])";
+var makeEvent = (type, originalEvent, target) => {
+	const event = {
+		type,
+		detail: {
+			originalEvent,
+			contextmenu: originalEvent.type === "contextmenu" || originalEvent.button === 2,
+			focusable: target instanceof Element && target.matches(FOCUSABLE),
+			target
+		},
+		defaultPrevented: false
+	};
+	event.preventDefault = () => {
+		event.defaultPrevented = true;
+	};
+	return event;
+};
+var interactOutside = createAction((node, param) => {
+	const excluded = (target) => {
+		if (!(target instanceof Element)) return false;
+		if (target.getAttribute("aria-controls") === node.id) return true;
+		return (param?.exclude?.() ?? []).some((el) => el !== null && (el === target || el.contains(target)));
+	};
+	const isOutside = (target) => {
+		if (!(target instanceof Element)) return false;
+		if (!target.isConnected) return false;
+		if (node.contains(target)) return false;
+		return !excluded(target);
+	};
+	const report = (type, originalEvent, target) => {
+		const event = makeEvent(type, originalEvent, target);
+		if (type === "pointerdown") param?.onPointerDownOutside?.(event);
+		else param?.onFocusOutside?.(event);
+		param?.onInteractOutside?.(event);
+	};
+	let pointerInFlight = false;
+	const onPointerDown = (event) => {
+		pointerInFlight = true;
+		const release = () => {
+			pointerInFlight = false;
+		};
+		document.addEventListener("pointerup", release, { once: true });
+		if (isOutside(event.target)) report("pointerdown", event, event.target);
+	};
+	const onFocusIn = (event) => {
+		if (pointerInFlight) return;
+		if (isOutside(event.target)) report("focus", event, event.target);
+	};
+	const stops = [];
+	const arm = () => {
+		document.addEventListener("pointerdown", onPointerDown, true);
+		document.addEventListener("focusin", onFocusIn, true);
+		stops.push(() => document.removeEventListener("pointerdown", onPointerDown, true));
+		stops.push(() => document.removeEventListener("focusin", onFocusIn, true));
+	};
+	const frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => arm()) : null;
+	if (frame === null) arm();
+	return {
+		update: (next) => {
+			param = next;
+		},
+		destroy: () => {
+			if (frame !== null) cancelAnimationFrame(frame);
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/select-options.ts
+var selectOptions = createAction((node, param) => {
+	if (param === void 0) return;
+	const select = node;
+	/** The sync, run at mount and again on every param change. */
+	const apply = (current) => {
+		const wanted = current.rows;
+		const existing = [...select.options].map((option) => option.value);
+		if (!(existing.length === wanted.length && existing.every((value, index) => value === wanted[index]?.value))) {
+			select.replaceChildren();
+			for (const row of wanted) {
+				const option = document.createElement("option");
+				option.value = row.value;
+				option.textContent = row.label;
+				select.append(option);
+			}
+		}
+		if (current.multiple) for (const option of [...select.options]) option.selected = current.value.includes(option.value);
+		else select.value = current.value[0] ?? "";
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/select-focus.ts
+var selectFocus = createAction((node, param) => {
+	if (param === void 0) return;
+	const apply = (current) => {
+		if (!current.open) return;
+		const active = node.getRootNode() instanceof ShadowRoot ? null : document.activeElement;
+		if (active instanceof Node && node.contains(active)) return;
+		node.focus?.();
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/date-picker-focus.ts
+var datePickerFocus = createAction((node, param) => {
+	if (param === void 0) return;
+	const apply = (current) => {
+		if (!current.open) return;
+		const active = document.activeElement;
+		if (active instanceof Node && node.contains(active)) return;
+		document.getElementById(current.cellId)?.focus?.();
+	};
+	apply(param);
+	return { update: apply };
+});
+// ../../packages/runtime/src/runtime/actions/infinite-scroll.ts
+var infiniteScroll = createAction((node, param) => {
+	let intersecting = false;
+	let enabled = param?.enabled !== false;
+	const report = () => {
+		if (!enabled || !intersecting) return;
+		param?.onLoadMore?.();
+	};
+	let stops = [];
+	const visibility = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+		intersecting = entries.some((entry) => entry.isIntersecting);
+		report();
+	}, { threshold: 0 }) : void 0;
+	visibility?.observe(node);
+	const content = node.parentElement;
+	const sizing = typeof ResizeObserver === "function" && content !== null ? new ResizeObserver(() => report()) : void 0;
+	if (content !== null) sizing?.observe(content);
+	stops = [() => visibility?.disconnect(), () => sizing?.disconnect()];
+	return {
+		update: (next) => {
+			param = next;
+			enabled = next?.enabled !== false;
+			report();
+		},
+		destroy: () => {
+			for (const stop of stops) stop();
+		}
+	};
+});
+// ../../packages/runtime/src/runtime/actions/toast-actions.ts
+/** Toast timers as actions, never machine state: dismissal and remove clocks per row. */
+var toastTimer = createAction((_node, param) => {
+	let armed = false;
+	let start = 0;
+	let runFor = 0;
+	let timer;
+	let ready = false;
+	const clearClock = () => {
+		clearTimeout(timer);
+		timer = void 0;
+	};
+	const arm = (ms) => {
+		clearClock();
+		start = Date.now();
+		runFor = ms;
+		armed = true;
+		timer = setTimeout(() => {
+			timer = void 0;
+			armed = false;
+			param?.onTimeout();
+		}, ms);
+	};
+	const stop = () => {
+		const elapsed = Date.now() - start;
+		clearClock();
+		armed = false;
+		if (runFor > elapsed) param?.onPause(runFor - elapsed);
+	};
+	const beat = () => {
+		if (ready) return;
+		ready = true;
+		param?.onReady();
+	};
+	/** The entry beat lands one frame after the row attaches, so the browser
+	* has painted the pre-enter state and the transition has something to
+	* animate from. An environment with no frame clock beats immediately. */
+	const schedule = () => {
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(beat);
+		else beat();
+	};
+	/** A clock that never elapses — a loading toast, or no limit at all. */
+	const clockable = (ms) => Number.isFinite(ms) && ms > 0;
+	if (param !== void 0) {
+		if (param.paused || !clockable(param.remaining)) armed = false;
+		else arm(param.remaining);
+		schedule();
+	}
+	return {
+		update: (next) => {
+			if (next === void 0) return;
+			if (next.dismissing) {
+				if (armed) stop();
+				clearClock();
+				timer = setTimeout(() => {
+					timer = void 0;
+					next.onRemove();
+				}, next.removeDelay);
+				return;
+			}
+			if (next.paused) {
+				if (armed) stop();
+				return;
+			}
+			if (!clockable(next.remaining)) {
+				clearClock();
+				armed = false;
+				return;
+			}
+			if (!armed || runFor !== next.remaining) arm(next.remaining);
+		},
+		destroy: clearClock
+	};
+});
+/**
+* The measurement half. A ResizeObserver reports the row's own box, so the
+* stack's offsets come from a height the element actually has rather than
+* from a measurement the machine guesses.
+*/
+var toastRow = createAction((node, param) => {
+	if (typeof ResizeObserver !== "function") return;
+	const measure = () => {
+		const height = node.offsetHeight;
+		if (height > 0) param?.onHeight(height);
+	};
+	const observer = new ResizeObserver(measure);
+	observer.observe(node);
+	return { destroy: () => observer.disconnect() };
+});
+/**
+* The region's document reflexes — the `trackHotKeyPress` and
+* `trackDocumentVisibility` effects. Both are listeners on the document,
+* which is what an action is for: the element it is attached to is the
+* region, and the only thing it does with it is focus it.
+*/
+var toastRegion = createAction((node, param) => {
+	const onKeyDown = (event) => {
+		const keys = param?.hotkey ?? [];
+		if (keys.length === 0) return;
+		if (!keys.every((key) => isModifier(key) ? event.getModifierState(key.slice(0, -3)) : event.code === key)) return;
+		event.preventDefault();
+		if (node instanceof HTMLElement) node.focus();
+	};
+	const onVisibility = () => {
+		param?.onIdleChange(document.visibilityState === "hidden");
+	};
+	document.addEventListener("keydown", onKeyDown, { capture: true });
+	if (param?.pauseOnPageIdle !== false) document.addEventListener("visibilitychange", onVisibility);
+	return { destroy: () => {
+		document.removeEventListener("keydown", onKeyDown, { capture: true });
+		document.removeEventListener("visibilitychange", onVisibility);
+	} };
+});
+/** A hotkey entry is a modifier name when it reads as one. */
+function isModifier(key) {
+	return key === "altKey" || key === "ctrlKey" || key === "metaKey" || key === "shiftKey";
+}
+// ../../packages/runtime/src/runtime/actions/index.ts
+/** Shipped actions: mutate only the node, write no visual styles, release everything in `destroy`. */
+function listen(target, type, handler, capture = false) {
+	target.addEventListener(type, handler, { capture });
+	return () => target.removeEventListener(type, handler, { capture });
+}
+/**
+* The registry: the `use:` vocabulary. Machines and markup reference
+* actions BY NAME from this table; nothing else resolves.
+*/
+var ACTIONS = {
+	anchor,
+	drag,
+	"hover-delay": hoverDelay,
+	dismissable: createAction((node, param) => {
+		const outside = (event) => {
+			const target = event.target;
+			if (target && node.contains(target)) return;
+			if (param?.excludeId !== void 0 && target instanceof Element) {
+				const excluded = node.ownerDocument.getElementById(param.excludeId);
+				if (excluded !== null && excluded.contains(target)) return;
+			}
+			if (param?.excludeParent === true) {
+				const parent = node.parentElement;
+				if (parent !== null && target instanceof Element && parent.contains(target)) return;
+			}
+			param?.onOutside?.(event);
+		};
+		const escape = (event) => {
+			if (event.key === "Escape") param?.onEscape?.();
+		};
+		let cancelArm = () => {};
+		let stopDoc;
+		if (param?.armedByFrame === false) stopDoc = listen(document, "pointerdown", outside, true);
+		else {
+			const raf = requestAnimationFrame(() => {
+				stopDoc = listen(document, "pointerdown", outside, true);
+			});
+			cancelArm = () => cancelAnimationFrame(raf);
+		}
+		const stopKey = listen(document, "keydown", escape);
+		return { destroy: () => {
+			cancelArm();
+			stopDoc?.();
+			stopKey();
+		} };
+	}),
+	autoplay: createAction((_node, param) => {
+		let current;
+		let interval = 0;
+		let timer;
+		const clear = () => {
+			clearInterval(timer);
+			timer = void 0;
+		};
+		const update = (next) => {
+			current = next;
+			const pace = next === void 0 || next.enabled === false ? 0 : next.interval ?? 3e3;
+			if (pace === interval) return;
+			clear();
+			interval = pace;
+			if (interval > 0) {
+				let tick = 0;
+				timer = setInterval(() => current?.onTick?.(++tick), interval);
+			}
+		};
+		update(param);
+		return {
+			update,
+			destroy: clear
+		};
+	}),
+	"hover-intent": createAction((node, param) => {
+		let timer;
+		let opened = false;
+		const clear = () => {
+			clearTimeout(timer);
+			timer = void 0;
+		};
+		const enter = (event) => {
+			if (event.pointerType !== "mouse") return;
+			const delay = param?.delay ?? 200;
+			if (delay <= 0 || param?.onOpen === void 0) return;
+			clear();
+			timer = setTimeout(() => {
+				timer = void 0;
+				opened = true;
+				param?.onOpen?.();
+			}, delay);
+		};
+		const leave = () => {
+			clear();
+			if (!opened) return;
+			opened = false;
+			param?.onClose?.();
+		};
+		const stops = [listen(node, "pointerenter", enter), listen(node, "pointerleave", leave)];
+		return {
+			update: (next) => {
+				param = next;
+			},
+			destroy: () => {
+				clear();
+				for (const stop of stops) stop();
+			}
+		};
+	}),
+	"long-press": createAction((node, param) => {
+		let timer;
+		const clear = () => {
+			clearTimeout(timer);
+			timer = void 0;
+		};
+		const arm = (event) => {
+			if (event.pointerType === "mouse") return;
+			const delay = param?.delay ?? 700;
+			if (delay <= 0 || param?.onPress === void 0) return;
+			clear();
+			const point = {
+				x: event.clientX,
+				y: event.clientY
+			};
+			timer = setTimeout(() => {
+				timer = void 0;
+				param?.onPress?.(point);
+			}, delay);
+		};
+		const cancel = () => {
+			if (timer === void 0) return;
+			clear();
+			param?.onCancel?.();
+		};
+		const stops = [
+			listen(node, "pointerdown", arm),
+			listen(node, "pointerup", cancel),
+			listen(node, "pointermove", cancel),
+			listen(node, "pointercancel", cancel)
+		];
+		return {
+			update: (next) => {
+				param = next;
+			},
+			destroy: () => {
+				clear();
+				for (const stop of stops) stop();
+			}
+		};
+	}),
+	"drag-scroll": createAction((node, param) => {
+		let startX = 0;
+		let startScroll = 0;
+		let lastX = 0;
+		let lastAt = 0;
+		let dragging = false;
+		const down = (event) => {
+			dragging = true;
+			startX = lastX = event.clientX;
+			startScroll = node.scrollLeft;
+			lastAt = performance.now();
+			param?.onDragStart?.();
+		};
+		const move = (event) => {
+			if (!dragging) return;
+			node.scrollLeft = startScroll - (event.clientX - startX);
+			lastX = event.clientX;
+			lastAt = performance.now();
+		};
+		const up = () => {
+			if (!dragging) return;
+			dragging = false;
+			const dt = performance.now() - lastAt;
+			param?.onDragEnd?.(dt > 0 ? (lastX - startX) / dt : 0);
+		};
+		const stops = [
+			listen(node, "pointerdown", down),
+			listen(document, "pointermove", move),
+			listen(document, "pointerup", () => up())
+		];
+		return { destroy: () => stops.forEach((s) => s()) };
+	}),
+	intersect: createAction((node, param) => {
+		if (typeof IntersectionObserver !== "function") return;
+		const observer = new IntersectionObserver((entries) => {
+			param?.onVisibility?.(entries.some((entry) => entry.isIntersecting));
+		}, { threshold: param?.threshold ?? .5 });
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}),
+	"resize-observer": createAction((node, param) => {
+		if (typeof ResizeObserver !== "function") return;
+		const observer = new ResizeObserver((entries) => {
+			const box = entries[0]?.contentRect;
+			if (box) param?.onResize?.(box);
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}),
+	"form-control": formControl,
+	observe,
+	"scroll-into-view": scrollIntoView,
+	"interact-outside": interactOutside,
+	"select-options": selectOptions,
+	"select-focus": selectFocus,
+	"date-picker-focus": datePickerFocus,
+	"infinite-scroll": infiniteScroll,
+	"toast-timer": toastTimer,
+	"toast-row": toastRow,
+	"toast-region": toastRegion
+};
+// ../../packages/runtime/src/runtime/directives/for.ts
+function bindFor(opts) {
+	const { anchor, items, key, render } = opts;
+	let cells = [];
+	let index = /* @__PURE__ */ new Map();
+	let last;
+	let stopped = false;
+	const sync = (list) => {
+		if (stopped) return;
+		const host = anchor.parentNode;
+		if (host === null) return;
+		const doc = host.ownerDocument;
+		const active = doc?.activeElement ?? null;
+		const hadFocus = active !== null && host.contains(active) ? active : null;
+		const next = Array.from({ length: list.length });
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i];
+			const k = key(item, i);
+			const bucket = index.get(k);
+			const hit = bucket !== void 0 && bucket.at < bucket.cells.length ? bucket.cells[bucket.at++] : void 0;
+			if (hit !== void 0) {
+				hit.item = item;
+				next[i] = hit;
+			} else {
+				const owner = scope();
+				const rendered = untrack$1(() => owner.run(() => render(item, i)));
+				const nodes = [...rendered.nodes];
+				for (const n of nodes) host.insertBefore(n, anchor);
+				next[i] = {
+					key: k,
+					item,
+					rendered,
+					nodes,
+					owner
+				};
+			}
+		}
+		const alive = new Set(next);
+		const dead = cells.filter((cell) => !alive.has(cell));
+		let cursor = anchor;
+		for (let idx = next.length - 1; idx >= 0; idx--) {
+			const cell = next[idx];
+			if (cell.nodes.length === 0) continue;
+			for (let k = cell.nodes.length - 1; k >= 0; k--) {
+				const n = cell.nodes[k];
+				if (n.parentNode !== host) host.insertBefore(n, cursor);
+				else if (n.nextSibling !== cursor) host.insertBefore(n, cursor);
+				cursor = n;
+			}
+		}
+		for (let i = 0; i < next.length; i++) {
+			const cell = next[i];
+			cell.rendered.update?.(cell.item, i);
+		}
+		cells = next;
+		const rebuilt = /* @__PURE__ */ new Map();
+		for (const cell of next) {
+			const bucket = rebuilt.get(cell.key);
+			if (bucket === void 0) rebuilt.set(cell.key, {
+				cells: [cell],
+				at: 0
+			});
+			else bucket.cells.push(cell);
+		}
+		index = rebuilt;
+		for (const cell of dead) {
+			for (const n of cell.nodes) if (n.parentNode === host) host.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		if (hadFocus !== null && doc !== null && doc.activeElement !== hadFocus && hadFocus.isConnected && typeof hadFocus.focus === "function") hadFocus.focus();
+	};
+	const listOwner = scope();
+	listOwner.run(() => effect$1(() => {
+		const v = items();
+		if (v !== last) {
+			last = v;
+			sync(v ?? []);
+		}
+	}));
+	const stop = () => {
+		if (stopped) return;
+		stopped = true;
+		listOwner.dispose();
+		for (const cell of cells) {
+			for (const n of cell.nodes) if (n.parentNode !== null) n.parentNode.removeChild(n);
+			cell.rendered.cleanup?.();
+			cell.owner.dispose();
+		}
+		cells = [];
+		index = /* @__PURE__ */ new Map();
+		last = void 0;
+	};
+	try {
+		own(stop);
+	} catch {}
+	return stop;
+}
+// ../../packages/runtime/src/runtime/core/style.ts
+/** Custom properties pass through untouched (case is their name); written to `style` IDL, never the attribute. */
+/** `{ backgroundColor: "red" }` → `"background-color:red;"`. */
+function toStyleString(style) {
+	let out = "";
+	for (const key in style) {
+		const value = style[key];
+		if (value === null || value === void 0) continue;
+		if (!key.startsWith("--")) {
+			const dashed = key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+			out += `${dashed}:${value};`;
+			continue;
+		}
+		out += `${key}:${value};`;
+	}
+	return out;
+}
+// ../../packages/runtime/src/runtime/directives/spread.ts
+/** Properties written through the IDL rather than as content attributes. */
+var ASSIGNABLE = /* @__PURE__ */ new Set([
+	"value",
+	"checked",
+	"selected",
+	"tabIndex"
+]);
+/** DOM spellings lowercasing the bag key misses: `onDoubleClick` never arrives as `ondblclick`. */
+var EVENT_ALIASES = { doubleclick: "dblclick" };
+var accessorHits = /* @__PURE__ */ new WeakMap();
+/**
+* Whether the element declares the name as a writable property. A getter-only
+* property (the DOM's `form`, say) stays on the attribute path: writing throws.
+*/
+var hasAccessor = (el, name) => {
+	if (accessorHits.get(el)?.has(name)) return true;
+	let target = el;
+	while (target !== null) {
+		const desc = Object.getOwnPropertyDescriptor(target, name);
+		if (desc !== void 0) {
+			if (typeof desc.set !== "function") return false;
+			let hits = accessorHits.get(el);
+			if (hits === void 0) accessorHits.set(el, hits = /* @__PURE__ */ new Set());
+			hits.add(name);
+			return true;
+		}
+		target = Object.getPrototypeOf(target);
+	}
+	return false;
+};
+/**
+* One value onto the element: through its accessor when declared, else as an
+* attribute. ARIA states render "true"/"false" explicitly — an empty-string
+* `aria-selected` parses as unset, not true.
+*/
+function writeValue(el, name, value, viaAccessor) {
+	if (viaAccessor) el[name] = value;
+	else if (name.startsWith("aria-") && (value === true || value === false)) el.setAttribute(name, String(value));
+	else if (value === void 0 || value === null || value === false) el.removeAttribute(name);
+	else if (value === true) el.setAttribute(name, "");
+	else el.setAttribute(name, String(value));
+}
+/**
+* Reactive spread application from a live reader. Unlike
+* `bindActionProps`, `on*` function values attach as event listeners.
+*/
+function bindSpread(el, read) {
+	const last = Object.create(null);
+	const attached = /* @__PURE__ */ new Map();
+	const latest = signal({});
+	const attachedActions = /* @__PURE__ */ new Set();
+	const hostClass = el.getAttribute("class") ?? "";
+	let ownsClass = false;
+	effect$1(() => {
+		const props = read();
+		for (const name of Object.keys(last)) if (!(name in props) && !name.startsWith("on")) {
+			delete last[name];
+			if (name === "class" && ownsClass) {
+				ownsClass = false;
+				if (hostClass === "") el.removeAttribute("class");
+				else el.setAttribute("class", hostClass);
+			} else el.removeAttribute(name);
+		}
+		const seen = /* @__PURE__ */ new Set();
+		for (const [name, value] of Object.entries(props)) {
+			if (name.startsWith("on")) {
+				if (typeof value !== "function" || name.length <= 2) continue;
+				const key = name.slice(2).toLowerCase();
+				const type = EVENT_ALIASES[key] ?? key;
+				const listener = value;
+				seen.add(type);
+				if (attached.get(type) !== listener) {
+					const prev = attached.get(type);
+					if (prev !== void 0) el.removeEventListener(type, prev);
+					el.addEventListener(type, listener);
+					attached.set(type, listener);
+				}
+				continue;
+			}
+			if (name.startsWith("use:")) continue;
+			if (isAriaIdrefAttribute(name)) continue;
+			if (Object.is(value, last[name])) continue;
+			last[name] = value;
+			if (name === "class") {
+				ownsClass = true;
+				const incoming = typeof value === "string" ? value : "";
+				const merged = hostClass === "" ? incoming : incoming === "" ? hostClass : classOf([hostClass, incoming]);
+				if (merged === "") el.removeAttribute("class");
+				else el.setAttribute("class", merged);
+			} else if (name === "style") {
+				if (typeof value === "string") el.setAttribute("style", value);
+				else if (value !== null && typeof value === "object") el.setAttribute("style", toStyleString(value));
+				else el.removeAttribute("style");
+			} else writeValue(el, name, value, ASSIGNABLE.has(name) || hasAccessor(el, name));
+		}
+		for (const [type, fn] of attached) if (!seen.has(type)) {
+			el.removeEventListener(type, fn);
+			attached.delete(type);
+		}
+		syncAriaRefs(el, props, hostOfPart(el));
+		latest(props);
+		for (const name of Object.keys(props)) {
+			if (!name.startsWith("use:") || name.length <= 4) continue;
+			if (attachedActions.has(name)) continue;
+			const action = ACTIONS[name.slice(4)];
+			if (typeof action !== "function") continue;
+			attachedActions.add(name);
+			runInElement(el, () => untrack$1(() => runAction(el, action, () => {
+				const entry = latest()[name];
+				return typeof entry === "function" ? entry() : entry;
+			})));
+		}
+	});
+	return () => {};
+}
+// ../../packages/spinnaret/src/values.ts
+var pct = (n) => ({ pct: n });
+var rem = (n) => ({ rem: n });
+var vw = (n) => ({ vw: n });
+var vh = (n) => ({ vh: n });
+var mix = (a, b, percent) => ({ mix: [
+	a,
+	b,
+	percent
+] });
+var blur = (radius) => ({ blur: radius });
+var translate = (x, y) => ({ translate: [x, y] });
+var side = (width, style, color) => ({ side: color === void 0 ? [width, style] : [
+	width,
+	style,
+	color
+] });
+var calcOp = (op) => (...args) => ({ calc: [op, ...args] });
+var add = calcOp("add");
+var sub = calcOp("sub");
+var mul = calcOp("mul");
+var min = calcOp("min");
+var inset = (...args) => ({ clip: {
+	kind: "inset",
+	args
+} });
+var text = (s) => ({ text: s });
+var scale = (x, y) => ({ scaleFn: y === void 0 ? [x] : [x, y] });
+var translateY = (y) => ({ axisFn: ["y", y] });
+var animate = (name, duration, easing, iteration = "infinite") => ({ keyframes: {
+	name,
+	duration,
+	easing,
+	iteration
+} });
+/** Runtime-varying value: the runtime writes the custom property; the
+*  fallback is the static default before the first write. */
+var v = (name, fallback) => fallback === void 0 ? { varRef: name } : {
+	varRef: name,
+	fallback
+};
+var linearGradient = (angle, ...stops) => ({ gradient: {
+	angle,
+	stops
+} });
+var cx = (...parts) => parts.filter((p) => typeof p === "string" && p.length > 0).join(" ");
+/** One icon, one class: `ic-<name>-<style>-<size>`. */
+function icon(name, opts = {}) {
+	return `ic-${name}-${opts.style ?? "outline"}-${opts.size ?? "md"}`;
+}
+/** Discriminant keys of constructed values; anything else object-shaped is a map. */
+var VALUE_MARKERS = /* @__PURE__ */ new Set([
+	"token",
+	"pct",
+	"rem",
+	"em",
+	"vw",
+	"vh",
+	"dvh",
+	"ch",
+	"mix",
+	"blur",
+	"neg",
+	"translate",
+	"axisFn",
+	"scaleFn",
+	"side",
+	"calc",
+	"clip",
+	"text",
+	"keyframes",
+	"flexTriple",
+	"shadowLayer",
+	"gradient",
+	"varRef",
+	"radialGradient",
+	"autoFill",
+	"autoFit"
+]);
+var isValueObject = (node) => {
+	if (typeof node !== "object" || node === null) return false;
+	const keys = Object.keys(node);
+	if (keys.length === 1) return VALUE_MARKERS.has(keys[0]);
+	return keys.length === 2 && keys.includes("varRef") && keys.includes("fallback");
+};
+// ../../packages/spinnaret/src/schema.ts
+function definePrimitive(name, definition) {
+	const fn = ((sel = {}) => {
+		const full = {
+			...definition.defaultVariants,
+			...sel
+		};
+		return [name, ...Object.entries(full).map(([axis, value]) => `${name}--${axis}-${value}`)].join(" ");
+	});
+	fn.definition = definition;
+	fn.primitiveName = name;
+	return fn;
+}
+// ../../packages/spinnaret/src/slots.ts
+/** The root slot is the component itself: bare name, like a plain primitive. */
+var slotName = (name, slot) => slot === "root" ? name : `${name}-${slot}`;
+/** The selection entries a slot declares; undeclared axes never reach it. */
+var declaredEntries = (def, selection) => {
+	const declared = new Set(Object.keys(def.variants ?? {}));
+	return Object.entries(selection).filter(([axis]) => declared.has(axis));
+};
+function defineSlotPrimitive(name, definition) {
+	const fn = ((sel = {}) => {
+		const full = {
+			...definition.defaultVariants,
+			...sel
+		};
+		const out = {};
+		for (const slot of Object.keys(definition.slots)) {
+			const picked = declaredEntries(definition.slots[slot], full);
+			out[slot] = [slotName(name, slot), ...picked.map(([axis, value]) => `${slotName(name, slot)}--${axis}-${value}`)].join(" ");
+		}
+		return out;
+	});
+	fn.definition = definition;
+	fn.primitiveName = name;
+	return fn;
+}
+// ../../packages/spinnaret/src/utilities.ts
+/** Responsive key: `md` media, `@md` nearest container, `@sidebar.md`
+*  named; `max-` inverts to below the breakpoint. Null when malformed. */
+function parseBreakpointKey(key) {
+	if (typeof key !== "string") return null;
+	const split = (raw) => raw.startsWith("max-") ? {
+		breakpoint: raw.slice(4),
+		max: true
+	} : { breakpoint: raw };
+	if (!key.startsWith("@")) return split(key);
+	const rest = key.slice(1);
+	if (rest === "") return null;
+	const dot = rest.indexOf(".");
+	if (dot === -1) return {
+		...split(rest),
+		container: ""
+	};
+	const name = rest.slice(0, dot);
+	const bp = rest.slice(dot + 1);
+	if (name === "" || bp === "" || bp.includes(".")) return null;
+	if (!/^-?[A-Za-z_][\w-]*$/.test(name)) return null;
+	return {
+		...split(bp),
+		container: name
+	};
+}
+var isPlainRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+/** A ui() argument to flat declarations (compiler converts, runtime is
+*  the identity). Not utility-shaped input is rejected by dotted path. */
+function flattenUiProps(props, convert) {
+	const decls = [];
+	const rejected = [];
+	if (!isPlainRecord(props)) return {
+		decls,
+		rejected: ["props"]
+	};
+	const prop = (key, value, state) => {
+		const cond = state === void 0 ? {} : { state };
+		const prefix = state === void 0 ? key : `states.${state}.${key}`;
+		if (isPlainRecord(value) && !isValueObject(value)) {
+			for (const [bp, entry] of Object.entries(value)) {
+				const converted = convert(entry);
+				const path = `${prefix}.${bp}`;
+				if (converted === null) {
+					rejected.push(path);
+					continue;
+				}
+				if (bp === "base") {
+					decls.push({
+						prop: key,
+						value: converted,
+						...cond
+					});
+					continue;
+				}
+				const parsed = parseBreakpointKey(bp);
+				if (parsed === null) {
+					rejected.push(path);
+					continue;
+				}
+				decls.push({
+					prop: key,
+					value: converted,
+					...cond,
+					breakpoint: parsed.breakpoint,
+					...parsed.container === void 0 ? {} : { container: parsed.container },
+					...parsed.max ? { max: true } : {}
+				});
+			}
+			return;
+		}
+		const converted = convert(value);
+		if (converted === null) {
+			rejected.push(prefix);
+			return;
+		}
+		decls.push({
+			prop: key,
+			value: converted,
+			...cond
+		});
+	};
+	for (const [key, value] of Object.entries(props)) {
+		if (key === "states") {
+			if (!isPlainRecord(value)) {
+				rejected.push("states");
+				continue;
+			}
+			for (const [state, decls] of Object.entries(value)) {
+				if (!isPlainRecord(decls)) {
+					rejected.push(`states.${state}`);
+					continue;
+				}
+				for (const [p, v] of Object.entries(decls)) {
+					if (p === "states" || p === "nest" || p === "vars") {
+						rejected.push(`states.${state}.${p}`);
+						continue;
+					}
+					prop(p, v, state);
+				}
+			}
+			continue;
+		}
+		if (key === "nest" || key === "vars") {
+			rejected.push(key);
+			continue;
+		}
+		prop(key, value);
+	}
+	return {
+		decls,
+		rejected
+	};
+}
+/** Raw string safe for a class attribute. `~` doubles first (order is
+*  load-bearing); no other spelling introduces `~`, so distinct strings
+*  never share a name. */
+function encodeString(value) {
+	return value.replace(/~/g, "~~").replace(/\\/g, "~b").replace(/ /g, "~_").replace(/"/g, "~dq").replace(/'/g, "~sq");
+}
+/** One style value, spelled as written: distinct spellings stay distinct
+*  classes. Token refs spell their path bare; `calc` leads with its op
+*  and the axis helpers spell the author's call. */
+function serializeValue(value) {
+	if (typeof value === "string") return encodeString(value);
+	if (typeof value === "number") return String(value);
+	if (Array.isArray(value)) return value.map(serializeValue).join(",");
+	if (typeof value !== "object" || value === null) return "null";
+	const record = value;
+	const keys = Object.keys(record).sort();
+	const sole = keys.length === 1 ? keys[0] : void 0;
+	const soleValue = sole === void 0 ? void 0 : record[sole];
+	if (sole === "token" && typeof soleValue === "string") return soleValue;
+	if (sole === "calc" && Array.isArray(soleValue)) {
+		const [op, ...args] = soleValue;
+		return `${String(op)}(${args.map(serializeValue).join(",")})`;
+	}
+	if (sole === "axisFn" && Array.isArray(soleValue)) {
+		const [axis, arg] = soleValue;
+		return `${axis === "y" ? "translateY" : "translateX"}(${serializeValue(arg)})`;
+	}
+	if (sole === "scaleFn" && Array.isArray(soleValue)) return `scale(${soleValue.map(serializeValue).join(",")})`;
+	if (typeof record["varRef"] === "string") {
+		const fallback = record["fallback"];
+		const tail = fallback === void 0 ? "" : `,${serializeValue(fallback)}`;
+		return `v(${record["varRef"]}${tail})`;
+	}
+	if (typeof record["text"] === "string") return `text(${encodeString(record["text"])})`;
+	if ("autoFill" in record) return `autoFill(${serializeValue(record["autoFill"])})`;
+	if ("autoFit" in record) return `autoFit(${serializeValue(record["autoFit"])})`;
+	if (sole === "clip" && typeof soleValue === "object" && soleValue !== null) {
+		const shape = record["clip"];
+		return `${typeof shape.kind === "string" ? shape.kind : "clip"}(${Array.isArray(shape.args) ? shape.args.map(serializeValue).join(",") : shape.points !== void 0 ? serializeValue(shape.points) : ""})`;
+	}
+	return keys.map((key) => {
+		const inner = record[key];
+		return `${key}(${Array.isArray(inner) ? inner.map(serializeValue).join(",") : serializeValue(inner)})`;
+	}).join(",");
+}
+/** Class for one declaration: namespace, conditions, then `prop_value`.
+*  Derived, never hashed, so compiler and runtime names agree. */
+function utilityClassName(decl) {
+	const bpName = decl.breakpoint === void 0 ? void 0 : decl.max ? `max-${decl.breakpoint}` : decl.breakpoint;
+	const bpAffix = bpName === void 0 ? void 0 : decl.container === void 0 ? bpName : decl.container === "" ? `@${bpName}` : `@${decl.container}.${bpName}`;
+	const affixes = [...bpAffix === void 0 ? [] : [bpAffix], ...decl.state === void 0 ? [] : [decl.state]];
+	return `u-${affixes.length > 0 ? `${affixes.join(":")}:` : ""}${decl.prop}_${serializeValue(decl.value)}`;
+}
+function ui(props) {
+	const { decls, rejected } = flattenUiProps(props, (value) => value === void 0 ? null : value);
+	if (rejected.length > 0) throw new Error(`ui(): not utility-shaped: ${rejected.join(", ")} — nest and vars belong in primitives.`);
+	return decls.map(utilityClassName).join(" ");
+}
+// ../../packages/theme/src/tokens.ts
+/** Every token by its nested DTCG path. */
+var tokens = {
+	color: {
+		text: { token: "color.text" },
+		text_muted: { token: "color.text-muted" },
+		surface: { token: "color.surface" },
+		surface_raised: { token: "color.surface-raised" },
+		border: { token: "color.border" },
+		border_control: { token: "color.border-control" },
+		primary: { token: "color.primary" },
+		secondary: { token: "color.secondary" },
+		accent: { token: "color.accent" },
+		semantic: {
+			success: { token: "color.semantic.success" },
+			warning: { token: "color.semantic.warning" },
+			error: { token: "color.semantic.error" },
+			info: { token: "color.semantic.info" }
+		},
+		on_primary: { token: "color.on-primary" },
+		on_secondary: { token: "color.on-secondary" },
+		on_accent: { token: "color.on-accent" },
+		selected: { token: "color.selected" },
+		on_selected: { token: "color.on-selected" },
+		on_semantic_error: { token: "color.on-semantic-error" },
+		on_semantic_success: { token: "color.on-semantic-success" },
+		on_semantic_warning: { token: "color.on-semantic-warning" },
+		on_semantic_info: { token: "color.on-semantic-info" },
+		disabled: { token: "color.disabled" },
+		on_disabled: { token: "color.on-disabled" },
+		focus_ring: { token: "color.focus-ring" },
+		link: { token: "color.link" },
+		white: { token: "color.white" },
+		black: { token: "color.black" },
+		neutral: {
+			50: { token: "color.neutral.50" },
+			100: { token: "color.neutral.100" },
+			200: { token: "color.neutral.200" },
+			300: { token: "color.neutral.300" },
+			400: { token: "color.neutral.400" },
+			500: { token: "color.neutral.500" },
+			600: { token: "color.neutral.600" },
+			700: { token: "color.neutral.700" },
+			800: { token: "color.neutral.800" },
+			900: { token: "color.neutral.900" }
+		},
+		surface_sunken: { token: "color.surface-sunken" },
+		scrim: { token: "color.scrim" },
+		field: { token: "color.field" },
+		border_strong: { token: "color.border-strong" },
+		on_danger: { token: "color.on-danger" }
+	},
+	font: {
+		family: {
+			sans: { token: "font.family.sans" },
+			heading: { token: "font.family.heading" },
+			body: { token: "font.family.body" },
+			serif: { token: "font.family.serif" },
+			mono: { token: "font.family.mono" },
+			brand: { token: "font.family.brand" }
+		},
+		size: {
+			_2xs: { token: "font.size.2xs" },
+			xs: { token: "font.size.xs" },
+			sm: { token: "font.size.sm" },
+			md: { token: "font.size.md" },
+			lg: { token: "font.size.lg" },
+			xl: { token: "font.size.xl" },
+			_2xl: { token: "font.size.2xl" },
+			_3xl: { token: "font.size.3xl" }
+		},
+		weight: {
+			regular: { token: "font.weight.regular" },
+			medium: { token: "font.weight.medium" },
+			semibold: { token: "font.weight.semibold" },
+			bold: { token: "font.weight.bold" }
+		},
+		tracking: {
+			tighter: { token: "font.tracking.tighter" },
+			tight: { token: "font.tracking.tight" },
+			normal: { token: "font.tracking.normal" },
+			wide: { token: "font.tracking.wide" },
+			wider: { token: "font.tracking.wider" },
+			widest: { token: "font.tracking.widest" }
+		},
+		leading: {
+			none: { token: "font.leading.none" },
+			tight: { token: "font.leading.tight" },
+			snug: { token: "font.leading.snug" },
+			normal: { token: "font.leading.normal" },
+			relaxed: { token: "font.leading.relaxed" },
+			loose: { token: "font.leading.loose" }
+		},
+		style: {
+			brand: {
+				family: { token: "font.style.brand.family" },
+				size: { token: "font.style.brand.size" },
+				weight: { token: "font.style.brand.weight" },
+				tracking: { token: "font.style.brand.tracking" },
+				leading: { token: "font.style.brand.leading" }
+			},
+			display: {
+				family: { token: "font.style.display.family" },
+				size: { token: "font.style.display.size" },
+				weight: { token: "font.style.display.weight" },
+				tracking: { token: "font.style.display.tracking" },
+				leading: { token: "font.style.display.leading" }
+			},
+			title: {
+				family: { token: "font.style.title.family" },
+				size: { token: "font.style.title.size" },
+				weight: { token: "font.style.title.weight" },
+				tracking: { token: "font.style.title.tracking" },
+				leading: { token: "font.style.title.leading" }
+			},
+			heading: {
+				family: { token: "font.style.heading.family" },
+				size: { token: "font.style.heading.size" },
+				weight: { token: "font.style.heading.weight" },
+				tracking: { token: "font.style.heading.tracking" },
+				leading: { token: "font.style.heading.leading" }
+			},
+			subtitle: {
+				family: { token: "font.style.subtitle.family" },
+				size: { token: "font.style.subtitle.size" },
+				weight: { token: "font.style.subtitle.weight" },
+				tracking: { token: "font.style.subtitle.tracking" },
+				leading: { token: "font.style.subtitle.leading" }
+			},
+			subtitle_emphasized: {
+				family: { token: "font.style.subtitle-emphasized.family" },
+				size: { token: "font.style.subtitle-emphasized.size" },
+				weight: { token: "font.style.subtitle-emphasized.weight" },
+				tracking: { token: "font.style.subtitle-emphasized.tracking" },
+				leading: { token: "font.style.subtitle-emphasized.leading" }
+			},
+			lead: {
+				family: { token: "font.style.lead.family" },
+				size: { token: "font.style.lead.size" },
+				weight: { token: "font.style.lead.weight" },
+				tracking: { token: "font.style.lead.tracking" },
+				leading: { token: "font.style.lead.leading" }
+			},
+			body: {
+				family: { token: "font.style.body.family" },
+				size: { token: "font.style.body.size" },
+				weight: { token: "font.style.body.weight" },
+				tracking: { token: "font.style.body.tracking" },
+				leading: { token: "font.style.body.leading" }
+			},
+			body_sm: {
+				family: { token: "font.style.body-sm.family" },
+				size: { token: "font.style.body-sm.size" },
+				weight: { token: "font.style.body-sm.weight" },
+				tracking: { token: "font.style.body-sm.tracking" },
+				leading: { token: "font.style.body-sm.leading" }
+			},
+			quote: {
+				family: { token: "font.style.quote.family" },
+				size: { token: "font.style.quote.size" },
+				weight: { token: "font.style.quote.weight" },
+				tracking: { token: "font.style.quote.tracking" },
+				leading: { token: "font.style.quote.leading" }
+			},
+			code: {
+				family: { token: "font.style.code.family" },
+				size: { token: "font.style.code.size" },
+				weight: { token: "font.style.code.weight" },
+				tracking: { token: "font.style.code.tracking" },
+				leading: { token: "font.style.code.leading" }
+			},
+			label: {
+				family: { token: "font.style.label.family" },
+				size: { token: "font.style.label.size" },
+				weight: { token: "font.style.label.weight" },
+				tracking: { token: "font.style.label.tracking" },
+				leading: { token: "font.style.label.leading" }
+			},
+			label_regular: {
+				family: { token: "font.style.label-regular.family" },
+				size: { token: "font.style.label-regular.size" },
+				weight: { token: "font.style.label-regular.weight" },
+				tracking: { token: "font.style.label-regular.tracking" },
+				leading: { token: "font.style.label-regular.leading" }
+			},
+			caption: {
+				family: { token: "font.style.caption.family" },
+				size: { token: "font.style.caption.size" },
+				weight: { token: "font.style.caption.weight" },
+				tracking: { token: "font.style.caption.tracking" },
+				leading: { token: "font.style.caption.leading" }
+			},
+			overline: {
+				family: { token: "font.style.overline.family" },
+				size: { token: "font.style.overline.size" },
+				weight: { token: "font.style.overline.weight" },
+				tracking: { token: "font.style.overline.tracking" },
+				leading: { token: "font.style.overline.leading" }
+			},
+			body_emphasized: {
+				family: { token: "font.style.body-emphasized.family" },
+				size: { token: "font.style.body-emphasized.size" },
+				weight: { token: "font.style.body-emphasized.weight" },
+				tracking: { token: "font.style.body-emphasized.tracking" },
+				leading: { token: "font.style.body-emphasized.leading" }
+			},
+			caption_emphasized: {
+				family: { token: "font.style.caption-emphasized.family" },
+				size: { token: "font.style.caption-emphasized.size" },
+				weight: { token: "font.style.caption-emphasized.weight" },
+				tracking: { token: "font.style.caption-emphasized.tracking" },
+				leading: { token: "font.style.caption-emphasized.leading" }
+			}
+		}
+	},
+	focus: {
+		width: { token: "focus.width" },
+		offset: { token: "focus.offset" }
+	},
+	spacing: {
+		0: { token: "spacing.0" },
+		1: { token: "spacing.1" },
+		2: { token: "spacing.2" },
+		3: { token: "spacing.3" },
+		4: { token: "spacing.4" },
+		5: { token: "spacing.5" },
+		6: { token: "spacing.6" },
+		7: { token: "spacing.7" },
+		8: { token: "spacing.8" },
+		10: { token: "spacing.10" },
+		12: { token: "spacing.12" },
+		14: { token: "spacing.14" },
+		16: { token: "spacing.16" },
+		20: { token: "spacing.20" },
+		24: { token: "spacing.24" },
+		36: { token: "spacing.36" },
+		40: { token: "spacing.40" },
+		56: { token: "spacing.56" },
+		60: { token: "spacing.60" },
+		64: { token: "spacing.64" }
+	},
+	radius: {
+		none: { token: "radius.none" },
+		sm: { token: "radius.sm" },
+		md: { token: "radius.md" },
+		lg: { token: "radius.lg" },
+		full: { token: "radius.full" },
+		control: { token: "radius.control" },
+		surface: { token: "radius.surface" },
+		badge: { token: "radius.badge" }
+	},
+	shadow: {
+		control: { token: "shadow.control" },
+		control_hover: { token: "shadow.control-hover" },
+		control_active: { token: "shadow.control-active" },
+		surface: { token: "shadow.surface" },
+		sm: { token: "shadow.sm" },
+		md: { token: "shadow.md" },
+		lg: { token: "shadow.lg" }
+	},
+	surface: { blur: { token: "surface.blur" } },
+	border: {
+		width: { token: "border.width" },
+		width_2: { token: "border.width-2" },
+		width_4: { token: "border.width-4" },
+		width_8: { token: "border.width-8" },
+		style: {
+			solid: {
+				width: { token: "border.style.solid.width" },
+				style: { token: "border.style.solid.style" },
+				color: { token: "border.style.solid.color" }
+			},
+			strong: {
+				width: { token: "border.style.strong.width" },
+				style: { token: "border.style.strong.style" },
+				color: { token: "border.style.strong.color" }
+			},
+			dashed: {
+				width: { token: "border.style.dashed.width" },
+				style: { token: "border.style.dashed.style" },
+				color: { token: "border.style.dashed.color" }
+			},
+			dotted: {
+				width: { token: "border.style.dotted.width" },
+				style: { token: "border.style.dotted.style" },
+				color: { token: "border.style.dotted.color" }
+			},
+			double: {
+				width: { token: "border.style.double.width" },
+				style: { token: "border.style.double.style" },
+				color: { token: "border.style.double.color" }
+			},
+			none: {
+				width: { token: "border.style.none.width" },
+				style: { token: "border.style.none.style" },
+				color: { token: "border.style.none.color" }
+			}
+		}
+	},
+	opacity: {
+		0: { token: "opacity.0" },
+		5: { token: "opacity.5" },
+		10: { token: "opacity.10" },
+		15: { token: "opacity.15" },
+		20: { token: "opacity.20" },
+		25: { token: "opacity.25" },
+		30: { token: "opacity.30" },
+		35: { token: "opacity.35" },
+		40: { token: "opacity.40" },
+		45: { token: "opacity.45" },
+		50: { token: "opacity.50" },
+		55: { token: "opacity.55" },
+		60: { token: "opacity.60" },
+		65: { token: "opacity.65" },
+		70: { token: "opacity.70" },
+		75: { token: "opacity.75" },
+		80: { token: "opacity.80" },
+		85: { token: "opacity.85" },
+		90: { token: "opacity.90" },
+		95: { token: "opacity.95" },
+		100: { token: "opacity.100" }
+	},
+	motion: {
+		duration: {
+			fast: { token: "motion.duration.fast" },
+			base: { token: "motion.duration.base" },
+			slow: { token: "motion.duration.slow" },
+			loop: { token: "motion.duration.loop" }
+		},
+		easing: {
+			linear: { token: "motion.easing.linear" },
+			standard: { token: "motion.easing.standard" },
+			decelerate: { token: "motion.easing.decelerate" },
+			accelerate: { token: "motion.easing.accelerate" }
+		}
+	},
+	breakpoint: {
+		sm: { token: "breakpoint.sm" },
+		md: { token: "breakpoint.md" },
+		lg: { token: "breakpoint.lg" },
+		xl: { token: "breakpoint.xl" }
+	},
+	z_index: {
+		base: { token: "z-index.base" },
+		dropdown: { token: "z-index.dropdown" },
+		modal: { token: "z-index.modal" },
+		toast: { token: "z-index.toast" }
+	},
+	icon: {
+		sm: { token: "icon.sm" },
+		md: { token: "icon.md" },
+		lg: { token: "icon.lg" }
+	},
+	avatar: {
+		sm: { token: "avatar.sm" },
+		md: { token: "avatar.md" },
+		lg: { token: "avatar.lg" }
+	},
+	button: {
+		hover_lift_x: { token: "button.hover-lift-x" },
+		hover_lift_y: { token: "button.hover-lift-y" },
+		active_x: { token: "button.active-x" },
+		active_y: { token: "button.active-y" }
+	},
+	checkbox: {
+		depth: { token: "checkbox.depth" },
+		checked_border: { token: "checkbox.checked-border" },
+		shadow: { token: "checkbox.shadow" }
+	},
+	switch: {
+		depth: { token: "switch.depth" },
+		radius: { token: "switch.radius" },
+		thumb_radius: { token: "switch.thumb-radius" },
+		checked_border: { token: "switch.checked-border" },
+		shadow: { token: "switch.shadow" }
+	},
+	card: {
+		padding: { token: "card.padding" },
+		width: { token: "card.width" }
+	},
+	scrollbar: {
+		width: { token: "scrollbar.width" },
+		thumb: { token: "scrollbar.thumb" }
+	},
+	badge: { edge: { token: "badge.edge" } },
+	height: {
+		control: { token: "height.control" },
+		control_xs: { token: "height.control-xs" },
+		control_sm: { token: "height.control-sm" },
+		control_lg: { token: "height.control-lg" }
+	},
+	element: {
+		h1: { type: {
+			family: { token: "element.h1.type.family" },
+			size: { token: "element.h1.type.size" },
+			weight: { token: "element.h1.type.weight" },
+			tracking: { token: "element.h1.type.tracking" },
+			leading: { token: "element.h1.type.leading" }
+		} },
+		h2: { type: {
+			family: { token: "element.h2.type.family" },
+			size: { token: "element.h2.type.size" },
+			weight: { token: "element.h2.type.weight" },
+			tracking: { token: "element.h2.type.tracking" },
+			leading: { token: "element.h2.type.leading" }
+		} },
+		h3: { type: {
+			family: { token: "element.h3.type.family" },
+			size: { token: "element.h3.type.size" },
+			weight: { token: "element.h3.type.weight" },
+			tracking: { token: "element.h3.type.tracking" },
+			leading: { token: "element.h3.type.leading" }
+		} },
+		h4: { type: {
+			family: { token: "element.h4.type.family" },
+			size: { token: "element.h4.type.size" },
+			weight: { token: "element.h4.type.weight" },
+			tracking: { token: "element.h4.type.tracking" },
+			leading: { token: "element.h4.type.leading" }
+		} },
+		h5: { type: {
+			family: { token: "element.h5.type.family" },
+			size: { token: "element.h5.type.size" },
+			weight: { token: "element.h5.type.weight" },
+			tracking: { token: "element.h5.type.tracking" },
+			leading: { token: "element.h5.type.leading" }
+		} },
+		h6: { type: {
+			family: { token: "element.h6.type.family" },
+			size: { token: "element.h6.type.size" },
+			weight: { token: "element.h6.type.weight" },
+			tracking: { token: "element.h6.type.tracking" },
+			leading: { token: "element.h6.type.leading" }
+		} },
+		p: { type: {
+			family: { token: "element.p.type.family" },
+			size: { token: "element.p.type.size" },
+			weight: { token: "element.p.type.weight" },
+			tracking: { token: "element.p.type.tracking" },
+			leading: { token: "element.p.type.leading" }
+		} },
+		blockquote: { type: {
+			family: { token: "element.blockquote.type.family" },
+			size: { token: "element.blockquote.type.size" },
+			weight: { token: "element.blockquote.type.weight" },
+			tracking: { token: "element.blockquote.type.tracking" },
+			leading: { token: "element.blockquote.type.leading" }
+		} },
+		code: { type: {
+			family: { token: "element.code.type.family" },
+			size: { token: "element.code.type.size" },
+			weight: { token: "element.code.type.weight" },
+			tracking: { token: "element.code.type.tracking" },
+			leading: { token: "element.code.type.leading" }
+		} },
+		small: { type: {
+			family: { token: "element.small.type.family" },
+			size: { token: "element.small.type.size" },
+			weight: { token: "element.small.type.weight" },
+			tracking: { token: "element.small.type.tracking" },
+			leading: { token: "element.small.type.leading" }
+		} },
+		figcaption: { type: {
+			family: { token: "element.figcaption.type.family" },
+			size: { token: "element.figcaption.type.size" },
+			weight: { token: "element.figcaption.type.weight" },
+			tracking: { token: "element.figcaption.type.tracking" },
+			leading: { token: "element.figcaption.type.leading" }
+		} },
+		th: { type: {
+			family: { token: "element.th.type.family" },
+			size: { token: "element.th.type.size" },
+			weight: { token: "element.th.type.weight" },
+			tracking: { token: "element.th.type.tracking" },
+			leading: { token: "element.th.type.leading" }
+		} },
+		caption: { type: {
+			family: { token: "element.caption.type.family" },
+			size: { token: "element.caption.type.size" },
+			weight: { token: "element.caption.type.weight" },
+			tracking: { token: "element.caption.type.tracking" },
+			leading: { token: "element.caption.type.leading" }
+		} },
+		label: { type: {
+			family: { token: "element.label.type.family" },
+			size: { token: "element.label.type.size" },
+			weight: { token: "element.label.type.weight" },
+			tracking: { token: "element.label.type.tracking" },
+			leading: { token: "element.label.type.leading" }
+		} },
+		legend: { type: {
+			family: { token: "element.legend.type.family" },
+			size: { token: "element.legend.type.size" },
+			weight: { token: "element.legend.type.weight" },
+			tracking: { token: "element.legend.type.tracking" },
+			leading: { token: "element.legend.type.leading" }
+		} },
+		dt: { type: {
+			family: { token: "element.dt.type.family" },
+			size: { token: "element.dt.type.size" },
+			weight: { token: "element.dt.type.weight" },
+			tracking: { token: "element.dt.type.tracking" },
+			leading: { token: "element.dt.type.leading" }
+		} }
+	},
+	link: {
+		underline: { token: "link.underline" },
+		offset: { token: "link.offset" }
+	}
+};
+// ../../packages/primitives/src/primitives/button.primitive.ts
+var button = definePrimitive("button", {
+	base: {
+		display: "inline-flex",
+		width: "fit",
+		maxWidth: "full",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: tokens.spacing[2],
+		minHeight: tokens.height.control,
+		paddingInline: tokens.spacing[4],
+		paddingBlock: tokens.spacing[2],
+		textStyle: "label",
+		backgroundColor: tokens.color.surface_raised,
+		borderRadius: tokens.radius.control,
+		boxShadow: tokens.shadow.control,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_control,
+		color: tokens.color.text,
+		boxSizing: "border-box",
+		transitionProperty: "default",
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		cursor: "pointer",
+		userSelect: "none",
+		textAlign: "center",
+		textDecoration: "none",
+		whiteSpace: "normal",
+		overflowWrap: "break-word",
+		verticalAlign: "middle",
+		backdropFilter: blur(tokens.surface.blur),
+		WebkitBackdropFilter: blur(tokens.surface.blur),
+		WebkitTapHighlightColor: "transparent",
+		touchAction: "manipulation",
+		nest: {
+			"& svg": {
+				width: tokens.icon.md,
+				height: tokens.icon.md,
+				flexShrink: 0
+			},
+			"& [data-icon]": {
+				width: tokens.icon.md,
+				height: tokens.icon.md,
+				flexShrink: 0
+			}
+		}
+	},
+	variants: {
+		tone: {
+			primary: {
+				backgroundColor: tokens.color.primary,
+				color: tokens.color.on_primary,
+				borderColor: tokens.color.primary
+			},
+			secondary: {
+				backgroundColor: tokens.color.secondary,
+				color: tokens.color.on_secondary,
+				borderColor: tokens.color.border_control
+			},
+			outline: {
+				borderColor: tokens.color.accent,
+				boxShadow: "none",
+				backgroundColor: "transparent",
+				color: tokens.color.text
+			},
+			ghost: {
+				borderColor: "transparent",
+				boxShadow: "none",
+				backgroundColor: "transparent",
+				backdropFilter: "none",
+				WebkitBackdropFilter: "none",
+				color: tokens.color.text
+			},
+			subtle: {
+				backgroundColor: tokens.color.surface_raised,
+				borderColor: tokens.color.border_control,
+				boxShadow: "none",
+				color: tokens.color.text
+			},
+			danger: {
+				backgroundColor: tokens.color.semantic.error,
+				color: tokens.color.on_semantic_error,
+				borderColor: tokens.color.semantic.error
+			},
+			"danger-outline": {
+				borderColor: tokens.color.semantic.error,
+				boxShadow: "none",
+				backgroundColor: "transparent",
+				color: mix(tokens.color.text, tokens.color.semantic.error, 38)
+			},
+			"danger-subtle": {
+				backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 12),
+				borderColor: "transparent",
+				boxShadow: "none",
+				color: mix(tokens.color.text, tokens.color.semantic.error, 38)
+			},
+			contrast: {
+				backgroundColor: tokens.color.text,
+				color: tokens.color.surface,
+				borderColor: tokens.color.text
+			},
+			bare: {
+				width: "auto",
+				minHeight: 0,
+				backgroundColor: "transparent",
+				borderColor: "transparent",
+				borderRadius: tokens.radius.none,
+				boxShadow: "none",
+				backdropFilter: "none",
+				WebkitBackdropFilter: "none",
+				paddingInline: tokens.spacing[0],
+				paddingBlock: tokens.spacing[0],
+				borderWidth: 0,
+				color: "inherit",
+				fontWeight: "normal",
+				letterSpacing: "normal",
+				textTransform: "none"
+			}
+		},
+		size: {
+			xs: {
+				textStyle: "label",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_xs
+			},
+			sm: {
+				textStyle: "label",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_sm
+			},
+			md: {
+				textStyle: "label",
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[2],
+				minHeight: tokens.height.control
+			},
+			lg: {
+				textStyle: "subtitle",
+				paddingInline: tokens.spacing[8],
+				paddingBlock: tokens.spacing[4],
+				minHeight: tokens.height.control_lg
+			},
+			icon: {
+				width: tokens.height.control,
+				height: tokens.height.control,
+				minWidth: tokens.height.control,
+				padding: tokens.spacing[0]
+			}
+		},
+		width: { full: { width: "full" } },
+		shape: {
+			pill: { borderRadius: tokens.radius.full },
+			square: { borderRadius: tokens.radius.none }
+		}
+	},
+	states: {
+		hover: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+			backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 12),
+			boxShadow: tokens.shadow.control_hover,
+			transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y)
+		} } },
+		active: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+			backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 22),
+			boxShadow: tokens.shadow.control_active,
+			transform: translate(tokens.button.active_x, tokens.button.active_y)
+		} } },
+		focusVisible: {
+			outlineWidth: tokens.focus.width,
+			outlineStyle: "solid",
+			outlineColor: tokens.color.focus_ring,
+			outlineOffset: tokens.focus.offset
+		},
+		disabled: {
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			transform: "none",
+			cursor: "not-allowed"
+		},
+		busy: {
+			cursor: "wait",
+			nest: { "& [data-spinner]": { animation: animate("spin", tokens.motion.duration.loop, tokens.motion.easing.linear) } }
+		}
+	},
+	compoundVariants: [
+		{
+			when: { tone: "primary" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.text, tokens.color.primary, 10),
+				transform: translate(tokens.button.hover_lift_x, tokens.button.hover_lift_y)
+			} } }
+		},
+		{
+			when: { tone: "primary" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.text, tokens.color.primary, 20),
+				transform: translate(tokens.button.active_x, tokens.button.active_y)
+			} } }
+		},
+		{
+			when: { tone: "secondary" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.on_secondary, tokens.color.secondary, 12) } } }
+		},
+		{
+			when: { tone: "secondary" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.on_secondary, tokens.color.secondary, 22) } } }
+		},
+		{
+			when: { tone: "danger" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.text, tokens.color.semantic.error, 10) } } }
+		},
+		{
+			when: { tone: "danger" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.text, tokens.color.semantic.error, 20) } } }
+		},
+		{
+			when: { tone: "contrast" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.surface, tokens.color.text, 12) } } }
+		},
+		{
+			when: { tone: "contrast" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": { backgroundColor: mix(tokens.color.surface, tokens.color.text, 22) } } }
+		},
+		{
+			when: { tone: "outline" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 12),
+				boxShadow: "none"
+			} } }
+		},
+		{
+			when: { tone: "outline" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.text, tokens.color.surface_raised, 22),
+				boxShadow: "none"
+			} } }
+		},
+		{
+			when: { tone: "ghost" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "ghost" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "subtle" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "subtle" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "bare" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: "transparent",
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "bare" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: "transparent",
+				boxShadow: "none",
+				transform: "none"
+			} } }
+		},
+		{
+			when: { tone: "bare" },
+			state: "disabled",
+			apply: {
+				backgroundColor: "transparent",
+				color: tokens.color.text_muted,
+				borderColor: "transparent",
+				boxShadow: "none"
+			}
+		},
+		{
+			when: { tone: "danger-outline" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 12),
+				boxShadow: "none"
+			} } }
+		},
+		{
+			when: { tone: "danger-outline" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 22),
+				boxShadow: "none"
+			} } }
+		},
+		{
+			when: { tone: "danger-subtle" },
+			state: "hover",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 20),
+				boxShadow: "none"
+			} } }
+		},
+		{
+			when: { tone: "danger-subtle" },
+			state: "active",
+			apply: { nest: { "&:where(:not(:disabled,[aria-disabled='true'],[aria-busy='true']))": {
+				backgroundColor: mix(tokens.color.semantic.error, tokens.color.surface_raised, 28),
+				boxShadow: "none"
+			} } }
+		}
+	]
+});
+// ../../packages/primitives/src/primitives/dialog.primitive.ts
+var headerRow = {
+	display: "flex",
+	alignItems: "start",
+	gap: tokens.spacing[3],
+	marginBottom: tokens.spacing[4]
+};
+var titleText = {
+	textStyle: "subtitle-emphasized",
+	color: tokens.color.text,
+	margin: tokens.spacing[0],
+	minWidth: 0,
+	flexGrow: 1
+};
+var footerRow = {
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	justifyContent: "end",
+	gap: tokens.spacing[2],
+	marginTop: tokens.spacing[4]
+};
+var enterTiming = {
+	transitionDuration: tokens.motion.duration.fast,
+	transitionTimingFunction: tokens.motion.easing.standard
+};
+var viewportGap = sub(vw(100), tokens.spacing[8]);
+var cardWidth = min(tokens.card.width, viewportGap);
+var dialog$1 = defineSlotPrimitive("dialog", { slots: {
+	root: {
+		base: {
+			position: "relative",
+			margin: "auto",
+			padding: tokens.card.padding,
+			borderWidth: tokens.border.width,
+			borderStyle: "solid",
+			borderColor: tokens.color.border,
+			borderRadius: tokens.radius.surface,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.lg,
+			overflowY: "auto",
+			color: tokens.color.text,
+			backdropFilter: blur(tokens.surface.blur),
+			WebkitBackdropFilter: blur(tokens.surface.blur),
+			width: cardWidth,
+			maxHeight: sub(vh(100), tokens.spacing[16]),
+			nest: {
+				"&:not(:modal)": {
+					margin: tokens.spacing[0],
+					boxShadow: "none",
+					maxHeight: "none"
+				},
+				"&:modal::backdrop": {
+					backgroundColor: tokens.color.scrim,
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transitionProperty: ["opacity"]
+				},
+				"& > header:first-of-type": { ...headerRow },
+				"& > header:first-of-type > :is(h1, h2, h3)": { ...titleText },
+				"& > footer:last-of-type": { ...footerRow },
+				"&[open]": [{
+					opacity: tokens.opacity[100],
+					...enterTiming,
+					transform: [translateY(0), scale(1)],
+					transitionProperty: [
+						"opacity",
+						"transform",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0],
+					transform: [translateY(mul(tokens.spacing[2], -1)), scale(.98)]
+				}],
+				"&[open]::backdrop": [{
+					...enterTiming,
+					transitionProperty: [
+						"opacity",
+						"overlay",
+						"display"
+					],
+					transitionBehavior: "allow-discrete"
+				}, {
+					at: "starting-style",
+					opacity: tokens.opacity[0]
+				}]
+			}
+		},
+		variants: { size: {
+			sm: { width: min(rem(20), viewportGap) },
+			md: { width: cardWidth },
+			lg: { width: min(rem(40), viewportGap) }
+		} }
+	},
+	header: { base: {
+		...headerRow,
+		minWidth: 0
+	} },
+	title: { base: { ...titleText } },
+	description: { base: {
+		textStyle: "body-sm",
+		color: tokens.color.text_muted,
+		minWidth: 0
+	} },
+	action: { base: { flexShrink: 0 } },
+	content: { base: {
+		display: "block",
+		minWidth: 0
+	} },
+	footer: { base: {
+		...footerRow,
+		minWidth: 0
+	} }
+} });
+// ../../packages/primitives/src/primitives/field.primitive.ts
+var focusRing = {
+	borderColor: tokens.color.focus_ring,
+	outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+	outlineOffset: tokens.focus.offset
+};
+var textareaMinHeight = add(tokens.spacing[16], tokens.spacing[4]);
+var field = definePrimitive("field", {
+	base: {
+		width: "full",
+		minWidth: 0,
+		minHeight: tokens.height.control,
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border_strong,
+		borderRadius: tokens.radius.control,
+		paddingInline: tokens.spacing[3],
+		paddingBlock: tokens.spacing[2],
+		textStyle: "body-sm",
+		color: tokens.color.text,
+		transitionDuration: tokens.motion.duration.fast,
+		transitionTimingFunction: tokens.motion.easing.standard,
+		transitionProperty: [
+			"color",
+			"background-color",
+			"border-color",
+			"outline"
+		],
+		nest: {
+			"select&:not([multiple]):is(:not([size]), [size=\"1\"])": { paddingBlock: tokens.spacing[0] },
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"], [type=\"file\"], [type=\"image\"], [type=\"hidden\"])": {
+				padding: tokens.spacing[0],
+				width: "auto"
+			},
+			"input&:is([type=\"submit\"], [type=\"reset\"], [type=\"button\"])": {
+				boxShadow: tokens.shadow.control,
+				cursor: "pointer",
+				textAlign: "center",
+				userSelect: "none",
+				verticalAlign: "middle",
+				touchAction: "manipulation",
+				WebkitTapHighlightColor: "transparent"
+			},
+			"textarea&": {
+				display: "block",
+				borderRadius: tokens.radius.surface,
+				resize: "vertical",
+				minHeight: textareaMinHeight
+			},
+			"&::placeholder": {
+				color: tokens.color.text_muted,
+				opacity: tokens.opacity[100]
+			},
+			"&[aria-invalid]:not([aria-invalid=\"true\"]):not([aria-invalid=\"false\"])": { borderColor: tokens.color.primary },
+			"&[aria-invalid=\"false\"]": { borderColor: tokens.color.semantic.success },
+			"&[aria-invalid=\"true\"]": { borderColor: tokens.color.semantic.error },
+			"&:focus:not(:focus-visible)": { outline: "none" },
+			"&:focus": { ...focusRing },
+			"&[type='number']::-webkit-outer-spin-button, &[type='number']::-webkit-inner-spin-button": {
+				WebkitAppearance: "none",
+				margin: 0
+			},
+			"&[type='number']": {
+				appearance: "textfield",
+				MozAppearance: "textfield"
+			}
+		}
+	},
+	variants: {
+		size: {
+			sm: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[2],
+				paddingBlock: tokens.spacing[1],
+				minHeight: tokens.height.control_sm,
+				nest: { "textarea&": { minHeight: 0 } }
+			},
+			md: {
+				textStyle: "body-sm",
+				paddingInline: tokens.spacing[3],
+				paddingBlock: tokens.spacing[2],
+				minHeight: tokens.height.control
+			},
+			lg: {
+				textStyle: "lead",
+				paddingInline: tokens.spacing[4],
+				paddingBlock: tokens.spacing[4],
+				minHeight: tokens.height.control_lg
+			}
+		},
+		bare: { true: {
+			backgroundColor: "transparent",
+			borderWidth: 0,
+			borderColor: "transparent",
+			borderRadius: tokens.radius.none,
+			boxShadow: "none",
+			backdropFilter: "none",
+			WebkitBackdropFilter: "none",
+			padding: tokens.spacing[0],
+			minHeight: 0,
+			width: "auto",
+			height: "auto",
+			color: "inherit",
+			fontWeight: "normal",
+			letterSpacing: "normal",
+			textTransform: "none",
+			nest: {
+				"textarea&": { minHeight: 0 },
+				"input&:focus, textarea&:focus, select&:focus": {
+					outlineWidth: tokens.focus.width,
+					outlineStyle: "solid",
+					outlineColor: "transparent"
+				}
+			}
+		} }
+	},
+	states: {
+		disabled: {
+			backgroundColor: tokens.color.disabled,
+			color: tokens.color.on_disabled,
+			borderColor: tokens.color.on_disabled,
+			cursor: "not-allowed"
+		},
+		focusVisible: { ...focusRing }
+	}
+});
+// ../../packages/primitives/src/primitives/hide.primitive.ts
+var hide = definePrimitive("hide", {
+	base: {
+		position: "absolute",
+		overflow: "hidden",
+		whiteSpace: "nowrap",
+		clipPath: inset(pct(50)),
+		width: tokens.border.width,
+		height: tokens.border.width,
+		transitionProperty: "none",
+		nest: { "&:focus": {
+			position: "static",
+			overflow: "visible",
+			width: "auto",
+			height: "auto",
+			clipPath: "none"
+		} }
+	},
+	states: { focusVisible: {
+		outline: side(tokens.focus.width, "solid", tokens.color.focus_ring),
+		outlineOffset: tokens.focus.offset
+	} }
+});
+// ../../packages/primitives/src/primitives/label.primitive.ts
+var label = definePrimitive("label", {
+	base: {
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1],
+		fontFamily: tokens.element.label.type.family,
+		fontSize: tokens.element.label.type.size,
+		fontWeight: tokens.element.label.type.weight,
+		letterSpacing: tokens.element.label.type.tracking,
+		lineHeight: tokens.element.label.type.leading,
+		color: tokens.color.text,
+		nest: { "&:has(> input:is([type=\"checkbox\"], [type=\"radio\"]))": {
+			flexDirection: "row",
+			flexWrap: "wrap",
+			alignItems: "center",
+			width: "fit",
+			cursor: "pointer",
+			gap: tokens.spacing[2]
+		} }
+	},
+	variants: { required: { true: { nest: { "&::after": {
+		content: text("*"),
+		color: tokens.color.semantic.error,
+		marginInlineStart: tokens.spacing[1]
+	} } } } }
+});
+// ../../packages/primitives/src/primitives/meter.primitive.ts
+var webkitValue = { WebkitAppearance: "none" };
+var mozBar = {
+	borderRadius: tokens.radius.full,
+	MozAppearance: "none"
+};
+var meter = definePrimitive("meter", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		textStyle: "label",
+		backgroundColor: tokens.color.field,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.full,
+		overflow: "hidden",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		appearance: "none",
+		backgroundImage: "none",
+		nest: {
+			"&::-webkit-meter-bar": {
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full"
+			},
+			"&::-webkit-meter-optimum-value": {
+				backgroundColor: tokens.color.semantic.success,
+				...webkitValue
+			},
+			"&::-webkit-meter-suboptimum-value": {
+				backgroundColor: tokens.color.semantic.warning,
+				...webkitValue
+			},
+			"&::-webkit-meter-even-less-good-value": {
+				backgroundColor: tokens.color.semantic.error,
+				...webkitValue
+			},
+			"&::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.success,
+				...mozBar
+			},
+			"&:-moz-meter-sub-optimum::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.warning,
+				...mozBar
+			},
+			"&:-moz-meter-sub-sub-optimum::-moz-meter-bar": {
+				backgroundColor: tokens.color.semantic.error,
+				...mozBar
+			}
+		}
+	},
+	variants: { size: {
+		sm: { height: tokens.spacing[1] },
+		md: { height: tokens.spacing[2] },
+		lg: { height: tokens.spacing[3] }
+	} }
+});
+// ../../packages/primitives/src/primitives/panel.primitive.ts
+var panel = defineSlotPrimitive("panel", { slots: {
+	root: { base: {
+		display: "block",
+		width: "full",
+		minWidth: 0,
+		backgroundColor: tokens.color.surface_raised,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		borderRadius: tokens.radius.surface,
+		boxShadow: tokens.shadow.lg,
+		padding: tokens.spacing[2],
+		backdropFilter: blur(tokens.surface.blur),
+		WebkitBackdropFilter: blur(tokens.surface.blur),
+		nest: {
+			"&[popover]:not(:popover-open)": { display: "none" },
+			"[data-highlighted]:not([data-disabled]), [data-selected]:not([data-disabled]):not([aria-selected=\"true\"])": { backgroundColor: tokens.color.surface },
+			hr: { marginBlock: tokens.spacing[1] },
+			"[aria-selected=\"true\"]": {
+				backgroundColor: tokens.color.surface_sunken,
+				fontWeight: tokens.font.style.body_emphasized.weight
+			},
+			"[data-disabled]": {
+				color: tokens.color.text_muted,
+				cursor: "not-allowed"
+			},
+			"[role=\"option\"]": {
+				minWidth: 0,
+				overflowWrap: "anywhere",
+				paddingBlock: tokens.spacing[1],
+				paddingInline: tokens.spacing[2],
+				borderRadius: tokens.radius.sm
+			}
+		}
+	} },
+	list: { base: {
+		display: "flex",
+		flexDirection: "column",
+		gap: tokens.spacing[1],
+		minWidth: 0
+	} }
+} });
+// ../../packages/primitives/src/primitives/progress.primitive.ts
+var sweepVars = {
+	"--progress-sweep-from": "transparent",
+	"--progress-sweep-to": tokens.color.primary
+};
+var sweepAnimation = animate("progress-indeterminate", tokens.motion.duration.loop, tokens.motion.easing.linear);
+var classSweepFill = {
+	backgroundImage: linearGradient(90, [
+		v("--progress-sweep-from"),
+		0,
+		pct(33)
+	], [
+		v("--progress-sweep-to"),
+		pct(42),
+		pct(58)
+	], [
+		v("--progress-sweep-from"),
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var nativeSweepFill = {
+	backgroundImage: linearGradient(90, [
+		"transparent",
+		0,
+		pct(33)
+	], [
+		tokens.color.primary,
+		pct(42),
+		pct(58)
+	], [
+		"transparent",
+		pct(67),
+		pct(100)
+	]),
+	backgroundSize: [pct(300), pct(100)],
+	backgroundRepeat: "no-repeat",
+	animation: sweepAnimation
+};
+var indeterminateBody = {
+	vars: sweepVars,
+	...classSweepFill
+};
+var clearBar = { backgroundColor: "transparent" };
+var stripedFill = { backgroundImage: linearGradient(90, [
+	tokens.color.surface_raised,
+	pct(0),
+	pct(6.25)
+], [
+	tokens.color.primary,
+	pct(6.25),
+	pct(12.5)
+], [
+	tokens.color.surface_raised,
+	pct(12.5),
+	pct(18.75)
+], [
+	tokens.color.primary,
+	pct(18.75),
+	pct(25)
+], [
+	tokens.color.surface_raised,
+	pct(25),
+	pct(31.25)
+], [
+	tokens.color.primary,
+	pct(31.25),
+	pct(37.5)
+], [
+	tokens.color.surface_raised,
+	pct(37.5),
+	pct(43.75)
+], [
+	tokens.color.primary,
+	pct(43.75),
+	pct(50)
+], [
+	tokens.color.surface_raised,
+	pct(50),
+	pct(56.25)
+], [
+	tokens.color.primary,
+	pct(56.25),
+	pct(62.5)
+], [
+	tokens.color.surface_raised,
+	pct(62.5),
+	pct(68.75)
+], [
+	tokens.color.primary,
+	pct(68.75),
+	pct(75)
+], [
+	tokens.color.surface_raised,
+	pct(75),
+	pct(81.25)
+], [
+	tokens.color.primary,
+	pct(81.25),
+	pct(87.5)
+], [
+	tokens.color.surface_raised,
+	pct(87.5),
+	pct(93.75)
+], [
+	tokens.color.primary,
+	pct(93.75),
+	pct(100)
+]) };
+var progress = definePrimitive("progress", {
+	base: {
+		display: "block",
+		width: "full",
+		height: tokens.spacing[2],
+		borderRadius: tokens.radius.full,
+		borderWidth: tokens.border.width,
+		borderStyle: "solid",
+		borderColor: tokens.color.border,
+		backgroundColor: tokens.color.field,
+		overflow: "hidden",
+		appearance: "none",
+		WebkitAppearance: "none",
+		MozAppearance: "none",
+		nest: {
+			"progress&::-webkit-progress-bar": {
+				display: "block",
+				width: "full",
+				backgroundColor: "transparent",
+				borderWidth: 0,
+				borderRadius: tokens.radius.none,
+				height: "full",
+				WebkitAppearance: "none"
+			},
+			"progress&::-webkit-progress-value": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				WebkitAppearance: "none"
+			},
+			"progress&::-moz-progress-bar": {
+				borderRadius: tokens.radius.full,
+				backgroundColor: tokens.color.primary,
+				MozAppearance: "none"
+			},
+			"progress&:indeterminate": { ...nativeSweepFill },
+			"progress&:indeterminate::-webkit-progress-bar": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-moz-progress-bar": {
+				MozAppearance: "none",
+				...clearBar
+			},
+			"progress&:indeterminate::-webkit-progress-value": {
+				WebkitAppearance: "none",
+				...clearBar
+			},
+			"&[aria-busy=\"true\"]": { position: "relative" },
+			"&[aria-busy=\"true\"]::before": {
+				content: text(""),
+				position: "absolute",
+				height: tokens.spacing[1],
+				backgroundColor: tokens.color.primary,
+				insetInline: 0,
+				insetBlockStart: 0,
+				transformOrigin: "left",
+				animation: animate("progress-busy", tokens.motion.duration.loop, tokens.motion.easing.linear)
+			}
+		}
+	},
+	variants: {
+		indeterminate: { true: {
+			...indeterminateBody,
+			nest: {
+				"progress&::-webkit-progress-bar": {
+					WebkitAppearance: "none",
+					...clearBar
+				},
+				"progress&::-moz-progress-bar": {
+					MozAppearance: "none",
+					...clearBar
+				},
+				"progress&::-webkit-progress-value": {
+					WebkitAppearance: "none",
+					...clearBar
+				}
+			}
+		} },
+		striped: { true: { nest: {
+			"progress&::-webkit-progress-value": { ...stripedFill },
+			"progress&::-moz-progress-bar": { ...stripedFill }
+		} } },
+		size: {
+			sm: { height: tokens.spacing[1] },
+			md: { height: tokens.spacing[2] },
+			lg: { height: tokens.spacing[3] }
+		}
+	}
+});
+// ../../packages/runtime/src/dialog/dialog.machine.ts
+var SCOPE = "dialog";
+function panelOf(el) {
+	return el.querySelector("dialog");
+}
+var instanceCounter = 0;
+function attachDialog(el) {
+	let wired = null;
+	const resolvePanel = () => {
+		const panel = panelOf(el);
+		if (panel !== null && wired !== panel) {
+			wired = panel;
+			panel.addEventListener("close", () => updateOpen(false));
+			panel.addEventListener("click", (event) => {
+				if (event.target === panel) hide();
+			});
+		}
+		return panel;
+	};
+	const readOpen = () => resolvePanel()?.open ?? false;
+	const openState = signal(readOpen());
+	let reported;
+	const emit = (open) => {
+		el.dispatchEvent(new CustomEvent("open-change", {
+			detail: { open },
+			bubbles: true
+		}));
+	};
+	const updateOpen = (next) => {
+		openState(next);
+		if (reported === next) return;
+		reported = next;
+		emit(next);
+	};
+	const isOpen = () => openState();
+	function show() {
+		const panel = resolvePanel();
+		if (panel === null || panel.open) return;
+		try {
+			panel.showModal();
+		} catch {
+			if (!panel.open) panel.show();
+		}
+		updateOpen(true);
+	}
+	function hide() {
+		const panel = resolvePanel();
+		if (panel === null || !panel.open) return;
+		panel.close();
+		updateOpen(false);
+	}
+	const instance = el.id !== "" ? el.id : `${SCOPE}-${++instanceCounter}`;
+	const triggerId = `${instance}:trigger`;
+	const panelId = `${instance}:panel`;
+	const titleId = `${instance}:title`;
+	const trigger = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: triggerId,
+			"data-scope": SCOPE,
+			"data-part": "trigger",
+			"aria-haspopup": "dialog",
+			"aria-controls": panelId,
+			get ["aria-expanded"]() {
+				return isOpen();
+			},
+			"data-state": open ? "open" : "closed",
+			onClick: show
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const content = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: panelId,
+			"data-scope": SCOPE,
+			"data-part": "content",
+			"aria-modal": "true",
+			"aria-labelledby": titleId,
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const title = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			id: titleId,
+			"data-scope": SCOPE,
+			"data-part": "title",
+			"data-state": open ? "open" : "closed"
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	const close = (style) => {
+		const open = isOpen();
+		return attachPartClass({
+			type: "button",
+			"data-scope": SCOPE,
+			"data-part": "close",
+			"aria-label": "Close",
+			"data-state": open ? "open" : "closed",
+			onClick: hide
+		}, resolvePartStyle(style, {
+			open,
+			closed: !open
+		}));
+	};
+	return {
+		get open() {
+			return isOpen();
+		},
+		show,
+		hide,
+		Trigger: trigger,
+		Content: content,
+		Title: title,
+		Close: close
+	};
+}
+var dialog = defineComponent({
+	name: SCOPE,
+	attach: {
+		attach: attachDialog,
+		parts: [
+			"trigger",
+			"content",
+			"title",
+			"close"
+		],
+		readers: ["open"],
+		methods: ["show", "hide"],
+		commands: ["show", "hide"]
+	},
+	parts: {},
+	commands: {},
+	events: { "open-change": {
+		prop: "onOpenChange",
+		watch: () => [],
+		detail: () => ({ open: false })
+	} }
+});
+// ../../packages/runtime/src/select/select.state.ts
+var parseKeys = (raw) => {
+	if (Array.isArray(raw)) return raw.filter((v) => typeof v === "string");
+	if (typeof raw !== "string") return [];
+	const trimmed = raw.trim();
+	if (trimmed === "") return [];
+	return trimmed.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+};
+var nullableProp = (raw) => typeof raw === "string" && raw.length > 0 ? raw : null;
+var rowsOf$1 = (raw) => {
+	const rows = [];
+	if (typeof raw === "string") {
+		const keys = parseKeys(raw);
+		for (const k of keys) rows.push({
+			value: k,
+			label: k
+		});
+		return rows;
+	}
+	const arr = Array.isArray(raw) ? raw : [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+function initial(args, authored = () => false) {
+	const written = (field) => authored(field) || authored(defaultTwin(field)) || args[defaultTwin(field)] !== void 0;
+	const rows = rowsOf$1(args.items);
+	const multiple = args.multiple === true;
+	const closeOnSelect = written("closeOnSelect") ? args.closeOnSelect === true : !multiple;
+	const loopFocus = args.loopFocus === true;
+	return {
+		value: parseKeys(args.value),
+		highlightedValue: written("highlightedValue") ? nullableProp(args.highlightedValue) : null,
+		items: rows,
+		order: rows.map((row) => row.value),
+		labels: Object.fromEntries(rows.map((row) => [row.value, row.label])),
+		multiple,
+		closeOnSelect,
+		loopFocus,
+		disabled: args.disabled === true,
+		readOnly: args.readOnly === true,
+		required: args.required === true,
+		invalid: authored("invalid") ? args.invalid === true : void 0,
+		dir: typeof args.dir === "string" && args.dir.length > 0 ? args.dir : "ltr",
+		placement: args.placement,
+		name: typeof args.name === "string" && args.name.length > 0 ? args.name : void 0,
+		form: typeof args.form === "string" && args.form.length > 0 ? args.form : void 0,
+		clearTriggerLabel: typeof args.clearTriggerLabel === "string" && args.clearTriggerLabel.length > 0 ? args.clearTriggerLabel : void 0
+	};
+}
+var selectLabel = (ctx) => {
+	if (ctx.value.length === 0) return "";
+	if (!ctx.multiple) return ctx.labels[ctx.value[0]] ?? "";
+	return ctx.value.map((value) => ctx.labels[value] ?? value).join(", ");
+};
+// ../../packages/runtime/src/select/select.transitions.ts
+var setHighlighted = (ctx, event) => {
+	if (event.type === "HIGHLIGHTED_VALUE.SET") return { highlightedValue: event.highlightedValue };
+	if (event.type === "ITEM.POINTER_MOVE") return { highlightedValue: event.value };
+	return { highlightedValue: ctx.highlightedValue };
+};
+var clearHighlighted = () => ({ highlightedValue: null });
+var clearValue = () => ({ value: [] });
+var selectClicked = (ctx, event) => {
+	if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+	return { value: [event.value] };
+};
+var highlightFirstOrSelected = (ctx) => {
+	const selected = ctx.value.find((value) => ctx.order.includes(value));
+	if (selected !== void 0) return { highlightedValue: selected };
+	return { highlightedValue: ctx.order[0] ?? null };
+};
+var highlightFirst = (ctx) => ({ highlightedValue: ctx.order[0] ?? null });
+var highlightLast = (ctx) => ({ highlightedValue: ctx.order[ctx.order.length - 1] ?? null });
+var single = (ctx) => !ctx.multiple;
+var restoreFocus = (_ctx, event) => {
+	if (event.type === "CONTROLLED.CLOSE" || event.type === "LAYER.INTERACT_OUTSIDE") return event.restoreFocus !== false;
+	return true;
+};
+// ../../packages/runtime/src/select/select.fsm.ts
+function selectMachine(args = {}, authored = () => false) {
+	return createMachine({
+		id: "select",
+		initial: "idle",
+		fields: {
+			value: { event: "VALUE.SET" },
+			items: { parse: rowsOf$1 },
+			highlightedValue: { event: "HIGHLIGHTED_VALUE.SET" },
+			closeOnSelect: {},
+			disabled: {},
+			readOnly: {},
+			required: {},
+			invalid: {},
+			dir: {},
+			placement: {},
+			name: {},
+			form: {},
+			clearTriggerLabel: {},
+			multiple: {},
+			loopFocus: {}
+		},
+		context: initial(args, authored),
+		on: {
+			"SELECTED_ITEMS.SYNC": { assign: (ctx) => {
+				const value = ctx.value.filter((candidate) => ctx.order.includes(candidate));
+				const highlighted = (() => {
+					if (ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue)) return ctx.highlightedValue;
+					return value[0] ?? null;
+				})();
+				const sameSelection = value.length === ctx.value.length;
+				const sameHighlight = highlighted === ctx.highlightedValue;
+				if (sameSelection && sameHighlight) return {};
+				return {
+					value,
+					highlightedValue: highlighted
+				};
+			} },
+			"HIGHLIGHTED_VALUE.SET": { assign: setHighlighted },
+			"HIGHLIGHTED_VALUE.CLEAR": { assign: clearHighlighted },
+			"ITEM.SELECT": { assign: (ctx, event) => {
+				if (ctx.multiple) return { value: ctx.value.includes(event.value) ? ctx.value.filter((value) => value !== event.value) : [...ctx.value, event.value] };
+				return { value: [event.value] };
+			} },
+			"ITEM.CLEAR": { assign: clearValue },
+			"VALUE.SET": { assign: (_ctx, event) => {
+				const raw = event.value;
+				return { value: typeof raw === "string" ? [raw] : [...raw] };
+			} },
+			"VALUE.CLEAR": { assign: clearValue },
+			"CLEAR.CLICK": { assign: () => ({
+				value: [],
+				highlightedValue: null
+			}) }
+		},
+		states: {
+			idle: { on: {
+				"TRIGGER.FOCUS": { target: "focused" },
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				}
+			} },
+			focused: { on: {
+				"TRIGGER.BLUR": { target: "idle" },
+				"TRIGGER.CLICK": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				TOGGLE: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				OPEN: {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"CONTROLLED.OPEN": {
+					target: "open",
+					assign: highlightFirstOrSelected
+				},
+				"TRIGGER.ARROW_DOWN": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_UP": [{
+					target: "open",
+					assign: highlightLast
+				}],
+				"TRIGGER.ENTER": [{
+					target: "open",
+					assign: highlightFirst
+				}],
+				"TRIGGER.ARROW_RIGHT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? -1 : ctx.order.indexOf(ctx.value[0]);
+						const next = ctx.order[at + 1];
+						return next === void 0 ? {} : { value: [next] };
+					}
+				}],
+				"TRIGGER.ARROW_LEFT": [{
+					cond: single,
+					assign: (ctx) => {
+						const at = ctx.value.length === 0 ? ctx.order.length : ctx.order.indexOf(ctx.value[0]);
+						const previous = ctx.order[at - 1];
+						return previous === void 0 ? {} : { value: [previous] };
+					}
+				}],
+				"TRIGGER.HOME": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[0]] })
+				}],
+				"TRIGGER.END": [{
+					cond: single,
+					assign: (ctx) => ({ value: ctx.order.length === 0 ? ctx.value : [ctx.order[ctx.order.length - 1]] })
+				}],
+				"TRIGGER.TYPEAHEAD": [{
+					cond: single,
+					assign: (ctx, event) => {
+						const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+						return value === void 0 ? {} : { value: [value] };
+					}
+				}]
+			} },
+			open: { on: {
+				"TRIGGER.CLICK": {
+					target: "focused",
+					assign: clearHighlighted
+				},
+				"ITEM.CLICK": [{
+					cond: (ctx) => ctx.closeOnSelect,
+					target: "focused",
+					assign: [selectClicked, clearHighlighted]
+				}, { assign: selectClicked }],
+				CLOSE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				TOGGLE: [{
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTROLLED.CLOSE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"LAYER.ESCAPE": [{
+					target: "focused",
+					assign: clearHighlighted
+				}],
+				"LAYER.INTERACT_OUTSIDE": [{
+					cond: restoreFocus,
+					target: "focused",
+					assign: clearHighlighted
+				}, {
+					target: "idle",
+					assign: clearHighlighted
+				}],
+				"CONTENT.HOME": { assign: highlightFirst },
+				"CONTENT.END": { assign: highlightLast },
+				"CONTENT.ARROW_DOWN": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[0] ?? null };
+					const next = ctx.order[at + 1];
+					if (next === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[0] ?? null } : {};
+					return { highlightedValue: next };
+				} },
+				"CONTENT.ARROW_UP": { assign: (ctx) => {
+					const at = ctx.highlightedValue !== null && ctx.order.includes(ctx.highlightedValue) ? ctx.order.indexOf(ctx.highlightedValue) : -1;
+					if (at === -1) return { highlightedValue: ctx.order[ctx.order.length - 1] ?? null };
+					const previous = ctx.order[at - 1];
+					if (previous === void 0) return ctx.loopFocus ? { highlightedValue: ctx.order[ctx.order.length - 1] ?? null } : {};
+					return { highlightedValue: previous };
+				} },
+				"CONTENT.TYPEAHEAD": { assign: (ctx, event) => {
+					const value = ctx.order.find((candidate) => (ctx.labels[candidate] ?? candidate).toLowerCase().startsWith(event.value.toLowerCase()));
+					return value === void 0 ? {} : { highlightedValue: value };
+				} },
+				"ITEM.POINTER_MOVE": { assign: setHighlighted },
+				"ITEM.POINTER_LEAVE": { assign: clearHighlighted }
+			} }
+		}
+	});
+}
+// ../../packages/runtime/src/select/select.machine.ts
+var sameKeys = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** Why the panel opened or closed: the prop channel carries no `src`, so
+* the event that produced the move names the reason. */
+var OPEN_REASON = {
+	"TRIGGER.CLICK": "trigger-click",
+	"TRIGGER.ENTER": "trigger-enter",
+	"TRIGGER.ARROW_DOWN": "arrow-key",
+	"TRIGGER.ARROW_UP": "arrow-key",
+	OPEN: "script",
+	CLOSE: "script",
+	"ITEM.CLICK": "item-select",
+	"LAYER.ESCAPE": "escape-key",
+	"LAYER.INTERACT_OUTSIDE": "interact-outside"
+};
+var rowsOf = (parsed) => {
+	const raw = parsed["items"];
+	const arr = Array.isArray(raw) ? raw : [];
+	const rows = [];
+	for (const entry of arr) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const record = entry;
+		const value = record["value"];
+		if (typeof value !== "string" || value.length === 0) continue;
+		const label = record["label"];
+		const disabled = record["disabled"];
+		rows.push({
+			...record,
+			value,
+			label: typeof label === "string" ? label : value,
+			disabled: disabled === true
+		});
+	}
+	return rows;
+};
+var rowsEqual = (a, b) => {
+	if (a.value !== b.value || a.label !== b.label || (a.disabled ?? false) !== (b.disabled ?? false)) return false;
+	let seen = 0;
+	for (const key in a) {
+		if (!Object.hasOwn(a, key)) continue;
+		seen += 1;
+		if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+	}
+	let total = 0;
+	for (const key in b) if (Object.hasOwn(b, key)) total += 1;
+	return seen === total;
+};
+/** The only thing `dir` changes is the arrow mapping. */
+var resolveKey = (event, dir) => {
+	if (dir !== "rtl") return event.key;
+	if (event.key === "ArrowLeft") return "ArrowRight";
+	if (event.key === "ArrowRight") return "ArrowLeft";
+	return event.key;
+};
+var rowHandlersByBridge = /* @__PURE__ */ new WeakMap();
+var rowHandlers = (scope, row) => {
+	let byRow = rowHandlersByBridge.get(scope.send);
+	if (byRow === void 0) {
+		byRow = /* @__PURE__ */ new WeakMap();
+		rowHandlersByBridge.set(scope.send, byRow);
+	}
+	const hit = byRow.get(row);
+	if (hit !== void 0) return hit;
+	const made = {
+		onPointerMove: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.POINTER_MOVE",
+				value: row.value
+			});
+		},
+		onPointerLeave: () => {
+			scope.send({ type: "ITEM.POINTER_LEAVE" });
+		},
+		onClick: () => {
+			if (row.disabled === true) return;
+			scope.send({
+				type: "ITEM.CLICK",
+				value: row.value
+			});
+		}
+	};
+	byRow.set(row, made);
+	return made;
+};
+var itemStateFrom = (context, row) => ({
+	selected: context.value.includes(row.value),
+	highlighted: context.highlightedValue === row.value,
+	disabled: row.disabled === true
+});
+var itemStateOf = (scope, row) => itemStateFrom(scope.context, row);
+var onTriggerKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	const open = scope.state === "open";
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_UP" });
+			break;
+		case "ArrowLeft":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_LEFT" });
+			break;
+		case "ArrowRight":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ARROW_RIGHT" });
+			break;
+		case "Home":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.HOME" });
+			break;
+		case "End":
+			if (open) return;
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.END" });
+			break;
+		case "Enter":
+			event.preventDefault();
+			scope.send({ type: "TRIGGER.ENTER" });
+			break;
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "TRIGGER.TYPEAHEAD",
+			value: key
+		});
+	}
+};
+var onContentKeydown = (scope, event) => {
+	if (isComposing(event) || event.defaultPrevented) return;
+	if (scope.context.disabled === true || scope.context.readOnly === true) return;
+	const dir = scope.context.dir;
+	const key = resolveKey(event, typeof dir === "string" ? dir : "ltr");
+	switch (key) {
+		case "ArrowDown":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_DOWN" });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.ARROW_UP" });
+			break;
+		case "Home":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.HOME" });
+			break;
+		case "End":
+			event.preventDefault();
+			scope.send({ type: "CONTENT.END" });
+			break;
+		case "Enter": {
+			event.preventDefault();
+			const picked = scope.context.highlightedValue;
+			if (picked !== null) scope.send({
+				type: "ITEM.CLICK",
+				value: picked
+			});
+			break;
+		}
+		default: if (key.length === 1 && /\S/.test(key)) scope.send({
+			type: "CONTENT.TYPEAHEAD",
+			value: key
+		});
+	}
+};
+var select = defineComponent({
+	name: "select",
+	elementProps: {
+		clearTriggerLabel: coerceAttrValue,
+		closeOnSelect: attrParsers.bool,
+		defaultCloseOnSelect: attrParsers.bool,
+		dir: coerceAttrValue,
+		disabled: attrParsers.bool,
+		form: coerceAttrValue,
+		highlightedValue: coerceAttrValue,
+		invalid: attrParsers.bool,
+		items: attrParsers["object[]"],
+		loopFocus: attrParsers.bool,
+		multiple: attrParsers.bool,
+		name: coerceAttrValue,
+		placement: coerceAttrValue,
+		readOnly: attrParsers.bool,
+		required: attrParsers.bool,
+		value: coerceAttrValue
+	},
+	machine: (args, authored) => selectMachine(args, authored),
+	start: (props, authored) => {
+		if (authored("open")) return props["open"] === true ? "open" : "idle";
+		return props["defaultOpen"] === true ? "open" : "idle";
+	},
+	settled: ({ before, after, focus }) => {
+		if (before.state === "open" && after.state === "focused") focus("trigger");
+	},
+	reconcile: ({ context, parsed, send }) => {
+		const ctx = context;
+		const nextItems = rowsOf(parsed);
+		const itemsChanged = nextItems.length !== ctx.items.length || nextItems.some((row, index) => {
+			const current = ctx.items[index];
+			return current === void 0 || !rowsEqual(current, row);
+		});
+		let moved = itemsChanged;
+		if (itemsChanged) ctx.items = nextItems;
+		const order = nextItems.map((row) => row.value);
+		const orderChanged = !sameKeys(ctx.order, order);
+		if (orderChanged) {
+			ctx.order = order;
+			ctx.labels = Object.fromEntries(nextItems.map((row) => [row.value, row.label]));
+			send({ type: "SELECTED_ITEMS.SYNC" });
+		}
+		return moved || orderChanged;
+	},
+	parts: {
+		root: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				readonly: scope.context.readOnly === true,
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"data-placeholder": scope.attr(scope.context.value.length === 0)
+				};
+			}
+		},
+		label: {
+			variants: (scope) => ({ disabled: scope.context.disabled === true }),
+			attrs: (scope) => ({
+				dir: scope.context.dir,
+				for: scope.id("trigger"),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
+			})
+		},
+		control: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			"data-state": scope.state === "open" ? "open" : "closed",
+			"data-disabled": scope.attr(scope.context.disabled === true)
+		}) },
+		trigger: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				focused: scope.state !== "idle",
+				invalid: scope.context.invalid === true,
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					type: "button",
+					dir: scope.context.dir,
+					role: "combobox",
+					...disclosureTrigger(scope, {
+						expanded: open,
+						hasPopup: "listbox",
+						controls: { part: "content" }
+					}),
+					...ariaLabelledBy(scope, { parts: [{ part: "label" }, { part: "valueText" }] }),
+					...ariaRequired(ariaFlag(scope.context.required)),
+					...ariaInvalid(ariaFlag(scope.context.invalid)),
+					disabled: scope.context.disabled || scope.context.readOnly,
+					"data-state": open ? "open" : "closed",
+					"data-disabled": scope.attr(scope.context.disabled === true),
+					"aria-owns": scope.id("list"),
+					onFocus: () => scope.send({ type: "TRIGGER.FOCUS" }),
+					onBlur: () => scope.send({ type: "TRIGGER.BLUR" }),
+					onClick: () => scope.send({ type: "TRIGGER.CLICK" }),
+					onKeyDown: (event) => onTriggerKeydown(scope, event)
+				};
+			}
+		},
+		triggerIndicator: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open",
+				disabled: scope.context.disabled === true
+			}),
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				"data-state": scope.state === "open" ? "open" : "closed",
+				"data-disabled": scope.attr(scope.context.disabled === true)
+			})
+		},
+		clearTrigger: {
+			variants: (scope) => ({
+				visible: scope.context.value.length > 0,
+				hidden: scope.context.value.length === 0,
+				disabled: scope.context.disabled || scope.context.readOnly
+			}),
+			attrs: (scope) => {
+				const has = scope.context.value.length > 0;
+				return {
+					type: "button",
+					"aria-label": scope.context.clearTriggerLabel ?? "Clear selection",
+					disabled: scope.context.disabled || scope.context.readOnly,
+					hidden: !has,
+					"data-state": has ? "visible" : "hidden",
+					onClick: (event) => {
+						event.stopPropagation();
+						scope.send({ type: "CLEAR.CLICK" });
+						focuser(scope.id)("trigger");
+					}
+				};
+			}
+		},
+		valueText: {
+			id: "value-text",
+			variants: (scope) => ({
+				placeholder: scope.context.value.length === 0,
+				disabled: scope.context.disabled === true,
+				invalid: scope.context.invalid === true
+			})
+		},
+		positioner: {
+			variants: (scope) => ({
+				closed: scope.state !== "open",
+				open: scope.state === "open"
+			}),
+			attrs: (scope) => {
+				const open = scope.state === "open";
+				return {
+					dir: scope.context.dir,
+					"data-state": open ? "open" : "closed",
+					hidden: !open,
+					"data-placement": scope.context.placement
+				};
+			}
+		},
+		content: { attrs: (scope) => {
+			const ctx = scope.context;
+			const open = scope.state === "open";
+			return {
+				dir: scope.context.dir,
+				role: "listbox",
+				...listSurface(scope, {
+					labelledBy: { part: "label" },
+					activeDescendant: ctx.highlightedValue === null ? void 0 : {
+						part: "item",
+						slot: ctx.highlightedValue
+					},
+					multiSelectable: ariaFlag(scope.context.multiple),
+					required: ariaFlag(scope.context.required),
+					readOnly: ariaFlag(scope.context.readOnly)
+				}),
+				hidden: !open,
+				tabIndex: 0,
+				"data-state": open ? "open" : "closed",
+				onKeyDown: (event) => onContentKeydown(scope, event),
+				"use:dismissable": {
+					onOutside: (event) => {
+						const target = event.target;
+						if (target instanceof Element && target.closest(`[id="${scope.id("trigger")}"]`) !== null) return;
+						const focusable = target instanceof Element && target.closest("button, [href], input, select, textarea") !== null;
+						scope.send({
+							type: "LAYER.INTERACT_OUTSIDE",
+							restoreFocus: !(focusable || event.button === 2)
+						});
+					},
+					onEscape: () => scope.send({ type: "LAYER.ESCAPE" })
+				},
+				"use:select-focus": { open },
+				"use:scroll-into-view": { activeId: () => {
+					const highlighted = scope.context.highlightedValue;
+					return highlighted === null ? "" : scope.id("item", highlighted);
+				} }
+			};
+		} },
+		list: { attrs: (scope) => ({
+			dir: scope.context.dir,
+			role: "group",
+			"data-state": scope.state === "open" ? "open" : "closed"
+		}) },
+		hiddenSelect: {
+			id: "hidden",
+			attrs: (scope) => ({
+				...ariaHidden(true),
+				tabIndex: -1,
+				name: scope.context.name || void 0,
+				form: scope.context.form || void 0,
+				disabled: scope.context.disabled,
+				required: scope.context.required,
+				multiple: scope.context.multiple === true,
+				"data-state": "hidden",
+				"use:select-options": {
+					rows: scope.context.items,
+					value: [...scope.context.value],
+					multiple: scope.context.multiple === true
+				},
+				"use:form-control": { onDisabledChange: () => {} }
+			})
+		}
+	},
+	slots: {
+		item: {
+			id: "item",
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected,
+					disabled: state.disabled
+				};
+			},
+			attrs: (scope) => {
+				const row = scope.slot;
+				const state = itemStateOf(scope, row);
+				return {
+					id: scope.id("item", row.value),
+					role: "option",
+					...optionRow({ selected: state.selected }),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected),
+					"data-highlighted": scope.attr(state.highlighted),
+					"data-disabled": scope.attr(state.disabled),
+					"aria-owns": scope.id("list"),
+					...rowHandlers(scope, row)
+				};
+			}
+		},
+		itemText: {
+			indexes: (context) => context.items,
+			variants: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				return {
+					highlighted: state.highlighted,
+					selected: state.selected
+				};
+			},
+			attrs: (scope) => {
+				const state = itemStateOf(scope, scope.slot);
+				const row = scope.slot;
+				return {
+					id: scope.id("itemText", row.value),
+					"data-state": state.highlighted ? "highlighted" : "idle",
+					"data-selected": scope.attr(state.selected)
+				};
+			}
+		},
+		itemIndicator: {
+			indexes: (context) => context.items,
+			variants: (scope) => ({ selected: itemStateOf(scope, scope.slot).selected }),
+			attrs: (scope) => {
+				const selected = itemStateOf(scope, scope.slot).selected;
+				return {
+					...ariaHidden(true),
+					"data-selected": scope.attr(selected)
+				};
+			}
+		}
+	},
+	commands: {
+		syncSelectedItems: { event: () => ({ type: "SELECTED_ITEMS.SYNC" }) },
+		selectValue: { event: ([value]) => ({
+			type: "ITEM.SELECT",
+			value
+		}) },
+		setValue: { event: ([value]) => ({
+			type: "VALUE.SET",
+			value: [...value]
+		}) },
+		clearValue: { event: () => ({ type: "VALUE.CLEAR" }) },
+		setHighlightValue: { event: ([value]) => ({
+			type: "HIGHLIGHTED_VALUE.SET",
+			highlightedValue: value
+		}) },
+		clearHighlightValue: { event: () => ({ type: "HIGHLIGHTED_VALUE.CLEAR" }) },
+		setOpen: { event: ([open]) => ({ type: open ? "OPEN" : "CLOSE" }) },
+		close: { event: () => ({ type: "CLOSE" }) },
+		toggle: { event: () => ({ type: "TOGGLE" }) },
+		focus: { event: () => ({ type: "TRIGGER.FOCUS" }) }
+	},
+	readers: {
+		open: { read: (_context, state) => state === "open" },
+		focused: { read: (_context, state) => state !== "idle" },
+		value: { read: (context) => [...context.value] },
+		valueAsString: { read: (context) => selectLabel(context) },
+		hasSelectedItems: { read: (context) => context.value.length > 0 },
+		highlightedValue: { read: (context) => context.highlightedValue },
+		highlightedItem: { read: (context) => {
+			const highlighted = context.highlightedValue;
+			if (highlighted === null) return null;
+			return context.items.find((row) => row.value === highlighted) ?? null;
+		} },
+		selectedItems: { read: (context) => {
+			const rows = context.items;
+			return context.value.map((value) => rows.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		multiple: { read: (context) => context.multiple },
+		disabled: { read: (context) => context.disabled },
+		empty: { read: (context) => context.items.length === 0 }
+	},
+	methods: {
+		getRows: { call: (context) => [...context.items] },
+		getSelectedRows: { call: (context) => {
+			return context.value.map((value) => context.items.find((row) => row.value === value)).filter((row) => row !== void 0);
+		} },
+		getItemState: { call: (context, _state, [row]) => itemStateFrom(context, row) }
+	},
+	events: {
+		"value-change": {
+			prop: "onValueChange",
+			watch: (context) => [...context.value],
+			detail: (watched, _event, _props, context) => {
+				const rows = context === void 0 ? [] : context.items;
+				return {
+					value: [...watched],
+					items: watched.map((item) => rows.find((row) => row.value === item)).filter((row) => row !== void 0)
+				};
+			}
+		},
+		"highlight-change": {
+			prop: "onHighlightChange",
+			watch: (context) => [context.highlightedValue],
+			detail: (watched, _event, _props, context) => {
+				const highlighted = watched[0];
+				const items = context === void 0 ? [] : context.items;
+				return {
+					highlightedValue: highlighted,
+					highlightedItem: highlighted === null ? null : items.find((row) => row.value === highlighted) ?? null
+				};
+			}
+		},
+		"open-change": {
+			prop: "onOpenChange",
+			watch: (_context, state) => [state === "open"],
+			detail: (watched, event) => ({
+				open: watched[0],
+				reason: (event !== void 0 ? OPEN_REASON[event.type] : void 0) ?? "script"
+			})
+		},
+		select: {
+			prop: "onSelect",
+			watch: (context) => [...context.value],
+			detail: (watched) => ({
+				value: [...watched],
+				itemValue: ""
+			}),
+			select: (event, before, after) => {
+				if (event.type !== "ITEM.SELECT" && event.type !== "ITEM.CLICK") return null;
+				const beforeCtx = before;
+				const afterCtx = after;
+				let outcome = null;
+				let itemValue;
+				if (event.type === "ITEM.SELECT") {
+					const v = event["value"];
+					if (typeof v !== "string") return null;
+					itemValue = v;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(itemValue) ? beforeCtx.value.filter((value) => value !== itemValue) : [...beforeCtx.value, itemValue] : [itemValue];
+				} else {
+					const highlighted = beforeCtx.highlightedValue;
+					if (highlighted === null || !beforeCtx.order.includes(highlighted)) return null;
+					itemValue = highlighted;
+					outcome = beforeCtx.multiple ? beforeCtx.value.includes(highlighted) ? beforeCtx.value.filter((value) => value !== highlighted) : [...beforeCtx.value, highlighted] : [highlighted];
+				}
+				if (outcome === null || !sameKeys(outcome, afterCtx.value)) return null;
+				return {
+					value: [...outcome],
+					itemValue
+				};
+			}
+		}
+	}
+});
+// examples/shared/capacity.primitive.ts
+var capacity = definePrimitive("capacity", {
+	base: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: tokens.spacing[1],
+		borderRadius: tokens.radius.full,
+		paddingInline: tokens.spacing[2],
+		paddingBlock: tokens.spacing[0],
+		textStyle: "caption-emphasized"
+	},
+	variants: { tone: {
+		ok: {
+			backgroundColor: tokens.color.semantic.success,
+			color: tokens.color.on_semantic_success
+		},
+		warn: {
+			backgroundColor: tokens.color.semantic.warning,
+			color: tokens.color.on_semantic_warning
+		},
+		bad: {
+			backgroundColor: tokens.color.semantic.error,
+			color: tokens.color.on_semantic_error
+		}
+	} },
+	defaultVariants: { tone: "ok" }
+});
+// public/examples/components/capacity-meter.gen.js
+var actions$2 = { ...ACTIONS };
+function create$2(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("div");
+		bindAttr(e0, "class", () => values.ui({
+			display: "flex",
+			flexDirection: "column",
+			gap: values.tokens.spacing[1]
+		}));
+		{
+			const e1 = document.createElement("div");
+			bindAttr(e1, "class", () => values.ui({
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "between",
+				gap: values.tokens.spacing[2]
+			}));
+			{
+				const e2 = document.createElement("span");
+				{
+					const t3 = document.createTextNode("");
+					const t3Fresh = signal(0);
+					effect$1(() => {
+						t3Fresh();
+						t3.data = String(values.view.label ?? "");
+					});
+					parts.push(() => t3Fresh(t3Fresh() + 1));
+					e2.appendChild(t3);
+				}
+				e1.appendChild(e2);
+			}
+			{
+				const e4 = document.createElement("span");
+				bindAttr(e4, "class", () => values.capacity({ tone: values.view.tone }));
+				{
+					const t5 = document.createTextNode("");
+					const t5Fresh = signal(0);
+					effect$1(() => {
+						t5Fresh();
+						t5.data = String(values.view.value ?? "") + "%";
+					});
+					parts.push(() => t5Fresh(t5Fresh() + 1));
+					e4.appendChild(t5);
+				}
+				e1.appendChild(e4);
+			}
+			e0.appendChild(e1);
+		}
+		{
+			const e6 = document.createElement("meter");
+			bindAttr(e6, "class", () => values.meter());
+			bindAttr(e6, "value", () => values.view.value);
+			bindAttr(e6, "min", () => 0);
+			bindAttr(e6, "max", () => 100);
+			bindAttr(e6, "low", () => 75);
+			bindAttr(e6, "high", () => 90);
+			bindAttr(e6, "optimum", () => 50);
+			bindAttr(e6, "aria-label", () => values.view.label);
+			e0.appendChild(e6);
+		}
+		frag.appendChild(e0);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("playground-capacity-meter", {
+	props: [.../* @__PURE__ */ new Set([...[
+		"label",
+		"value",
+		"tone"
+	]])],
+	attributes: Object.assign({}, {
+		"label": attrParsers["string"],
+		"value": attrParsers["int"],
+		"tone": attrParsers["string"]
+	}),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([
+			{
+				"name": "label",
+				"type": "string"
+			},
+			{
+				"name": "value",
+				"type": "number"
+			},
+			{
+				"name": "tone",
+				"type": "string"
+			}
+		], {
+			label: "Quota",
+			value: 0,
+			tone: "ok"
+		}, () => hostProps);
+		values["ui"] = ui;
+		values["tokens"] = tokens;
+		values["capacity"] = capacity;
+		values["meter"] = meter;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$2(actions$2, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/dialog.gen.js
+var actions$1 = { ...ACTIONS };
+var bridgeId$1 = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create$1(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("button");
+		parts.push(bindSpread(e0, () => values.ctl.Trigger({ base: values.button({ tone: "danger" }) })));
+		{
+			const t1 = document.createTextNode("");
+			const t1Fresh = signal(0);
+			effect$1(() => {
+				t1Fresh();
+				t1.data = String(values.view.trigger ?? "");
+			});
+			parts.push(() => t1Fresh(t1Fresh() + 1));
+			e0.appendChild(t1);
+		}
+		frag.appendChild(e0);
+	}
+	{
+		const e2 = document.createElement("dialog");
+		parts.push(bindSpread(e2, () => values.ctl.Content({ base: values.dialogPrimitive().root })));
+		{
+			const e3 = document.createElement("div");
+			bindAttr(e3, "class", () => values.dialogPrimitive().header);
+			{
+				const e4 = document.createElement("h2");
+				parts.push(bindSpread(e4, () => values.ctl.Title({ base: values.dialogPrimitive().title })));
+				{
+					const t5 = document.createTextNode("");
+					const t5Fresh = signal(0);
+					effect$1(() => {
+						t5Fresh();
+						t5.data = String(values.view.title ?? "");
+					});
+					parts.push(() => t5Fresh(t5Fresh() + 1));
+					e4.appendChild(t5);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e6 = document.createElement("span");
+				bindAttr(e6, "class", () => values.dialogPrimitive().action);
+				{
+					const e7 = document.createElement("button");
+					parts.push(bindSpread(e7, () => values.ctl.Close({ base: values.button({
+						tone: "ghost",
+						size: "icon"
+					}) })));
+					{
+						const e8 = document.createElement("span");
+						e8.setAttribute("aria-hidden", "true");
+						bindAttr(e8, "class", () => values.icon("close"));
+						e7.appendChild(e8);
+					}
+					e6.appendChild(e7);
+				}
+				e3.appendChild(e6);
+			}
+			e2.appendChild(e3);
+		}
+		{
+			const e9 = document.createElement("div");
+			bindAttr(e9, "class", () => values.dialogPrimitive().content);
+			{
+				const e10 = document.createElement("p");
+				bindAttr(e10, "class", () => values.dialogPrimitive().description);
+				{
+					const t11 = document.createTextNode("");
+					const t11Fresh = signal(0);
+					effect$1(() => {
+						t11Fresh();
+						t11.data = String(values.view.description ?? "");
+					});
+					parts.push(() => t11Fresh(t11Fresh() + 1));
+					e10.appendChild(t11);
+				}
+				e9.appendChild(e10);
+			}
+			e2.appendChild(e9);
+		}
+		{
+			const e12 = document.createElement("form");
+			e12.setAttribute("method", "dialog");
+			bindAttr(e12, "class", () => values.dialogPrimitive().footer);
+			{
+				const e13 = document.createElement("button");
+				e13.setAttribute("type", "submit");
+				e13.setAttribute("value", "cancel");
+				bindAttr(e13, "class", () => values.button({ tone: "secondary" }));
+				{
+					const t = document.createTextNode("Cancel");
+					e13.appendChild(t);
+				}
+				e12.appendChild(e13);
+			}
+			{
+				const e14 = document.createElement("button");
+				e14.setAttribute("type", "submit");
+				e14.setAttribute("value", "confirm");
+				bindAttr(e14, "class", () => values.button({ tone: "danger" }));
+				{
+					const t15 = document.createTextNode("");
+					const t15Fresh = signal(0);
+					effect$1(() => {
+						t15Fresh();
+						t15.data = String(values.view.confirm ?? "");
+					});
+					parts.push(() => t15Fresh(t15Fresh() + 1));
+					e14.appendChild(t15);
+				}
+				e12.appendChild(e14);
+			}
+			e2.appendChild(e12);
+		}
+		frag.appendChild(e2);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("playground-dialog", {
+	props: [.../* @__PURE__ */ new Set([...dialog.fields ?? [], ...[
+		"title",
+		"description",
+		"trigger",
+		"confirm"
+	]])],
+	attributes: Object.assign({}, dialog.attributes ?? {}, {
+		"title": attrParsers["string"],
+		"description": attrParsers["string"],
+		"trigger": attrParsers["string"],
+		"confirm": attrParsers["string"]
+	}),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([
+			{
+				"name": "title",
+				"type": "string"
+			},
+			{
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"name": "trigger",
+				"type": "string"
+			},
+			{
+				"name": "confirm",
+				"type": "string"
+			}
+		], {
+			title: "Delete this workspace?",
+			description: "Deployments and settings are removed permanently.",
+			trigger: "Delete workspace",
+			confirm: "Delete workspace"
+		}, () => hostProps);
+		const ctlBridgeEvents = Object.fromEntries(Object.entries(dialog.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const ctlBridgeScript = {};
+		const ctlBridgeProps = () => {
+			const p = { ...ctlBridgeScript };
+			for (const k of dialog.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, ctlBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in ctlBridgeScript;
+			return p;
+		};
+		const ctlBridge = watch(dialog, () => dialog.createBridge(ctlBridgeProps, () => el, bridgeId$1(el, "playground-dialog", "ctl")), "ctl");
+		values["ctl"] = ctlBridge.api;
+		for (const command of dialog.commands ?? []) el[command] = (...args) => ctlBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["dialogPrimitive"] = dialog$1;
+		values["dialog"] = dialog;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create$1(actions$1, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// public/examples/components/select.gen.js
+var actions = { ...ACTIONS };
+var bridgeId = (el, tag, name) => el.id !== "" ? `${el.id}:${name}` : uniqueId(`${tag}-${name}`);
+function create(actions, values, _host) {
+	const parts = [];
+	const frag = document.createDocumentFragment();
+	{
+		const e0 = document.createElement("div");
+		parts.push(bindSpread(e0, () => values.s.Root({ base: values.ui({
+			position: "relative",
+			width: "full",
+			maxWidth: "full"
+		}) })));
+		{
+			const e1 = document.createElement("label");
+			parts.push(bindSpread(e1, () => values.s.Label({
+				base: `${values.label()} ${values.ui({
+					display: "block",
+					transitionProperty: ["opacity"],
+					transitionDuration: values.tokens.motion.duration.fast,
+					transitionTimingFunction: values.tokens.motion.easing.decelerate
+				})}`,
+				disabled: values.ui({ opacity: .5 })
+			})));
+			{
+				const t2 = document.createTextNode("");
+				const t2Fresh = signal(0);
+				effect$1(() => {
+					t2Fresh();
+					t2.data = String(values.view.label ?? "");
+				});
+				parts.push(() => t2Fresh(t2Fresh() + 1));
+				e1.appendChild(t2);
+			}
+			e0.appendChild(e1);
+		}
+		{
+			const e3 = document.createElement("div");
+			parts.push(bindSpread(e3, () => values.s.Control({ base: values.ui({
+				display: "flex",
+				alignItems: "center",
+				gap: values.tokens.spacing[1]
+			}) })));
+			{
+				const e4 = document.createElement("button");
+				parts.push(bindSpread(e4, () => values.s.Trigger({
+					base: values.cx(values.field(), values.ui({
+						display: "flex",
+						flex: 1,
+						alignItems: "center",
+						gap: values.tokens.spacing[2],
+						cursor: "pointer"
+					})),
+					open: values.ui({ borderColor: values.tokens.color.focus_ring }),
+					disabled: values.ui({
+						opacity: .5,
+						cursor: "not-allowed"
+					})
+				})));
+				{
+					const e5 = document.createElement("span");
+					parts.push(bindSpread(e5, () => values.s.ValueText({
+						base: values.ui({
+							minWidth: 0,
+							flex: 1,
+							overflowWrap: "anywhere",
+							textAlign: "start"
+						}),
+						placeholder: values.ui({ color: values.tokens.color.text_muted })
+					})));
+					{
+						const t6 = document.createTextNode("");
+						const t6Fresh = signal(0);
+						effect$1(() => {
+							t6Fresh();
+							t6.data = String((values.s.valueAsString || "Choose a region") ?? "");
+						});
+						parts.push(() => t6Fresh(t6Fresh() + 1));
+						e5.appendChild(t6);
+					}
+					e4.appendChild(e5);
+				}
+				{
+					const e7 = document.createElement("span");
+					parts.push(bindSpread(e7, () => values.s.TriggerIndicator({
+						base: values.ui({
+							flexShrink: 0,
+							color: values.tokens.color.text_muted,
+							transitionProperty: ["transform"],
+							transitionDuration: values.tokens.motion.duration.fast,
+							transitionTimingFunction: values.tokens.motion.easing.decelerate
+						}),
+						open: values.ui({ rotate: 180 })
+					})));
+					{
+						const e8 = document.createElement("span");
+						bindAttr(e8, "class", () => `${values.icon("chevron-down", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+						e8.setAttribute("aria-hidden", "true");
+						e7.appendChild(e8);
+					}
+					e4.appendChild(e7);
+				}
+				e3.appendChild(e4);
+			}
+			{
+				const e9 = document.createElement("button");
+				parts.push(bindSpread(e9, () => values.s.ClearTrigger({ base: values.cx(values.button({
+					tone: "ghost",
+					size: "sm"
+				}), values.ui({
+					width: values.tokens.height.control_sm,
+					flexShrink: 0,
+					paddingInline: 0,
+					color: values.tokens.color.text_muted
+				})) })));
+				{
+					const e10 = document.createElement("span");
+					bindAttr(e10, "class", () => values.icon("close", { size: "sm" }));
+					e10.setAttribute("aria-hidden", "true");
+					e9.appendChild(e10);
+				}
+				e3.appendChild(e9);
+			}
+			e0.appendChild(e3);
+		}
+		{
+			const e11 = document.createElement("div");
+			parts.push(bindSpread(e11, () => values.s.Positioner({ base: values.ui({
+				position: "absolute",
+				zIndex: values.tokens.z_index.dropdown,
+				insetInlineStart: 0,
+				insetBlockStart: values.pct(100),
+				marginTop: values.tokens.spacing[1],
+				width: "full"
+			}) })));
+			{
+				const e12 = document.createElement("div");
+				parts.push(bindSpread(e12, () => values.s.Content({ base: values.cx(values.panel().root, values.ui({
+					maxHeight: values.min(values.tokens.spacing[56], values.vh(50)),
+					overflowY: "auto",
+					overscrollBehavior: "contain"
+				})) })));
+				{
+					const e13 = document.createElement("div");
+					parts.push(bindSpread(e13, () => values.s.List({ base: values.panel().list })));
+					{
+						const l14 = document.createComment("for");
+						e13.appendChild(l14);
+						bindFor({
+							anchor: l14,
+							items: () => values.s.getRows() ?? [],
+							key: (item, i) => item.value,
+							render: (item, i) => {
+								let row = item;
+								const rowParts = [];
+								const frag = document.createDocumentFragment();
+								{
+									const e15 = document.createElement("div");
+									rowParts.push(bindSpread(e15, () => values.s.Item(row, {
+										base: values.ui({
+											display: "flex",
+											cursor: "default",
+											alignItems: "center",
+											gap: values.tokens.spacing[2],
+											textStyle: "body-sm"
+										}),
+										disabled: values.ui({ opacity: .5 })
+									})));
+									{
+										const e16 = document.createElement("span");
+										rowParts.push(bindSpread(e16, () => values.s.ItemText(row, { base: values.ui({
+											minWidth: 0,
+											flex: 1
+										}) })));
+										{
+											const t17 = document.createTextNode("");
+											const t17Fresh = signal(0);
+											effect$1(() => {
+												t17Fresh();
+												t17.data = String(row.label ?? "");
+											});
+											rowParts.push(() => t17Fresh(t17Fresh() + 1));
+											e16.appendChild(t17);
+										}
+										e15.appendChild(e16);
+									}
+									{
+										const e18 = document.createElement("span");
+										rowParts.push(bindSpread(e18, () => values.s.ItemIndicator(row, {
+											base: values.ui({
+												flexShrink: 0,
+												color: values.tokens.color.primary,
+												opacity: 0,
+												transitionProperty: ["opacity"],
+												transitionDuration: values.tokens.motion.duration.fast,
+												transitionTimingFunction: values.tokens.motion.easing.decelerate
+											}),
+											selected: values.ui({ opacity: 1 })
+										})));
+										{
+											const e19 = document.createElement("span");
+											bindAttr(e19, "class", () => `${values.icon("check", { size: "sm" })} ${values.ui({ textStyle: "caption" })}`);
+											e19.setAttribute("aria-hidden", "true");
+											e18.appendChild(e19);
+										}
+										e15.appendChild(e18);
+									}
+									frag.appendChild(e15);
+								}
+								return {
+									nodes: [...frag.childNodes],
+									update(item) {
+										row = item;
+										for (const u of rowParts) u();
+									}
+								};
+							}
+						});
+					}
+					e12.appendChild(e13);
+				}
+				e11.appendChild(e12);
+			}
+			e0.appendChild(e11);
+		}
+		{
+			const e20 = document.createElement("select");
+			e20.setAttribute("aria-hidden", "true");
+			parts.push(bindSpread(e20, () => values.s.HiddenSelect({ base: values.hide() })));
+			e0.appendChild(e20);
+		}
+		frag.appendChild(e0);
+	}
+	for (const u of parts) u();
+	return {
+		nodes: [...frag.childNodes],
+		update() {
+			for (const u of parts) u();
+		}
+	};
+}
+define("playground-select", {
+	props: [.../* @__PURE__ */ new Set([...select.fields ?? [], ...["label"]])],
+	attributes: Object.assign({}, select.attributes ?? {}, { "label": attrParsers["string"] }),
+	build({ el, props: hostProps, watch, consume, authored, scope }) {
+		const values = {};
+		values["view"] = resolveSfcProps([{
+			"name": "label",
+			"type": "string"
+		}], { label: "Region" }, () => hostProps);
+		const sBridgeEvents = Object.fromEntries(Object.entries(select.events ?? {}).map(([eventName, contract]) => [contract.on, (details) => {
+			el.dispatchEvent(new CustomEvent(eventName, {
+				detail: contract.detail(details),
+				bubbles: true
+			}));
+		}]));
+		const sBridgeScript = { items: [
+			{
+				value: "eu-west-1",
+				label: "eu-west-1"
+			},
+			{
+				value: "us-east-1",
+				label: "us-east-1"
+			},
+			{
+				value: "ap-south-1",
+				label: "ap-south-1"
+			}
+		] };
+		const sBridgeProps = () => {
+			const p = { ...sBridgeScript };
+			for (const k of select.elementProps ?? []) {
+				const v = hostProps[k];
+				if (v !== void 0) p[k] = v;
+			}
+			Object.assign(p, sBridgeEvents);
+			delete p["@@resolve"];
+			delete p["@@slots"];
+			p["@@authored"] = (name) => authored(name) || name in sBridgeScript;
+			return p;
+		};
+		const sBridge = watch(select, () => select.createBridge(sBridgeProps, () => el, bridgeId(el, "playground-select", "s")), "s");
+		values["s"] = sBridge.api;
+		for (const command of select.commands ?? []) el[command] = (...args) => sBridge.api[command](...args);
+		values["icon"] = icon;
+		values["button"] = button;
+		values["field"] = field;
+		values["hide"] = hide;
+		values["label"] = label;
+		values["panel"] = panel;
+		values["cx"] = cx;
+		values["min"] = min;
+		values["pct"] = pct;
+		values["ui"] = ui;
+		values["vh"] = vh;
+		values["tokens"] = tokens;
+		values["select"] = select;
+		values["@@slots"] = projectSlots(el);
+		const { nodes } = create(actions, values, el);
+		for (const node of nodes) el.appendChild(node);
+	}
+});
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/shared/utils.js
 var is_array = Array.isArray;
 var index_of = Array.prototype.indexOf;
-var includes = Array.prototype.includes;
 var array_from = Array.from;
 var define_property = Object.defineProperty;
 var get_descriptor = Object.getOwnPropertyDescriptor;
-var object_prototype = Object.prototype;
-var array_prototype = Array.prototype;
+var get_descriptors = Object.getOwnPropertyDescriptors;
+Array.prototype;
 var get_prototype_of = Object.getPrototypeOf;
 var is_extensible = Object.isExtensible;
-const noop = () => {
-};
+/** @param {Function} fn */
+function run(fn) {
+	return fn();
+}
+/** @param {Array<() => void>} arr */
 function run_all(arr) {
-  for (var i = 0; i < arr.length; i++) {
-    arr[i]();
-  }
+	for (var i = 0; i < arr.length; i++) arr[i]();
 }
-function deferred() {
-  var resolve;
-  var reject;
-  var promise = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-const DERIVED = 1 << 1;
-const EFFECT = 1 << 2;
-const RENDER_EFFECT = 1 << 3;
-const MANAGED_EFFECT = 1 << 24;
-const BLOCK_EFFECT = 1 << 4;
-const BRANCH_EFFECT = 1 << 5;
-const ROOT_EFFECT = 1 << 6;
-const BOUNDARY_EFFECT = 1 << 7;
-const PAUSED = 1 << 8;
-const CONNECTED = 1 << 9;
-const CLEAN = 1 << 10;
-const DIRTY = 1 << 11;
-const MAYBE_DIRTY = 1 << 12;
-const INERT = 1 << 13;
-const DESTROYED = 1 << 14;
-const REACTION_RAN = 1 << 15;
-const DESTROYING = 1 << 25;
-const EFFECT_TRANSPARENT = 1 << 16;
-const EAGER_EFFECT = 1 << 17;
-const HEAD_EFFECT = 1 << 18;
-const EFFECT_PRESERVED = 1 << 19;
-const USER_EFFECT = 1 << 20;
-const REACTION_IS_UPDATING = 1 << 21;
-const ASYNC = 1 << 22;
-const ERROR_VALUE = 1 << 23;
-const STATE_SYMBOL = Symbol("$state");
-const COMPONENT_SYMBOL = Symbol("component");
-const ATTRIBUTES_CACHE = Symbol("attributes");
-const CLASS_CACHE = Symbol("class");
-const STYLE_CACHE = Symbol("style");
-const TEXT_CACHE = Symbol("text");
-const STALE_REACTION = new class StaleReactionError extends Error {
-  constructor() {
-    super(...arguments);
-    __publicField(this, "name", "StaleReactionError");
-    __publicField(this, "message", "The reaction that called `getAbortSignal()` was re-run or destroyed");
-  }
-}();
-const TEMPLATE_USE_IMPORT_NODE = 1 << 1;
-const HYDRATION_ERROR = {};
-const UNINITIALIZED = Symbol("uninitialized");
-const NAMESPACE_HTML = "http://www.w3.org/1999/xhtml";
-const NAMESPACE_SVG = "http://www.w3.org/2000/svg";
-const NAMESPACE_MATHML = "http://www.w3.org/1998/Math/MathML";
-function derived_inert() {
-  {
-    console.warn(`https://svelte.dev/e/derived_inert`);
-  }
-}
-function svelte_boundary_reset_noop() {
-  {
-    console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
-  }
-}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/constants.js
+var STATE_SYMBOL = Symbol("$state");
+var LOADING_ATTR_SYMBOL = Symbol("");
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/equality.js
+/** @import { Equals } from '#client' */
+/** @type {Equals} */
 function equals(value) {
-  return value === this.v;
+	return value === this.v;
 }
-function async_derived_orphan() {
-  {
-    throw new Error(`https://svelte.dev/e/async_derived_orphan`);
-  }
+/**
+* @param {unknown} a
+* @param {unknown} b
+* @returns {boolean}
+*/
+function safe_not_equal(a, b) {
+	return a != a ? b == b : a !== b || a !== null && typeof a === "object" || typeof a === "function";
 }
+/** @type {Equals} */
+function safe_equals(value) {
+	return !safe_not_equal(value, this.v);
+}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/errors.js
+/**
+* `%rune%` cannot be used inside an effect cleanup function
+* @param {string} rune
+* @returns {never}
+*/
+function effect_in_teardown(rune) {
+	throw new Error(`https://svelte.dev/e/effect_in_teardown`);
+}
+/**
+* Effect cannot be created inside a `$derived` value that was not itself created inside an effect
+* @returns {never}
+*/
+function effect_in_unowned_derived() {
+	throw new Error(`https://svelte.dev/e/effect_in_unowned_derived`);
+}
+/**
+* `%rune%` can only be used inside an effect (e.g. during component initialisation)
+* @param {string} rune
+* @returns {never}
+*/
+function effect_orphan(rune) {
+	throw new Error(`https://svelte.dev/e/effect_orphan`);
+}
+/**
+* Maximum update depth exceeded. This can happen when a reactive block or effect repeatedly sets a new value. Svelte limits the number of nested updates to prevent infinite loops
+* @returns {never}
+*/
 function effect_update_depth_exceeded() {
-  {
-    throw new Error(`https://svelte.dev/e/effect_update_depth_exceeded`);
-  }
+	throw new Error(`https://svelte.dev/e/effect_update_depth_exceeded`);
 }
-function state_descriptors_fixed() {
-  {
-    throw new Error(`https://svelte.dev/e/state_descriptors_fixed`);
-  }
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/index.js
+var legacy_mode_flag = false;
+function enable_legacy_mode_flag() {
+	legacy_mode_flag = true;
 }
-function state_prototype_fixed() {
-  {
-    throw new Error(`https://svelte.dev/e/state_prototype_fixed`);
-  }
-}
-function state_unsafe_mutation() {
-  {
-    throw new Error(`https://svelte.dev/e/state_unsafe_mutation`);
-  }
-}
-function svelte_boundary_reset_onerror() {
-  {
-    throw new Error(`https://svelte.dev/e/svelte_boundary_reset_onerror`);
-  }
-}
-let tracing_mode_flag = false;
-let component_context = null;
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/constants.js
+var HYDRATION_ERROR = {};
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/context.js
+/** @import { ComponentContext } from '#client' */
+/** @type {ComponentContext | null} */
+var component_context = null;
+/** @param {ComponentContext | null} context */
 function set_component_context(context) {
-  component_context = context;
+	component_context = context;
 }
+/**
+* @param {Record<string, unknown>} props
+* @param {any} runes
+* @param {Function} [fn]
+* @returns {void}
+*/
 function push(props, runes = false, fn) {
-  component_context = {
-    p: component_context,
-    i: false,
-    c: null,
-    e: null,
-    s: props,
-    x: null,
-    r: (
-      /** @type {Effect} */
-      active_effect
-    ),
-    l: null
-  };
+	var ctx = component_context = {
+		p: component_context,
+		c: null,
+		d: false,
+		e: null,
+		m: false,
+		s: props,
+		x: null,
+		l: null
+	};
+	if (legacy_mode_flag && !runes) component_context.l = {
+		s: null,
+		u: null,
+		r1: [],
+		r2: source(false)
+	};
+	teardown(() => {
+		/** @type {ComponentContext} */ ctx.d = true;
+	});
 }
+/**
+* @template {Record<string, any>} T
+* @param {T} [component]
+* @returns {T}
+*/
 function pop(component) {
-  var context = (
-    /** @type {ComponentContext} */
-    component_context
-  );
-  var effects = context.e;
-  if (effects !== null) {
-    context.e = null;
-    for (var fn of effects) {
-      create_user_effect(fn);
-    }
-  }
-  context.i = true;
-  component_context = context.p;
-  return mark_as_component(component);
+	const context_stack_item = component_context;
+	if (context_stack_item !== null) {
+		if (component !== void 0) context_stack_item.x = component;
+		const component_effects = context_stack_item.e;
+		if (component_effects !== null) {
+			var previous_effect = active_effect;
+			var previous_reaction = active_reaction;
+			context_stack_item.e = null;
+			try {
+				for (var i = 0; i < component_effects.length; i++) {
+					var component_effect = component_effects[i];
+					set_active_effect(component_effect.effect);
+					set_active_reaction(component_effect.reaction);
+					effect(component_effect.fn);
+				}
+			} finally {
+				set_active_effect(previous_effect);
+				set_active_reaction(previous_reaction);
+			}
+		}
+		component_context = context_stack_item.p;
+		context_stack_item.m = true;
+	}
+	return component || {};
 }
-function mark_as_component(component = {}) {
-  define_property(component, COMPONENT_SYMBOL, { value: true });
-  return component;
-}
+/** @returns {boolean} */
 function is_runes() {
-  return true;
+	return !legacy_mode_flag || component_context !== null && component_context.l === null;
 }
-let micro_tasks = [];
-function run_micro_tasks() {
-  var tasks = micro_tasks;
-  micro_tasks = [];
-  run_all(tasks);
-}
-function queue_micro_task(fn) {
-  if (micro_tasks.length === 0 && true) {
-    var tasks = micro_tasks;
-    queueMicrotask(() => {
-      if (tasks === micro_tasks) run_micro_tasks();
-    });
-  }
-  micro_tasks.push(fn);
-}
-const STATUS_MASK = -7169;
-function set_signal_status(signal, status) {
-  signal.f = signal.f & STATUS_MASK | status;
-}
-function update_derived_status(derived2) {
-  if ((derived2.f & CONNECTED) !== 0 || derived2.deps === null) {
-    set_signal_status(derived2, CLEAN);
-  } else {
-    set_signal_status(derived2, MAYBE_DIRTY);
-  }
-}
-function defer_effect(effect, dirty_reactions) {
-  if ((effect.f & DIRTY) !== 0) {
-    dirty_reactions.set(effect, DIRTY);
-  } else if ((effect.f & MAYBE_DIRTY) !== 0 && dirty_reactions.get(effect) !== DIRTY) {
-    dirty_reactions.set(effect, MAYBE_DIRTY);
-  }
-  set_signal_status(effect, CLEAN);
-}
-function without_reactive_context(fn) {
-  var previous_reaction = active_reaction;
-  var previous_effect = active_effect;
-  set_active_reaction(null);
-  set_active_effect(null);
-  try {
-    return fn();
-  } finally {
-    set_active_reaction(previous_reaction);
-    set_active_effect(previous_effect);
-  }
-}
-function flatten(blockers, sync, async, fn) {
-  const d = derived;
-  var pending = blockers.filter((b) => !b.settled);
-  var deriveds = sync.map(d);
-  if (async.length === 0 && pending.length === 0) {
-    fn(deriveds);
-    return;
-  }
-  var parent = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var restore = capture();
-  var blocker_promise = pending.length === 1 ? pending[0].promise : pending.length > 1 ? Promise.all(pending.map((b) => b.promise)) : null;
-  function finish(async2) {
-    if ((parent.f & DESTROYED) !== 0) {
-      return;
-    }
-    restore();
-    try {
-      fn([...deriveds, ...async2]);
-    } catch (error) {
-      invoke_error_boundary(error, parent);
-    }
-    unset_context();
-  }
-  var decrement_pending = increment_pending();
-  if (async.length === 0) {
-    blocker_promise.then(() => finish([])).finally(decrement_pending);
-    return;
-  }
-  function run() {
-    Promise.all(async.map((expression) => /* @__PURE__ */ async_derived(expression))).then(finish).catch((error) => invoke_error_boundary(error, parent)).finally(decrement_pending);
-  }
-  if (blocker_promise) {
-    blocker_promise.then(() => {
-      if ((parent.f & DESTROYED) !== 0) {
-        decrement_pending();
-        return;
-      }
-      restore();
-      run();
-      unset_context();
-    });
-  } else {
-    run();
-  }
-}
-function capture() {
-  var previous_effect = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var previous_reaction = active_reaction;
-  var previous_component_context = component_context;
-  var previous_batch2 = (
-    /** @type {Batch} */
-    current_batch
-  );
-  return function restore(activate_batch = true) {
-    set_active_effect(previous_effect);
-    set_active_reaction(previous_reaction);
-    set_component_context(previous_component_context);
-    if (activate_batch && (previous_effect.f & DESTROYED) === 0) {
-      previous_batch2 == null ? void 0 : previous_batch2.activate();
-      previous_batch2 == null ? void 0 : previous_batch2.apply();
-    }
-  };
-}
-function unset_context(deactivate_batch = true) {
-  set_active_effect(null);
-  set_active_reaction(null);
-  set_component_context(null);
-  if (deactivate_batch) current_batch == null ? void 0 : current_batch.deactivate();
-}
-function increment_pending() {
-  var effect = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var boundary2 = effect.b;
-  var batch = (
-    /** @type {Batch} */
-    current_batch
-  );
-  var blocking = !!(boundary2 == null ? void 0 : boundary2.is_rendered());
-  boundary2 == null ? void 0 : boundary2.update_pending_count(1, batch);
-  batch.increment(blocking, effect);
-  return () => {
-    boundary2 == null ? void 0 : boundary2.update_pending_count(-1, batch);
-    batch.decrement(blocking, effect);
-  };
-}
-// @__NO_SIDE_EFFECTS__
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
+/** @import { Derived, Effect } from '#client' */
+/**
+* @template V
+* @param {() => V} fn
+* @returns {Derived<V>}
+*/
+/*#__NO_SIDE_EFFECTS__*/
 function derived(fn) {
-  var flags2 = DERIVED | DIRTY;
-  if (active_effect !== null) {
-    active_effect.f |= EFFECT_PRESERVED;
-  }
-  const signal = {
-    ctx: component_context,
-    deps: null,
-    effects: null,
-    equals,
-    f: flags2,
-    fn,
-    reactions: null,
-    rv: 0,
-    v: (
-      /** @type {V} */
-      UNINITIALIZED
-    ),
-    wv: 0,
-    parent: active_effect,
-    ac: null
-  };
-  return signal;
+	var flags = 2050;
+	var parent_derived = active_reaction !== null && (active_reaction.f & 2) !== 0 ? active_reaction : null;
+	if (active_effect === null || parent_derived !== null && (parent_derived.f & 256) !== 0) flags |= 256;
+	else active_effect.f |= 1048576;
+	return {
+		ctx: component_context,
+		deps: null,
+		effects: null,
+		equals,
+		f: flags,
+		fn,
+		reactions: null,
+		rv: 0,
+		v: null,
+		wv: 0,
+		parent: parent_derived ?? active_effect
+	};
 }
-const OBSOLETE = Symbol("obsolete");
-// @__NO_SIDE_EFFECTS__
-function async_derived(fn, label, location) {
-  let parent = (
-    /** @type {Effect | null} */
-    active_effect
-  );
-  if (parent === null) {
-    async_derived_orphan();
-  }
-  var promise = (
-    /** @type {Promise<V>} */
-    /** @type {unknown} */
-    void 0
-  );
-  var signal = source(
-    /** @type {V} */
-    UNINITIALIZED
-  );
-  var should_suspend = !active_reaction;
-  var deferreds = /* @__PURE__ */ new Set();
-  async_effect(() => {
-    var _a2, _b2;
-    var effect = (
-      /** @type {Effect} */
-      active_effect
-    );
-    var d = deferred();
-    promise = d.promise;
-    try {
-      Promise.resolve(fn()).then(d.resolve, (e) => {
-        if (e !== STALE_REACTION) d.reject(e);
-      }).finally(unset_context);
-    } catch (error) {
-      d.reject(error);
-      unset_context();
-    }
-    var batch = (
-      /** @type {Batch} */
-      current_batch
-    );
-    if (should_suspend) {
-      if ((effect.f & REACTION_RAN) !== 0) {
-        var decrement_pending = increment_pending();
-      }
-      if (
-        // boundary can be null if the async derived is inside an $effect.root not connected to the component render tree
-        (_a2 = parent.b) == null ? void 0 : _a2.is_rendered()
-      ) {
-        (_b2 = batch.async_deriveds.get(effect)) == null ? void 0 : _b2.reject(OBSOLETE);
-      } else {
-        for (const d2 of deferreds.values()) {
-          d2.reject(OBSOLETE);
-        }
-      }
-      deferreds.add(d);
-      batch.async_deriveds.set(effect, d);
-    }
-    const handler = (value, error = void 0) => {
-      decrement_pending == null ? void 0 : decrement_pending();
-      deferreds.delete(d);
-      if (error === OBSOLETE) return;
-      batch.activate();
-      if (error) {
-        signal.f |= ERROR_VALUE;
-        internal_set(signal, error);
-      } else {
-        if ((signal.f & ERROR_VALUE) !== 0) {
-          signal.f ^= ERROR_VALUE;
-        }
-        internal_set(signal, value);
-      }
-      batch.deactivate();
-    };
-    d.promise.then(handler, (e) => handler(null, e || "unknown"));
-  });
-  teardown(() => {
-    for (const d of deferreds) {
-      d.reject(OBSOLETE);
-    }
-  });
-  return new Promise((fulfil) => {
-    function next(p) {
-      function go() {
-        if (p === promise) {
-          fulfil(signal);
-        } else {
-          next(promise);
-        }
-      }
-      p.then(go, go);
-    }
-    next(promise);
-  });
-}
-function destroy_derived_effects(derived2) {
-  var effects = derived2.effects;
-  if (effects !== null) {
-    derived2.effects = null;
-    for (var i = 0; i < effects.length; i += 1) {
-      destroy_effect(
-        /** @type {Effect} */
-        effects[i]
-      );
-    }
-  }
-}
-function execute_derived(derived2) {
-  var value;
-  var prev_active_effect = active_effect;
-  var parent = derived2.parent;
-  if (!is_destroying_effect && parent !== null && derived2.v !== UNINITIALIZED && // if it was never evaluated before, it's guaranteed to fail downstream, so we try to execute instead
-  (parent.f & (DESTROYED | INERT)) !== 0) {
-    derived_inert();
-    return derived2.v;
-  }
-  set_active_effect(parent);
-  {
-    try {
-      destroy_derived_effects(derived2);
-      value = update_reaction(derived2);
-    } finally {
-      set_active_effect(prev_active_effect);
-    }
-  }
-  return value;
-}
-function update_derived(derived2) {
-  var value = execute_derived(derived2);
-  if (!derived2.equals(value)) {
-    derived2.wv = increment_write_version();
-    if (!(current_batch == null ? void 0 : current_batch.is_fork) || derived2.deps === null) {
-      if (current_batch !== null) {
-        current_batch.capture(derived2, value, true);
-        previous_batch == null ? void 0 : previous_batch.capture(derived2, value, true);
-      } else {
-        derived2.v = value;
-      }
-      if (derived2.deps === null) {
-        set_signal_status(derived2, CLEAN);
-        return;
-      }
-    }
-  }
-  if (is_destroying_effect) {
-    return;
-  }
-  if (batch_values !== null) {
-    if (effect_tracking() || (current_batch == null ? void 0 : current_batch.is_fork)) {
-      batch_values.set(derived2, value);
-    }
-  } else {
-    update_derived_status(derived2);
-  }
-}
-function freeze_derived_effects(derived2) {
-  var _a2;
-  if (derived2.effects === null) return;
-  for (const e of derived2.effects) {
-    if (e.teardown || e.ac) {
-      (_a2 = e.teardown) == null ? void 0 : _a2.call(e);
-      if (e.ac !== null) {
-        without_reactive_context(() => {
-          e.ac.abort(STALE_REACTION);
-          e.ac = null;
-        });
-      }
-      if (e.fn !== null) e.teardown = noop;
-      remove_reactions(e, 0);
-      destroy_effect_children(e);
-    }
-  }
-}
-function unfreeze_derived_effects(derived2) {
-  if (derived2.effects === null) return;
-  for (const e of derived2.effects) {
-    if (e.teardown && e.fn !== null) {
-      update_effect(e);
-    }
-  }
-}
-let first_batch = null;
-let last_batch = null;
-let current_batch = null;
-let previous_batch = null;
-let batch_values = null;
-let last_scheduled_effect = null;
-let is_processing = false;
-let collected_effects = null;
-let legacy_updates = null;
-var flush_count = 0;
-var source_stacks = /* @__PURE__ */ new Set();
-let uid = 1;
-const _Batch = class _Batch {
-  constructor() {
-    __privateAdd(this, _Batch_instances);
-    __publicField(this, "id", uid++);
-    /** True as soon as `#process` was called */
-    __publicField(this, "started", false);
-    __publicField(this, "linked", true);
-    /** @type {Batch | null} */
-    __publicField(this, "prev", null);
-    /** @type {Batch | null} */
-    __publicField(this, "next", null);
-    /** @type {Map<Effect, ReturnType<typeof deferred<any>>>} */
-    __publicField(this, "async_deriveds", /* @__PURE__ */ new Map());
-    /**
-     * The current values of any signals that are updated in this batch.
-     * Tuple format: [value, is_derived] (note: is_derived is false for deriveds, too, if they were overridden via assignment)
-     * The keys of this map are identical to `this.previous`
-     * @type {Map<Value, [any, boolean]>}
-     */
-    __publicField(this, "current", /* @__PURE__ */ new Map());
-    /**
-     * The values of any signals (sources and deriveds) that are updated in this batch _before_ those updates took place.
-     * The keys of this map are identical to `this.current`
-     * @type {Map<Value, any>}
-     */
-    __publicField(this, "previous", /* @__PURE__ */ new Map());
-    /**
-     * When the batch is committed (and the DOM is updated), we need to remove old branches
-     * and append new ones by calling the functions added inside (if/each/key/etc) blocks
-     * @type {Set<(batch: Batch) => void>}
-     */
-    __privateAdd(this, _commit_callbacks, /* @__PURE__ */ new Set());
-    /**
-     * If a fork is discarded, we need to destroy any effects that are no longer needed
-     * @type {Set<(batch: Batch) => void>}
-     */
-    __privateAdd(this, _discard_callbacks, /* @__PURE__ */ new Set());
-    /**
-     * The number of async effects that are currently in flight
-     */
-    __privateAdd(this, _pending, 0);
-    /**
-     * Async effects that are currently in flight, _not_ inside a pending boundary
-     * @type {Map<Effect, number>}
-     */
-    __privateAdd(this, _blocking_pending, /* @__PURE__ */ new Map());
-    /**
-     * A deferred that resolves when the batch is committed, used with `settled()`
-     * TODO replace with Promise.withResolvers once supported widely enough
-     * @type {{ promise: Promise<void>, resolve: (value?: any) => void, reject: (reason: unknown) => void } | null}
-     */
-    __privateAdd(this, _deferred, null);
-    /**
-     * Effects that were scheduled in this batch but not yet 'resolved' into the
-     * root effects that need to be flushed. Resolving — the upwards traversal that
-     * marks the path to each effect on the shared effect tree (see #resolve) — is
-     * deferred until the batch is processed, so that the markers are created and
-     * consumed within a single traversal. Scheduling into other batches (which can
-     * happen concurrently, e.g. while a batch is committed) can therefore never
-     * observe (and be confused by) this batch's markers.
-     * May contain duplicates — deduplication happens during resolving
-     * @type {Effect[]}
-     */
-    __privateAdd(this, _scheduled, []);
-    /**
-     * Effects created while this batch was active.
-     * @type {Effect[]}
-     */
-    __privateAdd(this, _new_effects, []);
-    /**
-     * Deferred effects (which run after async work has completed) and their status (DIRTY or MAYBE_DIRTY)
-     * @type {Map<Effect, number>}
-     */
-    __privateAdd(this, _dirty_reactions, /* @__PURE__ */ new Map());
-    /**
-     * A map of branches that still exist, but will be destroyed when this batch
-     * is committed — we skip over these during `process`.
-     * The value contains child effects that were dirty/maybe_dirty before being reset,
-     * so they can be rescheduled if the branch survives.
-     * @type {Map<Effect, { d: Effect[], m: Effect[] }>}
-     */
-    __privateAdd(this, _skipped_branches, /* @__PURE__ */ new Map());
-    /**
-     * Inverse of #skipped_branches which we need to tell prior batches to unskip them when committing
-     * @type {Set<Effect>}
-     */
-    __privateAdd(this, _unskipped_branches, /* @__PURE__ */ new Set());
-    __publicField(this, "is_fork", false);
-    __privateAdd(this, _decrement_queued, false);
-    if (last_batch === null) {
-      first_batch = last_batch = this;
-    } else {
-      last_batch.next = this;
-      this.prev = last_batch;
-    }
-    last_batch = this;
-  }
-  /**
-   * Add an effect to the #skipped_branches map and reset its children
-   * @param {Effect} effect
-   */
-  skip_effect(effect) {
-    if (!__privateGet(this, _skipped_branches).has(effect)) {
-      __privateGet(this, _skipped_branches).set(effect, { d: [], m: [] });
-    }
-    __privateGet(this, _unskipped_branches).delete(effect);
-  }
-  /**
-   * Remove an effect from the #skipped_branches map and reschedule
-   * any tracked dirty/maybe_dirty child effects
-   * @param {Effect} effect
-   * @param {(e: Effect) => void} callback
-   */
-  unskip_effect(effect, callback = (e) => this.schedule(e)) {
-    var tracked = __privateGet(this, _skipped_branches).get(effect);
-    if (tracked) {
-      __privateGet(this, _skipped_branches).delete(effect);
-      for (var e of tracked.d) {
-        set_signal_status(e, DIRTY);
-        callback(e);
-      }
-      for (e of tracked.m) {
-        set_signal_status(e, MAYBE_DIRTY);
-        callback(e);
-      }
-    }
-    __privateGet(this, _unskipped_branches).add(effect);
-  }
-  /**
-   * Associate a change to a given source with the current
-   * batch, noting its previous and current values
-   * @param {Value} source
-   * @param {any} value
-   * @param {boolean} [is_derived]
-   */
-  capture(source2, value, is_derived = false) {
-    if (source2.v !== UNINITIALIZED && !this.previous.has(source2)) {
-      this.previous.set(source2, source2.v);
-    }
-    if ((source2.f & ERROR_VALUE) === 0) {
-      this.current.set(source2, [value, is_derived]);
-      batch_values == null ? void 0 : batch_values.set(source2, value);
-    }
-    if (!this.is_fork) {
-      source2.v = value;
-    }
-  }
-  activate() {
-    current_batch = this;
-  }
-  deactivate() {
-    current_batch = null;
-    batch_values = null;
-  }
-  flush() {
-    try {
-      if (DEV) ;
-      is_processing = true;
-      current_batch = this;
-      __privateMethod(this, _Batch_instances, process_fn).call(this);
-    } finally {
-      flush_count = 0;
-      last_scheduled_effect = null;
-      collected_effects = null;
-      legacy_updates = null;
-      is_processing = false;
-      current_batch = null;
-      batch_values = null;
-      old_values.clear();
-    }
-  }
-  discard() {
-    var _a2;
-    for (const fn of __privateGet(this, _discard_callbacks)) fn(this);
-    __privateGet(this, _discard_callbacks).clear();
-    for (const deferred2 of this.async_deriveds.values()) {
-      deferred2.reject(OBSOLETE);
-    }
-    __privateMethod(this, _Batch_instances, unlink_fn).call(this);
-    (_a2 = __privateGet(this, _deferred)) == null ? void 0 : _a2.resolve();
-  }
-  /**
-   * @param {Effect} effect
-   */
-  register_created_effect(effect) {
-    __privateGet(this, _new_effects).push(effect);
-  }
-  /**
-   * @param {boolean} blocking
-   * @param {Effect} effect
-   */
-  increment(blocking, effect) {
-    __privateSet(this, _pending, __privateGet(this, _pending) + 1);
-    if (blocking) {
-      let blocking_pending_count = __privateGet(this, _blocking_pending).get(effect) ?? 0;
-      __privateGet(this, _blocking_pending).set(effect, blocking_pending_count + 1);
-    }
-  }
-  /**
-   * @param {boolean} blocking
-   * @param {Effect} effect
-   */
-  decrement(blocking, effect) {
-    __privateSet(this, _pending, __privateGet(this, _pending) - 1);
-    if (blocking) {
-      let blocking_pending_count = __privateGet(this, _blocking_pending).get(effect) ?? 0;
-      if (blocking_pending_count === 1) {
-        __privateGet(this, _blocking_pending).delete(effect);
-      } else {
-        __privateGet(this, _blocking_pending).set(effect, blocking_pending_count - 1);
-      }
-    }
-    if (__privateGet(this, _decrement_queued)) return;
-    __privateSet(this, _decrement_queued, true);
-    queue_micro_task(() => {
-      __privateSet(this, _decrement_queued, false);
-      if (this.linked) {
-        this.flush();
-      }
-    });
-  }
-  /**
-   * @param {Map<Effect, number>} dirty_reactions
-   */
-  transfer_reactions(dirty_reactions) {
-    for (const [effect, status] of dirty_reactions) {
-      this.add_dirty_reaction(effect, status);
-    }
-    dirty_reactions.clear();
-  }
-  /**
-   * @param {Effect} effect
-   * @param {number} status
-   */
-  add_dirty_reaction(effect, status) {
-    if (status === DIRTY || __privateGet(this, _dirty_reactions).get(effect) !== DIRTY) {
-      __privateGet(this, _dirty_reactions).set(effect, status);
-    }
-  }
-  /** @param {(batch: Batch) => void} fn */
-  oncommit(fn) {
-    __privateGet(this, _commit_callbacks).add(fn);
-  }
-  /** @param {(batch: Batch) => void} fn */
-  ondiscard(fn) {
-    __privateGet(this, _discard_callbacks).add(fn);
-  }
-  settled() {
-    return (__privateGet(this, _deferred) ?? __privateSet(this, _deferred, deferred())).promise;
-  }
-  static ensure() {
-    if (current_batch === null) {
-      const batch = current_batch = new _Batch();
-      if (!is_processing && true) {
-        queue_micro_task(() => {
-          if (!batch.started) {
-            batch.flush();
-          }
-        });
-      }
-    }
-    return current_batch;
-  }
-  apply() {
-    {
-      batch_values = null;
-      return;
-    }
-  }
-  /**
-   *
-   * @param {Effect} effect
-   */
-  schedule(effect) {
-    var _a2;
-    last_scheduled_effect = effect;
-    if (((_a2 = effect.b) == null ? void 0 : _a2.is_pending) && (effect.f & (EFFECT | RENDER_EFFECT | MANAGED_EFFECT)) !== 0 && (effect.f & REACTION_RAN) === 0) {
-      effect.b.defer_effect(effect);
-      return;
-    }
-    __privateGet(this, _scheduled).push(effect);
-  }
-};
-_commit_callbacks = new WeakMap();
-_discard_callbacks = new WeakMap();
-_pending = new WeakMap();
-_blocking_pending = new WeakMap();
-_deferred = new WeakMap();
-_scheduled = new WeakMap();
-_new_effects = new WeakMap();
-_dirty_reactions = new WeakMap();
-_skipped_branches = new WeakMap();
-_unskipped_branches = new WeakMap();
-_decrement_queued = new WeakMap();
-_Batch_instances = new WeakSet();
-is_deferred_fn = function() {
-  if (this.is_fork) return true;
-  for (const effect of __privateGet(this, _blocking_pending).keys()) {
-    if (!__privateMethod(this, _Batch_instances, is_skipped_fn).call(this, effect)) {
-      return true;
-    }
-  }
-  return false;
-};
 /**
- * Whether `effect` is inside a branch that this batch skips
- * @param {Effect} effect
- */
-is_skipped_fn = function(effect) {
-  for (var e = (
-    /** @type {Effect | null} */
-    effect
-  ); e !== null; e = e.parent) {
-    if (__privateGet(this, _skipped_branches).has(e)) return true;
-  }
-  return false;
-};
+* @template V
+* @param {() => V} fn
+* @returns {Derived<V>}
+*/
+/*#__NO_SIDE_EFFECTS__*/
+function derived_safe_equal(fn) {
+	const signal = /* @__PURE__ */ derived(fn);
+	signal.equals = safe_equals;
+	return signal;
+}
 /**
- * Convert the effects that were scheduled in this batch into the root effects
- * that need to be traversed, marking the path to each effect (by clearing the
- * `CLEAN` flag on ancestor branches) so that the traversal can find them.
- * This happens right before traversal rather than at scheduling time, so that
- * the markers left on the (shared) effect tree are created and consumed within
- * a single traversal — scheduling into other batches can never observe them
- * @returns {Effect[]}
- */
-resolve_fn = function() {
-  var roots = [];
-  for (const effect of __privateGet(this, _scheduled)) {
-    if ((effect.f & DESTROYED) !== 0 || (effect.f & (DIRTY | MAYBE_DIRTY)) === 0) continue;
-    var e = effect;
-    var covered = false;
-    while (e.parent !== null) {
-      e = e.parent;
-      var flags2 = e.f;
-      if ((flags2 & (ROOT_EFFECT | BRANCH_EFFECT)) !== 0) {
-        if ((flags2 & CLEAN) === 0) {
-          covered = true;
-          break;
-        }
-        e.f ^= CLEAN;
-      }
-    }
-    if (!covered) {
-      roots.push(e);
-    }
-  }
-  __privateSet(this, _scheduled, []);
-  return roots;
-};
-process_fn = function() {
-  var _a2, _b2, _c, _d;
-  this.started = true;
-  for (const [e, status] of __privateGet(this, _dirty_reactions)) {
-    set_signal_status(e, status);
-    this.schedule(e);
-  }
-  this.apply();
-  var effects = collected_effects = [];
-  var render_effects = [];
-  var updates = legacy_updates = [];
-  while (__privateGet(this, _scheduled).length > 0) {
-    if (flush_count++ > 1e3) {
-      __privateMethod(this, _Batch_instances, unlink_fn).call(this);
-      infinite_loop_guard();
-    }
-    for (const root2 of __privateMethod(this, _Batch_instances, resolve_fn).call(this)) {
-      try {
-        __privateMethod(this, _Batch_instances, traverse_fn).call(this, root2, effects, render_effects);
-      } catch (e) {
-        reset_all(root2);
-        if (!__privateMethod(this, _Batch_instances, is_deferred_fn).call(this)) this.discard();
-        throw e;
-      }
-    }
-  }
-  current_batch = null;
-  if (updates.length > 0) {
-    var batch = _Batch.ensure();
-    for (const e of updates) {
-      batch.schedule(e);
-    }
-  }
-  collected_effects = null;
-  legacy_updates = null;
-  if (__privateMethod(this, _Batch_instances, is_deferred_fn).call(this)) {
-    __privateMethod(this, _Batch_instances, defer_effects_fn).call(this, render_effects);
-    __privateMethod(this, _Batch_instances, defer_effects_fn).call(this, effects);
-    for (const [e, t] of __privateGet(this, _skipped_branches)) {
-      reset_branch(e, t);
-    }
-    if (updates.length > 0) {
-      /** @type {unknown} */
-      __privateMethod(_a2 = current_batch, _Batch_instances, process_fn).call(_a2);
-    }
-    return;
-  }
-  const earlier_batch = __privateMethod(this, _Batch_instances, find_earlier_batch_fn).call(this);
-  if (earlier_batch) {
-    __privateMethod(this, _Batch_instances, defer_effects_fn).call(this, render_effects);
-    __privateMethod(this, _Batch_instances, defer_effects_fn).call(this, effects);
-    __privateMethod(_b2 = earlier_batch, _Batch_instances, merge_fn).call(_b2, this);
-    return;
-  }
-  __privateGet(this, _dirty_reactions).clear();
-  for (const fn of __privateGet(this, _commit_callbacks)) fn(this);
-  __privateGet(this, _commit_callbacks).clear();
-  previous_batch = this;
-  flush_queued_effects(render_effects);
-  flush_queued_effects(effects);
-  previous_batch = null;
-  (_c = __privateGet(this, _deferred)) == null ? void 0 : _c.resolve();
-  var next_batch = (
-    /** @type {Batch | null} */
-    /** @type {unknown} */
-    current_batch
-  );
-  if (__privateGet(this, _pending) === 0 && (__privateGet(this, _scheduled).length === 0 || next_batch !== null)) {
-    __privateMethod(this, _Batch_instances, unlink_fn).call(this);
-  }
-  if (next_batch !== null) {
-    old_values.clear();
-    __privateMethod(_d = next_batch, _Batch_instances, process_fn).call(_d);
-  }
-};
+* @param {Derived} derived
+* @returns {void}
+*/
+function destroy_derived_effects(derived) {
+	var effects = derived.effects;
+	if (effects !== null) {
+		derived.effects = null;
+		for (var i = 0; i < effects.length; i += 1) destroy_effect(effects[i]);
+	}
+}
 /**
- * Traverse the effect tree, executing effects or stashing
- * them for later execution as appropriate
- * @param {Effect} root
- * @param {Effect[]} effects
- * @param {Effect[]} render_effects
- */
-traverse_fn = function(root2, effects, render_effects) {
-  root2.f ^= CLEAN;
-  var effect = root2.first;
-  while (effect !== null) {
-    var flags2 = effect.f;
-    var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
-    var is_skippable_branch = is_branch && (flags2 & CLEAN) !== 0;
-    var skip = is_skippable_branch || (flags2 & INERT) !== 0 || __privateGet(this, _skipped_branches).has(effect);
-    if (!skip && effect.fn !== null) {
-      if (is_branch) {
-        effect.f ^= CLEAN;
-      } else if ((flags2 & EFFECT) !== 0) {
-        effects.push(effect);
-      } else if (is_dirty(effect)) {
-        if ((flags2 & BLOCK_EFFECT) !== 0) this.add_dirty_reaction(effect, MAYBE_DIRTY);
-        update_effect(effect);
-      }
-      var child = effect.first;
-      if (child !== null) {
-        effect = child;
-        continue;
-      }
-    }
-    while (effect !== null) {
-      var next = effect.next;
-      if (next !== null) {
-        effect = next;
-        break;
-      }
-      effect = effect.parent;
-    }
-  }
-};
-find_earlier_batch_fn = function() {
-  for (var batch = this.prev; batch !== null; batch = batch.prev) {
-    if (!batch.is_fork && __privateMethod(this, _Batch_instances, intersects_fn).call(this, batch)) return batch;
-  }
-  return null;
-};
-/** @param {Batch} batch */
-intersects_fn = function(batch) {
-  for (const [source2, [, is_derived]] of this.current) {
-    if (is_derived) continue;
-    if (batch.current.has(source2)) return true;
-  }
-  return false;
-};
+* @param {Derived} derived
+* @returns {Effect | null}
+*/
+function get_derived_parent_effect(derived) {
+	var parent = derived.parent;
+	while (parent !== null) {
+		if ((parent.f & 2) === 0) return parent;
+		parent = parent.parent;
+	}
+	return null;
+}
 /**
- * @param {Batch} batch
- */
-merge_fn = function(batch) {
-  var _a2;
-  for (const [source2, value] of batch.current) {
-    if (!this.previous.has(source2) && batch.previous.has(source2)) {
-      this.previous.set(source2, batch.previous.get(source2));
-    }
-    this.current.set(source2, value);
-  }
-  for (const [effect, deferred2] of batch.async_deriveds) {
-    const d = this.async_deriveds.get(effect);
-    if (d) deferred2.promise.then(d.resolve).catch(d.reject);
-  }
-  batch.async_deriveds.clear();
-  this.transfer_reactions(__privateGet(batch, _dirty_reactions));
-  const mark = (value) => {
-    var reactions = value.reactions;
-    if (reactions === null) return;
-    if ((value.f & DERIVED) !== 0 && (value.f & (DIRTY | MAYBE_DIRTY)) === 0) {
-      return;
-    }
-    for (const reaction of reactions) {
-      var flags2 = reaction.f;
-      if ((flags2 & DERIVED) !== 0) {
-        mark(
-          /** @type {Derived} */
-          reaction
-        );
-      } else {
-        var effect = (
-          /** @type {Effect} */
-          reaction
-        );
-        if (flags2 & (ASYNC | BLOCK_EFFECT) && !this.async_deriveds.has(effect)) {
-          __privateGet(this, _dirty_reactions).delete(effect);
-          set_signal_status(effect, DIRTY);
-          this.schedule(effect);
-        }
-      }
-    }
-  };
-  for (const source2 of this.current.keys()) {
-    mark(source2);
-  }
-  this.oncommit(() => batch.discard());
-  __privateMethod(_a2 = batch, _Batch_instances, unlink_fn).call(_a2);
-  current_batch = this;
-  __privateMethod(this, _Batch_instances, process_fn).call(this);
-};
+* @template T
+* @param {Derived} derived
+* @returns {T}
+*/
+function execute_derived(derived) {
+	var value;
+	var prev_active_effect = active_effect;
+	set_active_effect(get_derived_parent_effect(derived));
+	try {
+		destroy_derived_effects(derived);
+		value = update_reaction(derived);
+	} finally {
+		set_active_effect(prev_active_effect);
+	}
+	return value;
+}
 /**
- * @param {Effect[]} effects
- */
-defer_effects_fn = function(effects) {
-  for (var i = 0; i < effects.length; i += 1) {
-    defer_effect(effects[i], __privateGet(this, _dirty_reactions));
-  }
-};
-commit_fn = function() {
-  var _a2, _b2;
-  for (let batch = first_batch; batch !== null; batch = batch.next) {
-    var is_earlier = batch.id < this.id;
-    var sources = [];
-    for (const [source3, [value, is_derived]] of this.current) {
-      if (batch.current.has(source3)) {
-        var batch_value = (
-          /** @type {[any, boolean]} */
-          batch.current.get(source3)[0]
-        );
-        if (is_earlier && value !== batch_value) {
-          batch.current.set(source3, [value, is_derived]);
-        } else {
-          continue;
-        }
-      }
-      sources.push(source3);
-    }
-    if (is_earlier) {
-      for (const [effect, deferred2] of this.async_deriveds) {
-        const d = batch.async_deriveds.get(effect);
-        if (d) deferred2.promise.then(d.resolve).catch(d.reject);
-      }
-    }
-    var current = [...batch.current.keys()].filter(
-      (source3) => !/** @type {[any, boolean]} */
-      batch.current.get(source3)[1]
-    );
-    if (!batch.started || current.length === 0) continue;
-    var others = current.filter((source3) => !this.current.has(source3));
-    if (others.length === 0) {
-      if (is_earlier) {
-        batch.discard();
-      }
-    } else if (sources.length > 0) {
-      if (is_earlier) {
-        for (const unskipped of __privateGet(this, _unskipped_branches)) {
-          batch.unskip_effect(unskipped, (e) => {
-            var _a3;
-            if ((e.f & (BLOCK_EFFECT | ASYNC)) !== 0) {
-              batch.schedule(e);
-            } else {
-              __privateMethod(_a3 = batch, _Batch_instances, defer_effects_fn).call(_a3, [e]);
-            }
-          });
-        }
-      }
-      batch.activate();
-      var marked = /* @__PURE__ */ new Set();
-      var checked = /* @__PURE__ */ new Map();
-      for (var source2 of sources) {
-        mark_effects(source2, others, marked, checked);
-      }
-      checked = /* @__PURE__ */ new Map();
-      var current_unequal = [...batch.current].filter(([c, v1]) => {
-        const v2 = this.current.get(c);
-        if (!v2) return true;
-        return v2[0] !== v1[0] || v2[1] !== v1[1];
-      }).map(([c]) => c);
-      if (current_unequal.length > 0) {
-        for (const effect of __privateGet(this, _new_effects)) {
-          if ((effect.f & (DESTROYED | INERT | EAGER_EFFECT)) === 0 && depends_on(effect, current_unequal, checked)) {
-            if ((effect.f & (ASYNC | BLOCK_EFFECT)) !== 0) {
-              set_signal_status(effect, DIRTY);
-              batch.schedule(effect);
-            } else {
-              batch.add_dirty_reaction(effect, DIRTY);
-            }
-          }
-        }
-      }
-      if (__privateGet(batch, _scheduled).length > 0 && !__privateGet(batch, _decrement_queued)) {
-        batch.apply();
-        for (var root2 of __privateMethod(_a2 = batch, _Batch_instances, resolve_fn).call(_a2)) {
-          __privateMethod(_b2 = batch, _Batch_instances, traverse_fn).call(_b2, root2, [], []);
-        }
-      }
-      batch.deactivate();
-    }
-  }
-};
-unlink_fn = function() {
-  if (!this.linked) return;
-  var prev = this.prev;
-  var next = this.next;
-  if (prev === null) {
-    first_batch = next;
-  } else {
-    prev.next = next;
-  }
-  if (next === null) {
-    last_batch = prev;
-  } else {
-    next.prev = prev;
-  }
-  this.linked = false;
-};
-let Batch = _Batch;
-function infinite_loop_guard() {
-  try {
-    effect_update_depth_exceeded();
-  } catch (error) {
-    invoke_error_boundary(error, last_scheduled_effect);
-  }
+* @param {Derived} derived
+* @returns {void}
+*/
+function update_derived(derived) {
+	var value = execute_derived(derived);
+	set_signal_status(derived, (skip_reaction || (derived.f & 256) !== 0) && derived.deps !== null ? 4096 : 1024);
+	if (!derived.equals(value)) {
+		derived.v = value;
+		derived.wv = increment_write_version();
+	}
 }
-let eager_block_effects = null;
-function flush_queued_effects(effects) {
-  var length = effects.length;
-  if (length === 0) return;
-  var i = 0;
-  while (i < length) {
-    var effect = effects[i++];
-    if ((effect.f & (DESTROYED | INERT)) === 0 && is_dirty(effect)) {
-      eager_block_effects = /* @__PURE__ */ new Set();
-      update_effect(effect);
-      if (effect.deps === null && effect.first === null && effect.nodes === null && effect.teardown === null && effect.ac === null) {
-        unlink_effect(effect);
-      }
-      if ((eager_block_effects == null ? void 0 : eager_block_effects.size) > 0) {
-        old_values.clear();
-        for (const e of eager_block_effects) {
-          if ((e.f & (DESTROYED | INERT)) !== 0) continue;
-          const ordered_effects = [e];
-          let ancestor = e.parent;
-          while (ancestor !== null) {
-            if (eager_block_effects.has(ancestor)) {
-              eager_block_effects.delete(ancestor);
-              ordered_effects.push(ancestor);
-            }
-            ancestor = ancestor.parent;
-          }
-          for (let j = ordered_effects.length - 1; j >= 0; j--) {
-            const e2 = ordered_effects[j];
-            if ((e2.f & (DESTROYED | INERT)) !== 0) continue;
-            update_effect(e2);
-          }
-        }
-        eager_block_effects.clear();
-      }
-    }
-  }
-  eager_block_effects = null;
-}
-function mark_effects(value, sources, marked, checked) {
-  if (marked.has(value)) return;
-  marked.add(value);
-  if (value.reactions !== null) {
-    for (const reaction of value.reactions) {
-      const flags2 = reaction.f;
-      if ((flags2 & DERIVED) !== 0) {
-        mark_effects(
-          /** @type {Derived} */
-          reaction,
-          sources,
-          marked,
-          checked
-        );
-      } else if ((flags2 & (ASYNC | BLOCK_EFFECT)) !== 0 && (flags2 & DIRTY) === 0 && depends_on(reaction, sources, checked)) {
-        set_signal_status(reaction, DIRTY);
-        schedule_effect(
-          /** @type {Effect} */
-          reaction
-        );
-      }
-    }
-  }
-}
-function depends_on(reaction, sources, checked) {
-  const depends = checked.get(reaction);
-  if (depends !== void 0) return depends;
-  if (reaction.deps !== null) {
-    for (const dep of reaction.deps) {
-      if (includes.call(sources, dep)) {
-        return true;
-      }
-      if ((dep.f & DERIVED) !== 0 && depends_on(
-        /** @type {Derived} */
-        dep,
-        sources,
-        checked
-      )) {
-        checked.set(
-          /** @type {Derived} */
-          dep,
-          true
-        );
-        return true;
-      }
-    }
-  }
-  checked.set(reaction, false);
-  return false;
-}
-function schedule_effect(effect) {
-  current_batch.schedule(effect);
-}
-function reset_branch(effect, tracked) {
-  if ((effect.f & BRANCH_EFFECT) !== 0 && (effect.f & CLEAN) !== 0) {
-    return;
-  }
-  if ((effect.f & DIRTY) !== 0) {
-    tracked.d.push(effect);
-  } else if ((effect.f & MAYBE_DIRTY) !== 0) {
-    tracked.m.push(effect);
-  }
-  set_signal_status(effect, CLEAN);
-  var e = effect.first;
-  while (e !== null) {
-    reset_branch(e, tracked);
-    e = e.next;
-  }
-}
-function reset_all(effect) {
-  set_signal_status(effect, CLEAN);
-  var e = effect.first;
-  while (e !== null) {
-    reset_all(e);
-    e = e.next;
-  }
-}
-let eager_effects = /* @__PURE__ */ new Set();
-const old_values = /* @__PURE__ */ new Map();
-let eager_effects_deferred = false;
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/sources.js
+/** @import { Derived, Effect, Source, Value } from '#client' */
+var old_values = /* @__PURE__ */ new Map();
+/**
+* @template V
+* @param {V} v
+* @param {Error | null} [stack]
+* @returns {Source<V>}
+*/
 function source(v, stack) {
-  var signal = {
-    f: 0,
-    v,
-    reactions: null,
-    equals,
-    rv: 0,
-    wv: 0
-  };
-  return signal;
+	return {
+		f: 0,
+		v,
+		reactions: null,
+		equals,
+		rv: 0,
+		wv: 0
+	};
 }
-// @__NO_SIDE_EFFECTS__
-function state(v, stack) {
-  const s = source(v);
-  push_reaction_value(s);
-  return s;
+/**
+* Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near %location%
+* @param {string | undefined | null} [location]
+*/
+function hydration_mismatch(location) {
+	console.warn(`https://svelte.dev/e/hydration_mismatch`);
 }
-function set(source2, value, should_proxy = false) {
-  if (active_reaction !== null && // since we are untracking the function inside `$inspect.with` we need to add this check
-  // to ensure we error if state is set inside an inspect effect
-  (!untracking || (active_reaction.f & EAGER_EFFECT) !== 0) && is_runes() && (active_reaction.f & (DERIVED | BLOCK_EFFECT | ASYNC | EAGER_EFFECT)) !== 0 && (current_sources === null || !current_sources.has(source2))) {
-    state_unsafe_mutation();
-  }
-  let new_value = should_proxy ? proxy(value) : value;
-  return internal_set(source2, new_value, legacy_updates);
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/hydration.js
+/** @import { TemplateNode } from '#client' */
+/**
+* Use this variable to guard everything related to hydration code so it can be treeshaken out
+* if the user doesn't use the `hydrate` method and these code paths are therefore not needed.
+*/
+var hydrating = false;
+/**
+* The node that is currently being hydrated. This starts out as the first node inside the opening
+* <!--[--> comment, and updates each time a component calls `$.child(...)` or `$.sibling(...)`.
+* When entering a block (e.g. `{#if ...}`), `hydrate_node` is the block opening comment; by the
+* time we leave the block it is the closing comment, which serves as the block's anchor.
+* @type {TemplateNode}
+*/
+var hydrate_node;
+/** @param {TemplateNode} node */
+function set_hydrate_node(node) {
+	if (node === null) {
+		hydration_mismatch();
+		throw HYDRATION_ERROR;
+	}
+	return hydrate_node = node;
 }
-var seen = null;
-var count_deps = 0;
-function internal_set(source2, value, updated_during_traversal = null) {
-  if (!source2.equals(value)) {
-    if (is_destroying_effect) {
-      old_values.set(source2, value);
-    } else if (!old_values.has(source2)) {
-      old_values.set(source2, source2.v);
-    }
-    var batch = Batch.ensure();
-    batch.capture(source2, value);
-    if ((source2.f & DERIVED) !== 0) {
-      const derived2 = (
-        /** @type {Derived} */
-        source2
-      );
-      if ((source2.f & DIRTY) !== 0) {
-        execute_derived(derived2);
-      }
-      if (batch_values === null) {
-        update_derived_status(derived2);
-      }
-    }
-    source2.wv = increment_write_version();
-    seen = null;
-    count_deps = 0;
-    mark_reactions(source2, DIRTY, updated_during_traversal);
-    seen = null;
-    if (active_effect !== null && (active_effect.f & CLEAN) !== 0 && (active_effect.f & (BRANCH_EFFECT | ROOT_EFFECT)) === 0) {
-      if (untracked_writes === null) {
-        set_untracked_writes([source2]);
-      } else {
-        untracked_writes.push(source2);
-      }
-    }
-    if (!batch.is_fork && eager_effects.size > 0 && !eager_effects_deferred) {
-      flush_eager_effects();
-    }
-  }
-  return value;
+function hydrate_next() {
+	return set_hydrate_node(/* @__PURE__ */ get_next_sibling(hydrate_node));
 }
-function flush_eager_effects() {
-  eager_effects_deferred = false;
-  for (const effect of eager_effects) {
-    if ((effect.f & CLEAN) !== 0) {
-      set_signal_status(effect, MAYBE_DIRTY);
-    }
-    let dirty;
-    try {
-      dirty = is_dirty(effect);
-    } catch {
-      dirty = true;
-    }
-    if (dirty) {
-      update_effect(effect);
-    }
-  }
-  eager_effects.clear();
+/** @param {TemplateNode} node */
+function reset(node) {
+	if (!hydrating) return;
+	if (/* @__PURE__ */ get_next_sibling(hydrate_node) !== null) {
+		hydration_mismatch();
+		throw HYDRATION_ERROR;
+	}
+	hydrate_node = node;
 }
-function increment(source2) {
-  set(source2, source2.v + 1);
-}
-function mark_reactions(signal, status, updated_during_traversal) {
-  var reactions = signal.reactions;
-  if (reactions === null) return;
-  var length = reactions.length;
-  count_deps += length;
-  if (count_deps > 1e5 && seen === null) seen = /* @__PURE__ */ new Set();
-  if (seen !== null) {
-    if (seen.has(signal)) return;
-    seen.add(signal);
-  }
-  for (var i = 0; i < length; i++) {
-    var reaction = reactions[i];
-    var flags2 = reaction.f;
-    var not_dirty = (flags2 & DIRTY) === 0;
-    if (not_dirty) {
-      set_signal_status(reaction, status);
-    }
-    if ((flags2 & EAGER_EFFECT) !== 0) {
-      eager_effects.add(
-        /** @type {Effect} */
-        reaction
-      );
-    } else if ((flags2 & DERIVED) !== 0) {
-      var derived2 = (
-        /** @type {Derived} */
-        reaction
-      );
-      batch_values == null ? void 0 : batch_values.delete(derived2);
-      mark_reactions(derived2, MAYBE_DIRTY, updated_during_traversal);
-    } else if (not_dirty) {
-      var effect = (
-        /** @type {Effect} */
-        reaction
-      );
-      if ((flags2 & BLOCK_EFFECT) !== 0 && eager_block_effects !== null) {
-        eager_block_effects.add(effect);
-      }
-      if (updated_during_traversal !== null) {
-        updated_during_traversal.push(effect);
-      } else {
-        schedule_effect(effect);
-      }
-    }
-  }
-}
-function proxy(value) {
-  if (typeof value !== "object" || value === null || STATE_SYMBOL in value || COMPONENT_SYMBOL in value) {
-    return value;
-  }
-  const prototype = get_prototype_of(value);
-  if (prototype !== object_prototype && prototype !== array_prototype) {
-    return value;
-  }
-  var sources = /* @__PURE__ */ new Map();
-  var is_proxied_array = is_array(value);
-  var version = /* @__PURE__ */ state(0);
-  var parent_version = update_version;
-  var with_parent = (fn) => {
-    if (update_version === parent_version) {
-      return fn();
-    }
-    var reaction = active_reaction;
-    var version2 = update_version;
-    set_active_reaction(null);
-    set_update_version(parent_version);
-    var result = fn();
-    set_active_reaction(reaction);
-    set_update_version(version2);
-    return result;
-  };
-  if (is_proxied_array) {
-    sources.set("length", /* @__PURE__ */ state(
-      /** @type {any[]} */
-      value.length
-    ));
-  }
-  return new Proxy(
-    /** @type {any} */
-    value,
-    {
-      defineProperty(_, prop, descriptor) {
-        if (!("value" in descriptor) || descriptor.configurable === false || descriptor.enumerable === false || descriptor.writable === false) {
-          state_descriptors_fixed();
-        }
-        var s = sources.get(prop);
-        if (s === void 0) {
-          with_parent(() => {
-            var s2 = /* @__PURE__ */ state(descriptor.value);
-            sources.set(prop, s2);
-            return s2;
-          });
-        } else {
-          set(s, descriptor.value, true);
-        }
-        return true;
-      },
-      deleteProperty(target, prop) {
-        var s = sources.get(prop);
-        if (s === void 0) {
-          if (prop in target) {
-            const s2 = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED));
-            sources.set(prop, s2);
-            increment(version);
-          }
-        } else {
-          set(s, UNINITIALIZED);
-          increment(version);
-        }
-        return true;
-      },
-      get(target, prop, receiver) {
-        var _a2;
-        if (prop === STATE_SYMBOL) {
-          return value;
-        }
-        var s = sources.get(prop);
-        var exists = prop in target;
-        if (s === void 0 && (!exists || ((_a2 = get_descriptor(target, prop)) == null ? void 0 : _a2.writable))) {
-          s = with_parent(() => {
-            var p = proxy(exists ? target[prop] : UNINITIALIZED);
-            var s2 = /* @__PURE__ */ state(p);
-            return s2;
-          });
-          sources.set(prop, s);
-        }
-        if (s !== void 0) {
-          var v = get(s);
-          return v === UNINITIALIZED ? void 0 : v;
-        }
-        return Reflect.get(target, prop, receiver);
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        var _a2;
-        (_a2 = this.has) == null ? void 0 : _a2.call(this, target, prop);
-        var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-        var s = sources.get(prop);
-        if (s !== void 0) {
-          var value2 = get(s);
-          if (value2 === UNINITIALIZED) {
-            return void 0;
-          }
-          if (descriptor && "value" in descriptor) {
-            descriptor.value = value2;
-          } else {
-            return {
-              enumerable: true,
-              configurable: true,
-              value: value2,
-              writable: true
-            };
-          }
-        }
-        return descriptor;
-      },
-      has(target, prop) {
-        var _a2;
-        if (prop === STATE_SYMBOL) {
-          return true;
-        }
-        var s = sources.get(prop);
-        var has = s !== void 0 && s.v !== UNINITIALIZED || Reflect.has(target, prop);
-        if (s !== void 0 || (active_effect !== null || active_reaction !== null) && (!has || ((_a2 = get_descriptor(target, prop)) == null ? void 0 : _a2.writable))) {
-          if (s === void 0) {
-            s = with_parent(() => {
-              var p = has ? proxy(target[prop]) : UNINITIALIZED;
-              var s2 = /* @__PURE__ */ state(p);
-              return s2;
-            });
-            sources.set(prop, s);
-          }
-          var value2 = get(s);
-          if (value2 === UNINITIALIZED) {
-            return false;
-          }
-        }
-        return has;
-      },
-      set(target, prop, value2, receiver) {
-        var _a2;
-        var s = sources.get(prop);
-        var has = prop in target;
-        if (is_proxied_array && prop === "length") {
-          for (var i = value2; i < /** @type {Source<number>} */
-          s.v; i += 1) {
-            var other_s = sources.get(i + "");
-            if (other_s !== void 0) {
-              set(other_s, UNINITIALIZED);
-            } else if (i in target) {
-              other_s = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED));
-              sources.set(i + "", other_s);
-            }
-          }
-        }
-        if (s === void 0) {
-          if (!has || ((_a2 = get_descriptor(target, prop)) == null ? void 0 : _a2.writable)) {
-            s = with_parent(() => /* @__PURE__ */ state(void 0));
-            set(s, proxy(value2));
-            sources.set(prop, s);
-          }
-        } else {
-          has = s.v !== UNINITIALIZED;
-          var p = with_parent(() => proxy(value2));
-          set(s, p);
-        }
-        var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-        if (descriptor == null ? void 0 : descriptor.set) {
-          descriptor.set.call(receiver, value2);
-        }
-        if (!has) {
-          if (is_proxied_array && typeof prop === "string") {
-            var ls = (
-              /** @type {Source<number>} */
-              sources.get("length")
-            );
-            var n = Number(prop);
-            if (Number.isInteger(n) && n >= ls.v) {
-              set(ls, n + 1);
-            }
-          }
-          increment(version);
-        }
-        return true;
-      },
-      ownKeys(target) {
-        get(version);
-        var own_keys = Reflect.ownKeys(target).filter((key2) => {
-          var source3 = sources.get(key2);
-          return source3 === void 0 || source3.v !== UNINITIALIZED;
-        });
-        for (var [key, source2] of sources) {
-          if (source2.v !== UNINITIALIZED && !(key in target)) {
-            own_keys.push(key);
-          }
-        }
-        return own_keys;
-      },
-      setPrototypeOf() {
-        state_prototype_fixed();
-      }
-    }
-  );
-}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/operations.js
+/** @import { TemplateNode } from '#client' */
+/** @type {Window} */
 var $window;
+/** @type {boolean} */
 var is_firefox;
+/** @type {() => Node | null} */
 var first_child_getter;
+/** @type {() => Node | null} */
 var next_sibling_getter;
+/**
+* Initialize these lazily to avoid issues when using the runtime in a server context
+* where these globals are not available while avoiding a separate server entry point
+*/
 function init_operations() {
-  if ($window !== void 0) {
-    return;
-  }
-  $window = window;
-  is_firefox = /Firefox/.test(navigator.userAgent);
-  var element_prototype = Element.prototype;
-  var node_prototype = Node.prototype;
-  var text_prototype = Text.prototype;
-  first_child_getter = get_descriptor(node_prototype, "firstChild").get;
-  next_sibling_getter = get_descriptor(node_prototype, "nextSibling").get;
-  if (is_extensible(element_prototype)) {
-    element_prototype[CLASS_CACHE] = void 0;
-    element_prototype[ATTRIBUTES_CACHE] = null;
-    element_prototype[STYLE_CACHE] = void 0;
-    element_prototype.__e = void 0;
-  }
-  if (is_extensible(text_prototype)) {
-    text_prototype[TEXT_CACHE] = void 0;
-  }
+	if ($window !== void 0) return;
+	$window = window;
+	is_firefox = /Firefox/.test(navigator.userAgent);
+	var element_prototype = Element.prototype;
+	var node_prototype = Node.prototype;
+	var text_prototype = Text.prototype;
+	first_child_getter = get_descriptor(node_prototype, "firstChild").get;
+	next_sibling_getter = get_descriptor(node_prototype, "nextSibling").get;
+	if (is_extensible(element_prototype)) {
+		element_prototype.__click = void 0;
+		element_prototype.__className = void 0;
+		element_prototype.__attributes = null;
+		element_prototype.__style = void 0;
+		element_prototype.__e = void 0;
+	}
+	if (is_extensible(text_prototype)) text_prototype.__t = void 0;
 }
+/**
+* @param {string} value
+* @returns {Text}
+*/
 function create_text(value = "") {
-  return document.createTextNode(value);
+	return document.createTextNode(value);
 }
-// @__NO_SIDE_EFFECTS__
+/**
+* @template {Node} N
+* @param {N} node
+* @returns {Node | null}
+*/
+/*@__NO_SIDE_EFFECTS__*/
 function get_first_child(node) {
-  return (
-    /** @type {TemplateNode | null} */
-    first_child_getter.call(node)
-  );
+	return first_child_getter.call(node);
 }
-// @__NO_SIDE_EFFECTS__
+/**
+* @template {Node} N
+* @param {N} node
+* @returns {Node | null}
+*/
+/*@__NO_SIDE_EFFECTS__*/
 function get_next_sibling(node) {
-  return (
-    /** @type {TemplateNode | null} */
-    next_sibling_getter.call(node)
-  );
+	return next_sibling_getter.call(node);
 }
-function create_element(tag, namespace, is) {
-  if (namespace == null || namespace === NAMESPACE_HTML) {
-    return (
-      /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-      is ? document.createElement(tag, { is }) : document.createElement(tag)
-    );
-  }
-  return (
-    /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-    is ? document.createElementNS(namespace, tag, { is }) : document.createElementNS(namespace, tag)
-  );
+/**
+* Don't mark this as side-effect-free, hydration needs to walk all nodes
+* @template {Node} N
+* @param {N} node
+* @param {boolean} is_text
+* @returns {Node | null}
+*/
+function child(node, is_text) {
+	if (!hydrating) return /* @__PURE__ */ get_first_child(node);
+	var child = /* @__PURE__ */ get_first_child(hydrate_node);
+	if (child === null) child = hydrate_node.appendChild(create_text());
+	else if (is_text && child.nodeType !== 3) {
+		var text = create_text();
+		child?.before(text);
+		set_hydrate_node(text);
+		return text;
+	}
+	set_hydrate_node(child);
+	return child;
 }
-function handle_error(error) {
-  var effect = active_effect;
-  if (effect === null) {
-    active_reaction.f |= ERROR_VALUE;
-    return error;
-  }
-  if ((effect.f & REACTION_RAN) === 0 && (effect.f & EFFECT) === 0) {
-    throw error;
-  }
-  invoke_error_boundary(error, effect);
+/**
+* Don't mark this as side-effect-free, hydration needs to walk all nodes
+* @param {TemplateNode} node
+* @param {number} count
+* @param {boolean} is_text
+* @returns {Node | null}
+*/
+function sibling(node, count = 1, is_text = false) {
+	let next_sibling = hydrating ? hydrate_node : node;
+	var last_sibling;
+	while (count--) {
+		last_sibling = next_sibling;
+		next_sibling = /* @__PURE__ */ get_next_sibling(next_sibling);
+	}
+	if (!hydrating) return next_sibling;
+	var type = next_sibling?.nodeType;
+	if (is_text && type !== 3) {
+		var text = create_text();
+		if (next_sibling === null) last_sibling?.after(text);
+		else next_sibling.before(text);
+		set_hydrate_node(text);
+		return text;
+	}
+	set_hydrate_node(next_sibling);
+	return next_sibling;
 }
-function invoke_error_boundary(error, effect) {
-  if (error === HYDRATION_ERROR) {
-    throw error;
-  }
-  if (effect !== null && (effect.f & DESTROYED) !== 0) {
-    return;
-  }
-  while (effect !== null) {
-    if ((effect.f & BOUNDARY_EFFECT) !== 0 && (effect.f & (DESTROYED | DESTROYING)) === 0) {
-      if ((effect.f & REACTION_RAN) === 0) {
-        throw error;
-      }
-      try {
-        effect.b.error(error);
-        return;
-      } catch (e) {
-        error = e;
-      }
-    }
-    effect = effect.parent;
-  }
-  throw error;
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/reactivity/effects.js
+/** @import { ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
+/**
+* @param {'$effect' | '$effect.pre' | '$inspect'} rune
+*/
+function validate_effect(rune) {
+	if (active_effect === null && active_reaction === null) effect_orphan(rune);
+	if (active_reaction !== null && (active_reaction.f & 256) !== 0 && active_effect === null) effect_in_unowned_derived();
+	if (is_destroying_effect) effect_in_teardown(rune);
 }
+/**
+* @param {Effect} effect
+* @param {Effect} parent_effect
+*/
 function push_effect(effect, parent_effect) {
-  var parent_last = parent_effect.last;
-  if (parent_last === null) {
-    parent_effect.last = parent_effect.first = effect;
-  } else {
-    parent_last.next = effect;
-    effect.prev = parent_last;
-    parent_effect.last = effect;
-  }
+	var parent_last = parent_effect.last;
+	if (parent_last === null) parent_effect.last = parent_effect.first = effect;
+	else {
+		parent_last.next = effect;
+		effect.prev = parent_last;
+		parent_effect.last = effect;
+	}
 }
-function create_effect(type, fn) {
-  var parent = active_effect;
-  if (parent !== null && (parent.f & INERT) !== 0) {
-    type |= INERT;
-  }
-  var effect = {
-    ctx: component_context,
-    deps: null,
-    nodes: null,
-    f: type | DIRTY | CONNECTED,
-    first: null,
-    fn,
-    last: null,
-    next: null,
-    parent,
-    b: parent && parent.b,
-    prev: null,
-    teardown: null,
-    wv: 0,
-    ac: null
-  };
-  current_batch == null ? void 0 : current_batch.register_created_effect(effect);
-  var e = effect;
-  if ((type & EFFECT) !== 0) {
-    if (collected_effects !== null) {
-      collected_effects.push(effect);
-    } else {
-      Batch.ensure().schedule(effect);
-    }
-  } else if (fn !== null) {
-    try {
-      update_effect(effect);
-    } catch (e2) {
-      destroy_effect(effect);
-      throw e2;
-    }
-    if (e.deps === null && e.teardown === null && e.nodes === null && e.first === e.last && // either `null`, or a singular child
-    (e.f & EFFECT_PRESERVED) === 0) {
-      e = e.first;
-      if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
-        e.f |= EFFECT_TRANSPARENT;
-      }
-    }
-  }
-  if (e !== null) {
-    e.parent = parent;
-    if (parent !== null) {
-      push_effect(e, parent);
-    }
-    if (active_reaction !== null && (active_reaction.f & DERIVED) !== 0 && (type & ROOT_EFFECT) === 0) {
-      var derived2 = (
-        /** @type {Derived} */
-        active_reaction
-      );
-      (derived2.effects ?? (derived2.effects = [])).push(e);
-    }
-  }
-  return effect;
+/**
+* @param {number} type
+* @param {null | (() => void | (() => void))} fn
+* @param {boolean} sync
+* @param {boolean} push
+* @returns {Effect}
+*/
+function create_effect(type, fn, sync, push = true) {
+	var parent = active_effect;
+	/** @type {Effect} */
+	var effect = {
+		ctx: component_context,
+		deps: null,
+		nodes_start: null,
+		nodes_end: null,
+		f: type | 2048,
+		first: null,
+		fn,
+		last: null,
+		next: null,
+		parent,
+		prev: null,
+		teardown: null,
+		transitions: null,
+		wv: 0
+	};
+	if (sync) try {
+		update_effect(effect);
+		effect.f |= 32768;
+	} catch (e) {
+		destroy_effect(effect);
+		throw e;
+	}
+	else if (fn !== null) schedule_effect(effect);
+	if (!(sync && effect.deps === null && effect.first === null && effect.nodes_start === null && effect.teardown === null && (effect.f & 1048704) === 0) && push) {
+		if (parent !== null) push_effect(effect, parent);
+		if (active_reaction !== null && (active_reaction.f & 2) !== 0) {
+			var derived = active_reaction;
+			(derived.effects ??= []).push(effect);
+		}
+	}
+	return effect;
 }
-function effect_tracking() {
-  return active_reaction !== null && !untracking;
-}
+/**
+* @param {() => void} fn
+*/
 function teardown(fn) {
-  const effect = create_effect(RENDER_EFFECT, null);
-  set_signal_status(effect, CLEAN);
-  effect.teardown = fn;
-  return effect;
+	const effect = create_effect(8, null, false);
+	set_signal_status(effect, 1024);
+	effect.teardown = fn;
+	return effect;
 }
-function create_user_effect(fn) {
-  return create_effect(EFFECT | USER_EFFECT, fn);
+/**
+* Internal representation of `$effect(...)`
+* @param {() => void | (() => void)} fn
+*/
+function user_effect(fn) {
+	validate_effect("$effect");
+	if (active_effect !== null && (active_effect.f & 32) !== 0 && component_context !== null && !component_context.m) {
+		var context = component_context;
+		(context.e ??= []).push({
+			fn,
+			effect: active_effect,
+			reaction: active_reaction
+		});
+	} else return effect(fn);
 }
+/**
+* Internal representation of `$effect.pre(...)`
+* @param {() => void | (() => void)} fn
+* @returns {Effect}
+*/
+function user_pre_effect(fn) {
+	validate_effect("$effect.pre");
+	return render_effect(fn);
+}
+/**
+* An effect root whose children can transition out
+* @param {() => void} fn
+* @returns {(options?: { outro?: boolean }) => Promise<void>}
+*/
 function component_root(fn) {
-  Batch.ensure();
-  const effect = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
-  return (options = {}) => {
-    return new Promise((fulfil) => {
-      if (options.outro) {
-        pause_effect(effect, () => {
-          destroy_effect(effect);
-          fulfil(void 0);
-        });
-      } else {
-        destroy_effect(effect);
-        fulfil(void 0);
-      }
-    });
-  };
+	const effect = create_effect(64, fn, true);
+	return (options = {}) => {
+		return new Promise((fulfil) => {
+			if (options.outro) pause_effect(effect, () => {
+				destroy_effect(effect);
+				fulfil(void 0);
+			});
+			else {
+				destroy_effect(effect);
+				fulfil(void 0);
+			}
+		});
+	};
 }
-function async_effect(fn) {
-  return create_effect(ASYNC | EFFECT_PRESERVED, fn);
+/**
+* @param {() => void | (() => void)} fn
+* @returns {Effect}
+*/
+function effect(fn) {
+	return create_effect(4, fn, false);
 }
-function render_effect(fn, flags2 = 0) {
-  return create_effect(RENDER_EFFECT | flags2, fn);
+/**
+* @param {() => void | (() => void)} fn
+* @returns {Effect}
+*/
+function render_effect(fn) {
+	return create_effect(8, fn, true);
 }
-function template_effect(fn, sync = [], async = [], blockers = []) {
-  flatten(blockers, sync, async, (values) => {
-    create_effect(RENDER_EFFECT, () => {
-      fn(...values.map(get));
-    });
-  });
+/**
+* @param {(...expressions: any) => void | (() => void)} fn
+* @param {Array<() => any>} thunks
+* @returns {Effect}
+*/
+function template_effect(fn, thunks = [], d = derived) {
+	const deriveds = thunks.map(d);
+	const effect = () => fn(...deriveds.map(get));
+	return block(effect);
 }
-function block(fn, flags2 = 0) {
-  var effect = create_effect(BLOCK_EFFECT | flags2, fn);
-  return effect;
+/**
+* @param {(() => void)} fn
+* @param {number} flags
+*/
+function block(fn, flags = 0) {
+	return create_effect(24 | flags, fn, true);
 }
-function branch(fn) {
-  return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn);
+/**
+* @param {(() => void)} fn
+* @param {boolean} [push]
+*/
+function branch(fn, push = true) {
+	return create_effect(40, fn, true, push);
 }
+/**
+* @param {Effect} effect
+*/
 function execute_effect_teardown(effect) {
-  var teardown2 = effect.teardown;
-  if (teardown2 !== null) {
-    const previously_destroying_effect = is_destroying_effect;
-    const previous_reaction = active_reaction;
-    set_is_destroying_effect(true);
-    set_active_reaction(null);
-    try {
-      teardown2.call(null);
-    } catch (error) {
-      invoke_error_boundary(error, effect.parent);
-    } finally {
-      set_is_destroying_effect(previously_destroying_effect);
-      set_active_reaction(previous_reaction);
-    }
-  }
+	var teardown = effect.teardown;
+	if (teardown !== null) {
+		const previously_destroying_effect = is_destroying_effect;
+		const previous_reaction = active_reaction;
+		set_is_destroying_effect(true);
+		set_active_reaction(null);
+		try {
+			teardown.call(null);
+		} finally {
+			set_is_destroying_effect(previously_destroying_effect);
+			set_active_reaction(previous_reaction);
+		}
+	}
 }
+/**
+* @param {Effect} signal
+* @param {boolean} remove_dom
+* @returns {void}
+*/
 function destroy_effect_children(signal, remove_dom = false) {
-  var effect = signal.first;
-  signal.first = signal.last = null;
-  while (effect !== null) {
-    const controller = effect.ac;
-    if (controller !== null) {
-      without_reactive_context(() => {
-        controller.abort(STALE_REACTION);
-      });
-    }
-    var next = effect.next;
-    if ((effect.f & ROOT_EFFECT) !== 0) {
-      effect.parent = null;
-    } else {
-      destroy_effect(effect, remove_dom);
-    }
-    effect = next;
-  }
+	var effect = signal.first;
+	signal.first = signal.last = null;
+	while (effect !== null) {
+		var next = effect.next;
+		if ((effect.f & 64) !== 0) effect.parent = null;
+		else destroy_effect(effect, remove_dom);
+		effect = next;
+	}
 }
+/**
+* @param {Effect} signal
+* @returns {void}
+*/
 function destroy_block_effect_children(signal) {
-  var effect = signal.first;
-  while (effect !== null) {
-    var next = effect.next;
-    if ((effect.f & BRANCH_EFFECT) === 0) {
-      destroy_effect(effect);
-    }
-    effect = next;
-  }
+	var effect = signal.first;
+	while (effect !== null) {
+		var next = effect.next;
+		if ((effect.f & 32) === 0) destroy_effect(effect);
+		effect = next;
+	}
 }
+/**
+* @param {Effect} effect
+* @param {boolean} [remove_dom]
+* @returns {void}
+*/
 function destroy_effect(effect, remove_dom = true) {
-  var removed = false;
-  if ((remove_dom || (effect.f & HEAD_EFFECT) !== 0) && effect.nodes !== null && effect.nodes.end !== null) {
-    remove_effect_dom(
-      effect.nodes.start,
-      /** @type {TemplateNode} */
-      effect.nodes.end
-    );
-    removed = true;
-  }
-  effect.f |= DESTROYING;
-  destroy_effect_children(effect, remove_dom && !removed);
-  remove_reactions(effect, 0);
-  var transitions = effect.nodes && effect.nodes.t;
-  if (transitions !== null) {
-    for (const transition of transitions) {
-      transition.stop();
-    }
-  }
-  execute_effect_teardown(effect);
-  effect.f ^= DESTROYING;
-  effect.f |= DESTROYED;
-  var parent = effect.parent;
-  if (parent !== null && parent.first !== null) {
-    unlink_effect(effect);
-  }
-  effect.next = effect.prev = effect.teardown = effect.ctx = effect.deps = effect.fn = effect.nodes = effect.ac = effect.b = null;
+	var removed = false;
+	if ((remove_dom || (effect.f & 524288) !== 0) && effect.nodes_start !== null) {
+		remove_effect_dom(effect.nodes_start, effect.nodes_end);
+		removed = true;
+	}
+	destroy_effect_children(effect, remove_dom && !removed);
+	remove_reactions(effect, 0);
+	set_signal_status(effect, 16384);
+	var transitions = effect.transitions;
+	if (transitions !== null) for (const transition of transitions) transition.stop();
+	execute_effect_teardown(effect);
+	var parent = effect.parent;
+	if (parent !== null && parent.first !== null) unlink_effect(effect);
+	effect.next = effect.prev = effect.teardown = effect.ctx = effect.deps = effect.fn = effect.nodes_start = effect.nodes_end = null;
 }
+/**
+*
+* @param {TemplateNode | null} node
+* @param {TemplateNode} end
+*/
 function remove_effect_dom(node, end) {
-  while (node !== null) {
-    var next = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
-    node.remove();
-    node = next;
-  }
+	while (node !== null) {
+		/** @type {TemplateNode | null} */
+		var next = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
+		node.remove();
+		node = next;
+	}
 }
+/**
+* Detach an effect from the effect tree, freeing up memory and
+* reducing the amount of work that happens on subsequent traversals
+* @param {Effect} effect
+*/
 function unlink_effect(effect) {
-  var parent = effect.parent;
-  var prev = effect.prev;
-  var next = effect.next;
-  if (prev !== null) prev.next = next;
-  if (next !== null) next.prev = prev;
-  if (parent !== null) {
-    if (parent.first === effect) parent.first = next;
-    if (parent.last === effect) parent.last = prev;
-  }
+	var parent = effect.parent;
+	var prev = effect.prev;
+	var next = effect.next;
+	if (prev !== null) prev.next = next;
+	if (next !== null) next.prev = prev;
+	if (parent !== null) {
+		if (parent.first === effect) parent.first = next;
+		if (parent.last === effect) parent.last = prev;
+	}
 }
-function pause_effect(effect, callback, destroy = true) {
-  var transitions = [];
-  effect.f |= PAUSED;
-  pause_children(effect, transitions, true);
-  var fn = () => {
-    if (destroy) destroy_effect(effect);
-    if (callback) callback();
-  };
-  var remaining = transitions.length;
-  if (remaining > 0) {
-    var check = () => --remaining || fn();
-    for (var transition of transitions) {
-      transition.out(check);
-    }
-  } else {
-    fn();
-  }
+/**
+* When a block effect is removed, we don't immediately destroy it or yank it
+* out of the DOM, because it might have transitions. Instead, we 'pause' it.
+* It stays around (in memory, and in the DOM) until outro transitions have
+* completed, and if the state change is reversed then we _resume_ it.
+* A paused effect does not update, and the DOM subtree becomes inert.
+* @param {Effect} effect
+* @param {() => void} [callback]
+*/
+function pause_effect(effect, callback) {
+	/** @type {TransitionManager[]} */
+	var transitions = [];
+	pause_children(effect, transitions, true);
+	run_out_transitions(transitions, () => {
+		destroy_effect(effect);
+		if (callback) callback();
+	});
 }
+/**
+* @param {TransitionManager[]} transitions
+* @param {() => void} fn
+*/
+function run_out_transitions(transitions, fn) {
+	var remaining = transitions.length;
+	if (remaining > 0) {
+		var check = () => --remaining || fn();
+		for (var transition of transitions) transition.out(check);
+	} else fn();
+}
+/**
+* @param {Effect} effect
+* @param {TransitionManager[]} transitions
+* @param {boolean} local
+*/
 function pause_children(effect, transitions, local) {
-  if ((effect.f & INERT) !== 0) return;
-  effect.f ^= INERT;
-  var t = effect.nodes && effect.nodes.t;
-  if (t !== null) {
-    for (const transition of t) {
-      if (transition.is_global || local) {
-        transitions.push(transition);
-      }
-    }
-  }
-  var child = effect.first;
-  while (child !== null) {
-    var sibling = child.next;
-    if ((child.f & ROOT_EFFECT) === 0) {
-      var transparent = (child.f & EFFECT_TRANSPARENT) !== 0 || // If this is a branch effect without a block effect parent,
-      // it means the parent block effect was pruned. In that case,
-      // transparency information was transferred to the branch effect.
-      (child.f & BRANCH_EFFECT) !== 0 && (effect.f & BLOCK_EFFECT) !== 0;
-      pause_children(child, transitions, transparent ? local : false);
-    }
-    child = sibling;
-  }
+	if ((effect.f & 8192) !== 0) return;
+	effect.f ^= 8192;
+	if (effect.transitions !== null) {
+		for (const transition of effect.transitions) if (transition.is_global || local) transitions.push(transition);
+	}
+	var child = effect.first;
+	while (child !== null) {
+		var sibling = child.next;
+		var transparent = (child.f & 65536) !== 0 || (child.f & 32) !== 0;
+		pause_children(child, transitions, transparent ? local : false);
+		child = sibling;
+	}
 }
-function move_effect(effect, fragment) {
-  if (!effect.nodes) return;
-  var node = effect.nodes.start;
-  var end = effect.nodes.end;
-  while (node !== null) {
-    var next = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
-    fragment.append(node);
-    node = next;
-  }
-}
-let is_destroying_effect = false;
+var is_throwing_error = false;
+var is_flushing = false;
+/** @type {Effect | null} */
+var last_scheduled_effect = null;
+var is_updating_effect = false;
+var is_destroying_effect = false;
+/** @param {boolean} value */
 function set_is_destroying_effect(value) {
-  is_destroying_effect = value;
+	is_destroying_effect = value;
 }
-let active_reaction = null;
-let untracking = false;
+/** @type {Effect[]} */
+var queued_root_effects = [];
+/** @type {null | Reaction} */
+var active_reaction = null;
+var untracking = false;
+/** @param {null | Reaction} reaction */
 function set_active_reaction(reaction) {
-  active_reaction = reaction;
+	active_reaction = reaction;
 }
-let active_effect = null;
+/** @type {null | Effect} */
+var active_effect = null;
+/** @param {null | Effect} effect */
 function set_active_effect(effect) {
-  active_effect = effect;
+	active_effect = effect;
 }
-let current_sources = null;
-function push_reaction_value(value) {
-  if (active_reaction !== null && ((active_reaction.f & REACTION_IS_UPDATING) !== 0 || (active_reaction.f & DERIVED) !== 0)) {
-    (current_sources ?? (current_sources = /* @__PURE__ */ new Set())).add(value);
-  }
-}
-let new_deps = null;
-let skipped_deps = 0;
-let untracked_writes = null;
-function set_untracked_writes(value) {
-  untracked_writes = value;
-}
-let write_version = 1;
-let read_version = 0;
-let update_version = read_version;
-function set_update_version(value) {
-  update_version = value;
-}
+/**
+* When sources are created within a reaction, reading and writing
+* them should not cause a re-run
+* @type {null | Source[]}
+*/
+var reaction_sources = null;
+/**
+* The dependencies of the reaction that is currently being executed. In many cases,
+* the dependencies are unchanged between runs, and so this will be `null` unless
+* and until a new dependency is accessed — we track this via `skipped_deps`
+* @type {null | Value[]}
+*/
+var new_deps = null;
+var skipped_deps = 0;
+/**
+* Tracks writes that the effect it's executed in doesn't listen to yet,
+* so that the dependency can be added to the effect later on if it then reads it
+* @type {null | Source[]}
+*/
+var untracked_writes = null;
+/**
+* @type {number} Used by sources and deriveds for handling updates.
+* Version starts from 1 so that unowned deriveds differentiate between a created effect and a run one for tracing
+**/
+var write_version = 1;
+/** @type {number} Used to version each read of a source of derived to avoid duplicating depedencies inside a reaction */
+var read_version = 0;
+var skip_reaction = false;
+/** @type {Set<Value> | null} */
+var captured_signals = null;
 function increment_write_version() {
-  return ++write_version;
+	return ++write_version;
 }
-function is_dirty(reaction) {
-  var flags2 = reaction.f;
-  if ((flags2 & DIRTY) !== 0) {
-    return true;
-  }
-  if ((flags2 & MAYBE_DIRTY) !== 0) {
-    var dependencies = (
-      /** @type {Value[]} */
-      reaction.deps
-    );
-    var length = dependencies.length;
-    for (var i = 0; i < length; i++) {
-      var dependency = dependencies[i];
-      if (is_dirty(
-        /** @type {Derived} */
-        dependency
-      )) {
-        update_derived(
-          /** @type {Derived} */
-          dependency
-        );
-      }
-      if (dependency.wv > reaction.wv) {
-        return true;
-      }
-    }
-    if ((flags2 & CONNECTED) !== 0 && // During time traveling we don't want to reset the status so that
-    // traversal of the graph in the other batches still happens
-    batch_values === null) {
-      set_signal_status(reaction, CLEAN);
-    }
-  }
-  return false;
+/**
+* Determines whether a derived or effect is dirty.
+* If it is MAYBE_DIRTY, will set the status to CLEAN
+* @param {Reaction} reaction
+* @returns {boolean}
+*/
+function check_dirtiness(reaction) {
+	var flags = reaction.f;
+	if ((flags & 2048) !== 0) return true;
+	if ((flags & 4096) !== 0) {
+		var dependencies = reaction.deps;
+		var is_unowned = (flags & 256) !== 0;
+		if (dependencies !== null) {
+			var i;
+			var dependency;
+			var is_disconnected = (flags & 512) !== 0;
+			var is_unowned_connected = is_unowned && active_effect !== null && !skip_reaction;
+			var length = dependencies.length;
+			if (is_disconnected || is_unowned_connected) {
+				var derived = reaction;
+				var parent = derived.parent;
+				for (i = 0; i < length; i++) {
+					dependency = dependencies[i];
+					if (is_disconnected || !dependency?.reactions?.includes(derived)) (dependency.reactions ??= []).push(derived);
+				}
+				if (is_disconnected) derived.f ^= 512;
+				if (is_unowned_connected && parent !== null && (parent.f & 256) === 0) derived.f ^= 256;
+			}
+			for (i = 0; i < length; i++) {
+				dependency = dependencies[i];
+				if (check_dirtiness(dependency)) update_derived(dependency);
+				if (dependency.wv > reaction.wv) return true;
+			}
+		}
+		if (!is_unowned || active_effect !== null && !skip_reaction) set_signal_status(reaction, 1024);
+	}
+	return false;
 }
-function schedule_possible_effect_self_invalidation(signal, effect, root2 = true) {
-  var reactions = signal.reactions;
-  if (reactions === null) return;
-  if (current_sources !== null && current_sources.has(signal)) {
-    return;
-  }
-  for (var i = 0; i < reactions.length; i++) {
-    var reaction = reactions[i];
-    if ((reaction.f & DERIVED) !== 0) {
-      schedule_possible_effect_self_invalidation(
-        /** @type {Derived} */
-        reaction,
-        effect,
-        false
-      );
-    } else if (effect === reaction) {
-      if (root2) {
-        set_signal_status(reaction, DIRTY);
-      } else if ((reaction.f & CLEAN) !== 0) {
-        set_signal_status(reaction, MAYBE_DIRTY);
-      }
-      schedule_effect(
-        /** @type {Effect} */
-        reaction
-      );
-    }
-  }
+/**
+* @param {unknown} error
+* @param {Effect} effect
+*/
+function propagate_error(error, effect) {
+	/** @type {Effect | null} */
+	var current = effect;
+	while (current !== null) {
+		if ((current.f & 128) !== 0) try {
+			current.fn(error);
+			return;
+		} catch {
+			current.f ^= 128;
+		}
+		current = current.parent;
+	}
+	is_throwing_error = false;
+	throw error;
 }
+/**
+* @param {Effect} effect
+*/
+function should_rethrow_error(effect) {
+	return (effect.f & 16384) === 0 && (effect.parent === null || (effect.parent.f & 128) === 0);
+}
+/**
+* @param {unknown} error
+* @param {Effect} effect
+* @param {Effect | null} previous_effect
+* @param {ComponentContext | null} component_context
+*/
+function handle_error(error, effect, previous_effect, component_context) {
+	if (is_throwing_error) {
+		if (previous_effect === null) is_throwing_error = false;
+		if (should_rethrow_error(effect)) throw error;
+		return;
+	}
+	if (previous_effect !== null) is_throwing_error = true;
+	propagate_error(error, effect);
+}
+/**
+* @param {Value} signal
+* @param {Effect} effect
+* @param {boolean} [root]
+*/
+function schedule_possible_effect_self_invalidation(signal, effect, root = true) {
+	var reactions = signal.reactions;
+	if (reactions === null) return;
+	for (var i = 0; i < reactions.length; i++) {
+		var reaction = reactions[i];
+		if (reaction_sources?.includes(signal)) continue;
+		if ((reaction.f & 2) !== 0) schedule_possible_effect_self_invalidation(reaction, effect, false);
+		else if (effect === reaction) {
+			if (root) set_signal_status(reaction, 2048);
+			else if ((reaction.f & 1024) !== 0) set_signal_status(reaction, 4096);
+			schedule_effect(reaction);
+		}
+	}
+}
+/**
+* @template V
+* @param {Reaction} reaction
+* @returns {V}
+*/
 function update_reaction(reaction) {
-  var previous_deps = new_deps;
-  var previous_skipped_deps = skipped_deps;
-  var previous_untracked_writes = untracked_writes;
-  var previous_reaction = active_reaction;
-  var previous_sources = current_sources;
-  var previous_component_context = component_context;
-  var previous_untracking = untracking;
-  var previous_update_version = update_version;
-  var flags2 = reaction.f;
-  new_deps = /** @type {null | Value[]} */
-  null;
-  skipped_deps = 0;
-  untracked_writes = null;
-  active_reaction = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) === 0 ? reaction : null;
-  current_sources = null;
-  set_component_context(reaction.ctx);
-  untracking = false;
-  update_version = ++read_version;
-  if (reaction.ac !== null) {
-    without_reactive_context(() => {
-      reaction.ac.abort(STALE_REACTION);
-    });
-    reaction.ac = null;
-  }
-  try {
-    reaction.f |= REACTION_IS_UPDATING;
-    var fn = (
-      /** @type {Function} */
-      reaction.fn
-    );
-    var result = fn();
-    reaction.f |= REACTION_RAN;
-    var deps = update_dependencies(reaction);
-    if (is_runes() && untracked_writes !== null && !untracking && deps !== null && (reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0) {
-      for (var i = 0; i < /** @type {Source[]} */
-      untracked_writes.length; i++) {
-        schedule_possible_effect_self_invalidation(
-          untracked_writes[i],
-          /** @type {Effect} */
-          reaction
-        );
-      }
-    }
-    if (previous_reaction !== null && previous_reaction !== reaction) {
-      read_version++;
-      if (previous_reaction.deps !== null) {
-        for (let i2 = 0; i2 < previous_skipped_deps; i2 += 1) {
-          previous_reaction.deps[i2].rv = read_version;
-        }
-      }
-      if (previous_deps !== null) {
-        for (const dep of previous_deps) {
-          dep.rv = read_version;
-        }
-      }
-      if (untracked_writes !== null) {
-        if (previous_untracked_writes === null) {
-          previous_untracked_writes = untracked_writes;
-        } else {
-          previous_untracked_writes.push(.../** @type {Source[]} */
-          untracked_writes);
-        }
-      }
-    }
-    if ((reaction.f & ERROR_VALUE) !== 0) {
-      reaction.f ^= ERROR_VALUE;
-    }
-    return result;
-  } catch (error) {
-    update_dependencies(reaction);
-    return handle_error(error);
-  } finally {
-    reaction.f ^= REACTION_IS_UPDATING;
-    new_deps = previous_deps;
-    skipped_deps = previous_skipped_deps;
-    untracked_writes = previous_untracked_writes;
-    active_reaction = previous_reaction;
-    current_sources = previous_sources;
-    set_component_context(previous_component_context);
-    untracking = previous_untracking;
-    update_version = previous_update_version;
-  }
+	var previous_deps = new_deps;
+	var previous_skipped_deps = skipped_deps;
+	var previous_untracked_writes = untracked_writes;
+	var previous_reaction = active_reaction;
+	var previous_skip_reaction = skip_reaction;
+	var previous_reaction_sources = reaction_sources;
+	var previous_component_context = component_context;
+	var previous_untracking = untracking;
+	var flags = reaction.f;
+	new_deps = null;
+	skipped_deps = 0;
+	untracked_writes = null;
+	skip_reaction = (flags & 256) !== 0 && (untracking || !is_updating_effect || active_reaction === null);
+	active_reaction = (flags & 96) === 0 ? reaction : null;
+	reaction_sources = null;
+	set_component_context(reaction.ctx);
+	untracking = false;
+	read_version++;
+	reaction.f |= 2097152;
+	try {
+		var result = (0, reaction.fn)();
+		var deps = reaction.deps;
+		if (new_deps !== null) {
+			var i;
+			remove_reactions(reaction, skipped_deps);
+			if (deps !== null && skipped_deps > 0) {
+				deps.length = skipped_deps + new_deps.length;
+				for (i = 0; i < new_deps.length; i++) deps[skipped_deps + i] = new_deps[i];
+			} else reaction.deps = deps = new_deps;
+			if (!skip_reaction) for (i = skipped_deps; i < deps.length; i++) (deps[i].reactions ??= []).push(reaction);
+		} else if (deps !== null && skipped_deps < deps.length) {
+			remove_reactions(reaction, skipped_deps);
+			deps.length = skipped_deps;
+		}
+		if (is_runes() && untracked_writes !== null && !untracking && deps !== null && (reaction.f & 6146) === 0) for (i = 0; i < untracked_writes.length; i++) schedule_possible_effect_self_invalidation(untracked_writes[i], reaction);
+		if (previous_reaction !== null && previous_reaction !== reaction) {
+			read_version++;
+			if (untracked_writes !== null) {
+				if (previous_untracked_writes === null) previous_untracked_writes = untracked_writes;
+				else previous_untracked_writes.push(...untracked_writes);
+			}
+		}
+		return result;
+	} finally {
+		new_deps = previous_deps;
+		skipped_deps = previous_skipped_deps;
+		untracked_writes = previous_untracked_writes;
+		active_reaction = previous_reaction;
+		skip_reaction = previous_skip_reaction;
+		reaction_sources = previous_reaction_sources;
+		set_component_context(previous_component_context);
+		untracking = previous_untracking;
+		reaction.f ^= 2097152;
+	}
 }
-function update_dependencies(reaction) {
-  var _a2;
-  var deps = reaction.deps;
-  var is_fork = current_batch == null ? void 0 : current_batch.is_fork;
-  if (new_deps !== null) {
-    var i;
-    if (!is_fork) {
-      remove_reactions(reaction, skipped_deps);
-    }
-    if (deps !== null && skipped_deps > 0) {
-      deps.length = skipped_deps + new_deps.length;
-      for (i = 0; i < new_deps.length; i++) {
-        deps[skipped_deps + i] = new_deps[i];
-      }
-    } else {
-      reaction.deps = deps = new_deps;
-    }
-    if (effect_tracking() && (reaction.f & CONNECTED) !== 0) {
-      for (i = skipped_deps; i < deps.length; i++) {
-        ((_a2 = deps[i]).reactions ?? (_a2.reactions = [])).push(reaction);
-      }
-    }
-  } else if (!is_fork && deps !== null && skipped_deps < deps.length) {
-    remove_reactions(reaction, skipped_deps);
-    deps.length = skipped_deps;
-  }
-  return deps;
-}
+/**
+* @template V
+* @param {Reaction} signal
+* @param {Value<V>} dependency
+* @returns {void}
+*/
 function remove_reaction(signal, dependency) {
-  let reactions = dependency.reactions;
-  if (reactions !== null) {
-    var index = index_of.call(reactions, signal);
-    if (index !== -1) {
-      var new_length = reactions.length - 1;
-      if (new_length === 0) {
-        reactions = dependency.reactions = null;
-      } else {
-        reactions[index] = reactions[new_length];
-        reactions.pop();
-      }
-    }
-  }
-  if (reactions === null && (dependency.f & DERIVED) !== 0 && // Destroying a child effect while updating a parent effect can cause a dependency to appear
-  // to be unused, when in fact it is used by the currently-updating parent. Checking `new_deps`
-  // allows us to skip the expensive work of disconnecting and immediately reconnecting it
-  (new_deps === null || !includes.call(new_deps, dependency))) {
-    var derived2 = (
-      /** @type {Derived} */
-      dependency
-    );
-    if ((derived2.f & CONNECTED) !== 0) {
-      derived2.f ^= CONNECTED;
-    }
-    if (derived2.v !== UNINITIALIZED) {
-      update_derived_status(derived2);
-    }
-    if (derived2.ac !== null) {
-      without_reactive_context(() => {
-        derived2.ac.abort(STALE_REACTION);
-        derived2.ac = null;
-        set_signal_status(derived2, DIRTY);
-      });
-    }
-    freeze_derived_effects(derived2);
-    remove_reactions(derived2, 0);
-  }
+	let reactions = dependency.reactions;
+	if (reactions !== null) {
+		var index = index_of.call(reactions, signal);
+		if (index !== -1) {
+			var new_length = reactions.length - 1;
+			if (new_length === 0) reactions = dependency.reactions = null;
+			else {
+				reactions[index] = reactions[new_length];
+				reactions.pop();
+			}
+		}
+	}
+	if (reactions === null && (dependency.f & 2) !== 0 && (new_deps === null || !new_deps.includes(dependency))) {
+		set_signal_status(dependency, 4096);
+		if ((dependency.f & 768) === 0) dependency.f ^= 512;
+		destroy_derived_effects(dependency);
+		remove_reactions(dependency, 0);
+	}
 }
+/**
+* @param {Reaction} signal
+* @param {number} start_index
+* @returns {void}
+*/
 function remove_reactions(signal, start_index) {
-  var dependencies = signal.deps;
-  if (dependencies === null) return;
-  for (var i = start_index; i < dependencies.length; i++) {
-    remove_reaction(signal, dependencies[i]);
-  }
+	var dependencies = signal.deps;
+	if (dependencies === null) return;
+	for (var i = start_index; i < dependencies.length; i++) remove_reaction(signal, dependencies[i]);
 }
+/**
+* @param {Effect} effect
+* @returns {void}
+*/
 function update_effect(effect) {
-  var flags2 = effect.f;
-  if ((flags2 & DESTROYED) !== 0) {
-    return;
-  }
-  set_signal_status(effect, CLEAN);
-  var previous_effect = active_effect;
-  active_effect = effect;
-  try {
-    if ((flags2 & (BLOCK_EFFECT | MANAGED_EFFECT)) !== 0) {
-      destroy_block_effect_children(effect);
-    } else {
-      destroy_effect_children(effect);
-    }
-    execute_effect_teardown(effect);
-    var teardown2 = update_reaction(effect);
-    effect.teardown = typeof teardown2 === "function" ? teardown2 : null;
-    effect.wv = write_version;
-    var dep;
-    if (DEV && tracing_mode_flag && (effect.f & DIRTY) !== 0 && effect.deps !== null) ;
-  } finally {
-    active_effect = previous_effect;
-  }
+	var flags = effect.f;
+	if ((flags & 16384) !== 0) return;
+	set_signal_status(effect, 1024);
+	var previous_effect = active_effect;
+	var previous_component_context = component_context;
+	var was_updating_effect = is_updating_effect;
+	active_effect = effect;
+	is_updating_effect = true;
+	try {
+		if ((flags & 16) !== 0) destroy_block_effect_children(effect);
+		else destroy_effect_children(effect);
+		execute_effect_teardown(effect);
+		var teardown = update_reaction(effect);
+		effect.teardown = typeof teardown === "function" ? teardown : null;
+		effect.wv = write_version;
+		effect.deps;
+	} catch (error) {
+		handle_error(error, effect, previous_effect, previous_component_context || effect.ctx);
+	} finally {
+		is_updating_effect = was_updating_effect;
+		active_effect = previous_effect;
+	}
 }
+function infinite_loop_guard() {
+	try {
+		effect_update_depth_exceeded();
+	} catch (error) {
+		if (last_scheduled_effect !== null) handle_error(error, last_scheduled_effect, null, null);
+		else throw error;
+	}
+}
+function flush_queued_root_effects() {
+	var was_updating_effect = is_updating_effect;
+	try {
+		var flush_count = 0;
+		is_updating_effect = true;
+		while (queued_root_effects.length > 0) {
+			if (flush_count++ > 1e3) infinite_loop_guard();
+			var root_effects = queued_root_effects;
+			var length = root_effects.length;
+			queued_root_effects = [];
+			for (var i = 0; i < length; i++) flush_queued_effects(process_effects(root_effects[i]));
+			old_values.clear();
+		}
+	} finally {
+		is_flushing = false;
+		is_updating_effect = was_updating_effect;
+		last_scheduled_effect = null;
+	}
+}
+/**
+* @param {Array<Effect>} effects
+* @returns {void}
+*/
+function flush_queued_effects(effects) {
+	var length = effects.length;
+	if (length === 0) return;
+	for (var i = 0; i < length; i++) {
+		var effect = effects[i];
+		if ((effect.f & 24576) === 0) try {
+			if (check_dirtiness(effect)) {
+				update_effect(effect);
+				if (effect.deps === null && effect.first === null && effect.nodes_start === null) {
+					if (effect.teardown === null) unlink_effect(effect);
+					else effect.fn = null;
+				}
+			}
+		} catch (error) {
+			handle_error(error, effect, null, effect.ctx);
+		}
+	}
+}
+/**
+* @param {Effect} signal
+* @returns {void}
+*/
+function schedule_effect(signal) {
+	if (!is_flushing) {
+		is_flushing = true;
+		queueMicrotask(flush_queued_root_effects);
+	}
+	var effect = last_scheduled_effect = signal;
+	while (effect.parent !== null) {
+		effect = effect.parent;
+		var flags = effect.f;
+		if ((flags & 96) !== 0) {
+			if ((flags & 1024) === 0) return;
+			effect.f ^= 1024;
+		}
+	}
+	queued_root_effects.push(effect);
+}
+/**
+*
+* This function both runs render effects and collects user effects in topological order
+* from the starting effect passed in. Effects will be collected when they match the filtered
+* bitwise flag passed in only. The collected effects array will be populated with all the user
+* effects to be flushed.
+*
+* @param {Effect} root
+* @returns {Effect[]}
+*/
+function process_effects(root) {
+	/** @type {Effect[]} */
+	var effects = [];
+	/** @type {Effect | null} */
+	var effect = root;
+	while (effect !== null) {
+		var flags = effect.f;
+		var is_branch = (flags & 96) !== 0;
+		if (!(is_branch && (flags & 1024) !== 0) && (flags & 8192) === 0) {
+			if ((flags & 4) !== 0) effects.push(effect);
+			else if (is_branch) effect.f ^= 1024;
+			else {
+				var previous_active_reaction = active_reaction;
+				try {
+					active_reaction = effect;
+					if (check_dirtiness(effect)) update_effect(effect);
+				} catch (error) {
+					handle_error(error, effect, null, effect.ctx);
+				} finally {
+					active_reaction = previous_active_reaction;
+				}
+			}
+			/** @type {Effect | null} */
+			var child = effect.first;
+			if (child !== null) {
+				effect = child;
+				continue;
+			}
+		}
+		var parent = effect.parent;
+		effect = effect.next;
+		while (effect === null && parent !== null) {
+			effect = parent.next;
+			parent = parent.parent;
+		}
+	}
+	return effects;
+}
+/**
+* @template V
+* @param {Value<V>} signal
+* @returns {V}
+*/
 function get(signal) {
-  var flags2 = signal.f;
-  var is_derived = (flags2 & DERIVED) !== 0;
-  if (active_reaction !== null && !untracking) {
-    var destroyed = active_effect !== null && (active_effect.f & DESTROYED) !== 0;
-    if (!destroyed && (current_sources === null || !current_sources.has(signal))) {
-      var deps = active_reaction.deps;
-      if ((active_reaction.f & REACTION_IS_UPDATING) !== 0) {
-        if (signal.rv < read_version) {
-          signal.rv = read_version;
-          if (new_deps === null && deps !== null && deps[skipped_deps] === signal) {
-            skipped_deps++;
-          } else if (new_deps === null) {
-            new_deps = [signal];
-          } else {
-            new_deps.push(signal);
-          }
-        }
-      } else {
-        active_reaction.deps ?? (active_reaction.deps = []);
-        if (!includes.call(active_reaction.deps, signal)) {
-          active_reaction.deps.push(signal);
-        }
-        var reactions = signal.reactions;
-        if (reactions === null) {
-          signal.reactions = [active_reaction];
-        } else if (!includes.call(reactions, active_reaction)) {
-          reactions.push(active_reaction);
-        }
-      }
-    }
-  }
-  if (is_destroying_effect && old_values.has(signal)) {
-    return old_values.get(signal);
-  }
-  if (is_derived) {
-    var derived2 = (
-      /** @type {Derived} */
-      signal
-    );
-    if (is_destroying_effect) {
-      var value = derived2.v;
-      if ((derived2.f & CLEAN) === 0 && derived2.reactions !== null || depends_on_old_values(derived2)) {
-        value = execute_derived(derived2);
-      }
-      old_values.set(derived2, value);
-      return value;
-    }
-    var should_connect = (derived2.f & CONNECTED) === 0 && !untracking && active_reaction !== null && (active_reaction.f & CONNECTED) !== 0;
-    var is_new = (derived2.f & REACTION_RAN) === 0;
-    if (is_dirty(derived2)) {
-      if (should_connect) {
-        derived2.f |= CONNECTED;
-      }
-      update_derived(derived2);
-    }
-    if (should_connect && !is_new) {
-      unfreeze_derived_effects(derived2);
-      reconnect(derived2);
-    }
-  }
-  if (batch_values == null ? void 0 : batch_values.has(signal)) {
-    return batch_values.get(signal);
-  }
-  if ((signal.f & ERROR_VALUE) !== 0) {
-    throw signal.v;
-  }
-  return signal.v;
+	var is_derived = (signal.f & 2) !== 0;
+	if (captured_signals !== null) captured_signals.add(signal);
+	if (active_reaction !== null && !untracking) {
+		if (!reaction_sources?.includes(signal)) {
+			var deps = active_reaction.deps;
+			if (signal.rv < read_version) {
+				signal.rv = read_version;
+				if (new_deps === null && deps !== null && deps[skipped_deps] === signal) skipped_deps++;
+				else if (new_deps === null) new_deps = [signal];
+				else if (!skip_reaction || !new_deps.includes(signal)) new_deps.push(signal);
+			}
+		}
+	} else if (is_derived && signal.deps === null && signal.effects === null) {
+		var derived = signal;
+		var parent = derived.parent;
+		if (parent !== null && (parent.f & 256) === 0) derived.f ^= 256;
+	}
+	if (is_derived) {
+		derived = signal;
+		if (check_dirtiness(derived)) update_derived(derived);
+	}
+	if (is_destroying_effect && old_values.has(signal)) return old_values.get(signal);
+	return signal.v;
 }
-function reconnect(derived2) {
-  derived2.f |= CONNECTED;
-  if (derived2.deps === null) return;
-  for (const dep of derived2.deps) {
-    var reactions = dep.reactions;
-    if (reactions === null) {
-      dep.reactions = [derived2];
-    } else if (!includes.call(reactions, derived2)) {
-      reactions.push(derived2);
-    }
-    if ((dep.f & DERIVED) !== 0 && (dep.f & CONNECTED) === 0) {
-      unfreeze_derived_effects(
-        /** @type {Derived} */
-        dep
-      );
-      reconnect(
-        /** @type {Derived} */
-        dep
-      );
-    }
-  }
-}
-function depends_on_old_values(derived2) {
-  if (derived2.v === UNINITIALIZED) return true;
-  if (derived2.deps === null) return false;
-  for (const dep of derived2.deps) {
-    if (old_values.has(dep)) {
-      return true;
-    }
-    if ((dep.f & DERIVED) !== 0 && depends_on_old_values(
-      /** @type {Derived} */
-      dep
-    )) {
-      return true;
-    }
-  }
-  return false;
-}
+/**
+* When used inside a [`$derived`](https://svelte.dev/docs/svelte/$derived) or [`$effect`](https://svelte.dev/docs/svelte/$effect),
+* any state read inside `fn` will not be treated as a dependency.
+*
+* ```ts
+* $effect(() => {
+*   // this will run when `data` changes, but not when `time` changes
+*   save(data, {
+*     timestamp: untrack(() => time)
+*   });
+* });
+* ```
+* @template T
+* @param {() => T} fn
+* @returns {T}
+*/
 function untrack(fn) {
-  var previous_untracking = untracking;
-  try {
-    untracking = true;
-    return fn();
-  } finally {
-    untracking = previous_untracking;
-  }
+	var previous_untracking = untracking;
+	try {
+		untracking = true;
+		return fn();
+	} finally {
+		untracking = previous_untracking;
+	}
 }
-const PASSIVE_EVENTS = ["touchstart", "touchmove"];
+var STATUS_MASK = -7169;
+/**
+* @param {Signal} signal
+* @param {number} status
+* @returns {void}
+*/
+function set_signal_status(signal, status) {
+	signal.f = signal.f & STATUS_MASK | status;
+}
+/**
+* Possibly traverse an object and read all its properties so that they're all reactive in case this is `$state`.
+* Does only check first level of an object for performance reasons (heuristic should be good for 99% of all cases).
+* @param {any} value
+* @returns {void}
+*/
+function deep_read_state(value) {
+	if (typeof value !== "object" || !value || value instanceof EventTarget) return;
+	if (STATE_SYMBOL in value) deep_read(value);
+	else if (!Array.isArray(value)) for (let key in value) {
+		const prop = value[key];
+		if (typeof prop === "object" && prop && STATE_SYMBOL in prop) deep_read(prop);
+	}
+}
+/**
+* Deeply traverse an object and read all its properties
+* so that they're all reactive in case this is `$state`
+* @param {any} value
+* @param {Set<any>} visited
+* @returns {void}
+*/
+function deep_read(value, visited = /* @__PURE__ */ new Set()) {
+	if (typeof value === "object" && value !== null && !(value instanceof EventTarget) && !visited.has(value)) {
+		visited.add(value);
+		if (value instanceof Date) value.getTime();
+		for (let key in value) try {
+			deep_read(value[key], visited);
+		} catch (e) {}
+		const proto = get_prototype_of(value);
+		if (proto !== Object.prototype && proto !== Array.prototype && proto !== Map.prototype && proto !== Set.prototype && proto !== Date.prototype) {
+			const descriptors = get_descriptors(proto);
+			for (let key in descriptors) {
+				const get = descriptors[key].get;
+				if (get) try {
+					get.call(value);
+				} catch (e) {}
+			}
+		}
+	}
+}
+/**
+* Subset of delegated events which should be passive by default.
+* These two are already passive via browser defaults on window, document and body.
+* But since
+* - we're delegating them
+* - they happen often
+* - they apply to mobile which is generally less performant
+* we're marking them as passive by default for other elements, too.
+*/
+var PASSIVE_EVENTS = ["touchstart", "touchmove"];
+/**
+* Returns `true` if `name` is a passive event
+* @param {string} name
+*/
 function is_passive_event(name) {
-  return PASSIVE_EVENTS.includes(name);
+	return PASSIVE_EVENTS.includes(name);
 }
-const event_symbol = Symbol("events");
-const all_registered_events = /* @__PURE__ */ new Set();
-const root_event_handles = /* @__PURE__ */ new Set();
-let last_propagated_event = null;
-let last_propagated_event_clear_scheduled = false;
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/events.js
+/** @type {Set<string>} */
+var all_registered_events = /* @__PURE__ */ new Set();
+/** @type {Set<(events: Array<string>) => void>} */
+var root_event_handles = /* @__PURE__ */ new Set();
+/**
+* @this {EventTarget}
+* @param {Event} event
+* @returns {void}
+*/
 function handle_event_propagation(event) {
-  var _a2, _b2;
-  var handler_element = this;
-  var owner_document = (
-    /** @type {Node} */
-    handler_element.ownerDocument
-  );
-  var event_name = event.type;
-  var path = ((_a2 = event.composedPath) == null ? void 0 : _a2.call(event)) || [];
-  var current_target = (
-    /** @type {null | Element} */
-    path[0] || event.target
-  );
-  last_propagated_event = event;
-  if (!last_propagated_event_clear_scheduled) {
-    last_propagated_event_clear_scheduled = true;
-    setTimeout(() => {
-      last_propagated_event_clear_scheduled = false;
-      last_propagated_event = null;
-    });
-  }
-  var path_idx = 0;
-  var handled_at = last_propagated_event === event && event[event_symbol];
-  if (handled_at) {
-    var at_idx = path.indexOf(handled_at);
-    if (at_idx !== -1 && (handler_element === document || handler_element === /** @type {any} */
-    window)) {
-      event[event_symbol] = handler_element;
-      return;
-    }
-    var handler_idx = path.indexOf(handler_element);
-    if (handler_idx === -1) {
-      return;
-    }
-    if (at_idx <= handler_idx) {
-      path_idx = at_idx;
-    }
-  }
-  current_target = /** @type {Element} */
-  path[path_idx] || event.target;
-  if (current_target === handler_element) return;
-  define_property(event, "currentTarget", {
-    configurable: true,
-    get() {
-      return current_target || owner_document;
-    }
-  });
-  var previous_reaction = active_reaction;
-  var previous_effect = active_effect;
-  set_active_reaction(null);
-  set_active_effect(null);
-  try {
-    var throw_error;
-    var other_errors = [];
-    while (current_target !== null) {
-      if (current_target === handler_element) break;
-      try {
-        var delegated = (_b2 = current_target[event_symbol]) == null ? void 0 : _b2[event_name];
-        if (delegated != null && (!/** @type {any} */
-        current_target.disabled || // DOM could've been updated already by the time this is reached, so we check this as well
-        // -> the target could not have been disabled because it emits the event in the first place
-        event.target === current_target)) {
-          delegated.call(current_target, event);
-        }
-      } catch (error) {
-        if (throw_error) {
-          other_errors.push(error);
-        } else {
-          throw_error = error;
-        }
-      }
-      if (event.cancelBubble) break;
-      path_idx++;
-      current_target = path_idx < path.length ? (
-        /** @type {Element} */
-        path[path_idx]
-      ) : null;
-    }
-    if (throw_error) {
-      for (let error of other_errors) {
-        queueMicrotask(() => {
-          throw error;
-        });
-      }
-      throw throw_error;
-    }
-  } finally {
-    event[event_symbol] = handler_element;
-    delete event.currentTarget;
-    set_active_reaction(previous_reaction);
-    set_active_effect(previous_effect);
-  }
+	var handler_element = this;
+	var owner_document = handler_element.ownerDocument;
+	var event_name = event.type;
+	var path = event.composedPath?.() || [];
+	var current_target = path[0] || event.target;
+	var path_idx = 0;
+	var handled_at = event.__root;
+	if (handled_at) {
+		var at_idx = path.indexOf(handled_at);
+		if (at_idx !== -1 && (handler_element === document || handler_element === window)) {
+			event.__root = handler_element;
+			return;
+		}
+		var handler_idx = path.indexOf(handler_element);
+		if (handler_idx === -1) return;
+		if (at_idx <= handler_idx) path_idx = at_idx;
+	}
+	current_target = path[path_idx] || event.target;
+	if (current_target === handler_element) return;
+	define_property(event, "currentTarget", {
+		configurable: true,
+		get() {
+			return current_target || owner_document;
+		}
+	});
+	var previous_reaction = active_reaction;
+	var previous_effect = active_effect;
+	set_active_reaction(null);
+	set_active_effect(null);
+	try {
+		/**
+		* @type {unknown}
+		*/
+		var throw_error;
+		/**
+		* @type {unknown[]}
+		*/
+		var other_errors = [];
+		while (current_target !== null) {
+			/** @type {null | Element} */
+			var parent_element = current_target.assignedSlot || current_target.parentNode || current_target.host || null;
+			try {
+				var delegated = current_target["__" + event_name];
+				if (delegated != null && (!current_target.disabled || event.target === current_target)) {
+					if (is_array(delegated)) {
+						var [fn, ...data] = delegated;
+						fn.apply(current_target, [event, ...data]);
+					} else delegated.call(current_target, event);
+				}
+			} catch (error) {
+				if (throw_error) other_errors.push(error);
+				else throw_error = error;
+			}
+			if (event.cancelBubble || parent_element === handler_element || parent_element === null) break;
+			current_target = parent_element;
+		}
+		if (throw_error) {
+			for (let error of other_errors) queueMicrotask(() => {
+				throw error;
+			});
+			throw throw_error;
+		}
+	} finally {
+		event.__root = handler_element;
+		delete event.currentTarget;
+		set_active_reaction(previous_reaction);
+		set_active_effect(previous_effect);
+	}
 }
-const policy = (
-  // We gotta write it like this because after downleveling the pure comment may end up in the wrong location
-  ((_a = globalThis == null ? void 0 : globalThis.window) == null ? void 0 : _a.trustedTypes) && /* @__PURE__ */ globalThis.window.trustedTypes.createPolicy("svelte-trusted-html", {
-    /** @param {string} html */
-    createHTML: (html2) => {
-      return html2;
-    }
-  })
-);
-function create_trusted_html(html2) {
-  return (
-    /** @type {string} */
-    (policy == null ? void 0 : policy.createHTML(html2)) ?? html2
-  );
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/reconciler.js
+/** @param {string} html */
+function create_fragment_from_html(html) {
+	var elem = document.createElement("template");
+	elem.innerHTML = html;
+	return elem.content;
 }
-function create_fragment_from_html(html2) {
-  var elem = create_element("template");
-  elem.innerHTML = create_trusted_html(html2.replaceAll("<!>", "<!---->"));
-  return elem.content;
-}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/template.js
+/** @import { Effect, TemplateNode } from '#client' */
+/**
+* @param {TemplateNode} start
+* @param {TemplateNode | null} end
+*/
 function assign_nodes(start, end) {
-  var effect = (
-    /** @type {Effect} */
-    active_effect
-  );
-  if (effect.nodes === null) {
-    effect.nodes = { start, end, a: null, t: null };
-  }
+	var effect = active_effect;
+	if (effect.nodes_start === null) {
+		effect.nodes_start = start;
+		effect.nodes_end = end;
+	}
 }
-// @__NO_SIDE_EFFECTS__
-function from_html(content, flags2) {
-  var use_import_node = (flags2 & TEMPLATE_USE_IMPORT_NODE) !== 0;
-  var node;
-  var has_start = !content.startsWith("<!>");
-  return () => {
-    if (node === void 0) {
-      node = create_fragment_from_html(has_start ? content : "<!>" + content);
-      node = /** @type {TemplateNode} */
-      /* @__PURE__ */ get_first_child(node);
-    }
-    var clone = (
-      /** @type {TemplateNode} */
-      use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true)
-    );
-    {
-      assign_nodes(clone, clone);
-    }
-    return clone;
-  };
+/**
+* @param {string} content
+* @param {number} flags
+* @returns {() => Node | Node[]}
+*/
+/*#__NO_SIDE_EFFECTS__*/
+function template(content, flags) {
+	var is_fragment = (flags & 1) !== 0;
+	var use_import_node = (flags & 2) !== 0;
+	/** @type {Node} */
+	var node;
+	/**
+	* Whether or not the first item is a text/element node. If not, we need to
+	* create an additional comment node to act as `effect.nodes.start`
+	*/
+	var has_start = !content.startsWith("<!>");
+	return () => {
+		if (hydrating) {
+			assign_nodes(hydrate_node, null);
+			return hydrate_node;
+		}
+		if (node === void 0) {
+			node = create_fragment_from_html(has_start ? content : "<!>" + content);
+			if (!is_fragment) node = /* @__PURE__ */ get_first_child(node);
+		}
+		var clone = use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true);
+		if (is_fragment) assign_nodes(/* @__PURE__ */ get_first_child(clone), clone.lastChild);
+		else assign_nodes(clone, clone);
+		return clone;
+	};
 }
+/**
+* Assign the created (or in hydration mode, traversed) dom elements to the current block
+* and insert the elements into the dom (in client mode).
+* @param {Text | Comment | Element} anchor
+* @param {DocumentFragment | Element} dom
+*/
 function append(anchor, dom) {
-  if (anchor === null) {
-    return;
-  }
-  anchor.before(
-    /** @type {Node} */
-    dom
-  );
+	if (hydrating) {
+		/** @type {Effect} */ active_effect.nodes_end = hydrate_node;
+		hydrate_next();
+		return;
+	}
+	if (anchor === null) return;
+	anchor.before(dom);
 }
-function createSubscriber(start) {
-  let subscribers = 0;
-  let version = source(0);
-  let stop;
-  return () => {
-    if (effect_tracking()) {
-      get(version);
-      render_effect(() => {
-        if (subscribers === 0) {
-          stop = untrack(() => start(() => increment(version)));
-        }
-        subscribers += 1;
-        return () => {
-          queue_micro_task(() => {
-            subscribers -= 1;
-            if (subscribers === 0) {
-              stop == null ? void 0 : stop();
-              stop = void 0;
-              increment(version);
-            }
-          });
-        };
-      });
-    }
-  };
-}
-var flags = EFFECT_TRANSPARENT | EFFECT_PRESERVED;
-function boundary(node, props, children, transform_error) {
-  new Boundary(node, props, children, transform_error);
-}
-class Boundary {
-  /**
-   * @param {TemplateNode} node
-   * @param {BoundaryProps} props
-   * @param {((anchor: Node) => void)} children
-   * @param {((error: unknown) => unknown) | undefined} [transform_error]
-   */
-  constructor(node, props, children, transform_error) {
-    __privateAdd(this, _Boundary_instances);
-    /** @type {Boundary | null} */
-    __publicField(this, "parent");
-    __publicField(this, "is_pending", false);
-    /**
-     * API-level transformError transform function. Transforms errors before they reach the `failed` snippet.
-     * Inherited from parent boundary, or defaults to identity.
-     * @type {(error: unknown) => unknown}
-     */
-    __publicField(this, "transform_error");
-    /** @type {TemplateNode} */
-    __privateAdd(this, _anchor);
-    /** @type {TemplateNode | null} */
-    __privateAdd(this, _hydrate_open, null);
-    /** @type {BoundaryProps} */
-    __privateAdd(this, _props);
-    /** @type {((anchor: Node) => void)} */
-    __privateAdd(this, _children);
-    /** @type {Effect} */
-    __privateAdd(this, _effect);
-    /** @type {Effect | null} */
-    __privateAdd(this, _main_effect, null);
-    /** @type {Effect | null} */
-    __privateAdd(this, _pending_effect, null);
-    /** @type {Effect | null} */
-    __privateAdd(this, _failed_effect, null);
-    /** @type {DocumentFragment | null} */
-    __privateAdd(this, _offscreen_fragment, null);
-    __privateAdd(this, _local_pending_count, 0);
-    __privateAdd(this, _pending_count, 0);
-    __privateAdd(this, _pending_count_update_queued, false);
-    /** @type {Map<Effect, number>} */
-    __privateAdd(this, _dirty_reactions2, /* @__PURE__ */ new Map());
-    /**
-     * A source containing the number of pending async deriveds/expressions.
-     * Only created if `$effect.pending()` is used inside the boundary,
-     * otherwise updating the source results in needless `Batch.ensure()`
-     * calls followed by no-op flushes
-     * @type {Source<number> | null}
-     */
-    __privateAdd(this, _effect_pending, null);
-    __privateAdd(this, _effect_pending_subscriber, createSubscriber(() => {
-      __privateSet(this, _effect_pending, source(__privateGet(this, _local_pending_count)));
-      return () => {
-        __privateSet(this, _effect_pending, null);
-      };
-    }));
-    var _a2;
-    __privateSet(this, _anchor, node);
-    __privateSet(this, _props, props);
-    __privateSet(this, _children, (anchor) => {
-      var effect = (
-        /** @type {Effect} */
-        active_effect
-      );
-      effect.b = this;
-      effect.f |= BOUNDARY_EFFECT;
-      children(anchor);
-    });
-    this.parent = /** @type {Effect} */
-    active_effect.b;
-    this.transform_error = transform_error ?? ((_a2 = this.parent) == null ? void 0 : _a2.transform_error) ?? ((e) => e);
-    __privateSet(this, _effect, block(() => {
-      {
-        __privateMethod(this, _Boundary_instances, render_fn).call(this);
-      }
-    }, flags));
-  }
-  /**
-   * Defer an effect inside a pending boundary until the boundary resolves
-   * @param {Effect} effect
-   */
-  defer_effect(effect) {
-    defer_effect(effect, __privateGet(this, _dirty_reactions2));
-  }
-  /**
-   * Returns `false` if the effect exists inside a boundary whose pending snippet is shown
-   * @returns {boolean}
-   */
-  is_rendered() {
-    return !this.is_pending && (!this.parent || this.parent.is_rendered());
-  }
-  has_pending_snippet() {
-    return !!__privateGet(this, _props).pending;
-  }
-  /**
-   * Update the source that powers `$effect.pending()` inside this boundary,
-   * and controls when the current `pending` snippet (if any) is removed.
-   * Do not call from inside the class
-   * @param {1 | -1} d
-   * @param {Batch} batch
-   */
-  update_pending_count(d, batch) {
-    __privateMethod(this, _Boundary_instances, update_pending_count_fn).call(this, d, batch);
-    __privateSet(this, _local_pending_count, __privateGet(this, _local_pending_count) + d);
-    if (!__privateGet(this, _effect_pending) || __privateGet(this, _pending_count_update_queued)) return;
-    __privateSet(this, _pending_count_update_queued, true);
-    queue_micro_task(() => {
-      __privateSet(this, _pending_count_update_queued, false);
-      if (__privateGet(this, _effect_pending)) {
-        internal_set(__privateGet(this, _effect_pending), __privateGet(this, _local_pending_count));
-      }
-    });
-  }
-  get_effect_pending() {
-    __privateGet(this, _effect_pending_subscriber).call(this);
-    return get(
-      /** @type {Source<number>} */
-      __privateGet(this, _effect_pending)
-    );
-  }
-  /** @param {unknown} error */
-  error(error) {
-    if (error === HYDRATION_ERROR) {
-      throw error;
-    }
-    if (!__privateGet(this, _props).onerror && !__privateGet(this, _props).failed) {
-      throw error;
-    }
-    if (current_batch == null ? void 0 : current_batch.is_fork) {
-      if (__privateGet(this, _main_effect)) current_batch.skip_effect(__privateGet(this, _main_effect));
-      if (__privateGet(this, _pending_effect)) current_batch.skip_effect(__privateGet(this, _pending_effect));
-      if (__privateGet(this, _failed_effect)) current_batch.skip_effect(__privateGet(this, _failed_effect));
-      current_batch.oncommit(() => {
-        if (!__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) __privateMethod(this, _Boundary_instances, handle_error_fn).call(this, error);
-      });
-    } else {
-      __privateMethod(this, _Boundary_instances, handle_error_fn).call(this, error);
-    }
-  }
-}
-_anchor = new WeakMap();
-_hydrate_open = new WeakMap();
-_props = new WeakMap();
-_children = new WeakMap();
-_effect = new WeakMap();
-_main_effect = new WeakMap();
-_pending_effect = new WeakMap();
-_failed_effect = new WeakMap();
-_offscreen_fragment = new WeakMap();
-_local_pending_count = new WeakMap();
-_pending_count = new WeakMap();
-_pending_count_update_queued = new WeakMap();
-_dirty_reactions2 = new WeakMap();
-_effect_pending = new WeakMap();
-_effect_pending_subscriber = new WeakMap();
-_Boundary_instances = new WeakSet();
-hydrate_resolved_content_fn = function() {
-  try {
-    __privateSet(this, _main_effect, branch(() => __privateGet(this, _children).call(this, __privateGet(this, _anchor))));
-  } catch (error) {
-    this.error(error);
-  }
-};
 /**
- * @param {unknown} error The deserialized error from the server's hydration comment
- */
-hydrate_failed_content_fn = function(error) {
-  const failed = __privateGet(this, _props).failed;
-  const { reset, invoke_onerror } = __privateMethod(this, _Boundary_instances, create_reset_fn).call(this, error);
-  queue_micro_task(invoke_onerror);
-  if (!failed) return;
-  __privateSet(this, _failed_effect, branch(() => {
-    failed(
-      __privateGet(this, _anchor),
-      () => error,
-      () => reset
-    );
-  }));
-};
-/**
- * Creates the `reset` function for a failed boundary, along with a function
- * that invokes `onerror` with it (if provided)
- * @param {unknown} error
- * @returns {{ reset: () => void, invoke_onerror: () => void }}
- */
-create_reset_fn = function(error) {
-  var did_reset = false;
-  var calling_on_error = false;
-  const reset = () => {
-    if (__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) return;
-    if (did_reset) {
-      svelte_boundary_reset_noop();
-      return;
-    }
-    did_reset = true;
-    if (calling_on_error) {
-      svelte_boundary_reset_onerror();
-    }
-    if (__privateGet(this, _failed_effect) !== null) {
-      pause_effect(__privateGet(this, _failed_effect), () => {
-        __privateSet(this, _failed_effect, null);
-      });
-    }
-    __privateMethod(this, _Boundary_instances, run_fn).call(this, () => {
-      __privateMethod(this, _Boundary_instances, render_fn).call(this);
-    });
-  };
-  const invoke_onerror = () => {
-    var _a2, _b2;
-    if (__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) return;
-    try {
-      calling_on_error = true;
-      (_b2 = (_a2 = __privateGet(this, _props)).onerror) == null ? void 0 : _b2.call(_a2, error, reset);
-      calling_on_error = false;
-    } catch (err) {
-      invoke_error_boundary(err, __privateGet(this, _effect) && __privateGet(this, _effect).parent);
-    }
-  };
-  return { reset, invoke_onerror };
-};
-is_destroyed_fn = function() {
-  return (__privateGet(this, _effect).f & (DESTROYED | DESTROYING)) !== 0;
-};
-hydrate_pending_content_fn = function() {
-  const pending = __privateGet(this, _props).pending;
-  if (!pending) return;
-  this.is_pending = true;
-  __privateSet(this, _pending_effect, branch(() => pending(__privateGet(this, _anchor))));
-  queue_micro_task(() => {
-    if (__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) return;
-    var fragment = __privateSet(this, _offscreen_fragment, document.createDocumentFragment());
-    var anchor = create_text();
-    var handled = false;
-    fragment.append(anchor);
-    __privateSet(this, _main_effect, __privateMethod(this, _Boundary_instances, run_fn).call(this, () => {
-      try {
-        return branch(() => __privateGet(this, _children).call(this, anchor));
-      } catch (error) {
-        try {
-          this.error(error);
-          handled = true;
-        } catch (error2) {
-          invoke_error_boundary(error2, __privateGet(this, _effect).parent);
-        }
-        return null;
-      }
-    }));
-    if (__privateGet(this, _main_effect) === null) {
-      __privateSet(this, _offscreen_fragment, null);
-      if (handled) __privateMethod(this, _Boundary_instances, resolve_fn2).call(
-        this,
-        /** @type {Batch} */
-        current_batch
-      );
-      return;
-    }
-    if (__privateGet(this, _pending_count) === 0) {
-      __privateGet(this, _anchor).before(fragment);
-      __privateSet(this, _offscreen_fragment, null);
-      pause_effect(
-        /** @type {Effect} */
-        __privateGet(this, _pending_effect),
-        () => {
-          __privateSet(this, _pending_effect, null);
-        }
-      );
-      __privateMethod(this, _Boundary_instances, resolve_fn2).call(
-        this,
-        /** @type {Batch} */
-        current_batch
-      );
-    }
-  });
-};
-render_fn = function() {
-  try {
-    this.is_pending = this.has_pending_snippet();
-    __privateSet(this, _pending_count, 0);
-    __privateSet(this, _local_pending_count, 0);
-    __privateSet(this, _main_effect, branch(() => {
-      __privateGet(this, _children).call(this, __privateGet(this, _anchor));
-    }));
-    if (__privateGet(this, _pending_count) > 0) {
-      var fragment = __privateSet(this, _offscreen_fragment, document.createDocumentFragment());
-      move_effect(__privateGet(this, _main_effect), fragment);
-      const pending = (
-        /** @type {(anchor: Node) => void} */
-        __privateGet(this, _props).pending
-      );
-      __privateSet(this, _pending_effect, branch(() => pending(__privateGet(this, _anchor))));
-    } else {
-      __privateMethod(this, _Boundary_instances, resolve_fn2).call(
-        this,
-        /** @type {Batch} */
-        current_batch
-      );
-    }
-  } catch (error) {
-    this.error(error);
-  }
-};
-/**
- * @param {Batch} batch
- */
-resolve_fn2 = function(batch) {
-  this.is_pending = false;
-  batch.transfer_reactions(__privateGet(this, _dirty_reactions2));
-};
-/**
- * @template T
- * @param {() => T} fn
- */
-run_fn = function(fn) {
-  var previous_effect = active_effect;
-  var previous_reaction = active_reaction;
-  var previous_ctx = component_context;
-  set_active_effect(__privateGet(this, _effect));
-  set_active_reaction(__privateGet(this, _effect));
-  set_component_context(__privateGet(this, _effect).ctx);
-  try {
-    Batch.ensure();
-    return fn();
-  } finally {
-    set_active_effect(previous_effect);
-    set_active_reaction(previous_reaction);
-    set_component_context(previous_ctx);
-  }
-};
-/**
- * Updates the pending count associated with the currently visible pending snippet,
- * if any, such that we can replace the snippet with content once work is done
- * @param {1 | -1} d
- * @param {Batch} batch
- */
-update_pending_count_fn = function(d, batch) {
-  var _a2;
-  if (!this.has_pending_snippet()) {
-    if (this.parent) {
-      __privateMethod(_a2 = this.parent, _Boundary_instances, update_pending_count_fn).call(_a2, d, batch);
-    }
-    return;
-  }
-  __privateSet(this, _pending_count, __privateGet(this, _pending_count) + d);
-  if (__privateGet(this, _pending_count) === 0) {
-    __privateMethod(this, _Boundary_instances, resolve_fn2).call(this, batch);
-    if (__privateGet(this, _pending_effect)) {
-      pause_effect(__privateGet(this, _pending_effect), () => {
-        __privateSet(this, _pending_effect, null);
-      });
-    }
-    if (__privateGet(this, _offscreen_fragment)) {
-      __privateGet(this, _anchor).before(__privateGet(this, _offscreen_fragment));
-      __privateSet(this, _offscreen_fragment, null);
-    }
-  }
-};
-/**
- * @param {unknown} error
- */
-handle_error_fn = function(error) {
-  if (__privateGet(this, _main_effect)) {
-    destroy_effect(__privateGet(this, _main_effect));
-    __privateSet(this, _main_effect, null);
-  }
-  if (__privateGet(this, _pending_effect)) {
-    destroy_effect(__privateGet(this, _pending_effect));
-    __privateSet(this, _pending_effect, null);
-  }
-  if (__privateGet(this, _failed_effect)) {
-    destroy_effect(__privateGet(this, _failed_effect));
-    __privateSet(this, _failed_effect, null);
-  }
-  let failed = __privateGet(this, _props).failed;
-  const handle_error_result = (transformed_error) => {
-    if (__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) return;
-    const { reset, invoke_onerror } = __privateMethod(this, _Boundary_instances, create_reset_fn).call(this, transformed_error);
-    invoke_onerror();
-    if (failed && !__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) {
-      __privateSet(this, _failed_effect, __privateMethod(this, _Boundary_instances, run_fn).call(this, () => {
-        try {
-          return branch(() => {
-            var effect = (
-              /** @type {Effect} */
-              active_effect
-            );
-            effect.b = this;
-            effect.f |= BOUNDARY_EFFECT;
-            failed(
-              __privateGet(this, _anchor),
-              () => transformed_error,
-              () => reset
-            );
-          });
-        } catch (error2) {
-          invoke_error_boundary(
-            error2,
-            /** @type {Effect} */
-            __privateGet(this, _effect).parent
-          );
-          return null;
-        }
-      }));
-    }
-  };
-  queue_micro_task(() => {
-    if (__privateMethod(this, _Boundary_instances, is_destroyed_fn).call(this)) return;
-    var result;
-    try {
-      result = this.transform_error(error);
-    } catch (e) {
-      invoke_error_boundary(e, __privateGet(this, _effect) && __privateGet(this, _effect).parent);
-      return;
-    }
-    if (result !== null && typeof result === "object" && typeof /** @type {any} */
-    result.then === "function") {
-      result.then(
-        handle_error_result,
-        /** @param {unknown} e */
-        (e) => invoke_error_boundary(e, __privateGet(this, _effect) && __privateGet(this, _effect).parent)
-      );
-    } else {
-      handle_error_result(result);
-    }
-  });
-};
+* Mounts a component to the given target and returns the exports and potentially the props (if compiled with `accessors: true`) of the component.
+* Transitions will play during the initial render unless the `intro` option is set to `false`.
+*
+* @template {Record<string, any>} Props
+* @template {Record<string, any>} Exports
+* @param {ComponentType<SvelteComponent<Props>> | Component<Props, Exports, any>} component
+* @param {MountOptions<Props>} options
+* @returns {Exports}
+*/
 function mount$1(component, options) {
-  return _mount(component, options);
+	return _mount(component, options);
 }
-const listeners = /* @__PURE__ */ new Map();
-function _mount(Component, { target, anchor, props = {}, events, context, intro = true, transformError }) {
-  init_operations();
-  var component = void 0;
-  var unmount2 = component_root(() => {
-    var anchor_node = anchor ?? target.appendChild(create_text());
-    boundary(
-      /** @type {TemplateNode} */
-      anchor_node,
-      {
-        pending: () => {
-        }
-      },
-      (anchor_node2) => {
-        push({});
-        var ctx = (
-          /** @type {ComponentContext} */
-          component_context
-        );
-        if (context) ctx.c = context;
-        if (events) {
-          props.$$events = events;
-        }
-        component = Component(anchor_node2, props) || mark_as_component();
-        pop();
-      },
-      transformError
-    );
-    var registered_events = /* @__PURE__ */ new Set();
-    var event_handle = (events2) => {
-      for (var i = 0; i < events2.length; i++) {
-        var event_name = events2[i];
-        if (registered_events.has(event_name)) continue;
-        registered_events.add(event_name);
-        var passive = is_passive_event(event_name);
-        for (const node of [target, document]) {
-          var counts = listeners.get(node);
-          if (counts === void 0) {
-            counts = /* @__PURE__ */ new Map();
-            listeners.set(node, counts);
-          }
-          var count = counts.get(event_name);
-          if (count === void 0) {
-            node.addEventListener(event_name, handle_event_propagation, { passive });
-            counts.set(event_name, 1);
-          } else {
-            counts.set(event_name, count + 1);
-          }
-        }
-      }
-    };
-    event_handle(array_from(all_registered_events));
-    root_event_handles.add(event_handle);
-    return () => {
-      var _a2;
-      for (var event_name of registered_events) {
-        for (const node of [target, document]) {
-          var counts = (
-            /** @type {Map<string, number>} */
-            listeners.get(node)
-          );
-          var count = (
-            /** @type {number} */
-            counts.get(event_name)
-          );
-          if (--count == 0) {
-            node.removeEventListener(event_name, handle_event_propagation);
-            counts.delete(event_name);
-            if (counts.size === 0) {
-              listeners.delete(node);
-            }
-          } else {
-            counts.set(event_name, count);
-          }
-        }
-      }
-      root_event_handles.delete(event_handle);
-      if (anchor_node !== anchor) {
-        (_a2 = anchor_node.parentNode) == null ? void 0 : _a2.removeChild(anchor_node);
-      }
-    };
-  });
-  mounted_components.set(component, unmount2);
-  return component;
+/** @type {Map<string, number>} */
+var document_listeners = /* @__PURE__ */ new Map();
+/**
+* @template {Record<string, any>} Exports
+* @param {ComponentType<SvelteComponent<any>> | Component<any>} Component
+* @param {MountOptions} options
+* @returns {Exports}
+*/
+function _mount(Component, { target, anchor, props = {}, events, context, intro = true }) {
+	init_operations();
+	var registered_events = /* @__PURE__ */ new Set();
+	/** @param {Array<string>} events */
+	var event_handle = (events) => {
+		for (var i = 0; i < events.length; i++) {
+			var event_name = events[i];
+			if (registered_events.has(event_name)) continue;
+			registered_events.add(event_name);
+			var passive = is_passive_event(event_name);
+			target.addEventListener(event_name, handle_event_propagation, { passive });
+			var n = document_listeners.get(event_name);
+			if (n === void 0) {
+				document.addEventListener(event_name, handle_event_propagation, { passive });
+				document_listeners.set(event_name, 1);
+			} else document_listeners.set(event_name, n + 1);
+		}
+	};
+	event_handle(array_from(all_registered_events));
+	root_event_handles.add(event_handle);
+	/** @type {Exports} */
+	var component = void 0;
+	var unmount = component_root(() => {
+		var anchor_node = anchor ?? target.appendChild(create_text());
+		branch(() => {
+			if (context) {
+				push({});
+				var ctx = component_context;
+				ctx.c = context;
+			}
+			if (events)
+ /** @type {any} */ props.$$events = events;
+			if (hydrating) assign_nodes(anchor_node, null);
+			component = Component(anchor_node, props) || {};
+			if (hydrating)
+ /** @type {Effect} */ active_effect.nodes_end = hydrate_node;
+			if (context) pop();
+		});
+		return () => {
+			for (var event_name of registered_events) {
+				target.removeEventListener(event_name, handle_event_propagation);
+				var n = document_listeners.get(event_name);
+				if (--n === 0) {
+					document.removeEventListener(event_name, handle_event_propagation);
+					document_listeners.delete(event_name);
+				} else document_listeners.set(event_name, n);
+			}
+			root_event_handles.delete(event_handle);
+			if (anchor_node !== anchor) anchor_node.parentNode?.removeChild(anchor_node);
+		};
+	});
+	mounted_components.set(component, unmount);
+	return component;
 }
-let mounted_components = /* @__PURE__ */ new WeakMap();
+/**
+* References of the components that were mounted or hydrated.
+* Uses a `WeakMap` to avoid memory leaks.
+*/
+var mounted_components = /* @__PURE__ */ new WeakMap();
+/**
+* Unmounts a component that was previously mounted using `mount` or `hydrate`.
+*
+* Since 5.13.0, if `options.outro` is `true`, [transitions](https://svelte.dev/docs/svelte/transition) will play before the component is removed from the DOM.
+*
+* Returns a `Promise` that resolves after transitions have completed if `options.outro` is true, or immediately otherwise (prior to 5.13.0, returns `void`).
+*
+* ```js
+* import { mount, unmount } from 'svelte';
+* import App from './App.svelte';
+*
+* const app = mount(App, { target: document.body });
+*
+* // later...
+* unmount(app, { outro: true });
+* ```
+* @param {Record<string, any>} component
+* @param {{ outro?: boolean }} [options]
+* @returns {Promise<void>}
+*/
 function unmount(component, options) {
-  const fn = mounted_components.get(component);
-  if (fn) {
-    mounted_components.delete(component);
-    return fn(options);
-  }
-  return Promise.resolve();
+	const fn = mounted_components.get(component);
+	if (fn) {
+		mounted_components.delete(component);
+		return fn(options);
+	}
+	return Promise.resolve();
 }
-function html(node, get_value, is_controlled = false, svg = false, mathml = false, skip_warning = false) {
-  var anchor = node;
-  var value = "";
-  if (is_controlled) {
-    var parent_node = (
-      /** @type {Element} */
-      node
-    );
-  }
-  template_effect(() => {
-    var effect = (
-      /** @type {Effect} */
-      active_effect
-    );
-    if (value === (value = get_value() ?? "")) {
-      return;
-    }
-    if (is_controlled && true) {
-      effect.nodes = null;
-      parent_node.innerHTML = /** @type {string} */
-      value;
-      if (value !== "") {
-        assign_nodes(
-          /** @type {TemplateNode} */
-          /* @__PURE__ */ get_first_child(parent_node),
-          /** @type {TemplateNode} */
-          parent_node.lastChild
-        );
-      }
-      return;
-    }
-    if (effect.nodes !== null) {
-      remove_effect_dom(
-        effect.nodes.start,
-        /** @type {TemplateNode} */
-        effect.nodes.end
-      );
-      effect.nodes = null;
-    }
-    if (value === "") return;
-    var ns = svg ? NAMESPACE_SVG : mathml ? NAMESPACE_MATHML : void 0;
-    var wrapper = (
-      /** @type {HTMLTemplateElement | SVGElement | MathMLElement} */
-      create_element(svg ? "svg" : mathml ? "math" : "template", ns)
-    );
-    wrapper.innerHTML = /** @type {any} */
-    value;
-    var node2 = svg || mathml ? wrapper : (
-      /** @type {HTMLTemplateElement} */
-      wrapper.content
-    );
-    assign_nodes(
-      /** @type {TemplateNode} */
-      /* @__PURE__ */ get_first_child(node2),
-      /** @type {TemplateNode} */
-      node2.lastChild
-    );
-    if (svg || mathml) {
-      while (/* @__PURE__ */ get_first_child(node2)) {
-        anchor.before(
-          /** @type {TemplateNode} */
-          /* @__PURE__ */ get_first_child(node2)
-        );
-      }
-    } else {
-      anchor.before(node2);
-    }
-  });
+// ../../node_modules/.bun/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
+function r(e) {
+	var t, f, n = "";
+	if ("string" == typeof e || "number" == typeof e) n += e;
+	else if ("object" == typeof e) if (Array.isArray(e)) {
+		var o = e.length;
+		for (t = 0; t < o; t++) e[t] && (f = r(e[t])) && (n && (n += " "), n += f);
+	} else for (f in e) e[f] && (n && (n += " "), n += f);
+	return n;
 }
-const PUBLIC_VERSION = "5";
-if (typeof window !== "undefined") {
-  ((_b = window.__svelte ?? (window.__svelte = {})).v ?? (_b.v = /* @__PURE__ */ new Set())).add(PUBLIC_VERSION);
+function clsx$1() {
+	for (var e, t, f = 0, n = "", o = arguments.length; f < o; f++) (e = arguments[f]) && (t = r(e)) && (n && (n += " "), n += t);
+	return n;
 }
-const FIELDSET = `
-<fieldset>
-  <legend>Invite a teammate</legend>
-  <p class="text-muted">Workspace members can edit themes and deploy previews.</p>
-  <div class="flex flex-col gap-1">
-    <label for="guest">Work email</label>
-    <input id="guest" type="email" placeholder="ada@acme.dev" />
-  </div>
-  <div class="flex flex-wrap gap-2">
-    <button class="primary" type="button">Send invite</button>
-    <button class="ghost" type="button">Copy link</button>
-  </div>
-  <badge class="badge-primary">Admin</badge>
-</fieldset>`;
-const TOKENS = `
-<table class="striped">
-  <thead>
-    <tr><th>Token</th><th>Sample</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>primary</td><td class="bg-primary text-on-primary">primary</td></tr>
-    <tr><td>surface</td><td class="bg-surface">surface</td></tr>
-    <tr><td>success</td><td class="bg-semantic-success text-on-semantic-success">success</td></tr>
-    <tr><td>warning</td><td class="bg-semantic-warning text-on-semantic-warning">warning</td></tr>
-    <tr><td>error</td><td class="bg-semantic-error text-on-semantic-error">error</td></tr>
-    <tr><td>accent</td><td class="bg-accent text-on-accent">accent</td></tr>
-  </tbody>
-</table>`;
-const DIALOG = `
-<fieldset>
-  <legend>Release to production</legend>
-  <p class="text-muted">Native dialog styled by Spin tokens; Escape or Cancel closes it.</p>
-  <button
-    class="primary"
-    type="button"
-    onclick="this.closest('fieldset').querySelector('dialog').showModal()"
-  >
-    Open dialog
-  </button>
-  <dialog>
-    <form method="dialog" class="flex flex-col gap-4">
-      <header>
-        <h2>Confirm deployment</h2>
-      </header>
-      <p class="text-muted">Promote build 2.4.0 to all production regions?</p>
-      <footer>
-        <button value="cancel">Cancel</button>
-        <button class="primary" value="confirm">Deploy now</button>
-      </footer>
-    </form>
-  </dialog>
-</fieldset>`;
-const SUBJECT_HTML = {
-  fieldset: FIELDSET,
-  tokens: TOKENS,
-  dialog: DIALOG
-};
-var root = /* @__PURE__ */ from_html(`<div></div>`);
-function Card($$anchor, $$props) {
-  push($$props, true);
-  var div = root();
-  html(div, () => SUBJECT_HTML[$$props.subject], true);
-  append($$anchor, div);
-  pop();
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/shared/attributes.js
+/**
+* Small wrapper around clsx to preserve Svelte's (weird) handling of falsy values.
+* TODO Svelte 6 revisit this, and likely turn all falsy values into the empty string (what clsx also does)
+* @param  {any} value
+*/
+function clsx(value) {
+	if (typeof value === "object") return clsx$1(value);
+	else return value ?? "";
 }
-function mount(root2, subject = "fieldset") {
-  const app = mount$1(Card, { target: root2, props: { subject } });
-  return () => {
-    void unmount(app);
-  };
+var whitespace = [..." 	\n\r\f\xA0\v﻿"];
+/**
+* @param {any} value
+* @param {string | null} [hash]
+* @param {Record<string, boolean>} [directives]
+* @returns {string | null}
+*/
+function to_class(value, hash, directives) {
+	var classname = value == null ? "" : "" + value;
+	if (hash) classname = classname ? classname + " " + hash : hash;
+	if (directives) {
+		for (var key in directives) if (directives[key]) classname = classname ? classname + " " + key : key;
+		else if (classname.length) {
+			var len = key.length;
+			var a = 0;
+			while ((a = classname.indexOf(key, a)) >= 0) {
+				var b = a + len;
+				if ((a === 0 || whitespace.includes(classname[a - 1])) && (b === classname.length || whitespace.includes(classname[b]))) classname = (a === 0 ? "" : classname.substring(0, a)) + classname.substring(b + 1);
+				else a = b;
+			}
+		}
+	}
+	return classname === "" ? null : classname;
 }
-export {
-  mount
-};
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/class.js
+/**
+* @param {Element} dom
+* @param {boolean | number} is_html
+* @param {string | null} value
+* @param {string} [hash]
+* @param {Record<string, any>} [prev_classes]
+* @param {Record<string, any>} [next_classes]
+* @returns {Record<string, boolean> | undefined}
+*/
+function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
+	var prev = dom.__className;
+	if (hydrating || prev !== value || prev === void 0) {
+		var next_class_name = to_class(value, hash, next_classes);
+		if (!hydrating || next_class_name !== dom.getAttribute("class")) {
+			if (next_class_name == null) dom.removeAttribute("class");
+			else if (is_html) dom.className = next_class_name;
+			else dom.setAttribute("class", next_class_name);
+		}
+		dom.__className = value;
+	} else if (next_classes && prev_classes !== next_classes) for (var key in next_classes) {
+		var is_present = !!next_classes[key];
+		if (prev_classes == null || is_present !== !!prev_classes[key]) dom.classList.toggle(key, is_present);
+	}
+	return next_classes;
+}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
+var IS_CUSTOM_ELEMENT = Symbol("is custom element");
+var IS_HTML = Symbol("is html");
+/**
+* @param {Element} element
+* @param {any} value
+*/
+function set_value(element, value) {
+	var attributes = get_attributes(element);
+	if (attributes.value === (attributes.value = value ?? void 0) || element.value === value && (value !== 0 || element.nodeName !== "PROGRESS")) return;
+	element.value = value ?? "";
+}
+/**
+* @param {Element} element
+* @param {string} attribute
+* @param {string | null} value
+* @param {boolean} [skip_warning]
+*/
+function set_attribute(element, attribute, value, skip_warning) {
+	var attributes = get_attributes(element);
+	if (hydrating) {
+		attributes[attribute] = element.getAttribute(attribute);
+		if (attribute === "src" || attribute === "srcset" || attribute === "href" && element.nodeName === "LINK") {
+			if (!skip_warning);
+			return;
+		}
+	}
+	if (attributes[attribute] === (attributes[attribute] = value)) return;
+	if (attribute === "loading") element[LOADING_ATTR_SYMBOL] = value;
+	if (value == null) element.removeAttribute(attribute);
+	else if (typeof value !== "string" && get_setters(element).includes(attribute)) element[attribute] = value;
+	else element.setAttribute(attribute, value);
+}
+/**
+*
+* @param {Element} element
+*/
+function get_attributes(element) {
+	return element.__attributes ??= {
+		[IS_CUSTOM_ELEMENT]: element.nodeName.includes("-"),
+		[IS_HTML]: element.namespaceURI === "http://www.w3.org/1999/xhtml"
+	};
+}
+/** @type {Map<string, string[]>} */
+var setters_cache = /* @__PURE__ */ new Map();
+/** @param {Element} element */
+function get_setters(element) {
+	var setters = setters_cache.get(element.nodeName);
+	if (setters) return setters;
+	setters_cache.set(element.nodeName, setters = []);
+	var descriptors;
+	var proto = element;
+	var element_proto = Element.prototype;
+	while (element_proto !== proto) {
+		descriptors = get_descriptors(proto);
+		for (var key in descriptors) if (descriptors[key].set) setters.push(key);
+		proto = get_prototype_of(proto);
+	}
+	return setters;
+}
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
+/** @import { ComponentContextLegacy } from '#client' */
+/**
+* Legacy-mode only: Call `onMount` callbacks and set up `beforeUpdate`/`afterUpdate` effects
+* @param {boolean} [immutable]
+*/
+function init(immutable = false) {
+	const context = component_context;
+	const callbacks = context.l.u;
+	if (!callbacks) return;
+	let props = () => deep_read_state(context.s);
+	if (immutable) {
+		let version = 0;
+		let prev = {};
+		const d = /* @__PURE__ */ derived(() => {
+			let changed = false;
+			const props = context.s;
+			for (const key in props) if (props[key] !== prev[key]) {
+				prev[key] = props[key];
+				changed = true;
+			}
+			if (changed) version++;
+			return version;
+		});
+		props = () => get(d);
+	}
+	if (callbacks.b.length) user_pre_effect(() => {
+		observe_all(context, props);
+		run_all(callbacks.b);
+	});
+	user_effect(() => {
+		const fns = untrack(() => callbacks.m.map(run));
+		return () => {
+			for (const fn of fns) if (typeof fn === "function") fn();
+		};
+	});
+	if (callbacks.a.length) user_effect(() => {
+		observe_all(context, props);
+		run_all(callbacks.a);
+	});
+}
+/**
+* Invoke the getter of all signals associated with a component
+* so they can be registered to the effect this function is called in.
+* @param {ComponentContextLegacy} context
+* @param {(() => void)} props
+*/
+function observe_all(context, props) {
+	if (context.l.s) for (const signal of context.l.s) get(signal);
+	props();
+}
+if (typeof HTMLElement === "function");
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/disclose-version.js
+if (typeof window !== "undefined") ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add("5");
+// ../../node_modules/.bun/svelte@5.28.0/node_modules/svelte/src/internal/flags/legacy.js
+enable_legacy_mode_flag();
+// examples/svelte/subjects/Styles.svelte
+var root = /* @__PURE__ */ template(`<section><span>Production</span> <h2>Checkout API · v2.4.0</h2> <progress aria-label="Rollout progress"></progress> <span></span></section>`);
+function Styles($$anchor, $$props) {
+	push($$props, false);
+	const ready = 34;
+	const total = 50;
+	init();
+	var section = root();
+	var span = child(section);
+	var h2 = sibling(span, 2);
+	var progress_1 = sibling(h2, 2);
+	set_value(progress_1, ready);
+	set_attribute(progress_1, "max", total);
+	var span_1 = sibling(progress_1, 2);
+	span_1.textContent = "34 of 50 instances updated";
+	reset(section);
+	template_effect(($0, $1, $2, $3, $4) => {
+		set_class(section, 1, $0);
+		set_class(span, 1, $1);
+		set_class(h2, 1, $2);
+		set_class(progress_1, 1, $3);
+		set_class(span_1, 1, $4);
+	}, [
+		() => clsx(ui({
+			display: "grid",
+			gap: tokens.spacing[3],
+			padding: tokens.spacing[5],
+			borderRadius: tokens.radius.lg,
+			backgroundColor: tokens.color.surface_raised,
+			boxShadow: tokens.shadow.sm
+		})),
+		() => clsx(ui({
+			textStyle: "overline",
+			color: tokens.color.primary
+		})),
+		() => clsx(ui({
+			textStyle: "title",
+			margin: 0
+		})),
+		() => clsx(progress()),
+		() => clsx(ui({
+			textStyle: "caption",
+			color: tokens.color.text_muted
+		}))
+	], derived_safe_equal);
+	append($$anchor, section);
+	pop();
+}
+// examples/svelte/main.ts
+function mount(root) {
+	root.replaceChildren();
+	const app = mount$1(Styles, { target: root });
+	return () => {
+		unmount(app);
+	};
+}
+export { mount };

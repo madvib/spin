@@ -1,13 +1,4 @@
-/**
- * The wire: JSON-RPC frames over stdio, the way LSP speaks.
- *
- * An editor that launches `spin lsp` reads and writes the same framing
- * every language server uses: each message is JSON behind a
- * `Content-Length` header, read from stdin and answered on stdout. Logs
- * go to stderr — a byte on stdout that is not a frame corrupts the
- * conversation. Nothing here knows a rule or a theme: the framing is the
- * framing, and the server decides what the messages mean.
- */
+/* Invariant: stdout carries frames only; logs go to stderr. */
 
 import { Buffer } from "node:buffer";
 
@@ -49,14 +40,7 @@ export function encodeFrame(message: LspOutgoing): Buffer {
   ]);
 }
 
-/**
- * A frame body as a message, when it is one.
- *
- * A body that is not JSON, or not an object naming a method, is skipped
- * rather than thrown on: one bad frame must not take down the server the
- * editor holds open. The params travel through untouched — the server
- * validates what it reads at its own boundary.
- */
+/* Invariant: a body that is not JSON, or not an object naming a method, is skipped, never thrown on. */
 function incomingOf(body: string): LspIncoming | undefined {
   let value: unknown;
   try {
@@ -97,8 +81,13 @@ export async function* readFrames(
       if (split < 0) break;
       const header = buffered.subarray(0, split).toString("utf8");
       const length = /^Content-Length:\s*(\d+)\s*$/im.exec(header)?.[1];
-      if (length === undefined) break;
-      const size = Number(length);
+      const size = length === undefined ? Number.NaN : Number(length);
+      if (!Number.isSafeInteger(size)) {
+        // Invariant: a header block with no usable length is dropped, so
+        // one bad frame cannot stall every frame behind it.
+        buffered = buffered.subarray(split + 4);
+        continue;
+      }
       const start = split + 4;
       if (buffered.length < start + size) break;
       const body = buffered.subarray(start, start + size).toString("utf8");

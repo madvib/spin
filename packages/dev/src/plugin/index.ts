@@ -1,9 +1,4 @@
-/**
- * The bundler surface: the composed plugin over the build stages.
- *
- * The stages themselves live in `@spinjs/build`; this index is the
- * composer's, naming the plugin and re-exporting the stages it stands on.
- */
+/** The composed bundler plugin plus the `@spinjs/build` stages it re-exports. */
 export {
   SPIN_COMPONENTS_ID,
   type SpinComponentsOptions,
@@ -29,14 +24,13 @@ export {
   joinContent,
   scanContent,
 } from "@spinjs/build";
-export {
-  analyzeCrossTheme,
-  type CrossThemeGap,
-  type CrossThemeReport,
-  crossThemeJson,
-  CROSS_THEME_DEFINITION,
-  formatCrossThemeText,
-} from "@spinjs/build";
 export { spin } from "./plugin.ts";
+export {
+  compileRecipesSheet,
+  type RecipesSheetInput,
+  type RecipesSheetOut,
+} from "./recipes-sheet.ts";
+export { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "@spinjs/theme";
+export { parseLibraryMapping } from "./brand-icons.ts";
 export type { DevServer } from "./stylesheet-stage.ts";
 export type { SpinPluginOptions } from "./project-sources.ts";

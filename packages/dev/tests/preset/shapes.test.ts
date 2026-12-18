@@ -13,7 +13,7 @@ import type { SpinPluginOptions } from "../../src/plugin/project-sources.ts";
  * carry both stages: a shape that failed the construction its siblings
  * accept would serve a different product. The seed of the compat
  * matrix: later slices extend the loop with dev/build and dir-combo
- * cells. A second loop drives `uno.css` through every shape whose hooks
+ * cells. A second loop drives `spin/styles.css` through every shape whose hooks
  * are visible and asserts the brand's token lands in the sheet — the
  * options are not just carried, they generate.
  */
@@ -32,11 +32,13 @@ const brand = {
 const OPTIONS: SpinPluginOptions = {
   themes: brand,
   prefix: "acme",
-  safelist: false,
   // These builds assert sheet content, not class discipline: they run
   // with a fixture theme over the whole monorepo, so the class gate
   // would judge every surface by one fixture's vocabulary.
   strictClasses: false,
+  // No project content: the sheet alone is under test, and scanning the
+  // monorepo would judge unrelated internal fixtures by the fixture brand.
+  content: { filesystem: [`${import.meta.dir}/.tmp-shapes-none/**/*.ts`] },
 };
 
 interface Stage {
@@ -115,7 +117,7 @@ describe("every bundler shape", () => {
         ["vite", "rollup", "rolldown", "unloader", "raw"].includes(shape)
       )
   ) {
-    it(`generates the brand sheet through uno.css: ${name}`, async () => {
+    it(`generates the brand sheet through spin/styles.css: ${name}`, async () => {
       const stages = stagesOf(build());
       const sheet = stages.find((stage) =>
         stage.name === "spin"
@@ -123,8 +125,8 @@ describe("every bundler shape", () => {
         resolveId: (id: string) => Promise<string | null> | string | null;
         load: (id: string) => Promise<string | null> | string | null;
       };
-      const id = await sheet.resolveId("uno.css");
-      assert.equal(id, "/__uno.css");
+      const id = await sheet.resolveId("halide-ui/styles.css");
+      assert.equal(id, "/__spin.css");
       const css = await sheet.load(id!);
       assert.equal(typeof css, "string");
       assert.ok(
@@ -132,8 +134,8 @@ describe("every bundler shape", () => {
         "the stylesheet stage generates a sheet",
       );
       assert.ok(
-        (css as string).includes("halide-probe"),
-        "the brand theme's token lands in the sheet",
+        (css as string).includes("--color-primary:"),
+        "a spent token's variable lands in the sheet, valued by the served theme",
       );
     });
   }
@@ -141,8 +143,8 @@ describe("every bundler shape", () => {
   it("generates no brand token without a brand theme", async () => {
     const stages = stagesOf(spin.vite({
       themes: {},
-      safelist: false,
-      strictClasses: false,
+          strictClasses: false,
+          content: { filesystem: [`${import.meta.dir}/.tmp-shapes-none/**/*.ts`] },
     }));
     const sheet = stages.find((stage) =>
       stage.name === "spin"
@@ -150,7 +152,7 @@ describe("every bundler shape", () => {
       resolveId: (id: string) => Promise<string | null> | string | null;
       load: (id: string) => Promise<string | null> | string | null;
     };
-    const css = await sheet.load((await sheet.resolveId("uno.css"))!);
+    const css = await sheet.load((await sheet.resolveId("spin/styles.css"))!);
     assert.equal(typeof css, "string");
     assert.ok(
       !(css as string).includes("halide-probe"),

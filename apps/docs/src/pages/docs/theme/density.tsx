@@ -1,111 +1,128 @@
-/**
- * Density: a spacing scale for compact and spacious interfaces.
- */
-import type { JSX } from "solid-js";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { THEMES_SNIPPETS } from "./themes.snippets.ts";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button, card } from "minimal-ui/primitives";
+import { densityGuide } from "./density-guide.ts";
 
-const DENSITY_MARKUP = `<div class="grid gap-4 sm:grid-cols-2">
-  <card>
-    <card-header>
-      <card-title>Default density</card-title>
-      <card-description>Uses your brand's standard spacing scale.</card-description>
-    </card-header>
-    <card-footer>
-      <button type="button" class="primary">Save changes</button>
-    </card-footer>
-  </card>
+const SHOWTIMES = [
+  { time: "6:00 pm", sales: "42 sold · 18 left" },
+  { time: "8:30 pm", sales: "76 sold · 4 left" },
+  { time: "10:15 pm", sales: "22 sold · 58 left" },
+] as const;
 
-  <card data-spacing="compact">
-    <card-header>
-      <card-title>Compact density</card-title>
-      <card-description>Tighter padding and gaps for dense toolbars and tables.</card-description>
-    </card-header>
-    <card-footer>
-      <button type="button" class="primary">Save changes</button>
-    </card-footer>
-  </card>
-</div>`;
+function DensityPreview(): JSX.Element {
+  const [compact, setCompact] = createSignal(false);
+  return (
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], marginBlock: tokens.spacing[4] })}>
+      <div
+        role="group"
+        aria-label="Density preview controls"
+        class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}
+      >
+        <button
+          type="button"
+          aria-pressed={!compact()}
+          class={
+            !compact()
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => setCompact(false)}
+        >
+          Default
+        </button>
+        <button
+          type="button"
+          aria-pressed={compact()}
+          class={
+            compact()
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => setCompact(true)}
+        >
+          Compact
+        </button>
+      </div>
+      <article
+        aria-label="Box office run sheet preview"
+        data-spacing={compact() ? "compact" : undefined}
+        class={card().root}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "between",
+            gap: tokens.spacing[3],
+          })}
+        >
+          <h3 class={ui({ textStyle: "subtitle" })}>Box office run sheet</h3>
+          <span class={ui({ textStyle: "caption", color: tokens.color.text_muted })}>
+            3 shows
+          </span>
+        </div>
+        <div
+          role="list"
+          class={ui({
+            display: "grid",
+            gap: tokens.spacing[2],
+          })}
+        >
+          <For each={SHOWTIMES}>
+            {(show) => (
+              <div
+                role="listitem"
+                class={ui({
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "baseline",
+                  justifyContent: "between",
+                  gap: tokens.spacing[2],
+                })}
+              >
+                <span class={ui({ textStyle: "label" })}>{show.time}</span>
+                <span
+                  class={ui({
+                    textStyle: "body-sm",
+                    color: tokens.color.text_muted,
+                  })}
+                >
+                  {show.sales}
+                </span>
+              </div>
+            )}
+          </For>
+        </div>
+        <div class={ui({ display: "flex" })}>
+          <button type="button" class={button({ tone: "primary", size: "sm" })}>
+            Open till
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+}
 
 export default function ThemesDensity(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Density"
-        lede="A spacing scale for compact tools and spacious pages."
+        lede="Change how tightly a section spaces its content without changing color, type or shape."
       />
-
-      <Section id="model" title="Density changes rhythm, not identity">
-        <p class="max-w-prose">
-          Data-heavy dashboards, inspector rails, and admin tables often need
-          tighter spacing than marketing pages or forms. A density facet swaps
-          the spacing scale while keeping the brand's color, type, shape, and
-          motion intact.
-        </p>
-        <p class="max-w-prose">
-          Set <code>data-spacing="compact"</code> or{" "}
-          <code>data-spacing="spacious"</code> on the document for a user
-          preference, or on a single container for a dense tool.
-        </p>
-        <div class="my-4">
-          <Specimen
-            title="Default vs. compact density"
-            code={DENSITY_MARKUP}
-            preview={
-              <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-                <card>
-                  <card-header>
-                    <card-title>Default density</card-title>
-                    <card-description>
-                      Uses your brand's standard spacing scale.
-                    </card-description>
-                  </card-header>
-                  <card-footer>
-                    <button type="button" class="primary">
-                      Save changes
-                    </button>
-                  </card-footer>
-                </card>
-                <card data-spacing="compact">
-                  <card-header>
-                    <card-title>Compact density</card-title>
-                    <card-description>
-                      Tighter padding and gaps for dense tools.
-                    </card-description>
-                  </card-header>
-                  <card-footer>
-                    <button type="button" class="primary">
-                      Save changes
-                    </button>
-                  </card-footer>
-                </card>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="authoring" title="Define the scale as a focused file">
-        <p class="max-w-prose">
-          Create <code>*.spacing.json</code> inside{" "}
-          <code>spin/&lt;brand&gt;/themes/</code>. Override only the steps that
-          change; every <code>p-*</code>, <code>gap-*</code>, and component padding
-          token that reads those steps follows.
-        </p>
-        <div class="my-3">
-          <Code
-            code={THEMES_SNIPPETS.spacingFacet}
-            lang="json"
-            title="spin/acme/themes/compact.spacing.json"
-          />
-        </div>
-      </Section>
-
-      <p class="max-w-prose text-muted">
-        Density composes with palettes and modes. A compact dark panel can set all
-        three attributes on the same container without adding component-specific
-        variants.
-      </p>
+      <For each={densityGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "model"}>
+              <DensityPreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

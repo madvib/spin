@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "bun:test";
-import { deepStrictEqual } from "node:assert/strict";
+import assert, { deepStrictEqual } from "node:assert/strict";
 import { CliUsageError, parseArgs, run } from "../../src/cli/main.ts";
 
 /**
@@ -45,12 +45,12 @@ test("a command the CLI does not know is a usage error", () => {
   deepStrictEqual(thrown instanceof CliUsageError, true);
 });
 
-test("the init command seeds its defaults", () => {
+test("the init command leaves headless defaults out of parsing", () => {
   const command = parseArgs(["init"]);
   deepStrictEqual(command.kind, "init");
   if (command.kind !== "init") return;
-  deepStrictEqual(command.name, "default");
-  deepStrictEqual(command.language, "editorial");
+  deepStrictEqual(command.name, undefined);
+  deepStrictEqual(command.language, undefined);
   deepStrictEqual(command.bundler, undefined);
   deepStrictEqual(command.yes, false);
 });
@@ -184,7 +184,8 @@ test("init writes a theme and a bundler config into a fresh root", async () => {
       () => {},
     );
     deepStrictEqual(code, 0);
-    deepStrictEqual(lines, ["Initialized spin/brand/tokens.json (neobrutalist, rspack)"]);
+    deepStrictEqual(lines[0], "Initialized spin/brand/tokens.json (neobrutalist, rspack)");
+    assert(lines[1]?.includes(".mcp.json"), lines.join("\n"));
     const written = JSON.parse(
       await readFile(join(dir, "spin", "brand", "tokens.json"), "utf8"),
     ) as Record<string, unknown>;
@@ -347,17 +348,13 @@ test("brand analyze names code files inside the themes directory", async () => {
   }
 });
 
-test("the theme analyze without a name compares the corpus across themes", async () => {
-  // No name means the cross-theme report: every shipped theme must resolve
-  // every class the project wears. One theme with a missing step fails the
-  // run with the class, the wearing file, and the theme that drops it; a
-  // project whose themes agree passes with the clean line.
+test("the theme analyze without a name validates every shipped brand", async () => {
+  // No name means every brand is read and judged on its own document: each
+  // line names its brand, and one invalid brand fails the run.
   const { designLanguages } = await import("@spinjs/theme");
   const split = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
   try {
     const full = structuredClone(designLanguages.minimal) as unknown as Record<string, unknown>;
-    const narrow = structuredClone(full) as Record<string, Record<string, unknown>>;
-    (full["spacing"] as Record<string, unknown>)["32"] = { $value: "8rem", $type: "dimension" };
     await import("node:fs/promises").then((fs) =>
       fs.mkdir(join(split, "spin", "full"), { recursive: true }),
     );
@@ -365,28 +362,20 @@ test("the theme analyze without a name compares the corpus across themes", async
       fs.mkdir(join(split, "spin", "narrow"), { recursive: true }),
     );
     await writeFile(join(split, "spin", "full", "tokens.json"), JSON.stringify(full, null, 2));
-    await writeFile(join(split, "spin", "narrow", "tokens.json"), JSON.stringify(narrow, null, 2));
-    await writeFile(
-      join(split, "app.tsx"),
-      `export function App() {\n  return <div className="p-32">hi</div>;\n}\n`,
-    );
+    await writeFile(join(split, "spin", "narrow", "tokens.json"), JSON.stringify(full, null, 2));
     const lines: string[] = [];
     const code = await run(
       ["brand", "analyze", "--root", split],
       (line) => lines.push(line),
       () => {},
     );
-    deepStrictEqual(code, 1);
+    deepStrictEqual(code, 0);
     deepStrictEqual(
-      lines[0],
-      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
-    );
-    deepStrictEqual(
-      lines.some((line) => line.includes("p-32") && line.includes("narrow")),
+      lines.some((line) => line.includes("full") && line.includes("valid")),
       true,
     );
     deepStrictEqual(
-      lines.some((line) => line.includes("full")),
+      lines.some((line) => line.includes("narrow") && line.includes("valid")),
       true,
     );
     const json: string[] = [];
@@ -395,49 +384,206 @@ test("the theme analyze without a name compares the corpus across themes", async
       (line) => json.push(line),
       () => {},
     );
-    deepStrictEqual(jsonCode, 1);
+    deepStrictEqual(jsonCode, 0);
     const report = JSON.parse(json.join("\n")) as {
-      clean: boolean;
-      themes: string[];
-      gaps: Array<{ file: string; class: string; resolves: string[]; missing: string[] }>;
+      brands: Array<{ name: string; valid: boolean }>;
     };
-    deepStrictEqual(report.clean, false);
-    deepStrictEqual(report.themes, ["full", "narrow"]);
-    deepStrictEqual(report.gaps.length, 1);
-    deepStrictEqual(report.gaps[0]?.class, "p-32");
-    deepStrictEqual(report.gaps[0]?.missing, ["narrow"]);
-    deepStrictEqual(report.gaps[0]?.resolves, ["full"]);
-    deepStrictEqual(report.gaps[0]?.file.endsWith("app.tsx"), true);
+    deepStrictEqual(
+      report.brands.map((brand) => brand.name).sort(),
+      ["full", "narrow"],
+    );
+    deepStrictEqual(report.brands.every((brand) => brand.valid), true);
   } finally {
     await rm(split, { recursive: true, force: true });
   }
-  const good = await mkdtemp(join(tmpdir(), "spin-cli-theme-"));
+});
+
+test("CLI brand and component commands discover a package design system's brands and tag prefix", async () => {
+  const workspace = await mkdtemp(join(import.meta.dir, ".tmp-cli-package-"));
+  const pkg = join(workspace, "packages/orbit");
   try {
-    const { designLanguages: shipped } = await import("@spinjs/theme");
-    await import("node:fs/promises").then((fs) =>
-      fs.mkdir(join(good, "spin", "fine"), { recursive: true }),
+    await mkdir(join(pkg, "spin/amber"), { recursive: true });
+    await mkdir(join(pkg, "spin/zebra"), { recursive: true });
+    await mkdir(join(pkg, "spin/components/notice"), { recursive: true });
+    await symlink(
+      resolve(import.meta.dir, "../../../../node_modules"),
+      join(pkg, "node_modules"),
+      "dir",
     );
     await writeFile(
-      join(good, "spin", "fine", "tokens.json"),
-      JSON.stringify(shipped.minimal, null, 2),
+      join(pkg, "package.json"),
+      JSON.stringify({
+        name: "@acme/orbit",
+        version: "0.1.0",
+        type: "module",
+        exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
+      }),
     );
     await writeFile(
-      join(good, "app.tsx"),
-      `export function App() {\n  return <div className="flex gap-2">hi</div>;\n}\n`,
+      join(pkg, "spin/amber/tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#0f766e" } } }),
     );
+    await writeFile(
+      join(pkg, "spin/zebra/tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#7c3aed" } } }),
+    );
+    await writeFile(
+      join(pkg, "spin/components/notice/note.spin"),
+      '<button type="button">Orbit note</button>\n',
+    );
+    await writeFile(
+      join(pkg, "spin/manifest.gen.ts"),
+      `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: { "amber": amber_tokens, "zebra": zebra_tokens } as const,
+  specifierPrefix: "@acme/orbit",
+  componentsDirs: ["./components"] as const,
+} as const;
+`,
+    );
+    await writeFile(
+      join(pkg, "spin/index.ts"),
+      `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+    );
+    await writeFile(
+      join(pkg, "index.js"),
+      `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./spin/manifest.gen.js";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+    );
+
+    const brandsOut: string[] = [];
+    const brandsCode = await run(
+      ["brand", "list", "--root", pkg, "--format", "json"],
+      (line) => brandsOut.push(line),
+      () => {},
+    );
+    deepStrictEqual(brandsCode, 0);
+    deepStrictEqual(JSON.parse(brandsOut.join("\n")), ["amber", "zebra"]);
+
+    const componentsOut: string[] = [];
+    const componentsCode = await run(
+      ["component", "list", "--root", pkg, "--format", "json"],
+      (line) => componentsOut.push(line),
+      () => {},
+    );
+    deepStrictEqual(componentsCode, 0);
+    const components = JSON.parse(componentsOut.join("\n")) as Array<{
+      name: string;
+      tag?: string;
+      tags?: string[];
+    }>;
+    const note = components.find((entry) =>
+      entry.tags?.includes("nebula-notice-note") || entry.tag === "nebula-notice-note",
+    );
+    deepStrictEqual(
+      note?.tags?.[0],
+      "nebula-notice-note",
+      JSON.stringify(components.filter((entry) => entry.name === "notice/note")),
+    );
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("init --yes on an empty app uses no detected linter", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spin-cli-init-empty-"));
+  try {
+    const lines: string[] = [];
+    const warnings: string[] = [];
+    const code = await run(
+      ["init", "--yes", "--root", dir],
+      (line) => lines.push(line),
+      (line) => warnings.push(line),
+    );
+    deepStrictEqual(code, 0);
+    deepStrictEqual(lines[0], "Initialized spin/default/tokens.json (minimal, manual)");
+    const tokens = JSON.parse(
+      await readFile(join(dir, "spin", "default", "tokens.json"), "utf8"),
+    ) as Record<string, unknown>;
+    deepStrictEqual(tokens["$extends"], "minimal");
+    await assert.rejects(readFile(join(dir, ".oxlintrc.json"), "utf8"));
+    await assert.rejects(readFile(join(dir, "eslint.config.mjs"), "utf8"));
+    assert(lines.some((line) => line.includes("No supported build config")), lines.join("\n"));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the help text names the real init linter fallback", async () => {
+  const lines: string[] = [];
+  const code = await run(["help"], (line) => lines.push(line), () => {});
+  deepStrictEqual(code, 0);
+  assert(lines.some((line) => line.includes("default: detected, else none")), lines.join("\n"));
+});
+
+test("icons audit refuses --url and documents its local options", async () => {
+  let thrown: unknown;
+  try {
+    parseArgs(["icons", "audit", "--url", "http://localhost:7463"]);
+  } catch (error) {
+    thrown = error;
+  }
+  deepStrictEqual(thrown instanceof CliUsageError, true);
+  deepStrictEqual((thrown as Error).message.includes("does not accept --url"), true);
+
+  const dir = await mkdtemp(join(tmpdir(), "spin-cli-audit-"));
+  try {
+    await mkdir(join(dir, "spin", "acme"), { recursive: true });
+    await mkdir(join(dir, "src"), { recursive: true });
+    await writeFile(
+      join(dir, "spin", "acme", "icons.json"),
+      JSON.stringify({ $extends: "minimal", library: "tabler", icons: { close: "x" } }),
+    );
+    await writeFile(join(dir, "src", "a.ts"), 'export const a = icon("close");\n');
     const lines: string[] = [];
     const code = await run(
-      ["brand", "analyze", "--root", good],
+      ["icons", "audit", "--root", dir, "--format", "json"],
       (line) => lines.push(line),
       () => {},
     );
     deepStrictEqual(code, 0);
-    deepStrictEqual(lines.length, 2);
-    deepStrictEqual(
-      lines[0],
-      "Cross-theme: every class your project wears must resolve under every shipped theme — switching themes never unstyles markup.",
-    );
+    const report = JSON.parse(lines.join("\n")) as { brands: Array<{ name: string }> };
+    deepStrictEqual(report.brands.map((brand) => brand.name), ["acme"]);
   } finally {
-    await rm(good, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("primitive copy reports the target path and exits 2 on repeat without overwriting", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spin-cli-copy-"));
+  try {
+    const lines: string[] = [];
+    const code = await run(
+      ["primitive", "copy", "button", "--root", dir],
+      (line) => lines.push(line),
+      () => {},
+    );
+    deepStrictEqual(code, 0);
+    deepStrictEqual(lines, ["Copied button to spin/primitives/button.primitive.ts"]);
+    const file = join(dir, "spin", "primitives", "button.primitive.ts");
+    const edited = 'export const button = definePrimitive("button", { base: { display: "grid" } });\n';
+    await writeFile(file, edited, "utf8");
+    const warnings: string[] = [];
+    const repeated = await run(
+      ["primitive", "copy", "button", "--root", dir],
+      () => {},
+      (line) => warnings.push(line),
+    );
+    deepStrictEqual(repeated, 2);
+    assert(warnings.some((line) => line.includes("spin/primitives/button.primitive.ts")), warnings.join("\n"));
+    assert(warnings.some((line) => line.includes("already exists")), warnings.join("\n"));
+    deepStrictEqual(await readFile(file, "utf8"), edited);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

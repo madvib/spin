@@ -15,44 +15,19 @@ export const PAIRS: readonly {
 }[] = [
   {
     rule: "spin/closed-vocabulary",
-    bad: `<div class="type-caption p-13">Quarterly revenue</div>`,
-    good: `<div class="type-caption p-4">Quarterly revenue</div>`,
-    note:
-      "p-13 is not a declared spacing step — it emits no CSS. The fix names a declared step.",
-  },
-  {
-    rule: "spin/no-redundant-class",
-    bad: `<p class="type-body">Quarterly revenue</p>`,
-    good: `<p>Quarterly revenue</p>`,
-    note:
-      "The paragraph already reads the body style. The fix drops the redundant class.",
-  },
-  {
-    rule: "spin/prefer-theme-value",
-    bad: `<button class="rounded-full">Pay now</button>`,
-    good: `<button>Pay now</button>`,
-    note:
-      "The button owns its radius. Restyle the token, or release the skin with bare and name the full replacement.",
-  },
-  {
-    rule: "spin/prefer-element",
-    bad: `<span class="text-link">Documentation</span>`,
-    good: `<a href="/docs">Documentation</a>`,
-    note:
-      "The link ink belongs to exactly one element, so this is an error. Shared inks and type-* styles are placement-open and never flag.",
-  },
-  {
-    rule: "spin/no-unpaired-ink",
-    bad: `<div class="bg-primary text-primary">Subscribed</div>`,
-    good: `<div class="bg-primary text-on-primary">Subscribed</div>`,
-    note:
-      "The primary fill pairs with text-on-primary. Surfaces are the exception — the default ink belongs there.",
+    bad: `<div class="p-4">Order summary</div>`,
+    good: `<div class={ui({ padding: tokens.spacing[4] })}>
+  Order summary
+</div>`,
+    note: "Check the intended padding against your spacing scale. The 4 in p-4 may not mean the same thing as step 4 in your theme.",
   },
   {
     rule: "spin/no-handwritten-tokens",
-    bad: `<span style="color: #2563eb">Pinned blue</span>`,
-    good: `<span class="text-primary">Pinned blue</span>`,
-    note:
-      "Spend the token through a utility instead of setting theme-owned properties by hand.",
+    // The build scans literal inline styles even inside example strings.
+    bad: `<span style\x3d"color: gray">Fees included</span>`,
+    good: `<span class={ui({ color: tokens.color.text_muted })}>
+  Fees included
+</span>`,
+    note: "The fee note is secondary text. Use the theme’s muted text color so it adapts to light and dark modes.",
   },
 ];

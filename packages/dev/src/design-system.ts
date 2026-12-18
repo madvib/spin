@@ -20,6 +20,8 @@ export type {
   SpinIntegration as SpinConfig,
 } from "@spinjs/server/project";
 
+// Invariant: the built-in design system offers Spin's design languages as
+// starter brands; a language is a taxonomy with reference values, not a brand.
 const spin = createDesignSystem({
   root: "",
   brands: designLanguages,

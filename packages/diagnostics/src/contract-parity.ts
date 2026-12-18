@@ -60,9 +60,8 @@ function groupAt(document: unknown, path: readonly string[]): unknown {
   return node;
 }
 
-// Only these groups are read, so roles (`color.*`, per-element groups),
-// `font.family`, and the designer-defined `font.style.*` names can never
-// fail the contract: values and identity stay free, keys stay shared.
+// Invariant: only these groups are contracted; `color.*`, `font.family`,
+// and `font.style.*` never fail (values free, keys shared).
 const SCALE_PATHS: ReadonlyArray<readonly string[]> = [
   ["spacing"],
   ["font", "size"],
@@ -84,10 +83,10 @@ function contractedPaths(themes: Record<string, unknown>): Array<{
     group: path.join("."),
     path,
   }));
-  const subgroups: string[] = [];
+  const subgroups = new Set<string>();
   for (const name of Object.keys(themes).sort()) {
     for (const key of keysOf(groupAt(themes[name], ["motion"]))) {
-      if (!subgroups.includes(key)) subgroups.push(key);
+      subgroups.add(key);
     }
   }
   for (const key of subgroups) {
@@ -99,22 +98,21 @@ function contractedPaths(themes: Record<string, unknown>): Array<{
 /**
  * Compare the scale keys across a shipped set.
  *
- * `themes` are the parsed documents behind the project's shipped theme
- * names. Clean means every union key is in every theme; anything else
- * lists the group, the key, and the themes lacking it.
+ * Invariant: clean means every union key is in every theme.
  */
 export function analyzeContract(options: {
   readonly themes: Record<string, unknown>;
 }): ContractReport {
-  const names = Object.keys(options.themes).sort();
+  const themes = options?.themes ?? {};
+  const names = Object.keys(themes).sort();
   const gaps: ContractGap[] = [];
   let keys = 0;
-  for (const { group, path } of contractedPaths(options.themes)) {
+  for (const { group, path } of contractedPaths(themes)) {
     const perTheme = new Map<string, Set<string>>();
     const union: string[] = [];
     const seen = new Set<string>();
     for (const name of names) {
-      const own = new Set(keysOf(groupAt(options.themes[name], path)));
+      const own = new Set(keysOf(groupAt(themes[name], path)));
       perTheme.set(name, own);
       for (const key of own) {
         if (seen.has(key)) continue;
@@ -134,33 +132,31 @@ export function analyzeContract(options: {
 /**
  * Where each missing key goes, with the neighboring steps.
  *
- * The neighbors are keys, never values: the author picks the value that
- * keeps the ramp monotonic, and the tool never invents them. The ramp
- * order is the declaring theme's own document order — the theme that
- * states the step states where it sits — not an alphabetical sort, which
- * would seat `display` between `3xl` and `lg`.
+ * Invariants: neighbors are keys, never invented values; ramp order is
+ * the declaring theme's document order, never alphabetical.
  */
 export function contractInsertions(options: {
   readonly report: ContractReport;
   readonly themes: Record<string, unknown>;
 }): ContractInsertion[] {
+  const themes = options?.themes ?? {};
   const out: ContractInsertion[] = [];
-  for (const gap of options.report.gaps) {
+  for (const gap of options?.report?.gaps ?? []) {
     const path = gap.group.split(".");
-    const donor = options.report.themes.find((name) =>
-      keysOf(groupAt(options.themes[name], path)).includes(gap.key),
+    const donor = (options?.report?.themes ?? []).find((name) =>
+      keysOf(groupAt(themes[name], path)).includes(gap.key),
     );
     const ramp = donor === undefined
       ? [gap.key]
-      : keysOf(groupAt(options.themes[donor], path));
+      : keysOf(groupAt(themes[donor], path));
     const at = ramp.indexOf(gap.key);
-    for (const theme of gap.missing) {
-      const own = keysOf(groupAt(options.themes[theme], path));
+    for (const theme of gap.missing ?? []) {
+      const own = new Set(keysOf(groupAt(themes[theme], path)));
       const before =
-        ramp.slice(0, at).reverse().find((key) => own.includes(key)) ??
+        ramp.slice(0, at).reverse().find((key) => own.has(key)) ??
         null;
       const after =
-        ramp.slice(at + 1).find((key) => own.includes(key)) ?? null;
+        ramp.slice(at + 1).find((key) => own.has(key)) ?? null;
       out.push({
         theme,
         group: gap.group,
@@ -177,19 +173,20 @@ export function contractInsertions(options: {
 /** The report as text lines: the definition first, then the gaps or clean. */
 export function formatContractText(report: ContractReport): string[] {
   const lines = [CONTRACT_DEFINITION];
-  if (report.clean) {
+  const gaps = report?.gaps ?? [];
+  if (report?.clean) {
     lines.push(
-      `Clean: ${report.themes.join(", ")} declare the same ${report.keys} scale key${report.keys === 1 ? "" : "s"}.`,
+      `Clean: ${(report.themes ?? []).join(", ")} declare the same ${report.keys ?? 0} scale key${report.keys === 1 ? "" : "s"}.`,
     );
     return lines;
   }
-  for (const gap of report.gaps) {
+  for (const gap of gaps) {
     lines.push(
-      `${gap.group}.${gap.key} is missing under ${gap.missing.join(", ")}.`,
+      `${gap.group}.${gap.key} is missing under ${(gap.missing ?? []).join(", ")}.`,
     );
   }
   lines.push(
-    `${report.gaps.length} contract gap${report.gaps.length === 1 ? "" : "s"} — switching themes drops these steps.`,
+    `${gaps.length} contract gap${gaps.length === 1 ? "" : "s"} — switching themes drops these steps.`,
   );
   return lines;
 }
@@ -198,7 +195,7 @@ export function formatContractText(report: ContractReport): string[] {
 export function formatContractMigrate(
   insertions: readonly ContractInsertion[],
 ): string[] {
-  return insertions.map(
+  return (insertions ?? []).map(
     (insertion) =>
       `${insertion.theme}: add ${insertion.path} between ${insertion.before ?? "the start"} and ${insertion.after ?? "the end"}.`,
   );
@@ -216,11 +213,11 @@ export function contractJson(report: ContractReport): {
 } {
   return {
     status: "ok",
-    themes: [...report.themes],
-    gaps: report.gaps.map((gap) => ({
+    themes: [...(report?.themes ?? [])],
+    gaps: (report?.gaps ?? []).map((gap) => ({
       group: gap.group,
       key: gap.key,
-      missing: [...gap.missing],
+      missing: [...(gap.missing ?? [])],
     })),
   };
 }

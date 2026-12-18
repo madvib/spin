@@ -1,238 +1,152 @@
-/**
- * Code snippets for the Getting Started subgroup (`/docs/getting-started/*`).
- */
 export const GETTING_STARTED_SNIPPETS = {
-  install: `npm install -D @spinjs/dev\nnpm install @spinjs/components`,
-  init: `npx spin init`,
-  projectTree: `vite.config.ts
-spin.ts
-spin/index.ts
-spin/manifest.gen.ts
-spin/<brand>/tokens.json
-spin/styles.css
-.mcp.json`,
-  systemFlow: `Theme values: colors, fonts, spacing
-  ↓
-CSS variables, utility classes, and styles for HTML elements
-  ↓
-Your app and interactive components`,
-  reactEntry: `import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "spin/styles.css";
-import App from "./App.tsx";
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);`,
-  reactScreen: `export default function App() {
-  return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-      <div className="flex flex-col gap-2">
-        <h1>Order fruit delivery</h1>
-        <p className="text-muted">
-          Name the order, then add it to the weekly run.
-        </p>
-      </div>
-      <label className="flex flex-col gap-2">
-        Order name
-        <input defaultValue="Weekly fruit box" />
-      </label>
-      <div className="flex justify-end gap-3">
-        <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Add to run</button>
-      </div>
-    </main>
-  );
-}`,
-  build: `npm run build`,
-  utilitiesOnlyStyles: `@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/utilities.css";`,
-  selectivePrimitiveStyles: `@import "@spinjs/dev/reset.css";
-@import "@spinjs/dev/theme.css";
-@import "@spinjs/dev/primitives/button.css";
-@import "@spinjs/dev/primitives/badge.css";
-@import "@spinjs/dev/utilities.css";`,
-  classPrimitiveMarkup: `<button type="button" className="button primary">
-  Save change
-</button>`,
-  staticShortcuts: `{
-  "stack": "flex flex-col gap-4",
-  "row": "flex items-center gap-4",
-  "split": "flex items-center justify-between gap-4"
-}`,
-  copyComponent: `npx spin component copy combobox basic`,
-  initAcme: `npx spin init --prefix acme`,
-  scaffold: `npm create vite@latest fruit-run -- --template react-ts
-cd fruit-run
-npm install`,
-  componentsEntry: `import "spin/components";`,
-  selectCopy: `npx spin component copy select basic`,
-  selectScreen: `import { useState } from "react";
-
-const fruits = [
-  { value: "apple", label: "Apple" },
-  { value: "banana", label: "Banana" },
-  { value: "cherry", label: "Cherry" },
-];
-
-export default function App() {
-  const [value, setValue] = useState<string[]>(["apple"]);
-  const current = fruits.find((fruit) => fruit.value === value[0]);
-
-  return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-8">
-      <div className="flex flex-col gap-2">
-        <h1>Order fruit delivery</h1>
-        <p className="text-muted">
-          {current ? \`Current pick: \${current.label}.\` : "Nothing picked yet."}
-        </p>
-      </div>
-      <label className="flex flex-col gap-2">
-        Order name
-        <input defaultValue="Weekly fruit box" />
-      </label>
-      <acme-select-basic
-        items={fruits}
-        value={value}
-        onvalue-change={(event) => setValue(event.detail.value)}
-      />
-      <div className="flex justify-end gap-3">
-        <button type="button" className="secondary">Save draft</button>
-        <button type="button" className="primary">Add to run</button>
-      </div>
-    </main>
-  );
-}`,
-  migrationScope: `import designSystem from "./spin/index.ts";
-
-export default designSystem({
-  include: ["src/checkout/**", "src/account/**", "!src/account/legacy/**"],
-});`,
-  partBags: `<button {...s.Trigger({ base: "secondary", open: "bg-surface-raised" })}>
-  Options
-</button>`,
-  studioServe: `npx spin studio`,
-  vite: `import { spin } from "@spinjs/dev";
+  install: `npm install -D @spinjs/dev
+npm install @spinjs/spin`,
+  entry: `import "@<your-design-system>/styles.css";`,
+  vite: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.vite()],
 };`,
-  entry: `import "spin/styles.css";`,
-  declareCss: `// Auto-generated in src/spin-components.d.ts by the bundler plugin
-declare module "spin/styles.css";
-declare module "spin/components";`,
-  baseIntegration: `import spin from "@spinjs/dev/design-system";
+  baseIntegration: `import designSystem from "./spin/index.ts";
 
-export default spin({
-  brand: "editorial",
-  utilities: ["layout", "spacing"],
-});`,
-  customDsManifest: `// spin/index.ts (your spin/ dir or design-system package)
-import { createDesignSystem } from "@spinjs/dev/design-system";
-import manifest from "./manifest.gen.ts";
-
-export default createDesignSystem(manifest);`,
-  customDsIntegration: `// spin.ts (app root)
-import designSystem from "@acme/design"; // or "./spin/index.ts"
-
-export default designSystem({
-  brand: "acme",
-  utilities: ["layout", "spacing"],
-  include: ["src/**", "!src/legacy/**"],
-});`,
-  dsExtends: `// spin/index.ts — extend another design system
-import { createDesignSystem } from "@spinjs/dev/design-system";
-import base from "@acme/base-design";
-import manifest from "./manifest.gen.ts";
-
-export default createDesignSystem(manifest, {
-  extends: base,
-  prefix: "acme",
-});`,
-  includeNegation: `// spin.ts — govern new app code, leave legacy files alone
-import designSystem from "@acme/design";
-
-export default designSystem({
-  include: ["!src/legacy/**"],
-});`,
-  studio: `import { spin } from "@spinjs/dev";
-
-export default {
-  plugins: [spin.vite({ studio: false })],
-};`,
-  rollup: `import { spin } from "@spinjs/dev";
+export default designSystem({ brand: "your-brand" });`,
+  rollup: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.rollup()],
 };`,
   rspack: `import { defineConfig } from "@rspack/cli";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.rspack()],
 });`,
-  webpack: `import { spin } from "@spinjs/dev";
+  webpack: `import { spin } from "@spinjs/dev/plugin";
 
 export default {
   plugins: [spin.webpack()],
 };`,
   rolldown: `import { defineConfig } from "rolldown";
-import { spin } from "@spinjs/dev";
+import { spin } from "@spinjs/dev/plugin";
 
 export default defineConfig({
   plugins: [spin.rolldown()],
 });`,
-  esbuild: `import { spin } from "@spinjs/dev";
+  esbuild: `import { build } from "esbuild";
+import { spin } from "@spinjs/dev/plugin";
 
-export const plugins = [spin.esbuild()];`,
-  bun: `import { spin } from "@spinjs/dev";
-
-export const plugins = [spin.bun()];`,
-  unocss: `import { readFileSync } from "node:fs";
-import { defineConfig } from "unocss";
-import { spinPreset } from "@spinjs/dev/preset";
-
-const brandTheme = JSON.parse(
-  readFileSync(new URL("./spin/acme/tokens.json", import.meta.url), "utf8"),
-);
-
-export default defineConfig({
-  presets: [spinPreset({ themes: { acme: brandTheme } })],
+await build({
+  entryPoints: ["src/main.ts"],
+  bundle: true,
+  outdir: "dist",
+  plugins: [spin.esbuild()],
 });`,
-  viteOptions: `spin.vite({
-  config: "./spin.ts",
-  // presets: [presetIcons()], // compose extra UnoCSS presets
-  icons: true,
-  content: { filesystem: ["src/**/*.{ts,tsx,html}"] },
-  safelist: true,
-  studio: true,
+  bun: `import { spin } from "@spinjs/dev/plugin";
+
+await Bun.build({
+  entrypoints: ["./src/main.ts"],
+  outdir: "./dist",
+  target: "browser",
+  plugins: [spin.bun()],
 });`,
-  firstMarkup: `<card class="max-w-md">
-  <card-header>
-    <card-title>Team workspace</card-title>
-    <card-description>Invite collaborators and manage deploy keys.</card-description>
-  </card-header>
-  <card-content>
-    <label>
-      Workspace name
-      <input type="text" placeholder="Acme Engineering" />
-    </label>
-  </card-content>
-  <card-footer class="justify-end gap-2">
-    <button type="button" class="ghost">Cancel</button>
-    <button type="button" class="primary">Create workspace</button>
-  </card-footer>
-</card>`,
-  dev: `npm run dev`,
-  mcpConfig: `{
-  "mcpServers": {
-    "spin": {
-      "command": "npx",
-      "args": ["spin", "mcp"]
-    }
-  }
-}`,
+  viteOptions: `import { spin } from "@spinjs/dev/plugin";
+
+export default {
+  plugins: [spin.vite({ studio: false })],
+};`,
 } as const;
+
+const samples = GETTING_STARTED_SNIPPETS;
+
+function code(file: string, source: string, lang = "ts"): string {
+  return `\`\`\`${lang} title="${file}"\n${source}\n\`\`\``;
+}
+
+const scriptNote = `Use your own entry point and output directory. If Studio created \`spin.config.ts\`, import its \`plugins\` array and pass it to the build instead of adding Spin again. With a JavaScript entry, link the emitted CSS from your HTML as well as loading the script.`;
+
+export const bundlers = [
+  {
+    id: "vite",
+    name: "Vite",
+    text: `${code("vite.config.ts", samples.vite)}
+
+Vite handles the CSS import. During development the plugin also serves Studio by default. Use \`spin.vite({ studio: false })\` to run the app without Studio.`,
+  },
+  {
+    id: "rspack",
+    name: "Rspack",
+    text: `${code("rspack.config.ts", samples.rspack)}
+
+Keep your Rspack rules for TypeScript and CSS. The generated stylesheet goes through the same CSS handling as other imports in your app.`,
+  },
+  {
+    id: "webpack",
+    name: "webpack",
+    text: `${code("webpack.config.mjs", samples.webpack)}
+
+Your webpack rules must handle the generated stylesheet. If you use \`css-loader\`, pair it with a loader that puts the styles on the page or extracts a stylesheet your page loads.`,
+  },
+  {
+    id: "rollup",
+    name: "Rollup",
+    text: `${code("rollup.config.mjs", samples.rollup)}
+
+Keep your plugins for package resolution, TypeScript and CSS. Put Spin before the CSS plugin so it can supply the stylesheet that plugin processes.`,
+  },
+  {
+    id: "rolldown",
+    name: "Rolldown",
+    text: `${code("rolldown.config.ts", samples.rolldown)}
+
+Keep your CSS handler and match Rolldown’s \`moduleTypes\` setting for \`.css\` to its output. For example, a plugin that transforms CSS into JavaScript needs \`moduleTypes: { ".css": "js" }\`.`,
+  },
+  { id: "esbuild", name: "esbuild", text: `${code("build.ts", samples.esbuild)}\n\n${scriptNote}` },
+  { id: "bun", name: "Bun", text: `${code("build.ts", samples.bun)}\n\n${scriptNote}` },
+];
+
+export const setup = [
+  {
+    id: "packages",
+    title: "Install Spin in the app",
+    text: `The plugin reads your design system and the styles you use in your source code. It generates a stylesheet that your app imports like any other CSS file.
+
+If you used the [Quickstart](/docs/getting-started/quickstart), follow **Action required** in Studio and skip the steps it already completed. For a manual setup, install the build tools as a development dependency and the UI library as an app dependency:
+
+${code("Terminal", samples.install, "bash")}`,
+  },
+  {
+    id: "wire",
+    title: "Add the plugin to your build",
+    text: `Choose the tool that bundles your browser app, regardless of which package manager you use. Add Spin to its existing plugins. Keep your framework configuration, entry points and output settings.`,
+    bundlers,
+  },
+  {
+    id: "integration",
+    title: "Choose a design system in spin.ts",
+    text: `The bundler configuration loads the plugin. At the app root, \`spin.ts\` imports your design system and selects one of its brands.
+
+If Studio created \`spin.ts\`, keep it. For a [local design system](/docs/getting-started/design-systems) in \`spin/\`, the file looks like this:
+
+${code("spin.ts", samples.baseIntegration)}
+
+Replace \`your-brand\` with the name of your brand’s directory under \`spin/\`. If you [share a design system across apps](/docs/getting-started/design-systems#share-the-system-across-apps), import its package instead of \`./spin/index.ts\`.
+
+By default, Spin checks the whole project and rejects direct imports of ordinary project CSS in checked paths. If you’re migrating one screen, [set \`include\` in spin.ts](/docs/getting-started/paths#build) to keep legacy stylesheets outside those checks.`,
+  },
+  {
+    id: "entry",
+    title: "Load the stylesheet once",
+    text: `Import the generated stylesheet where your app loads global CSS. Replace \`@<your-design-system>\` with your design system’s import name.
+
+${code("src/main.ts", samples.entry)}
+
+The import stays the same when you switch brands in \`spin.ts\` or change the design language a brand extends.`,
+  },
+  {
+    id: "verify",
+    title: "Check the production build",
+    text: `Run your usual build and serve its output. Inspect an element styled with \`ui()\` in the browser. Its generated class should have a matching CSS rule in the Styles panel.
+
+If the build can’t resolve \`styles.css\`, check that the build runs the plugin and the import matches the design system in \`spin.ts\`. If the class is present but its rule is missing, check that the page loads the CSS your bundler emitted. For errors in the style call itself, see [Build checks & lints](/docs/tooling/lints).`,
+  },
+];

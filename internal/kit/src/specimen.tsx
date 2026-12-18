@@ -2,27 +2,51 @@
  * One example, as a reader meets it: the specimen, the markup that produced
  * it, and the copy control for the markup.
  */
-import {
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  onMount,
-  Show,
-} from "solid-js";
+import { icon } from "@spinjs/spinnaret/runtime";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import {
-  CODE_INK,
+  annotateCalls,
+  annotateHovers,
+  annotateTokenPaths,
+  callSummaries,
+  hoverRangesFor,
+  type AnnotatedToken,
   type CodeToken,
+  type HoverRange,
   type CodeTokenType,
   formatExampleHtml,
+  formatSpecimenSource,
   tokenizeCode,
+  rewriteExampleImports,
   tokenizeHtml,
 } from "./code.ts";
+import { CATALOG } from "./shipped-catalog.ts";
+import { CodeTip } from "./code-tip.tsx";
 
+const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
+import { mode, palette, spacing, theme } from "./theme-state.ts";
+import { tokenLookup } from "./token-values.ts";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "@spinjs/theme/tokens";
+
+export { CodeTip } from "./code-tip.tsx";
+
+export const HOVERABLE_CLASS = ui({
+  textDecoration: "underline dotted",
+  cursor: "help",
+});
 export {
-  CODE_INK,
+  formatSpecimenSource,
+  annotateCalls,
+  annotateHovers,
+  annotateTokenPaths,
+  callSummaries,
+  hoverRangesFor,
+  rewriteExampleImports,
+  type AnnotatedToken,
   type CodeToken,
+  type HoverRange,
   type CodeTokenType,
   formatExampleHtml,
   tokenizeCode,
@@ -32,12 +56,68 @@ export {
 /** The word the copy control carries after it has copied. */
 const COPIED_MS = 1200;
 
-const CODE_PRE =
-  "max-h-[22rem] max-w-full whitespace-pre overflow-y-auto overflow-x-auto bg-surface p-4 type-code text-muted";
-const SPECIMEN_PANEL =
-  "flex items-center justify-center bg-surface px-6 py-8 sm:px-10 sm:py-10";
-const SPECIMEN_PANEL_OVERLAY =
-  "min-h-24 flex items-center justify-center overflow-visible bg-surface px-6 py-8 sm:px-10 sm:py-10";
+const CODE_PRIMARY = ui({ color: tokens.color.primary });
+const CODE_LINK = ui({ color: tokens.color.link });
+const CODE_SUCCESS = ui({ color: tokens.color.semantic.success });
+const CODE_MUTED = ui({ color: tokens.color.text_muted });
+const CODE_ACCENT = ui({ color: tokens.color.accent });
+
+export const CODE_INK: Readonly<Record<CodeTokenType, string>> = {
+  tag: CODE_PRIMARY,
+  "tag-name": CODE_PRIMARY,
+  attr: CODE_LINK,
+  string: CODE_SUCCESS,
+  comment: CODE_MUTED,
+  punct: CODE_MUTED,
+  text: CODE_MUTED,
+  expr: CODE_LINK,
+  keyword: CODE_PRIMARY,
+  "code-string": CODE_SUCCESS,
+  number: CODE_LINK,
+  boolean: CODE_LINK,
+  // Calls take the accent: in themes where primary and link are the same
+  // blue (Material's indigos), a call still reads apart from tags, attrs
+  // and keywords, which keep primary/link.
+  function: CODE_ACCENT,
+  type: CODE_LINK,
+  property: CODE_MUTED,
+  operator: CODE_MUTED,
+  plain: CODE_MUTED,
+};
+
+const CODE_PRE = ui({
+  marginBlock: 0,
+  maxHeight: rem(22),
+  maxWidth: "full",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "break-word",
+  overflowY: "auto",
+  scrollbarWidth: "none",
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+  textStyle: "code",
+  color: tokens.color.text_muted,
+});
+const SPECIMEN_PANEL = ui({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "stretch",
+  justifyContent: "center",
+  backgroundColor: tokens.color.surface,
+  paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+});
+const SPECIMEN_PANEL_OVERLAY = ui({
+  minHeight: tokens.spacing[24],
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "stretch",
+  justifyContent: "center",
+  overflow: "visible",
+  backgroundColor: tokens.color.surface,
+  paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+});
 export interface SpecimenProps {
   /** The example's name, as the row's heading reads it. */
   readonly name: string;
@@ -49,8 +129,14 @@ export interface SpecimenProps {
   readonly source?: string;
   /** Runs against the row after it mounts, for property-driven examples. */
   readonly onLoad?: string;
+  /** A standalone compiled sheet; the parent app's component rules must not cascade into it. */
+  readonly isolatedCss?: string;
   /** The view the row opens on. */
   readonly initial?: "component" | "code";
+  /** Brand specifier prefix (`lantern-ui`) for rewriting shipped import specifiers in the code view. */
+  readonly brandPrefix?: string;
+  /** Live hover ranges for the displayed source (project-backed hosts); falls back to the shipped map when unset. */
+  readonly hoverRanges?: () => readonly HoverRange[] | undefined;
   /** A rendered tree instead of the HTML, for a component-built preview. */
   readonly preview?: JSX.Element;
   /** Extra controls in the section header row. */
@@ -72,15 +158,25 @@ export interface SpecimenProps {
 function StageHost(props: {
   readonly html: string;
   readonly onLoad?: string;
+  readonly isolatedCss?: string;
   readonly class?: string;
   readonly style?: JSX.CSSProperties;
   readonly stagePreview?: boolean;
 }): JSX.Element {
   let host!: HTMLDivElement;
   onMount(() => {
+    let root: HTMLElement | ShadowRoot = host;
+    if (props.isolatedCss !== undefined) {
+      root = host.attachShadow({ mode: "open" });
+      root.innerHTML = props.html;
+      const css = host.ownerDocument.createElement("style");
+      css.dataset.spinCompiledSpecimen = "";
+      css.textContent = props.isolatedCss;
+      root.prepend(css);
+    }
     const script = props.onLoad;
     if (script === undefined) return;
-    const scopedDocument = new Proxy(host, {
+    const scopedDocument = new Proxy(root, {
       get(target, key) {
         const hasOwn = key in target;
         const receiver = hasOwn ? target : document;
@@ -96,7 +192,7 @@ function StageHost(props: {
       class={props.class}
       style={props.style}
       data-spin-preview={props.stagePreview === true ? "" : undefined}
-      innerHTML={props.html}
+      innerHTML={props.isolatedCss === undefined ? props.html : undefined}
     />
   );
 }
@@ -106,86 +202,167 @@ function StageHost(props: {
  * markup, and a copy control that belongs to the markup.
  */
 export function Specimen(props: SpecimenProps): JSX.Element {
-  const [view, setView] = createSignal<"component" | "code">(
-    props.initial ?? "component",
-  );
+  let preEl: HTMLElement | undefined;
+  const [view, setView] = createSignal<"component" | "code">(props.initial ?? "component");
   const [copied, setCopied] = createSignal(false);
-  let timer: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
-  const formatted = createMemo(() =>
-    formatExampleHtml(props.source ?? props.html)
-  );
-  const tokens = createMemo(() => tokenizeHtml(formatted()));
+  const showCode = () => view() === "code" && props.source !== undefined;
+  const format = (source: string) => formatSpecimenSource(source, props.brandPrefix);
+  const code = createMemo(() => {
+    if (!showCode()) return;
+    const displayed = format(props.source!);
+    return { displayed, tokens: tokenizeHtml(displayed) };
+  });
+  const codeTokens = createMemo(() => {
+    const source = code();
+    if (!source) return [];
+    const lookup = tokenLookup(theme(), mode(), palette(), spacing());
+    return annotateCalls(
+      annotateHovers(
+        annotateTokenPaths(source.tokens, lookup.values, lookup.accessors),
+        props.hoverRanges?.() ?? hoverRangesFor(source.displayed),
+      ),
+      CALL_SUMMARIES,
+    );
+  });
 
   const copy = async () => {
+    const source = props.source;
+    if (source === undefined) return;
     try {
-      await navigator.clipboard.writeText(formatted());
+      await navigator.clipboard.writeText(code()?.displayed ?? format(source));
     } catch {
       return;
     }
     setCopied(true);
     clearTimeout(timer);
-    timer = setTimeout(() => setCopied(false), COPIED_MS) as unknown as number;
+    timer = setTimeout(() => setCopied(false), COPIED_MS);
   };
+
+  const viewButton = (label: string, value: "component" | "code") => (
+    <button
+      type="button"
+      aria-pressed={view() === value}
+      onClick={() => setView(value)}
+      class={cx(
+        ui({
+          display: "inline-flex",
+          height: tokens.spacing[6],
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: tokens.radius.sm,
+          paddingInline: tokens.spacing[2],
+          textStyle: "caption-emphasized",
+          transitionProperty: "colors",
+        }),
+        view() === value
+          ? ui({ backgroundColor: tokens.color.selected, color: tokens.color.on_selected })
+          : ui({
+              color: tokens.color.text_muted,
+              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+            }),
+      )}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <section
-      class={`mb-4 rounded-lg border bg-surface-raised shadow-sm ${
-        props.overlay === true ? "overflow-visible" : "overflow-hidden"
-      }`}
+      aria-label={props.name}
+      class={cx(
+        ui({
+          marginBottom: tokens.spacing[4],
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.overlay === true ? ui({ overflow: "visible" }) : ui({ overflow: "hidden" }),
+      )}
     >
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b bg-surface-raised px-4 py-2">
-        <span class="type-label">{props.name}</span>
-        <div class="flex items-center gap-2">
+      <div
+        class={ui({
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          gap: tokens.spacing[3],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+          paddingBlock: tokens.spacing[2],
+        })}
+      >
+        <span class={ui({ textStyle: "label" })}>{props.name}</span>
+        <div class={ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] })}>
           {props.actions}
+          <Show when={props.source !== undefined}>
           <div
-            class="inline-flex h-8 items-center gap-1 rounded-md border bg-surface p-1"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[1],
+            })}
             role="group"
             aria-label="view"
           >
-            <button
-              type="button"
-              aria-pressed={view() === "component"}
-              onClick={() => setView("component")}
-              class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
-                view() === "component"
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-surface-raised"
-              }`}
-            >
-              Preview
-            </button>
-            <button
-              type="button"
-              aria-pressed={view() === "code"}
-              onClick={() => setView("code")}
-              class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
-                view() === "code"
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-surface-raised"
-              }`}
-            >
-              Code
-            </button>
+            {viewButton("Preview", "component")}
+            {viewButton("Code", "code")}
           </div>
           <button
             type="button"
             onClick={copy}
             aria-label={`Copy the ${props.name} example`}
-            class="bare inline-flex h-8 items-center gap-1 rounded-md border bg-surface px-2 type-caption text-muted transition-colors hover:bg-surface-raised"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[2],
+              textStyle: "caption",
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+            })}
           >
             <i
-              class={copied() ? "i-lucide-check icon-sm text-semantic-success" : "i-lucide-copy icon-sm"}
+              class={
+                copied()
+                  ? cx(icon("check", { size: "sm" }), CODE_SUCCESS)
+                  : icon("copy", { size: "sm" })
+              }
               aria-hidden="true"
             />
             <span>{copied() ? "Copied" : "Copy"}</span>
           </button>
+          </Show>
         </div>
       </div>
-      <Show when={view() === "component"}>
+      <Show when={!showCode()}>
         <div
-          class={`${props.overlay === true ? SPECIMEN_PANEL_OVERLAY : SPECIMEN_PANEL} ${props.panelClass ?? ""}`}
+          class={cx(
+            props.overlay === true ? SPECIMEN_PANEL_OVERLAY : SPECIMEN_PANEL,
+            props.panelClass ?? "",
+          )}
         >
           <Show
             when={props.preview}
@@ -193,7 +370,19 @@ export function Specimen(props: SpecimenProps): JSX.Element {
               <StageHost
                 html={props.html}
                 onLoad={props.onLoad}
-                class={`mx-auto flex w-full max-w-xl min-w-0 flex-col items-center ${props.stage ?? ""}`}
+                isolatedCss={props.isolatedCss}
+                class={cx(
+                  ui({
+                    marginInline: "auto",
+                    display: "flex",
+                    width: "full",
+                    maxWidth: tokens.breakpoint.xl,
+                    minWidth: 0,
+                    flexDirection: "column",
+                    alignItems: "stretch",
+                  }),
+                  props.stage ?? "",
+                )}
                 style={props.stageStyle}
                 stagePreview={props.stagePreview}
               />
@@ -203,18 +392,32 @@ export function Specimen(props: SpecimenProps): JSX.Element {
           </Show>
         </div>
       </Show>
-      <Show when={view() === "code"}>
-        <div class={`relative ${props.panelClass ?? ""}`}>
-          <pre class={`${CODE_PRE} ${props.codeClass ?? ""}`}>
-            <code>
-              <For each={tokens()}>
-                {(token) => (
-                  <span class={CODE_INK[token.type]}>{token.value}</span>
-                )}
-              </For>
-            </code>
-          </pre>
-        </div>
+      <Show when={showCode() ? props.source : undefined}>
+        {(source) => (
+          <div class={cx(ui({ position: "relative" }), props.panelClass ?? "")}>
+            <pre
+              ref={(el) => {
+                preEl = el;
+              }}
+              class={cx(CODE_PRE, props.codeClass ?? "")}
+            >
+              <code>
+                <For each={codeTokens()}>
+                  {(token) => (
+                    <span
+                      class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")}
+                      data-hover={token.title}
+                      tabIndex={token.title === undefined ? undefined : 0}
+                    >
+                      {token.value}
+                    </span>
+                  )}
+                </For>
+              </code>
+            </pre>
+            <CodeTip target={() => preEl} ink={CODE_INK} />
+          </div>
+        )}
       </Show>
     </section>
   );

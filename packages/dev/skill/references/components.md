@@ -1,8 +1,8 @@
 # Machine components reference
 
-The shared `.spin` component model, framework controllers, and agent tools. For
-per-component contracts and examples, use `npx spin component contract <name>` or
-the project's component catalog.
+Use a native control when it fits. For custom keyboard navigation, focus
+management or selection, start from a working example. Keep the behavior
+when you edit the markup.
 
 ## CLI workflow
 
@@ -22,7 +22,8 @@ and refreshes `src/spin-components.d.ts`.
 
 ```ts
 // src/main.tsx
-import "spin/components";
+import "<brand>-ui/styles.css";
+import "<brand>-ui/components";
 ```
 
 Registration must happen before framework render or hydration when object props
@@ -30,14 +31,17 @@ are involved. Otherwise assign object properties after mount.
 
 ## `.spin` syntax
 
-A `.spin` component combines a setup block and reactive markup. Part and slot
-bags carry behavior; the object passed to them carries theme-backed utility
-classes:
+A `.spin` template connects a control's behavior to HTML. For a select
+named `s`, `s.Trigger()` supplies the button's attributes and handlers.
+Keep that spread and pass styles to it. This excerpt uses `button` from
+`<brand>-ui/primitives`, `tokens` from `<brand>-ui/tokens` and `ui` from
+`@spinjs/spin`:
 
 ```html
-<button {...s.Trigger({ base: "bare flex gap-2", open: "bg-surface-raised" })}>
-  Options
-</button>
+<button {...s.Trigger({
+  base: button({ tone: "secondary" }),
+  open: ui({ borderColor: tokens.color.focus_ring }),
+})}>{s.valueAsString || "Choose fruit"}</button>
 ```
 
 - `base` always applies.
@@ -52,56 +56,77 @@ Do not add `<style>` blocks inside `.spin`.
 
 ```tsx
 // React 19
-<acme-select-basic
+<your-prefix-select-basic
   items={[{ value: "apple", label: "Apple" }]}
-  value="apple"
+  value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
 
 ```tsx
 // Solid
-<acme-select-basic
+<your-prefix-select-basic
   prop:items={[{ value: "apple", label: "Apple" }]}
-  prop:value="apple"
+  prop:value={["apple"]}
   on:value-change={(event) => console.log(event.detail.value)}
 />
 ```
 
 ```vue
 <!-- Vue -->
-<acme-select-basic
+<your-prefix-select-basic
   :items="[{ value: 'apple', label: 'Apple' }]"
-  value="apple"
+  :value="['apple']"
   @value-change="(event) => console.log(event.detail.value)"
 />
 ```
 
 ```svelte
 <!-- Svelte -->
-<acme-select-basic
+<your-prefix-select-basic
   items={[{ value: "apple", label: "Apple" }]}
-  value="apple"
+  value={["apple"]}
   onvalue-change={(event) => console.log(event.detail.value)}
 />
 ```
 
-## Controllers
+## Commands
 
-Use a controller binding only for commands and reactive state reads:
+A component's commands are methods on its element — the same surface in every
+framework. Hold the element by ref and call the command by name:
 
-```ts
-import { spinController } from "@spinjs/components/controller";
-import { select } from "@spinjs/components";
-
-const selection = spinController(element, select);
-selection.commands.setOpen(true);
-const open = selection.state.open();
+```tsx
+let el: HTMLElementTagNameMap["your-prefix-select-basic"] | undefined;
+<your-prefix-select-basic
+  ref={(node) => { el = node; }}
+  prop:items={items}
+  on:value-change={(event) => setValue(event.detail.value)}
+/>;
+el?.setOpen(true);
 ```
 
-React, Solid, and Vue expose `useSpinController`; Svelte exposes `spinController`
-as an action/store whose store value is the same direct binding. Props and events
-remain on the element.
+The generated element types carry the command methods, so the ref callback's
+element is typed end to end. State reads come from the events the element
+reports (`value-change`, `open-change`, and siblings) — there is no
+subscription to spin-owned signals and no snapshot API. Keep the reference
+only while the element is mounted; the component owns its machine and
+disposes it with itself.
+
+## Authoring your own element
+
+Import a component's behavior from its package subpath, for example
+`import { select } from "@spinjs/spin/machines"`. Keep the setup script
+to imports, types and declarations such as `const s = select({ items: [...] })`.
+Put application logic outside the template.
+
+Use `props()` for inputs the template needs in addition to the component's
+own properties. For example, `const view = props({ label: "Fruit" })` lets
+the app change the label rendered by `{view.label}`. Give arrays and objects
+to the element as properties. Keep loading and error state in the app
+unless the control already exposes those inputs.
+
+Refresh the generated tag types by starting the dev server or building.
+Use the element's methods and events from the app, not a second machine.
 
 ## Actions
 
@@ -116,7 +141,7 @@ The select's `Content` part already supplies dismissal behavior; do not attach i
 Create custom actions in a nearby `actions/*.action.ts` file:
 
 ```ts
-import { createAction } from "@spinjs/components/actions";
+import { createAction } from "@spinjs/spin";
 
 export const markBusy = createAction<{ busy: boolean }>((node, param) => {
   const apply = ({ busy }: { busy: boolean }) => node.setAttribute("aria-busy", String(busy));
@@ -130,7 +155,7 @@ They write no visual styles and release every acquired resource.
 
 ## MCP equivalents
 
-- `component` — list, contract, examples, copy, primitive diff/update.
+- `component` — list, contract, examples, copy.
 - `findings` — list and fix source findings.
 - `issues` — annotated UI issue inbox.
 - `brand_draft` — stage a Studio draft for human review.

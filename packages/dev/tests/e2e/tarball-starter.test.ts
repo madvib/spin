@@ -22,17 +22,24 @@ async function run(cwd: string, command: string[], expectedExit = 0): Promise<st
   return output;
 }
 
-function starter(paddingClass: string): string {
+function starter(paddingExpr: string): string {
   return `import React from "react";
 import { createRoot } from "react-dom/client";
-import "spin/styles.css";
-import "spin/components";
+import "default-ui/styles.css";
+import "default-ui/components";
+import { ui } from "@spinjs/spin";
+import { button, panel } from "default-ui/primitives";
+import { tokens } from "default-ui/tokens";
+import { icon } from "default-ui/icons";
+
+const rootClass: string = panel().root;
+const checkClass: string = icon("check");
 
 createRoot(document.getElementById("root")!).render(
-  <main className="flex flex-col gap-4 ${paddingClass}">
+  <main className={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4], padding: ${paddingExpr} })}>
     <h1>Create a release</h1>
     <release-check-select-basic />
-    <button type="button" className="primary">Create release</button>
+    <button type="button" className={button({ tone: "primary" })}>Create release</button>
   </main>,
 );
 `;
@@ -72,7 +79,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
       '<!doctype html><html lang="en"><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>',
     );
     const entry = join(root, "src/main.tsx");
-    await writeFile(entry, starter("p-4"));
+    await writeFile(entry, starter("16"));
     await run(root, [
       "npm",
       "install",
@@ -84,12 +91,29 @@ test("installed tarballs build a styled and interactive starter and reject inval
       "typescript@7.0.2",
       "@types/react@19",
       "@types/react-dom@19",
-      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     const spin = join(root, "node_modules", ".bin", "spin");
     await run(root, [spin, "init", "--yes", "--bundler", "vite", "--linter", "none"]);
+    const contract = join(root, "src/contract.ts");
+    await writeFile(contract, `import { button, panel } from "default-ui/primitives";
+import { tokens } from "default-ui/tokens";
+import { icon } from "default-ui/icons";
+// @ts-expect-error The tone is misspelled.
+button({ tone: "primray" });
+// @ts-expect-error Only declared axes are accepted.
+button({ nonexistentAxis: "primary" });
+// @ts-expect-error Only declared slots have classes.
+panel().missingSlot;
+// @ts-expect-error The brand has no such color.
+tokens.color.missingColor;
+// @ts-expect-error The brand has no such icon.
+icon("typo-icon");
+`);
     await run(root, [spin, "component", "copy", "select", "basic"]);
+    await run(root, [join(root, "node_modules/.bin/tsc"), "--noEmit"]);
+    await rm(contract);
     await run(root, ["npm", "run", "build"]);
 
     const server = Bun.serve({
@@ -114,7 +138,7 @@ test("installed tarballs build a styled and interactive starter and reject inval
         const button = page.getByRole("button", { name: "Create release" });
         assert.equal(
           await button.evaluate((element) => getComputedStyle(element).backgroundColor),
-          "rgb(200, 16, 46)",
+          "rgb(28, 98, 194)",
         );
 
         const select = page.getByRole("combobox", { name: "Fruit" });
@@ -129,9 +153,13 @@ test("installed tarballs build a styled and interactive starter and reject inval
       await server.stop(true);
     }
 
-    await writeFile(entry, starter("p-99999"));
+    await writeFile(entry, starter("16").replace('tone: "primary"', 'tone: "primray"'));
+    const diagnostic = await run(root, [join(root, "node_modules/.bin/vite"), "build"], 1);
+    assert.match(diagnostic, /primray/);
+
+    await writeFile(entry, starter('"huge"'));
     const output = await run(root, ["npm", "run", "build"], 1);
-    assert.match(output, /`p-99999` in src\/main\.tsx generates no CSS/);
+    assert.match(output, /"huge"/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -152,9 +180,12 @@ test("the installed toolchain builds a preset-only project", async () => {
     await mkdir(join(root, "src"));
     await writeFile(
       join(root, "index.html"),
-      '<!doctype html><html lang="en"><body><main class="p-4">Preset only</main><script type="module" src="/src/main.ts"></script></body></html>',
+      '<!doctype html><html lang="en"><body><main>Preset only</main><accordion-basic></accordion-basic><script type="module" src="/src/main.ts"></script></body></html>',
     );
-    await writeFile(join(root, "src/main.ts"), 'import "spin/styles.css";\n');
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import "default-ui/styles.css";\nimport "../node_modules/@spinjs/spin/dist/accordion/examples/basic.js";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+    );
     await run(root, [
       "npm",
       "install",
@@ -163,6 +194,7 @@ test("the installed toolchain builds a preset-only project", async () => {
       "--no-fund",
       "vite@8",
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
     ]);
     await run(root, [
       join(root, "node_modules", ".bin", "spin"),
@@ -193,6 +225,9 @@ test("the installed toolchain builds a preset-only project", async () => {
         await page.goto(server.url.href);
         const main = page.getByRole("main");
         assert.equal(await main.textContent(), "Preset only");
+        const shipping = page.getByRole("button", { name: "Shipping details" });
+        await shipping.click();
+        assert.equal(await shipping.getAttribute("aria-expanded"), "true");
         assert.equal(await main.evaluate((element) => getComputedStyle(element).padding), "16px");
       } finally {
         await browser.close();
@@ -223,7 +258,7 @@ test("installed tarballs compile a component through webpack", async () => {
       "esbuild-loader@4.5.0",
       "style-loader@4.0.0",
       "css-loader@7.1.5",
-      join(tarballs, `spinjs-components-${manifest.version}.tgz`),
+      join(tarballs, `spinjs-spin-${manifest.version}.tgz`),
       join(tarballs, `spinjs-dev-${manifest.version}.tgz`),
     ]);
     await run(root, [
@@ -244,11 +279,11 @@ test("installed tarballs compile a component through webpack", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "spin/styles.css";\nimport "spin/components";\n',
+      'import "default-ui/styles.css";\nimport "default-ui/components";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await writeFile(
       join(root, "src/index.html"),
-      '<main class="p-4"><release-check-notice></release-check-notice></main>',
+      '<main><release-check-notice></release-check-notice></main>',
     );
     await writeFile(
       join(root, "build.ts"),
@@ -269,7 +304,7 @@ await new Promise((resolve, reject) => compiler.close((err) => err ? reject(err)
             headers: { "content-type": "text/javascript" },
           });
         return new Response(
-          '<main class="p-4"><release-check-notice></release-check-notice></main><script src="/main.js"></script>',
+          '<main><release-check-notice></release-check-notice></main><script src="/main.js"></script>',
           { headers: { "content-type": "text/html" } },
         );
       },
@@ -304,8 +339,8 @@ test("installed oxlint and the build agree on state markers and an unknown class
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "lint-check", private: true, type: "module" }));
     await mkdir(join(root, "src"));
     await writeFile(join(root, "index.html"), '<div id="app"></div><script type="module" src="/src/main.js"></script>');
-    await writeFile(join(root, "src/main.js"), 'import "spin/styles.css"; import "./App.jsx";');
-    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer p-4 zzz-lint-missing">Hello</div>;');
+    await writeFile(join(root, "src/main.js"), 'import "default-ui/styles.css"; import "./App.jsx";');
+    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer zzz-lint-missing">Hello</div>;');
     await run(root, ["npm", "install", "--no-audit", "--no-fund", "vite@8", "oxlint@1.85.0", join(tarballs, `spinjs-dev-${manifest.version}.tgz`)]);
     await run(root, [join(root, "node_modules", ".bin", "spin"), "init", "--yes", "--bundler", "vite", "--linter", "oxlint"]);
     const lint = await run(root, [join(root, "node_modules", ".bin", "oxlint"), "--format=json", "src/App.jsx"], 1);
@@ -325,7 +360,7 @@ test("installed eslint reports the unknown class and accepts state markers", asy
   try {
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "eslint-check", private: true, type: "module" }));
     await mkdir(join(root, "src"));
-    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer p-4 zzz-eslint-missing">Hello</div>;');
+    await writeFile(join(root, "src/App.jsx"), 'export default () => <div className="group peer zzz-eslint-missing">Hello</div>;');
     await run(root, ["npm", "install", "--no-audit", "--no-fund", "eslint@9", join(tarballs, `spinjs-dev-${manifest.version}.tgz`)]);
     await run(root, [join(root, "node_modules", ".bin", "spin"), "init", "--yes", "--bundler", "vite", "--linter", "eslint"]);
     await writeFile(join(root, "eslint.config.js"), 'import spin from "@spinjs/dev/eslint";\nexport default [...spin.configs.recommended, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } }];\n');

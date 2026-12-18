@@ -35,7 +35,6 @@ export function renderReady(): boolean {
   return document.documentElement.dataset.theme !== undefined;
 }
 
-/** Seeds the theme and mode the way the app itself stores them. */
 export function seedTheme(seed: { theme: string; mode: string }): void {
   localStorage.setItem("spin-theme", seed.theme);
   localStorage.setItem("spin-mode", seed.mode);

@@ -1,147 +1,145 @@
-/**
- * Long-form content: document typography, the <prose> element, and list behavior.
- */
-import { A } from "@solidjs/router";
-import type { JSX } from "solid-js";
-import { Code, PageHeader, Section, Specimen } from "../../../ui/index.ts";
-import { LONGFORM_SNIPPETS } from "./long-form.snippets.ts";
+import { For, Show, type JSX } from "solid-js";
+import { prose } from "minimal-ui/primitives";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section } from "@docs/ui/page-header.tsx";
+import { ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { longFormGuide } from "./long-form-guide.ts";
 
-const SAMPLE = "The quick brown fox jumps over the lazy dog";
-const DISPLAY_SNIPPET = `<div class="type-display">The quick brown fox jumps over the lazy dog</div>`;
-const HEADING_SNIPPET = `<div class="type-heading">The quick brown fox jumps over the lazy dog</div>`;
-const BODY_SNIPPET = `<div class="type-body">The quick brown fox jumps over the lazy dog</div>`;
-const CODE_SNIPPET = `<div class="type-body">Traffic shifted away from <span class="type-code">us-east-1</span> within 40 seconds.</div>`;
-const FONT_MAP_SNIPPET = `{
-  "element": {
-    "h1": {
-      "type": { "$type": "typography", "$value": "{font.style.title}" }
-    }
-  }
-}`;
-const INLINE_SNIPPET = `<div class="type-body">
-  Read the <a href="/docs/theme/long-form">typography guide</a> before the
-  release window, and pin the <strong>canary error budget</strong> first.
-</div>`;
+const PREVIEW_FRAME = ui({
+  marginBlock: tokens.spacing[4],
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+});
+const PREVIEW_SHEET = ui({
+  padding: tokens.spacing[4],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+});
+const LIST_GRID = ui({
+  display: "grid",
+  gridTemplateColumns: { sm: 2 },
+  gap: tokens.spacing[4],
+  alignItems: "start",
+});
+const LIST_COLUMN = ui({
+  display: "grid",
+  gap: tokens.spacing[2],
+  alignContent: "start",
+});
+const LIST_CAPTION = ui({
+  textStyle: "overline",
+  color: tokens.color.text_muted,
+});
+const NAV_LIST = ui({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: tokens.spacing[4],
+  listStyleType: "none",
+  margin: 0,
+  padding: 0,
+});
+const NAV_LINK = ui({
+  color: tokens.color.link,
+  textDecorationLine: "underline",
+  textDecorationThickness: tokens.link.underline,
+  textUnderlineOffset: tokens.link.offset,
+  textStyle: "body",
+});
+
+function DocumentPreview(): JSX.Element {
+  return (
+    <div role="group" aria-label="Long-form document preview" class={PREVIEW_FRAME}>
+      <div class={PREVIEW_SHEET}>
+        <prose class={prose()}>
+          <h2>Give the text room to breathe</h2>
+          <p>
+            Long-form reading needs a stable measure. A line that runs too wide tires the eye; a
+            column that breaks too often makes sentences feel choppy. Inline elements such as{" "}
+            <a href="/docs/theme/long-form">a link</a>, <strong>strong emphasis</strong>, and{" "}
+            <code>theme tokens</code> keep the paragraph’s size and rhythm.
+          </p>
+          <blockquote>
+            A page is a conversation between what is written and the reader’s pace.
+            <footer>Editorial note</footer>
+          </blockquote>
+          <h3>Lists and code</h3>
+          <ul>
+            <li>Markers return inside a document column.</li>
+            <li>Spacing follows the theme’s scale.</li>
+          </ul>
+          <pre>
+            <code>const measure = "65ch";</code>
+          </pre>
+        </prose>
+      </div>
+    </div>
+  );
+}
+
+function ListPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Lists inside and outside prose"
+      class={PREVIEW_FRAME}
+    >
+      <div class={LIST_GRID}>
+        <div class={LIST_COLUMN}>
+          <span class={LIST_CAPTION}>Inside prose</span>
+          <prose class={prose()}>
+            <ul>
+              <li>Field notes</li>
+              <li>Interview transcript</li>
+            </ul>
+          </prose>
+        </div>
+        <div class={LIST_COLUMN}>
+          <span class={LIST_CAPTION}>Navigation outside prose</span>
+          <ul class={NAV_LIST}>
+            <li>
+              <span class={NAV_LINK}>Overview</span>
+            </li>
+            <li>
+              <span class={NAV_LINK}>Guides</span>
+            </li>
+            <li>
+              <span class={NAV_LINK}>Reference</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ThemeLongForm(): JSX.Element {
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Long-form content"
-        lede="Style articles and documentation with readable spacing and themed typography."
+        lede="Style articles and documentation with semantic HTML, the prose column, and theme type styles."
       />
-
-      <Section id="document" title="Write an article">
-        <p class="max-w-prose">
-          Wrap long-form content in <code>&lt;prose&gt;</code> to give it a
-          readable width and space between blocks. Headings and paragraphs
-          receive their type styles from the theme; the wrapper also styles
-          document features such as quotations, figures, and code blocks.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="An article with a quotation"
-            code={LONGFORM_SNIPPETS.document}
-            preview={
-              <prose>
-                <h2>Rolling back</h2>
-                <p>A rollback sends every instance back to the previous release and keeps the failed one in the history.</p>
-                <blockquote>The canary looked clean for ten minutes.<footer>Release manager</footer></blockquote>
-              </prose>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="elements" title="Use semantic HTML">
-        <p class="max-w-prose">
-          Headings, paragraphs, blockquotes, lists, and code receive their type
-          styles from the theme. Choose the element that describes the content
-          instead of rebuilding its typography with size and weight utilities.
-        </p>
-      </Section>
-
-      <Section id="styles" title="Apply a named type style">
-        <p class="max-w-prose">
-          One <code>type-&lt;name&gt;</code> class applies family, size, weight,
-          tracking, and leading together. Use a named style when a custom element
-          needs the same hierarchy as a document element.
-        </p>
-        <div class="my-3 flex flex-col gap-4">
-          <Specimen
-            title="type-display — the loudest statement"
-            description="from font.style.display"
-            code={DISPLAY_SNIPPET}
-            preview={<div class="type-display">{SAMPLE}</div>}
-          />
-          <Specimen
-            title="type-heading — a subsection head"
-            description="from font.style.heading"
-            code={HEADING_SNIPPET}
-            preview={<div class="type-heading">{SAMPLE}</div>}
-          />
-          <Specimen
-            title="type-body — the reading style"
-            description="from font.style.body"
-            code={BODY_SNIPPET}
-            preview={<div class="type-body">{SAMPLE}</div>}
-          />
-          <Specimen
-            title="type-code — machine text beside prose"
-            description="from font.style.code"
-            code={CODE_SNIPPET}
-            preview={
-              <div class="type-body">
-                Traffic shifted away from <span class="type-code">us-east-1</span>{" "}
-                within 40 seconds.
-              </div>
-            }
-          />
-        </div>
-        <p class="max-w-prose text-muted">
-          The complete style list lives in{" "}
-          <A href="/docs/theme/reference#styles">Token Reference</A>.
-        </p>
-      </Section>
-
-      <Section id="inline" title="Links and bold keep the surrounding style">
-        <p class="max-w-prose">
-          An element's <code>.type</code> alias chooses its default style. Re-point
-          the alias when a semantic element should use another role.
-        </p>
-        <Code
-          code={FONT_MAP_SNIPPET}
-          lang="json"
-          title="Re-pointing an element's type"
-        />
-        <p class="max-w-prose">
-          <code>&lt;a&gt;</code> and <code>&lt;strong&gt;</code> modify the text
-          they wrap without resetting the surrounding hierarchy. A link changes
-          color and underline; strong changes weight. Size, family, tracking, and
-          leading stay inherited.
-        </p>
-        <Code
-          code={INLINE_SNIPPET}
-          lang="html"
-          title="Inline modifiers keep the surrounding style"
-        />
-      </Section>
-
-      <Section id="lists" title="Plain lists for documents, utilities for UI lists">
-        <p class="max-w-prose">
-          Bare <code>&lt;ul&gt;</code> and <code>&lt;ol&gt;</code> carry document
-          markers and prose spacing. When a list becomes navigation, tabs,
-          breadcrumbs, or a card grid, add <code>flex</code>,{" "}
-          <code>inline-flex</code>, <code>grid</code>, <code>inline-grid</code>, or{" "}
-          <code>row-list</code>. Spin clears the document-only marker, indentation,
-          and sibling margin so the items align as UI.
-        </p>
-      </Section>
-
-      <p class="max-w-prose text-muted">
-        Change the hierarchy in <A href="/docs/theme/fonts">Typography</A>. Compose
-        page layout with <A href="/docs/utilities/layout">Layout</A>.
-      </p>
+      <For each={longFormGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "document"}>
+              <DocumentPreview />
+            </Show>
+            <Show when={section.id === "lists"}>
+              <ListPreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

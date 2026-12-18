@@ -5,6 +5,9 @@ import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
 import { findProjectRoot, readProjectThemes } from "../src/project.ts";
 import { factsForFile } from "../src/provider.ts";
+import { lintFiles } from "../src/service.ts";
+import { clearIntegrationCache } from "@spinjs/server/project";
+import { designLanguages } from "@spinjs/theme";
 
 /**
  * The project is found the way the rest of the system finds it.
@@ -74,9 +77,9 @@ test("a theme that does not parse is skipped, not thrown on", async () => {
 });
 
 test("the project's own primitive classes are vocabulary", async () => {
-  // A class a spin/primitives/*.css sheet defines is a class the project
-  // produces — the build generates it — so the closed vocabulary knows it
-  // the way it knows the project's shortcuts.
+  // A class a spin/primitives/*.primitive.ts definition produces is a class
+  // the project produces — the build generates it — so the closed
+  // vocabulary knows it.
   const root = await mkdtemp(join(tmpdir(), "spin-"));
   try {
     await mkdir(`${root}/spin/acme`, { recursive: true });
@@ -86,19 +89,59 @@ test("the project's own primitive classes are vocabulary", async () => {
     );
     await mkdir(`${root}/spin/primitives`, { recursive: true });
     await writeFile(
-      `${root}/spin/primitives/app.css`,
-      `.no-scrollbar {
-  scrollbar-width: none;
-}
+      `${root}/spin/primitives/callout.primitive.ts`,
+      `import { definePrimitive } from "@spinjs/spinnaret/runtime";
+export const callout = definePrimitive("callout", {
+  base: { display: "block" },
+  variants: { tone: { quiet: {} } },
+});
 `,
     );
     await mkdir(`${root}/src`, { recursive: true });
     await writeFile(`${root}/src/page.tsx`, `export const x = 1;\n`);
     deepStrictEqual(
-      factsForFile(`${root}/src/page.tsx`).utilities.has("no-scrollbar"),
+      factsForFile(`${root}/src/page.tsx`).utilities.has("callout--tone-quiet"),
       true,
     );
   } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("a lint run invalidates cached facts after project files change", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-"));
+  try {
+    await mkdir(`${root}/spin/acme`, { recursive: true });
+    await writeFile(
+      `${root}/spin/acme/tokens.json`,
+      JSON.stringify({ color: { primary: { $value: "#c8102e" } } }),
+    );
+    await mkdir(`${root}/spin/primitives`, { recursive: true });
+    await mkdir(`${root}/src`, { recursive: true });
+    const page = `${root}/src/page.tsx`;
+    await writeFile(page, "export const x = 1;\n");
+    factsForFile(page);
+
+    await writeFile(
+      `${root}/spin/primitives/callout.primitive.ts`,
+      `import { definePrimitive } from "@spinjs/spinnaret/runtime";
+export const callout = definePrimitive("callout", {
+  base: { display: "block" },
+  variants: { tone: { quiet: {} } },
+});
+`,
+    );
+    await lintFiles([page]);
+    deepStrictEqual(factsForFile(page).utilities.has("callout--tone-quiet"), true);
+
+    const minimal = structuredClone(designLanguages.minimal) as Record<string, unknown>;
+    const color = minimal["color"] as Record<string, unknown>;
+    color["brand-accent"] = { $type: "color", $value: "#123456" };
+    await writeFile(join(root, "spin/acme/tokens.json"), JSON.stringify(minimal));
+    await lintFiles([page]);
+    deepStrictEqual(factsForFile(page).paths.has("--color-brand-accent"), true);
+  } finally {
+    clearIntegrationCache(root);
     await rm(root, { recursive: true });
   }
 });

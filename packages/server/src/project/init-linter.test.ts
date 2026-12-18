@@ -36,9 +36,6 @@ test("oxlint init writes the spin plugin and the spin rules", async () => {
     );
     const rules = config["rules"] as Record<string, unknown>;
     deepStrictEqual(rules["spin/closed-vocabulary"], "error");
-    deepStrictEqual(rules["spin/no-redundant-class"], "error");
-    deepStrictEqual(rules["spin/prefer-theme-value"], "error");
-    deepStrictEqual(rules["spin/no-unpaired-ink"], "error");
     deepStrictEqual(rules["spin/no-handwritten-tokens"], "error");
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -197,7 +194,7 @@ test("skill init writes the project skill naming the brand directory", async () 
     deepStrictEqual(skill.includes("spin/acme/"), true);
     deepStrictEqual(skill.includes(".mcp.json"), true);
     deepStrictEqual(skill.includes("linter"), true);
-    deepStrictEqual(skill.includes("@spinjs/components"), true);
+    deepStrictEqual(skill.includes("@spinjs/spin"), true);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

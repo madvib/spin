@@ -1,23 +1,11 @@
-/**
- * @spinjs/theme — DTCG JSON in, token trees out.
- *
- * The pipeline is parse, resolve, validate, and CSS variable emission — four
- * independent stages, and you can enter it at any of them. Finished elements
- * live in the preset's rules, which spend these trees; nothing here knows
- * components exist.
- *
- * A token's name is derived from its path, once. The preset's uno binding
- * builds the object uno resolves against, with `var(--color-primary)` as the
- * value of `color.primary`, and `generateCss` emits that same name into the
- * stylesheet. Nothing downstream spells a custom property by hand, so a
- * rename cannot leave a rule pointing at nothing.
- */
+/** @spinjs/theme — DTCG JSON in, token trees out. */
 
 // Types — the closed vocabulary and the shapes every stage speaks.
 export type {
   CssOptions,
   ParseResult,
   ResolvedTokenTree,
+  ThemeDocument,
   TokenGroup,
   TokenLeaf,
   TokenNode,
@@ -28,7 +16,6 @@ export type {
   ValidationReport,
 } from "./pipeline/types.ts";
 export { TOKEN_TYPES } from "./pipeline/types.ts";
-export type { ThemeDocument } from "./pipeline/types.ts";
 
 // Stage 1: parse.
 export { isTokenType, parseDocument, parseTokens } from "./pipeline/parse.ts";
@@ -101,16 +88,14 @@ export type { MutationErrorCode } from "./contract/errors.ts";
 
 // Stage 4: generate.
 export {
+  accessorMap,
   generateCss,
   generateThemeCss,
+  generateTokens,
   generateTypes,
+  stripTokenTypes,
 } from "./pipeline/generate.ts";
 
-// Generated token types: the nested `Theme` rules read, the `ThemeType`
-// typography tuples and `ThemeBorder` border tuples spend, and the flat
-// `ThemeTokens` map with its path and custom-property unions. Re-exported
-// here so Uno, StyleX, Flutter and Studio import them from
-// `@spinjs/dev/theme` rather than reaching into the generated file.
 export type {
   Theme,
   ThemeBorder,
@@ -119,6 +104,11 @@ export type {
   ThemeTokens,
   ThemeType,
 } from "./theme-types.d.ts";
+
+// The typed token accessor: every token by its nested path, leaves as refs.
+export { tokens } from "./tokens.ts";
+export type { TokenRef, Tokens } from "./tokens.ts";
+export { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "./icon-maps.ts";
 
 // The uno theme: names derived from paths, values as references.
 export { resolveTheme, type ResolvedTheme } from "./resolve-theme.ts";
@@ -142,10 +132,14 @@ export {
 // Colour authoring — the toolbox for composing new colours.
 export { generateScale, invertColor, mixColors } from "./authoring/color.ts";
 
-// Brand authoring: the init flow's pure half — palette seeding, type
-// suggestions, and sparse-write computation. Reads and writes live in
-// `@spinjs/project`.
-export { seedPalette, sparseLayer, suggestionFaces, typeSuggestions } from "./brand/index.ts";
+export {
+  brandParentDocument,
+  brandParentNames,
+  seedPalette,
+  sparseLayer,
+  suggestionFaces,
+  typeSuggestions,
+} from "./brand/index.ts";
 export type { PaletteSeed, SeededPalette, TypeSuggestion } from "./brand/index.ts";
 
 export {

@@ -7,8 +7,11 @@
  */
 
 export { projectContract } from "./project-contract.ts";
-export { projectRouter, rootFor, setProjectRoot } from "./project-procedures.ts";
+export { projectRouter, registerProjectRoot, rootFor, setProjectRoot } from "./project-procedures.ts";
 export { fontsContract, fontsRouter } from "./fonts-procedures.ts";
 export { iconsContract, iconsRouter } from "./icons-procedures.ts";
+export { iconGlyph, installedIconSets } from "./icons-procedures.ts";
+export type { IconBody } from "./icons-procedures.ts";
 export { overlayContract, overlayRouter } from "./overlay.ts";
 export { issuesContract, issuesRouter } from "./issues.ts";
+export { hoverContract, hoverRouter } from "./hover-procedures.ts";

@@ -52,10 +52,45 @@ test("an existing project can install and explicitly refresh its agent skills", 
       /s\.Trigger/,
     );
     assert.match(await readFile(join(root, ".claude/skills/acme-brand/SKILL.md"), "utf8"), /acme/);
-    await writeFile(skill, "stale instructions");
+
+    const status = await invoke(root, ["skill", "status", "--skill-dir", ".claude/skills"]);
+    assert.equal(status.code, 0, status.output);
+    assert.match(status.output, /\.claude\/skills: spin skill current at /);
+    assert.match(status.output, /supplied by @spinjs\/dev/);
+
+    const manifestPath = join(root, ".claude/skills/spin/.spin-skill.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
+      version: string;
+      [key: string]: unknown;
+    };
+    const currentVersion = manifest.version;
+    manifest.version = "0.0.1";
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    const outdated = await invoke(root, ["skill", "status", "--skill-dir", ".claude/skills"]);
+    assert.equal(outdated.code, 0, outdated.output);
+    assert.match(outdated.output, /\.claude\/skills: spin skill update available/);
+    assert.match(outdated.output, /installed 0\.0\.1/);
+    assert.match(outdated.output, /running /);
     const refresh = await invoke(root, ["skill", "install", "--skill-dir", ".claude/skills"]);
     assert.equal(refresh.code, 0, refresh.output);
     assert.equal(await readFile(skill, "utf8"), content);
+    assert.equal(
+      (JSON.parse(await readFile(manifestPath, "utf8")) as { version: string }).version,
+      currentVersion,
+    );
+    const current = await invoke(root, ["skill", "status", "--skill-dir", ".claude/skills"]);
+    assert.equal(current.code, 0, current.output);
+    assert.match(current.output, /\.claude\/skills: spin skill current at /);
+
+    await writeFile(skill, "stale instructions");
+    const modified = await invoke(root, ["skill", "status", "--skill-dir", ".claude/skills"]);
+    assert.equal(modified.code, 0, modified.output);
+    assert.match(modified.output, /\.claude\/skills: spin skill modified/);
+    const refused = await invoke(root, ["skill", "install", "--skill-dir", ".claude/skills"]);
+    assert.equal(refused.code, 2, refused.output);
+    assert.match(refused.output, /refusing to overwrite/);
+    assert.match(refused.output, /SKILL\.md/);
+    assert.equal(await readFile(skill, "utf8"), "stale instructions");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

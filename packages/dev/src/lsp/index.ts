@@ -1,10 +1,4 @@
-/**
- * The editor surface: hover, completion, and diagnostics over LSP.
- *
- * Thin by design: the server holds open documents, and every question is
- * asked of the checks the linters and the CLI read. Nobody reaches past
- * this index.
- */
+/** The editor surface: hover, completion, and diagnostics — the server holds open documents; every question goes to the shared checks. */
 
 export {
   actionsFor,

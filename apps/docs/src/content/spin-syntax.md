@@ -1,194 +1,256 @@
-A `.spin` file contains a setup script and the markup for one component. Spin compiles it to a custom element: your app renders the element, passes it props, and listens for its events.
+A `.spin` file defines one custom element: an optional `<script lang="ts">` setup block and HTML markup. Spin compiles it into a reactive custom element whose markup uses your design system's tokens, primitives and styles.
 
-```html
+The example below is a two-tab box-office panel. It creates a `tabs` machine, spreads its parts onto ordinary HTML elements, and styles each part with `ui()` and theme tokens. Replace `@<your-design-system>` with your design system's import name.
+
+```html title="spin/components/box-office-tabs.spin"
 <script lang="ts">
-import { tabs } from "@spinjs/components";
+import { ui } from "@spinjs/spin";
+import { tabs } from "@spinjs/spin/machines";
+import { tokens } from "@<your-design-system>/tokens";
 
 const s = tabs({
   items: [
-    { value: "tab1", label: "Overview", content: "Fleet health at a glance." },
-    { value: "tab2", label: "Deployments", content: "Deploy #4821 is live." },
+    { value: "today", label: "Today", content: "Doors open at 7:00 pm." },
+    { value: "tomorrow", label: "Tomorrow", content: "Shows at 6:00 and 9:00 pm." },
   ],
-  defaultValue: "tab1",
+  defaultValue: "today",
 });
 </script>
 
-<div {...s.Root({ base: "mx-auto flex w-full max-w-md flex-col items-center" })}>
-  <div {...s.List({ base: "mb-4 flex gap-1 rounded-lg bg-surface-raised p-1" })}>
+<div {...s.Root()}>
+  <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[1] }) })}>
     <template for={s.items} as={row} key={row.value}>
       <button
         {...s.Trigger(row, {
-          base: "bare rounded-md px-4 py-2 type-label transition-all",
-          selected: "bg-surface shadow-sm",
-          notSelected: "text-muted",
+          base: ui({
+            paddingInline: tokens.spacing[3],
+            paddingBlock: tokens.spacing[1],
+            textStyle: "label",
+          }),
+          selected: ui({
+            backgroundColor: tokens.color.surface_raised,
+            boxShadow: tokens.shadow.sm,
+          }),
+          notSelected: ui({ color: tokens.color.text_muted }),
         })}
       >{row.label}</button>
     </template>
   </div>
   <template for={s.items} as={row} key={row.value}>
-    <p {...s.Content(row, { base: "text-center text-muted" })}>{row.content}</p>
+    <p {...s.Content(row, { base: ui({ color: tokens.color.text_muted }) })}>{row.content}</p>
   </template>
 </div>
 ```
 
-Copy an example with `npx spin component copy select basic`, edit the markup, and render the tag. The full copy-and-render flow is in [Write a .spin component](/docs/components/spin-tutorial) and [Interactive components](/docs/components/overview).
+The script creates one controller named `s`. The markup reads `s` and `s.items`, and spreads `s.Root`, `s.List`, `s.Trigger` and `s.Content` onto the elements they describe. Those spreads carry ids, roles, ARIA attributes, focus handling and keyboard behavior; you supply the elements and styles. `base` styles every tab, while `selected` and `notSelected` add state styles.
 
-## Script and markup
+To start from a shipped behavior, copy its example with `npx spin component copy select basic`. The [tutorial](/docs/components/spin-tutorial) builds a complete component, and [Components](/docs/components/overview) covers props, events and framework binding.
 
-The script supports imports, type and interface declarations, and bindings in the form `const name = factory(args)`. Other statements are stripped before type checking. A binding can also use `consume(handle)` to read a value provided by an ancestor.
+## Setup script
 
-```html
-<script lang="ts">
-import { avatar } from "@spinjs/components";
+A `<script lang="ts">` block is optional. Spin retains imports, `type` and `interface` declarations, and these four declaration forms:
 
-const machine = avatar({ label: "Paula Aster", fallback: "PA", src: "https://i.pravatar.cc/80?img=1" });
-</script>
+- **Machine controller.** `const s = tabs({...})` creates an instance of the behavior imported from its package subpath. The template reads its fields, calls its commands and spreads its parts through `s`.
+- **Style call.** `const panel = ui({...})` computes a class string during setup and exposes it as a plain binding. Layout patterns, primitives, icons and style helpers imported from `@spinjs/spin` or your design system's `/primitives` and `/icons` modules work the same way. Functions imported from project files are called directly in template expressions instead, such as `{formatDate(row.date)}`.
+- **Element props.** `const view = props<Props>({...})` declares inputs the host can set on the element, with defaults and optional types. Reads are live in the template. The host writes the field names (`label`, `items`) as properties, not the binding name (`view`); pass arrays and objects as properties. Without a type argument, fields and primitive types are inferred from the defaults.
+- **Ancestor instance.** `const parent = consume(select)` binds to the API of a `select` machine created by an ancestor element. It throws during mount when no ancestor provides one.
+
+```ts title="Setup script declarations inside a .spin file"
+interface Props {
+  label: string;
+  disabled?: boolean;
+}
+
+const view = props<Props>({ label: "Showtime", disabled: false });
 ```
 
-Template expressions can read script bindings (`s`, `machine`), the current loop row, event handler parameters, and the standard value globals below.
+The template reads the host's value with `{view.label}` and falls back to `"Showtime"` when the host sets neither a property nor an attribute. Both `props` and `consume` are script built-ins; they do not need an import.
 
-## Text and attribute values
+Imports from your design system or project files are available in template expressions; type-only imports are erased. Type and interface declarations are erased at runtime. Any other statement in the script — local constants, helper functions, loops, `await`, side effects — is dropped during compilation and does not run. Put logic in the machine, import a helper and call it in an expression, or handle it in an event handler.
 
-`{expr}` in text renders the value and re-renders when its reactive reads change. `null` and `undefined` render as nothing.
+## Template expressions and attributes
 
-In a template whose script binds `const s = pagination({ count: 100, pageSize: 10 })`, this line shows the user `1–10 of 100` and updates when the page changes:
+A template can have one or several root elements.
 
-```html
-<div class="type-body text-muted">{s.pageRange.start + 1}–{s.pageRange.end} of {s.count}</div>
-```
-
-A plain `attr={expr}` always writes a content attribute, on any element: the value is stringified, `true` sets an empty attribute, and `null`, `undefined`, or `false` removes the attribute. A plain `attr="text"` stays static.
-
-Because `false` removes the attribute instead of writing `"false"`, boolean ARIA states need both strings spelled out. The button below tells assistive technology whether page size 10 is active:
+`{expr}` in text renders the value and re-runs when a reactive value it reads changes. `null` and `undefined` render as nothing; other values are converted to text. For example, with `const s = pagination({ count: 100, pageSize: 10, page: 1 })` in the setup script, this line renders `1–10 of 100` and updates when the page changes:
 
 ```html
-<button aria-pressed={s.pageSize === 10 ? "true" : "false"} on:click={() => s.setPageSize(10)}>10</button>
+<div>{s.pageRange.start + 1}–{s.pageRange.end} of {s.count}</div>
 ```
 
-The standard value globals stay in scope inside expressions: `Number`, `BigInt`, `String`, `Boolean`, `Symbol`, `Math`, `JSON`, `Object`, `Array`, `Date`, `RegExp`, `Map`, `Set`, `WeakMap`, `WeakSet`, `Intl`, `parseInt`, `parseFloat`, `isNaN`, `isFinite`, `encodeURI`, `decodeURI`, `encodeURIComponent`, `decodeURIComponent`, `Infinity`, and `NaN` — enough to convert and format display values, as in `Number(event.target.value)`. A script binding, loop row, or handler parameter with the same name wins over the global. Anything else must come from a binding, the row, or a handler parameter: browser and effectful APIs such as `document`, `fetch`, and timers are not in scope, so pass already-typed data into the machine rather than reaching outside the template.
+Expressions can read script bindings (`s`, `view`, style constants), the current loop row, event-handler parameters, imported values, and a fixed set of standard JavaScript globals (constructors, `Math`, `JSON`, `Date`, `RegExp`, collections, typed arrays, `Intl`, `Promise`, error types and the parse/encode helpers). A script binding, loop row or parameter with the same name wins over a global. Bare browser APIs such as `document`, `window`, `fetch` and timers are not bound; pass data in through props or machine state and keep DOM effects in actions.
 
-To pass an object or array to a nested custom element, use a spread rather than `attr={expr}`, which would turn it into a string. The target element must declare a writable property for that name. For example, if `<acme-child>` has an `items` setter, it receives the array from `s.items`:
+A plain `attr={expr}` writes a content attribute on any element. Strings and numbers are stringified; `true` writes an empty attribute; `false`, `null` and `undefined` remove the attribute. A static `attr="text"` stays as written. Because boolean ARIA states need the strings `"true"` and `"false"`, spell both out:
 
 ```html
-<acme-child {...{ items: s.items }}></acme-child>
+<button
+  aria-pressed={s.pageSize === 10 ? "true" : "false"}
+  on:click={() => s.setPageSize(10)}
+>10</button>
 ```
 
-## Part spreads and style configs
-
-`{...s.Trigger(...)}` spreads the part's attributes onto the element: roles, ARIA attributes, ids, keyboard handling, focus management, and directives. Keep the spread on the right element and do not re-implement what it gives you. The object passed to the part holds theme-backed utility classes only: `base` always applies, and the other keys are state variants the component turns on and off, typed per part.
+To pass an object or array to a nested custom element, use a spread rather than `attr={expr}`. A spread assigns a property when the target element declares a writable property with that name, and falls back to an attribute otherwise:
 
 ```html
-<button {...s.Trigger({
-  base: "bare flex h-8 items-center gap-2 rounded-md border bg-surface px-3",
-  open: "bg-surface-raised",
-})}>Choose</button>
+<child-element {...{ items: s.items }}></child-element>
 ```
 
-For a repeated part, pass the row first, then any styling. This example uses the tabs component from the beginning of this page:
+## Part spreads and style variants
+
+A machine controller exposes parts as callable spreads: `s.Root()`, `s.List()`, `s.Trigger(...)`, `s.Content(...)`. Spread the result onto the element that plays that role:
 
 ```html
-<template for={s.items} as={row} key={row.value}>
-  <button {...s.Trigger(row)}>{row.label}</button>
-</template>
+<button {...s.Trigger()}>Choose</button>
 ```
 
-`class` takes the same list shape the style config does: an array of class strings and condition objects whose truthy keys are in.
+The spread returns roles, ARIA attributes, ids, event handlers and directives. Keep the spread on the right element and do not re-implement what it provides. For a repeated part, pass the row first and the style config second: `s.Trigger(row, style)`. For a single part, pass only the style config: `s.Trigger(style)`.
 
-In the page-size row, the user sees the active size highlighted and the rest plain:
+In a style config, `base` applies in every state. The other keys are the part's state variants, typed by the component and switched on and off by the machine. Use class strings from `ui()` or a primitive. For a part with an `open` variant, for example:
 
 ```html
-<button class={["s-sm", { "bg-secondary text-on-secondary border-control": s.pageSize !== 10 }]}>10</button>
+<button
+  {...s.Trigger({
+    base: ui({
+      display: "flex",
+      alignItems: "center",
+      padding: tokens.spacing[3],
+    }),
+    open: ui({ backgroundColor: tokens.color.surface_raised }),
+  })}
+>Choose</button>
 ```
 
-Static variant groups such as `disabled:opacity-40` work in plain class strings. A `<style>` block inside `.spin` is a compile error, so visual decisions live in the style config as utilities — inline visual styles and hardcoded colors or font sizes get flagged by the lints.
+On ordinary elements, style with `class={ui(...)}` or a primitive call. When appearance changes completely between states, choose between complete calls instead of stacking partial classes. With `button` imported from `@<your-design-system>/primitives`, this button highlights the page-size 10 option in the pagination example:
+
+```html
+<button
+  class={s.pageSize === 10 ? button({ tone: "primary" }) : button({ tone: "secondary" })}
+  aria-pressed={s.pageSize === 10 ? "true" : "false"}
+  on:click={() => s.setPageSize(10)}
+>10</button>
+```
+
+> **Rule:** A `<style>` block stops compilation. Style parts with `ui()` and theme tokens, or use a primitive, so visual decisions stay in the theme.
 
 ## Events and actions
 
-`on:` attaches a DOM listener. The name after the colon is the DOM event name, and the handler's own parameters are left alone so `(event) => ...` sees the real event.
+`on:event={handler}` attaches a DOM event listener. The name after the colon is the DOM event name, and the handler receives the native event and its own parameters unchanged. It can be an inline arrow function or a function from the script scope. There are no event modifiers; call `event.preventDefault()` inside the handler when needed.
 
 ```html
 <button on:click={() => s.setPageSize(10)}>10</button>
 ```
 
-`use:` attaches an [action](/docs/components/actions): reusable DOM behavior with a lifecycle tied to the element. The action must be registered by Spin or exported from a nearby `actions/*.action.ts` file. The parameter can follow state without reattaching the action.
+`use:name={param}` attaches an [action](/docs/components/actions) to the element: reusable DOM behavior with a lifecycle tied to that element. The action can be shipped by Spin (such as `dismissable`) or exported from an `actions/*.action.ts` file near the component. The parameter expression is reactive: when a value it reads changes, Spin calls the action's `update` hook without reattaching the action; `destroy` runs on unmount.
 
-For example, if `s` is a select instance, this panel closes on Escape or an outside pointer:
+With a `select` binding named `s`, this separate panel closes on Escape or on a pointer outside it:
 
 ```html
-<div show={s.open} use:dismissable={{
-  onEscape: () => s.setOpen(false),
-  onOutside: () => s.setOpen(false),
-}}>Panel content</div>
+<div
+  show={s.open}
+  use:dismissable={{
+    onEscape: () => s.setOpen(false),
+    onOutside: () => s.setOpen(false),
+  }}
+>
+  Filter results
+</div>
 ```
 
-The select's own `Content` part already supplies dismissal behavior. Do not attach this action to it a second time.
+The select's own `Content` part already supplies dismissal; do not attach `use:dismissable` to it a second time. [Actions](/docs/components/actions) lists the shipped actions and how to write a local one.
 
 ## Conditionals and loops
 
-`show={expr}` renders the element and its subtree only while the expression holds, and unmounts it otherwise. There is no `<template if>`; conditionals live on the element.
-
-In an editor bound with `const s = editable({ value: "Ada Lovelace" })`, the user sees plain text normally and gets an input only while editing:
+`show={expr}` renders the element and its subtree only while the expression is truthy, and removes them when it becomes false. It is structural: no wrapper element remains between parent and child. There is no `if` block or `else` form; put a condition on each element that should appear. With an `editable` binding named `s`, for example, the preview shows while `!s.editing` and the input mounts only while editing:
 
 ```html
-<span show={!s.editing} {...s.Preview({ base: "block min-w-0 cursor-text px-2 py-1 type-body" })}>{s.valueText}</span>
-<input show={s.editing} {...s.Input({ base: "bare w-full px-2 py-1" })} />
+<span
+  show={!s.editing}
+  {...s.Preview({
+    base: ui({
+      display: "block",
+      cursor: "text",
+      paddingInline: tokens.spacing[2],
+      paddingBlock: tokens.spacing[1],
+      textStyle: "body",
+    }),
+  })}
+>{s.valueText}</span>
+<input
+  show={s.editing}
+  {...s.Input({
+    base: ui({
+      width: "full",
+      paddingInline: tokens.spacing[2],
+      paddingBlock: tokens.spacing[1],
+      borderWidth: tokens.border.width,
+      borderStyle: "solid",
+      borderColor: tokens.color.border_strong,
+      borderRadius: tokens.radius.md,
+      backgroundColor: tokens.color.field,
+    }),
+  })}
+/>
 ```
 
-`<template>` only loops: `for={items}` names the source, `as={row}` names the row, and `key={...}` names the stable identity. Always key by a stable id such as `row.value`, never by position — rows rebind in place when the list moves, and the index default is only a fallback.
+`<template>` is the only loop construct. `for={rows}` takes the array to render; `as={row}` names each item (default `item`); `key={...}` returns a stable identity (default loop index). Spin reuses a row's DOM and state when its key survives a reorder, and updates the row in place when the item for that key changes. Without a key, identity is the index, so state follows position. Use a stable field such as `row.value`, never the array position.
 
-Each row below renders one carousel item the user can move through:
+For example, with a `carousel` binding named `s`, each row carries a `value`:
 
 ```html
 <template for={s.getItemIndexes()} as={row} key={row.value}>
-  <div {...s.Item(row)}></div>
+  <div {...s.Item(row)}>{row.label}</div>
 </template>
 ```
 
 ## Slots
 
-A `<slot>` marks where the component renders children supplied by its host. Content inside the slot is the fallback when the host does not supply anything for that name:
+A `<slot>` marks where a component receives children from its host. A slot without `name` receives children without a `slot` attribute; `<slot name="help">` receives children with `slot="help"`. The children inside `<slot>` are fallback content used when the host supplies none. Assigned nodes are moved, not cloned, so their listeners and state travel with them; whitespace-only text nodes are ignored.
 
 ```html
-<slot name="help">Choose an option.</slot>
+<!-- Inside the component template -->
+<slot name="help">Choose a delivery day.</slot>
+
+<!-- In the host page -->
+<app-field>
+  <span slot="help">Tell us the best delivery day.</span>
+</app-field>
 ```
 
-The host supplies content for that slot with the matching `slot` attribute:
+`name` can be an expression, including inside a loop: `<slot name={row.id}>`. To fill a component's default slot, place children inside its tag without a `slot` attribute.
 
-```html
-<acme-field><span slot="help">Pick a delivery day.</span></acme-field>
+## Includes, comments and boundaries
+
+`<include file="./appointment.spin" />` inlines the included file's markup before parsing. Paths resolve relative to the including file, nested includes work, and cycles fail compilation. The included file's script imports are hoisted into the including file's script, but its other script declarations are discarded, so keep machine setup in the including file.
+
+HTML comments (`<!-- ... -->`) are stripped before parsing and never reach the DOM. A component is not a document: a `<style>` block fails compilation with the file and line named, and a `<!doctype>` fails as a document rather than a component. Keep document-level markup in the host page.
+
+## Files, tags and registration
+
+With the element prefix `app`, `spin/components/select/basic.spin` registers as `<app-select-basic>`: the path under `spin/components/`, without `.spin`, joins with hyphens after the prefix. Choose the prefix when initializing a project or configuring the build plugin; without one, Spin derives it from the package name and falls back to `app`. The next dev start or build refreshes `src/spin-components.d.ts` (or `<components-dir>/components.d.ts` when the project has no `src/` directory) with the tag, element props, commands, events and JSX types for the project's frameworks.
+
+Register components once in the app entry before the first render or hydration:
+
+```ts title="src/main.ts"
+import "@<your-design-system>/styles.css";
+import "@<your-design-system>/components";
 ```
 
-Slot names can also be expressions, including an expression that reads the current loop row.
+Props travel down as element properties; object and array props must be assigned as properties, while primitive values also work as attributes. Component events bubble as `CustomEvent`s whose payload is in `event.detail`. In React 19:
 
-## Includes, comments, and file boundaries
-
-`<include file="./appointment.spin" />` inlines another markup file before compilation, so shared date-picker chrome lives in one place. `<!-- comments -->` are stripped before parsing — they never reach the DOM. A file that looks like a document (`<!doctype>`) or contains a `<style>` block fails to compile with the file and line named.
-
-## File names, tags, and loading
-
-The tag derives from the project prefix and the file path: `spin/components/select/basic.spin` with prefix `acme` compiles to `<acme-select-basic>`. Registration is one import before any framework renders or hydrates:
-
-```ts
-// src/main.tsx
-import "spin/components";
-```
-
-The next dev start or build also refreshes `src/spin-components.d.ts` with types for the detected frameworks. Props travel down — object props as properties — and component events arrive back as `CustomEvent`s whose payload lives in `detail`. In React:
-
-```tsx
-<acme-select-basic
+```tsx title="React 19"
+<app-select-basic
   items={fruits}
   value={value}
   onvalue-change={(event) => setValue(event.detail.value)}
 />
 ```
 
-If a framework renders before the custom element upgrades, it can stringify an object prop; register first, or assign object properties after mount. When surrounding code needs more than props and events — calling a command or reading state from outside — add a [controller](/docs/components/controllers). The per-component props, events, commands, and examples live in the [component catalog](/components).
+Solid, Vue and Svelte binding syntax is in [Components](/docs/components/overview). If a framework renders before the custom element upgrades, an object prop can be stringified; register first or assign object properties after mount. To call a method on the element from application code, use the [element API](/docs/components/element-api). The [component catalog](/components) lists each component's props, events and commands.
 
 ## What the language does not have
 
-- No `<template if>`, `v-if`, or `{#if}`: conditionals are `show={expr}` on the element.
-- No two-way binding syntax: hosts write props in and read `CustomEvent`s back.
-- No directives besides `on:`, `use:`, `show=`, `{...spread}`, `<template for>`, and `<slot>`. Anything else is an attribute.
-- No script logic beyond imports, types, machine calls, and `consume`: helpers, derived constants, and branching live in the machine or inline in expressions.
-- No browser or effectful globals in expressions: `document`, `fetch`, and timers have no binding to read from — only the value globals above stay in scope.
+- No template `if`/`else` blocks (`v-if`, `{#if}`): use `show={expr}` on an element.
+- No two-way binding syntax: hosts pass props in and read `CustomEvent`s out.
+- No `<style>` blocks: style with `ui()` and theme tokens, or primitives.
+- No event modifiers or other directives. The template vocabulary is `on:`, `use:`, `show={...}`, `{...spread}`, `<template for>`, `<slot>` and compile-time `<include>`; everything else is an HTML element or attribute.
+- No script logic beyond imports, types, the declarations above and `props()`: other statements are dropped, and bare browser APIs have no template binding. Imported helpers can be called in expressions; DOM behavior belongs in actions or event handlers.

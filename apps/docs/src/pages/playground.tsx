@@ -1,94 +1,84 @@
-/**
- * Playground: Spin across 5 runtimes (vanilla, solid, react, vue, svelte)
- * in a fullscreen Jibe embed. Host picks framework + example; the embed
- * owns chrome, view, and preview mode internally.
- */
+/** Playground: Spin across five runtimes in a fullscreen Jibe embed. */
+import { icon } from "minimal-ui/icons";
 import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import { WebGlyph } from "@spinjs/kit";
+import { DIALOG_FILE, SpinEmbed, subjectFilePath } from "../playground/jibe-playground.tsx";
 import {
-  activeFileForFramework,
-  SpinEmbed,
+  FRAMEWORKS,
+  SUBJECTS,
+  SUBJECT_LABELS,
   type PlaygroundFramework,
-} from "../playground/jibe-playground.tsx";
-import type { Subject } from "../../examples/shared.ts";
+  type Subject,
+} from "../../examples/subjects.ts";
+import { animate, cx, em, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
 
-interface Preset {
-  readonly title: string;
-  readonly subject: Subject;
-}
-
-const PRESETS: readonly Preset[] = [
-  { title: "Invite Form", subject: "fieldset" },
-  { title: "Theme Token Inspector", subject: "tokens" },
-  { title: "Dialog & Form Actions", subject: "dialog" },
-];
-
-const FRAMEWORKS: readonly { readonly id: PlaygroundFramework; readonly label: string }[] = [
-  { id: "solid", label: "Solid" },
-  { id: "react", label: "React" },
-  { id: "vue", label: "Vue" },
-  { id: "svelte", label: "Svelte" },
-  { id: "vanilla", label: "HTML" },
-];
 export default function PlaygroundPage(): JSX.Element {
-  const [preset, setPreset] = createSignal(0);
-  const [framework, setFramework] = createSignal<PlaygroundFramework>("solid");
+  if (!import.meta.env?.DEV) {
+    return (
+      <div class={ui({ padding: tokens.spacing[8] })}>
+        <p>The playground runs in local development only.</p>
+      </div>
+    );
+  }
+  const [params] = useSearchParams();
+  const initial = FRAMEWORKS.find((item) => item.id === params.framework) ?? FRAMEWORKS[0];
+  const [framework, setFramework] = createSignal<PlaygroundFramework>(initial.id);
+  const [subject, setSubject] = createSignal<Subject>("styles");
+  // Jibe can change tabs independently, so reopening the same path must send another command.
+  const [activeFile, openFile] = createSignal(subjectFilePath(initial.id, "styles"), { equals: false });
   const [updating, setUpdating] = createSignal(false);
-  const [examplesOpen, setExamplesOpen] = createSignal(false);
-  const current = (): Preset => PRESETS[preset()] ?? PRESETS[0]!;
   return (
-    <div class="flex h-full flex-col bg-surface">
-      <div class="relative z-dropdown flex h-10 min-w-0 shrink-0 items-center justify-between gap-3 overflow-visible border-b bg-surface-raised px-4">
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="relative shrink-0">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={examplesOpen()}
-              onClick={() => setExamplesOpen((open) => !open)}
-              class="subtle s-xs inline-flex h-8 items-center gap-2 transition-colors"
-            >
-              <span class="i-lucide-sparkles icon-sm text-primary" aria-hidden="true" />
-              <span>{current().title}</span>
-              <span class="i-lucide-chevron-down icon-sm text-muted" aria-hidden="true" />
-            </button>
-            <Show when={examplesOpen()}>
-              <div
-                role="listbox"
-                aria-label="examples"
-                class="absolute left-0 top-full z-dropdown mt-1 min-w-56 rounded-md border bg-surface-raised p-1 shadow-lg"
-              >
-                <For each={PRESETS}>
-                  {(item, index) => (
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={preset() === index()}
-                      onClick={() => {
-                        setPreset(index());
-                        setExamplesOpen(false);
-                      }}
-                      class={`bare flex h-8 w-full items-center justify-between gap-2 rounded-sm px-3 text-left type-label transition-colors ${
-                        preset() === index()
-                          ? "bg-surface text-primary"
-                          : "hover:bg-surface"
-                      }`}
-                    >
-                      <span>{item.title}</span>
-                      <Show when={preset() === index()}>
-                        <span class="i-lucide-check icon-sm text-primary" aria-hidden="true" />
-                      </Show>
-                    </button>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </div>
-
+    <div
+      class={ui({
+        display: "flex",
+        height: "full",
+        flexDirection: "column",
+        backgroundColor: tokens.color.surface,
+      })}
+    >
+      <div
+        class={ui({
+          position: "relative",
+          zIndex: tokens.z_index.dropdown,
+          display: "flex",
+          minHeight: tokens.spacing[10],
+          minWidth: 0,
+          flexShrink: 0,
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "between",
+          columnGap: tokens.spacing[3],
+          rowGap: tokens.spacing[1],
+          paddingBlock: tokens.spacing[1],
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.neutral[300],
+          backgroundColor: tokens.color.surface_raised,
+          paddingInline: tokens.spacing[4],
+        })}
+      >
+        <div
+          class={ui({ display: "flex", minWidth: 0, overflowX: "auto", alignItems: "center", gap: tokens.spacing[3] })}
+        >
           <div
             role="group"
             aria-label="framework"
-            class="inline-flex h-8 items-center gap-1 rounded-md border bg-surface p-1"
+            class={ui({
+              display: "inline-flex",
+              height: tokens.spacing[8],
+              alignItems: "center",
+              gap: tokens.spacing[1],
+              borderRadius: tokens.radius.md,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface,
+              padding: tokens.spacing[1],
+            })}
           >
             <For each={FRAMEWORKS}>
               {(fw) => {
@@ -97,12 +87,43 @@ export default function PlaygroundPage(): JSX.Element {
                   <button
                     type="button"
                     aria-pressed={active()}
-                    onClick={() => setFramework(fw.id)}
-                    class={`bare inline-flex h-6 items-center justify-center rounded-sm px-2 type-caption-emphasized transition-colors ${
+                    onClick={() => {
+                      setFramework(fw.id);
+                      openFile(subjectFilePath(fw.id, subject()));
+                    }}
+                    class={
                       active()
-                        ? "bg-primary text-on-primary"
-                        : "text-muted hover:bg-surface-raised"
-                    }`}
+                        ? cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              display: "inline-flex",
+                              height: tokens.spacing[6],
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: tokens.radius.sm,
+                              paddingInline: tokens.spacing[2],
+                              textStyle: "caption-emphasized",
+                              backgroundColor: tokens.color.primary,
+                              color: tokens.color.on_primary,
+                              transitionProperty: "colors",
+                            }),
+                          )
+                        : cx(
+                            button({ tone: "bare" }),
+                            ui({
+                              display: "inline-flex",
+                              height: tokens.spacing[6],
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: tokens.radius.sm,
+                              paddingInline: tokens.spacing[2],
+                              textStyle: "caption-emphasized",
+                              color: tokens.color.text_muted,
+                              transitionProperty: "colors",
+                              states: { hover: { backgroundColor: tokens.color.surface_raised } },
+                            }),
+                          )
+                    }
                   >
                     {fw.label}
                   </button>
@@ -112,29 +133,102 @@ export default function PlaygroundPage(): JSX.Element {
           </div>
         </div>
 
+        <div
+          role="group"
+          aria-label="subject"
+          class={ui({ display: "inline-flex", minWidth: 0, flexWrap: "wrap", alignItems: "center", gap: tokens.spacing[1] })}
+        >
+          <For each={SUBJECTS}>
+            {(id) => (
+              <button
+                type="button"
+                aria-pressed={subject() === id}
+                onClick={() => {
+                  setSubject(id);
+                  openFile(subjectFilePath(framework(), id));
+                }}
+                class={
+                  subject() === id
+                    ? cx(button({ tone: "primary", size: "sm" }), ui({ textStyle: "caption-emphasized" }))
+                    : cx(
+                        button({ tone: "bare" }),
+                        ui({
+                          display: "inline-flex",
+                          height: tokens.spacing[6],
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: tokens.radius.sm,
+                          paddingInline: tokens.spacing[2],
+                          textStyle: "caption-emphasized",
+                          color: tokens.color.text_muted,
+                          transitionProperty: "colors",
+                          states: { hover: { backgroundColor: tokens.color.surface_raised } },
+                        }),
+                      )
+                }
+              >
+                {SUBJECT_LABELS[id]}
+              </button>
+            )}
+          </For>
+          <Show when={subject() === "component"}>
+            <button
+              type="button"
+              aria-label="Open dialog.spin"
+              title={DIALOG_FILE}
+              onClick={() => openFile(DIALOG_FILE)}
+              class={cx(
+                button({ tone: "bare", size: "sm" }),
+                ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], textStyle: "code" }),
+              )}
+            >
+              <WebGlyph class={ui({ width: tokens.icon.sm, height: tokens.icon.sm, color: tokens.color.primary })} />
+              dialog.spin
+            </button>
+          </Show>
+        </div>
+
         <Show when={updating()}>
           <span
             role="status"
-            class="flex shrink-0 items-center gap-2 type-caption text-muted"
+            class={ui({
+              display: "flex",
+              flexShrink: 0,
+              alignItems: "center",
+              gap: tokens.spacing[2],
+              textStyle: "caption",
+              color: tokens.color.text_muted,
+            })}
           >
             <span
-              class="i-lucide-loader-circle icon-sm animate-spin"
+              class={cx(
+                icon("loader-circle", { size: "sm" }),
+                ui({
+                  display: "inline-block",
+                  verticalAlign: em(-0.125),
+                  fontSize: tokens.icon.sm,
+                  animation: animate(
+                    "spin",
+                    tokens.motion.duration.loop,
+                    tokens.motion.easing.linear,
+                  ),
+                }),
+              )}
               aria-hidden="true"
             />
             <span>Bundling…</span>
           </span>
         </Show>
       </div>
-      <div class="min-h-0 flex-1">
+      <div class={ui({ minHeight: 0, flex: 1 })}>
         <SpinEmbed
           files={{}}
           framework={framework()}
-          subject={current().subject}
-          activeFile={activeFileForFramework(framework())}
+          subject={subject()}
+          activeFile={activeFile()}
           chrome="ide"
           view="split"
-          studio={true}
-          height="h-full"
+          height={ui({ height: "full", minHeight: 0 })}
           onUpdating={setUpdating}
         />
       </div>

@@ -1,9 +1,10 @@
+import "playground-ui/components";
 import { mount as mountComponent, unmount } from "svelte";
-import type { Subject } from "../shared.ts";
-import Card from "./Card.svelte";
+import App from "./subjects/Styles.svelte";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  const app = mountComponent(Card, { target: root, props: { subject } });
+export function mount(root: HTMLElement): () => void {
+  root.replaceChildren();
+  const app = mountComponent(App, { target: root });
   return () => {
     void unmount(app);
   };

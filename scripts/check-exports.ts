@@ -58,10 +58,16 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** Every file under a directory, relative to it. */
+/** Every file under a directory, relative to it; a missing dir walks empty. */
 async function walk(dir: string): Promise<string[]> {
   const found: string[] = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
       found.push(...(await walk(path)).map((sub) => join(entry.name, sub)));
@@ -101,21 +107,23 @@ async function checkExampleRegistration(
   pkg: Manifest,
   findings: Findings,
 ): Promise<void> {
-  if (name !== "components") return;
-  if (!pkg.sideEffects?.includes("./dist/examples.js")) {
-    findings.fail(`${name}: the packed example gallery is not marked as a side effect`);
+  if (name !== "runtime") return;
+  if (!pkg.sideEffects?.includes("./dist/*/examples/*.js")) {
+    findings.fail(`${name}: compiled examples are not marked as side effects`);
   }
 
   const dir = join(PACKAGES_DIR, name);
   const src = join(dir, "src");
-  const expected = (await walk(src))
+  const machineStems = (await walk(src))
     .filter((file) => /\/examples\/[^/]+\.spin$/.test(file))
     .map((file) => {
       const parts = file.split(/[\\/]/);
-      const machine = parts.at(-3) ?? "";
-      const stem = parts.at(-1)?.replace(/\.spin$/, "") ?? "";
-      return `${machine}-${stem}`;
+      return {
+        machine: parts.at(-3) ?? "",
+        stem: parts.at(-1)?.replace(/\.spin$/, "") ?? "",
+      };
     });
+  const expected = machineStems.map(({ machine, stem }) => `${machine}-${stem}`);
   const registered = new Set<string>();
   class RegisteredElement {}
   const registry = {
@@ -127,8 +135,13 @@ async function checkExampleRegistration(
   globalThis.HTMLElement = RegisteredElement as unknown as typeof HTMLElement;
   globalThis.customElements = registry as unknown as CustomElementRegistry;
   try {
-    const entry = join(dir, "dist", "examples.js");
-    await import(`${pathToFileURL(entry).href}?spin-dist-check`);
+    let index = 0;
+    for (const { machine, stem } of machineStems) {
+      const entry = join(dir, "dist", machine, "examples", `${stem}.js`);
+      await import(`${pathToFileURL(entry).href}?spin-dist-check-${index++}`);
+    }
+  } catch (error) {
+    findings.fail(`${name}: a packed example failed to load: ${String(error).slice(0, 120)}`);
   } finally {
     globalThis.HTMLElement = previousElement;
     globalThis.customElements = previousRegistry;
@@ -136,7 +149,7 @@ async function checkExampleRegistration(
   const missing = expected.filter((tag) => !registered.has(tag));
   if (missing.length > 0) {
     findings.fail(
-      `${name}: the packed example gallery registers ${expected.length - missing.length} ` +
+      `${name}: packed examples register ${expected.length - missing.length} ` +
         `of ${expected.length} example elements; missing ${missing.slice(0, 5).join(", ")}`,
     );
   }
@@ -145,13 +158,26 @@ async function checkExampleRegistration(
 /** Check one package. */
 async function checkPackage(name: string, findings: Findings): Promise<void> {
   const dir = join(PACKAGES_DIR, name);
-  const pkg = (await readJson(join(dir, "package.json"))) as unknown as Manifest;
+  let pkg: Manifest;
+  try {
+    pkg = (await readJson(join(dir, "package.json"))) as unknown as Manifest;
+  } catch (error) {
+    findings.fail(`${name}: package.json unreadable: ${String(error).slice(0, 120)}`);
+    return;
+  }
 
   const rawExports = (pkg.exports ?? {}) as Record<
     string,
     string | { types?: string; default?: string }
   >;
-  const published = pkg.publishConfig?.exports ?? {};
+  const published: Record<string, { types?: string; default?: string }> = {};
+  for (const [subpath, target] of Object.entries(pkg.publishConfig?.exports ?? {})) {
+    if (target === null || typeof target !== "object" || Array.isArray(target)) {
+      findings.fail(`${name}: ${subpath} names no usable publish target`);
+      continue;
+    }
+    published[subpath] = target;
+  }
 
   // The subpaths are the same set, and each published target is the
   // `./src/...` → `./dist/...` mapping of its source target.
@@ -164,13 +190,9 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
       );
     }
   }
-  for (const subpath of sourcePaths) {
-    if (!publishedPaths.includes(subpath)) {
-      findings.fail(
-        `${name}: ${subpath} is exported by exports and missing from ` + `publishConfig.exports`,
-      );
-    }
-  }
+  // Workspace-only doors (in exports, absent from publishConfig.exports) are
+  // allowed: internal tooling resolves them from source, and the dist prune
+  // keeps their files out of the tarball (the unreachable rule backstops).
   for (const subpath of publishedPaths) {
     if (!sourcePaths.includes(subpath)) continue;
     const source = rawExports[subpath];
@@ -228,8 +250,8 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
         `${name}: the package has a skill, and the built package does not ` + `carry it`,
       );
     } else if (pkg.name === "@spinjs/dev") {
-      const rendered = renderSkill(await readFile(skillMd, "utf8"));
       const current = await readFile(skillMd, "utf8");
+      const rendered = renderSkill(current);
       if (rendered !== current) {
         findings.fail(
           `${name}: skill/SKILL.md is not the rendered checklist — run ` +
@@ -258,8 +280,13 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   // two are one file's worth of contract. The studio bundle is the one
   // exception: it ships as static files the dev server mounts, not as
   // modules a subpath imports, so it is expected rather than reachable.
+  // Compiled examples are the second exception: the plugin addresses them
+  // by path, so they ship reachable-by-path and registrable per file.
   const shipped = (await walk(dist)).filter(
-    (file) => !file.startsWith("studio/") && !/\/examples\/[^/]+\.spin$/.test(file),
+    (file) =>
+      !file.startsWith("studio/") &&
+      !/\/examples\/[^/]+\.spin$/.test(file) &&
+      !/\/examples\/[^/]+\.js$/.test(file),
   );
   const reachable = await reachableFiles(
     dist,
@@ -271,14 +298,28 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     }
   }
 
+  // File texts read once, shared by the dangling-import and dependency checks.
+  const texts = new Map<string, string>();
+  for (const file of shipped) {
+    if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
+    texts.set(file, await readFile(join(dist, file), "utf8"));
+  }
+
   // Nothing dangles: every relative import in the dist names a file that
   // is in the dist.
   for (const file of shipped) {
     if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
     const path = join(dist, file);
-    for (const specifier of importSpecifiers(await readFile(path, "utf8"))) {
+    for (const specifier of importSpecifiers(texts.get(file)!)) {
       if (!specifier.startsWith(".")) continue;
       const next = relative(dist, resolve(dirname(path), specifier));
+      // An import that resolves outside the package (or into a workspace
+      // node_modules store) passes an exists check on the build machine and
+      // dangles for every consumer; escaping is its own failure.
+      if (next.startsWith("..") || next.split("/").includes("node_modules")) {
+        findings.fail(`${name}: ${file} imports ${specifier}, which escapes the package`);
+        continue;
+      }
       if (!(await exists(join(dist, next)))) {
         findings.fail(`${name}: ${file} imports ${specifier}, which is not in the dist`);
       }
@@ -295,7 +336,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
   const imports = new Set<string>();
   for (const file of shipped) {
     if (!file.endsWith(".js") && !file.endsWith(".d.ts")) continue;
-    const raw = await readFile(join(dist, file), "utf8");
+    const raw = texts.get(file)!;
     const text = file.endsWith(".d.ts") ? raw.replace(TYPE_QUERY, "") : raw;
     for (const specifier of importSpecifiers(text)) {
       if (specifier.startsWith(".") || specifier.startsWith("node:")) continue;

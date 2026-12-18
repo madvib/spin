@@ -148,3 +148,49 @@ test("a project that holds no icons holds an empty library", async () => {
 
   deepStrictEqual(await listIcons(dir), []);
 });
+
+test("consumer roots cannot write or remove saved icons; owners and app-local roots can", async () => {
+  const owner = await root();
+  await mkdir(join(owner, "spin", "acme"), { recursive: true });
+  await writeFile(
+    join(owner, "spin", "acme", "tokens.json"),
+    JSON.stringify({ color: { primary: { $value: "#123456" } } }),
+  );
+  const app = await root();
+  const consumer = await root();
+  await mkdir(join(consumer, "spin", "icons"), { recursive: true });
+  const original = '{"markup":"<svg/>","attribution":{"collection":null,"author":null,"license":null}}\n';
+  const consumerFile = join(consumer, "spin", "icons", "arrow-up.json");
+  await writeFile(consumerFile, original, "utf8");
+  await writeFile(
+    join(consumer, "spin.ts"),
+    `export default ${JSON.stringify({ themes: {}, dsRoot: join(owner, "spin") })};\n`,
+  );
+
+  const ownerWrite = await writeIcon(owner, "arrow-up", { markup: MARKUP, attribution: SOURCE });
+  deepStrictEqual(ownerWrite.error, null);
+  const ownerRemove = await removeIcon(owner, "arrow-up");
+  deepStrictEqual(ownerRemove.error, null);
+
+  const appWrite = await writeIcon(app, "arrow-up", { markup: MARKUP, attribution: SOURCE });
+  deepStrictEqual(appWrite.error, null);
+  const appRemove = await removeIcon(app, "arrow-up");
+  deepStrictEqual(appRemove.error, null);
+
+  const blockedWrite = await writeIcon(consumer, "arrow-up", { markup: MARKUP, attribution: SOURCE });
+  assert(
+    blockedWrite.error !== null && blockedWrite.error.includes("consumes the design system"),
+    `write is refused with the owner remedy: ${blockedWrite.error}`,
+  );
+  assert(
+    blockedWrite.error !== null && blockedWrite.error.includes("edit that owner"),
+    `write names the owner: ${blockedWrite.error}`,
+  );
+  const blockedRemove = await removeIcon(consumer, "arrow-up");
+  assert(
+    blockedRemove.error !== null && blockedRemove.error.includes("consumes the design system"),
+    `remove is refused with the owner remedy: ${blockedRemove.error}`,
+  );
+  const { readFile } = await import("node:fs/promises");
+  deepStrictEqual(await readFile(consumerFile, "utf8"), original);
+});

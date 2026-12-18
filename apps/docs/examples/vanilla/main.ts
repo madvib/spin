@@ -1,8 +1,9 @@
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import "playground-ui/components";
+import { showcaseSubject } from "./subjects/styles.ts";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  root.innerHTML = SUBJECT_HTML[subject];
+export function mount(root: HTMLElement): () => void {
+  root.replaceChildren(showcaseSubject());
   return () => {
-    root.innerHTML = "";
+    root.replaceChildren();
   };
 }

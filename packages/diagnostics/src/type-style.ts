@@ -1,36 +1,29 @@
 /**
- * The style a removed raw type utility means.
- *
- * `text-*` sizes and `font-*` families/weights are no longer vocabulary, but
- * the lint must say what to write instead of just saying no: the remedy names
- * the declared style that reads the way the removed class did. The ranking is
- * by value — the style whose tuple carries the removed utility's own value in
- * the same dimension — with the element's default style breaking ties, and the
- * first style in reading order as the last resort. Every removed utility
- * carries a suggestion whenever the theme declares any style at all.
+ * The style a removed raw type utility means: the element's default style,
+ * else the style whose tuple carries the removed value, else the first
+ * style in reading order.
  */
 
-/**
- * The style an element reads, from the values the theme emitted.
- *
- * The theme declares `element.<tag>.type` as whole-style aliases, so the
- * emitted `--element-<tag>-type-*` tuple carries the same resolved values
- * as the style it points at — the element's style is the declared style
- * whose tuple matches all five fields. The lint suggests what the theme
- * wired, not what a table remembered.
- */
+/** The five tuple fields of a declared style. */
+const STYLE_FIELDS = ["family", "size", "weight", "tracking", "leading"] as const;
+
+/** The part of `cls` after `prefix`, or "" when it does not start with it. */
+function suffixAfter(cls: string, prefix: string): string {
+  return cls.startsWith(prefix) ? cls.slice(prefix.length) : "";
+}
+
+/** The declared style whose tuple matches the element's emitted `--element-<tag>-type-*` tuple. */
 function elementStyleIn(
   values: ReadonlyMap<string, string>,
   styles: readonly { name: string; values: ReadonlyMap<string, string> }[],
   tag: string,
 ): string | undefined {
-  const fields = ["family", "size", "weight", "tracking", "leading"] as const;
-  const element = fields.map((field) =>
+  const element = STYLE_FIELDS.map((field) =>
     values.get(`--element-${tag}-type-${field}`)
   );
   if (element.some((value) => value === undefined)) return undefined;
   const found = styles.find((style) =>
-    fields.every((field, i) => style.values.get(field) === element[i])
+    STYLE_FIELDS.every((field, i) => style.values.get(field) === element[i])
   );
   return found?.name;
 }
@@ -44,35 +37,22 @@ export interface StyleTuple {
 }
 
 /**
- * Whether a class is a removed raw type utility: a `text-*` size, a `font-*`
- * family/weight, or a `tracking-*`/`leading-*` atom the named-style system
- * replaced (TYPE-c: the ladder is dead as a spend path).
- *
- * The colour branch of `text-*` is vocabulary and stays silent here:
- * `text-primary` names the palette, not the scale.
+ * Whether a class is a removed raw type utility. A `text-*` colour names
+ * the palette, not the scale, and stays silent.
  */
 export function isRemovedTypeUtility(cls: string): boolean {
   if (cls.startsWith("text-")) {
-    const rest = cls.slice("text-".length);
-    // A colour (or the keywords the colour rules answer) is the palette's,
-    // not the scale's — only a bare scale step is removed.
-    if (rest.length === 0 || rest.includes("/") || rest.includes("[")) {
-      return false;
-    }
-    return true;
+    const rest = suffixAfter(cls, "text-");
+    return rest.length > 0 && !rest.includes("/") && !rest.includes("[");
   }
-  if (cls.startsWith("leading-")) return cls.slice("leading-".length).length > 0;
-  if (cls.startsWith("tracking-")) return cls.slice("tracking-".length).length > 0;
-  return cls.startsWith("font-") && cls.slice("font-".length).length > 0;
+  return (
+    suffixAfter(cls, "leading-").length > 0 ||
+    suffixAfter(cls, "tracking-").length > 0 ||
+    suffixAfter(cls, "font-").length > 0
+  );
 }
 
-/**
- * The dimension a removed utility sets, and the step it names: a size sets
- * the tuple's size, a family the face, a weight the weight, a tracking the
- * tracking, a leading the leading. A step the theme declares under neither
- * family is a typo wearing a familiar prefix, not a removed utility, so
- * there is nothing to suggest.
- */
+/** The dimension/step a removed utility names; undefined when the theme declares the step nowhere. */
 export function removedTypeDimension(
   cls: string,
   values: ReadonlyMap<string, string>,
@@ -88,12 +68,12 @@ export function removedTypeDimension(
     return { field: "size", family: "--font-size", step };
   }
   if (cls.startsWith("tracking-")) {
-    return { field: "tracking", family: "--font-tracking", step: cls.slice("tracking-".length) };
+    return { field: "tracking", family: "--font-tracking", step: suffixAfter(cls, "tracking-") };
   }
   if (cls.startsWith("leading-")) {
-    return { field: "leading", family: "--font-leading", step: cls.slice("leading-".length) };
+    return { field: "leading", family: "--font-leading", step: suffixAfter(cls, "leading-") };
   }
-  const step = cls.slice("font-".length);
+  const step = suffixAfter(cls, "font-");
   for (
     const [field, family] of [["family", "--font-family"], ["weight", "--font-weight"]] as const
   ) {
@@ -102,13 +82,7 @@ export function removedTypeDimension(
   return undefined;
 }
 
-/**
- * The declared styles in a flat values map, folded back to names.
- *
- * A style is five leaves under one name — `font-style-body-size` and its
- * siblings — and the utility is the name alone, so the leaves fold here the
- * way `styleNames` folds them for the catalog.
- */
+/** The declared styles in a flat values map, folded back to names. */
 const STYLE_PRIORITY: readonly string[] = [
   "body",
   "label",
@@ -126,11 +100,12 @@ const STYLE_PRIORITY: readonly string[] = [
   "code",
 ];
 
+/** Custom styles rank ahead of monospace `code`, the last priority entry. */
+const CUSTOM_STYLE_RANK = STYLE_PRIORITY.length - 1.5;
+
 function styleRank(name: string): number {
   const idx = STYLE_PRIORITY.indexOf(name);
-  if (idx !== -1) return idx;
-  // Custom theme styles rank ahead of monospace `code`.
-  return STYLE_PRIORITY.length - 1.5;
+  return idx !== -1 ? idx : CUSTOM_STYLE_RANK;
 }
 
 export function stylesIn(values: ReadonlyMap<string, string>): StyleTuple[] {
@@ -143,26 +118,17 @@ export function stylesIn(values: ReadonlyMap<string, string>): StyleTuple[] {
   }
   return [...names]
     .sort((a, b) => styleRank(a) - styleRank(b) || a.localeCompare(b))
-    .map((name) => ({
-      name,
-      values: new Map(
-        ["family", "size", "weight", "tracking", "leading"]
-          .filter((field) => values.has(`--font-style-${name}-${field}`))
-          .map((field) => [field, values.get(`--font-style-${name}-${field}`) as string]),
-      ),
-    }));
+    .map((name) => {
+      const tuple = new Map<string, string>();
+      for (const field of STYLE_FIELDS) {
+        const value = values.get(`--font-style-${name}-${field}`);
+        if (value !== undefined) tuple.set(field, value);
+      }
+      return { name, values: tuple };
+    });
 }
 
-/**
- * The style a removed utility means, as the utility to write instead.
- *
- * An element that reads a style by default keeps it: an author on a
- * paragraph who wrote raw type means the paragraph's style, and the size
- * the class named is already the size that style reads. Past the element's
- * own, the style whose tuple carries the removed value in the same
- * dimension wins, and past that the first style in reading order answers —
- * so the suggestion is total whenever the theme declares any style.
- */
+/** The style a removed utility means, as the utility to write instead. */
 export function suggestTypeStyle(
   cls: string,
   values: ReadonlyMap<string, string>,
@@ -175,7 +141,7 @@ export function suggestTypeStyle(
   if (tag !== undefined) {
     const own = elementStyleIn(values, styles, tag);
     if (own !== undefined && styles.some((style) => style.name === own)) {
-      return `type-${own}`;
+      return own;
     }
   }
   const removed = values.get(`${dimension.family}-${dimension.step}`);
@@ -184,5 +150,5 @@ export function suggestTypeStyle(
       ? []
       : styles.filter((style) => style.values.get(dimension.field) === removed);
   const ranked = carrying.length > 0 ? carrying : styles;
-  return `type-${(ranked[0] as StyleTuple).name}`;
+  return ranked[0]?.name;
 }

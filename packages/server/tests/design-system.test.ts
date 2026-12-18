@@ -1,17 +1,19 @@
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "bun:test";
-import assert, { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
+import assert, { deepStrictEqual, equal, ok, rejects, throws } from "node:assert/strict";
 import { demoPalettes, designLanguages, parseTokens } from "@spinjs/theme";
 import spin from "@spinjs/dev/design-system";
 import {
+  createBrand,
   createDesignSystem,
   generateDesignSystemManifest,
   MANIFEST_GEN_FILENAME,
   resolveProjectDir,
   writeDesignSystemManifest,
+  writeDesignSystemPackage,
 } from "../src/project/index.ts";
 import type { DesignSystemManifest } from "../src/project/index.ts";
 
@@ -65,12 +67,11 @@ test("unknown brand throws with the available brands", () => {
   );
 });
 
-test("extends inherits brands, palettes, shortcuts, and directories", async () => {
+test("extends inherits brands, palettes, and directories", async () => {
   const parent = createDesignSystem({
     root: "/parent/spin",
     brands: { acme: MINIMAL, studio: MATERIAL },
     palettes: { aurora: AURORA },
-    shortcuts: { "parent-stack": "flex gap-2" },
     componentsDirs: ["components/base"],
     primitivesDirs: ["primitives/base"],
     stylesFile: "base.css",
@@ -80,7 +81,6 @@ test("extends inherits brands, palettes, shortcuts, and directories", async () =
       root: "/child/spin",
       brands: { child: MINIMAL },
       palettes: { botanical: BOTANICAL },
-      shortcuts: { "child-stack": "grid gap-4" },
       componentsDirs: ["components/child"],
       primitivesDirs: ["primitives/child"],
     },
@@ -89,10 +89,6 @@ test("extends inherits brands, palettes, shortcuts, and directories", async () =
 
   deepStrictEqual(Object.keys(child.brands).sort(), ["acme", "child", "studio"]);
   deepStrictEqual(Object.keys(child.palettes).sort(), ["aurora", "botanical"]);
-  deepStrictEqual(child.shortcuts, {
-    "parent-stack": "flex gap-2",
-    "child-stack": "grid gap-4",
-  });
   deepStrictEqual(child.componentsDirs, [
     "/parent/spin/components/base",
     "/child/spin/components/child",
@@ -112,25 +108,6 @@ test("extends inherits brands, palettes, shortcuts, and directories", async () =
     (await resolveProjectDir("/consumer", integration.componentsDir!, "components")).path,
     "/child/spin/components/child",
   );
-});
-
-test("call shortcuts override design-system shortcuts and stay in appShortcuts", () => {
-  const ds = createDesignSystem({
-    root: "/project/spin",
-    brands: { acme: MINIMAL },
-    shortcuts: { stack: "flex gap-2", base: "p-2" },
-  });
-  const integration = ds({ shortcuts: { stack: "grid gap-4", local: "p-4" } });
-  deepStrictEqual(integration.shortcuts, {
-    stack: "grid gap-4",
-    base: "p-2",
-    local: "p-4",
-  });
-  deepStrictEqual(integration.appShortcuts, {
-    stack: "grid gap-4",
-    local: "p-4",
-  });
-  equal(ds().appShortcuts, undefined);
 });
 
 test("custom $extends brands resolve to documents parseTokens accepts", () => {
@@ -175,7 +152,6 @@ test("generated manifest round-trips through createDesignSystem", async () => {
     );
     await writeFile(join(spinDir, "acme/themes/ocean.palette.json"), JSON.stringify(MINIMAL));
     await writeFile(join(spinDir, "acme/themes/compact.spacing.json"), JSON.stringify(MINIMAL));
-    await writeFile(join(spinDir, "shortcuts.json"), JSON.stringify({ "gen-stack": "flex gap-2" }));
     await writeFile(join(spinDir, "styles.css"), "/* generated */\n");
 
     const text = await generateDesignSystemManifest(spinDir);
@@ -214,11 +190,119 @@ test("generated manifest round-trips through createDesignSystem", async () => {
     deepStrictEqual(Object.keys(integration.palettes ?? {}), ["ocean"]);
     deepStrictEqual(Object.keys(integration.spacings ?? {}), ["compact"]);
     deepStrictEqual(integration.icons, { collection: "lucide" });
-    deepStrictEqual(integration.shortcuts, { "gen-stack": "flex gap-2" });
     deepStrictEqual(integration.componentsDirs, [join(spinDir, "components")]);
     deepStrictEqual(integration.primitivesDirs, [join(spinDir, "primitives")]);
     equal(integration.stylesFile, join(spinDir, "styles.css"));
     equal(integration.dsRoot, spinDir);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("specifierPrefix flows from manifest and options into the integration", () => {
+  const ds = createDesignSystem({
+    root: "/project/spin",
+    brands: { acme: MINIMAL },
+    specifierPrefix: "@acme/ds",
+  });
+  equal(ds.specifierPrefix, "@acme/ds");
+  equal(ds().specifierPrefix, "@acme/ds");
+
+  const overridden = createDesignSystem(
+    { root: "/project/spin", brands: { acme: MINIMAL }, specifierPrefix: "@acme/ds" },
+    { specifierPrefix: "@other/ui" },
+  );
+  equal(overridden().specifierPrefix, "@other/ui");
+
+  const bare = createDesignSystem({ root: "/project/spin", brands: { acme: MINIMAL } });
+  equal(bare().specifierPrefix, undefined);
+});
+
+test("an invalid specifierPrefix throws", () => {
+  throws(
+    () =>
+      createDesignSystem({
+        root: "/project/spin",
+        brands: { acme: MINIMAL },
+        specifierPrefix: "@acme",
+      }),
+    /specifierPrefix/,
+  );
+  throws(
+    () =>
+      createDesignSystem({
+        root: "/project/spin",
+        brands: { acme: MINIMAL },
+        specifierPrefix: "not a package name",
+      }),
+    /specifierPrefix/,
+  );
+});
+
+test("generated manifest carries a requested specifierPrefix", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-manifest-prefix-"));
+  try {
+    const spinDir = join(root, "spin");
+    await mkdir(join(spinDir, "acme"), { recursive: true });
+    await writeFile(join(spinDir, "acme", "tokens.json"), "{}");
+    const text = await generateDesignSystemManifest(spinDir, "@acme/ds");
+    ok(text.includes('specifierPrefix: "@acme/ds"'), "manifest names the prefix");
+    const plain = await generateDesignSystemManifest(spinDir);
+    ok(!plain.includes("specifierPrefix"), "no prefix line by default");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("package mode writes the DS package manifest beside the design system", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-ds-package-"));
+  try {
+    const spinDir = join(root, "spin");
+    await mkdir(join(spinDir, "primitives"), { recursive: true });
+    await writeFile(join(spinDir, "index.ts"), "export default {};\n");
+    await writeFile(join(spinDir, "primitives", "index.ts"), "export {};\n");
+    await writeFile(join(spinDir, "styles.css"), "");
+    const target = await writeDesignSystemPackage(spinDir, "@acme/ds");
+    equal(target, join(spinDir, "package.json"));
+    const pkg = JSON.parse(await readFile(join(spinDir, "package.json"), "utf8")) as {
+      name: string;
+      exports: Record<string, string>;
+    };
+    equal(pkg.name, "@acme/ds");
+    deepStrictEqual(pkg.exports, {
+      ".": "./index.ts",
+      "./primitives": "./primitives/index.ts",
+      "./styles.css": "./styles.css",
+    });
+    // Regeneration without an argument keeps the declared name.
+    await writeDesignSystemPackage(spinDir);
+    const again = JSON.parse(await readFile(join(spinDir, "package.json"), "utf8")) as {
+      name: string;
+    };
+    equal(again.name, "@acme/ds");
+    // No declaration anywhere: nothing is written.
+    const bare = join(root, "bare");
+    await mkdir(bare, { recursive: true });
+    equal(await writeDesignSystemPackage(bare), undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("createBrand with a specifierPrefix declares package mode in the manifest", async () => {
+  const root = await mkdtemp(join(tmpdir(), "spin-brand-prefix-"));
+  try {
+    const made = await createBrand({ root, name: "acme", specifierPrefix: "@acme/ds" });
+    equal(made.error, null);
+    const manifest = await readFile(join(root, "spin", MANIFEST_GEN_FILENAME), "utf8");
+    ok(manifest.includes('specifierPrefix: "@acme/ds"'), "manifest declares the prefix");
+    await rejects(readFile(join(root, "spin", "package.json"), "utf8"));
+    const refused = await createBrand({
+      root,
+      name: "other",
+      specifierPrefix: "not a package name",
+    });
+    ok(refused.error !== null, "an invalid prefix is refused, not written");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -1,52 +1,55 @@
 <script lang="ts">
-import { motionStage } from "../../src/machines/motion-stage/motion-stage.presentation.ts";
-
+import { icon } from "studio-ui/icons";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "studio-ui/tokens";
+import { button } from "studio-ui/primitives";
+import { motionStage } from "../machines/motion-stage/motion-stage.machine.ts";
 const s = motionStage({});
 </script>
 
 <div {...s.Root()}>
-  <div class="split items-center border-b pb-3">
-    <div {...s.Toolbar({ base: "row-sm items-center gap-2" })}>
+  <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4] })}>
+    <div {...s.Toolbar({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] }) })}>
       <button
         data-testid="motion-play"
-        {...s.PlayTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
+        {...s.PlayTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], whiteSpace: "nowrap" })}` })}>
       >
-        <span class="inline-block icon-sm i-lucide-play" show={s.state === "idle"}></span>
-        <span class="inline-block icon-sm i-lucide-square" show={s.state !== "idle"}></span>
+        <span class={cx(icon("play", { size: "sm" }), "inline-block")} show={s.state === "idle"}></span>
+        <span class={cx(icon("square", { size: "sm" }), "inline-block")} show={s.state !== "idle"}></span>
         <span>{s.running ? "Stop" : "Play"}</span>
       </button>
       <button
         data-testid="motion-loop"
         aria-label="Loop"
-        {...s.LoopTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
+        {...s.LoopTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], whiteSpace: "nowrap" })}` })}>
       >
-        <span class="inline-block icon-sm i-lucide-repeat"></span>
+        <span class={cx(icon("repeat", { size: "sm" }), "inline-block")}></span>
         <span>{s.loop ? "On" : "Off"}</span>
       </button>
       <button
         data-testid="motion-speed"
         aria-label="Playback speed"
-        {...s.SpeedTrigger({ base: "secondary s-sm row-sm whitespace-nowrap" })}
+        {...s.SpeedTrigger({ base: `${button({ tone: "secondary", size: "sm" })} ${ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], whiteSpace: "nowrap" })}` })}>
       >
         <span>{s.speed}x</span>
       </button>
     </div>
   </div>
-  <ul {...s.TrackList({ base: "flow-list divide-y" })}>
+  <ul {...s.TrackList({ base: ui({ listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[2] }) })}>
     <template for={s.getLanes()} as={lane} key={lane.id}>
-      <li {...s.Lane(lane, { base: "stack-xs py-3" })}>
-        <div class="split flex-wrap items-center gap-3">
-          <div class="row-sm flex-wrap items-baseline gap-2">
+      <li {...s.Lane(lane, { base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1], paddingBlock: tokens.spacing[3] }) })}>
+        <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[4], flexWrap: "wrap" })}>
+          <div class={ui({ display: "flex", alignItems: "baseline", gap: tokens.spacing[2], flexWrap: "wrap" })}>
             <code>{lane.path}</code>
-            <span class="whitespace-nowrap type-code text-muted">{lane.utility}</span>
+            <span class={ui({ whiteSpace: "nowrap", textStyle: "code", color: tokens.color.text_muted })}>{lane.utility}</span>
           </div>
           <slot name={lane.id}></slot>
         </div>
         <div
           data-spin-preview=""
-          class="h-4 overflow-hidden rounded-sm bg-surface-sunken"
+          class={ui({ height: tokens.spacing[4], overflow: "hidden", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.surface_sunken })}
         >
-          <div {...s.LaneBar(lane, { base: "h-full rounded-sm bg-primary" })}></div>
+          <div {...s.LaneBar(lane, { base: ui({ height: "full", borderRadius: tokens.radius.sm, backgroundColor: tokens.color.primary }) })}></div>
         </div>
       </li>
     </template>

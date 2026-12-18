@@ -1,28 +1,31 @@
 /**
  * A prebuilt example in one persistent iframe.
  */
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
 import { mode, theme } from "@spinjs/kit";
 import { designLanguages, generateCss, isDesignLanguage, parseTokens } from "@spinjs/theme";
+import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
 
 export interface ExamplePreviewProps {
   readonly kind: "markup" | "module";
   readonly html?: string;
   readonly url?: string;
-  readonly subject?: string;
   readonly height?: string;
 }
 
 function themeCss(): string {
   const name = theme();
-  const document = isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial;
+  const document = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
   const parsed = parseTokens(document);
   return parsed.ok ? generateCss(parsed.tree) : "";
 }
 
 export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
   const [ready, setReady] = createSignal(false);
+  const css = createMemo(themeCss);
+  const [heightPx, setHeightPx] = createSignal<number | undefined>(undefined);
   let frame: HTMLIFrameElement | undefined;
 
   const send = (): void => {
@@ -35,8 +38,7 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
         kind: props.kind,
         ...(props.html === undefined ? {} : { html: props.html }),
         ...(props.url === undefined ? {} : { url: props.url }),
-        ...(props.subject === undefined ? {} : { subject: props.subject }),
-        themeCss: themeCss(),
+        themeCss: css(),
         mode: mode(),
       },
       window.location.origin,
@@ -47,33 +49,41 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
     if (event.origin !== window.location.origin) return;
     if (event.source !== frame?.contentWindow) return;
     const data: unknown = event.data;
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      Reflect.get(data, "type") === "spin-shell-ready"
-    ) {
+    if (typeof data !== "object" || data === null) return;
+    if (Reflect.get(data, "type") === "spin-shell-ready") {
       setReady(true);
+    } else if (Reflect.get(data, "type") === "spin-preview-height") {
+      const height = Reflect.get(data, "height");
+      if (typeof height === "number" && height > 0 && height < 10000) {
+        const border = frame?.parentElement
+          ? parseFloat(getComputedStyle(frame.parentElement).borderTopWidth) || 0
+          : 0;
+        setHeightPx(Math.ceil(height) + Math.ceil(border * 2));
+      }
     }
   };
   window.addEventListener("message", onMessage);
   onCleanup(() => window.removeEventListener("message", onMessage));
 
-  createEffect(() => {
-    void props.kind;
-    void props.html;
-    void props.url;
-    void props.subject;
-    void theme();
-    void mode();
-    void ready();
-    send();
-  });
+  createEffect(send);
 
   return (
     <div
-      class={`relative w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.height ?? "h-[24rem]"
-      }`}
+      style={heightPx() === undefined ? undefined : { height: `${heightPx()}px` }}
+      class={cx(
+        ui({
+          position: "relative",
+          width: "full",
+          overflow: "hidden",
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          boxShadow: tokens.shadow.sm,
+        }),
+        props.height ?? ui({ height: rem(24) }),
+      )}
     >
       <iframe
         ref={(node) => {
@@ -81,7 +91,13 @@ export function ExamplePreview(props: ExamplePreviewProps): JSX.Element {
         }}
         title="Spin example"
         src="/examples/shell.html"
-        class="h-full w-full border-0"
+        class={ui({
+          height: "full",
+          width: "full",
+          borderWidth: 0,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+        })}
       />
     </div>
   );

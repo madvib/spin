@@ -1,9 +1,10 @@
 import assert, { deepStrictEqual } from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { type Daemon, startDaemon } from "@spinjs/server/daemon";
+import { clearOverlay } from "@spinjs/server/project";
 import { createSpinClient, type SpinClient, createSpinApp } from "../../src/api/index.ts";
 import { designLanguages, parseTokens, setToken, treeToJson } from "@spinjs/theme";
 import { Client } from "@modelcontextprotocol/client";
@@ -40,6 +41,7 @@ describe("the spin MCP server", () => {
   let mcp: Client;
 
   before(async () => {
+    clearOverlay();
     dir = mkdtempSync(join(tmpdir(), "spin-mcp-"));
     mkdirSync(join(dir, "spin", "sample"), { recursive: true });
 
@@ -67,6 +69,7 @@ describe("the spin MCP server", () => {
   });
 
   after(async () => {
+    clearOverlay();
     await mcp.close();
     daemon.close();
     rmSync(dir, { recursive: true, force: true });
@@ -88,7 +91,8 @@ describe("the spin MCP server", () => {
         arguments: { brand: "sample", palette: { primary: "#0f766e" } },
       }),
     ) as { error?: string };
-    deepStrictEqual(refused.error, "Studio is not active; start Studio to stage brand drafts.");
+    assert(refused.error?.includes(`Studio is not active for project`));
+    assert(refused.error?.includes("spin studio"));
   });
 
   it("lists components and reads a component contract", async () => {
@@ -106,15 +110,15 @@ describe("the spin MCP server", () => {
     deepStrictEqual(contract.name, "button");
   });
 
-  it("claims every CSS primitive procedure with kind: css", async () => {
+  it("claims every typed primitive procedure with kind: css", async () => {
     const copied = jsonOf(
       await mcp.callTool({
         name: "component",
         arguments: { action: "copy", kind: "css", name: "button", root: dir },
       }),
     ) as { file: string; stylesFile: string };
-    deepStrictEqual(copied.file, "spin/primitives/button.css");
-    deepStrictEqual(copied.stylesFile, "spin/styles.css");
+    deepStrictEqual(copied.file, "spin/primitives/button.primitive.ts");
+    deepStrictEqual(copied.stylesFile, null);
 
     const listed = jsonOf(
       await mcp.callTool({ name: "component", arguments: { action: "list" } }),
@@ -127,37 +131,28 @@ describe("the spin MCP server", () => {
       updateAvailable?: boolean;
     }>;
     const button = listed.find((entry) => entry.name === "button" && entry.kind === "css");
-    assert(button !== undefined, "the CSS primitive is listed");
+    assert(button !== undefined, "the typed primitive is listed");
     deepStrictEqual(button.origin, "copied");
     deepStrictEqual(button.active, true);
     deepStrictEqual(button.file, copied.file);
-    deepStrictEqual(button.updateAvailable, false);
 
-    const diff = jsonOf(
-      await mcp.callTool({
-        name: "component",
-        arguments: { action: "primitive_diff", name: "button", root: dir },
-      }),
-    ) as { name: string; file: string; modified: boolean; diff: string };
-    deepStrictEqual(diff.name, "button");
-    deepStrictEqual(diff.file, copied.file);
-    deepStrictEqual(diff.modified, false);
-
-    const updated = jsonOf(
-      await mcp.callTool({
-        name: "component",
-        arguments: { action: "primitive_update", name: "button", root: dir },
-      }),
-    ) as { file: string; version: string };
-    deepStrictEqual(updated.file, copied.file);
-    assert(updated.version.length > 0, "the update reports the shipped version");
   });
 
-  it("returns utility sections for a project theme", async () => {
+  it("returns utility sections, controls, and states for a project theme", async () => {
     const result = jsonOf(
       await mcp.callTool({ name: "utility", arguments: { theme: "sample" } }),
-    ) as { sections: Array<{ title: string }> };
+    ) as {
+      sections: Array<{ id: string; title: string; controls: string[] }>;
+      controls: string[];
+      states: string[];
+    };
     assert(result.sections.length > 0);
+    deepStrictEqual(result.controls, ["textStyle", "states"]);
+    assert.ok(result.states.includes("hover"), "interactive states are exposed");
+    assert.ok(result.states.includes("groupHover"), "group states are exposed");
+    assert.ok(result.states.includes("before"), "pseudo-element states are exposed");
+    const typography = result.sections.find((section) => section.id === "typography");
+    deepStrictEqual(typography?.controls, ["textStyle"]);
   });
 
   it("searches icons and fetches a glyph body", async () => {
@@ -183,7 +178,11 @@ describe("the spin MCP server", () => {
   });
   it("registers brand_draft when Studio is active and stages drafts in overlay without touching disk", async () => {
     const originalDisk = readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8");
-    const ping = await rpc.overlay.studioPing({});
+    const presenceResponse = await fetch(`${new URL(daemon.url).origin}/presence`);
+    const presenceReader = presenceResponse.body!.getReader();
+    const opened = await presenceReader.read();
+    assert(new TextDecoder().decode(opened.value).includes("event: ready"));
+    const ping = await rpc.overlay.status({});
     deepStrictEqual(ping.studioActive, true);
 
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -216,7 +215,6 @@ describe("the spin MCP server", () => {
       assert(drafted.drafted === true, `expected drafted=true, got: ${JSON.stringify(drafted)}`);
       deepStrictEqual(drafted.brand, "sample");
       deepStrictEqual(drafted.dirty, ["sample"]);
-
       const overlay = await rpc.overlay.get({});
       deepStrictEqual(overlay.open, true);
       deepStrictEqual(overlay.dirty, ["sample"]);
@@ -228,6 +226,7 @@ describe("the spin MCP server", () => {
       const afterDisk = readFileSync(join(dir, "spin", "sample", "tokens.json"), "utf8");
       deepStrictEqual(afterDisk, originalDisk);
     } finally {
+      await presenceReader.cancel().catch(() => {});
       await studioMcp.close();
     }
   });
@@ -316,5 +315,125 @@ describe("the spin MCP server", () => {
       );
     });
     assert(out.includes('"protocolVersion"'), "MCP initialize response received over stdio");
+  });
+});
+
+describe("the spin MCP server over a package design system", () => {
+  it("reports the package identity, brands, and component tag", async () => {
+    const workspace = mkdtempSync(join(import.meta.dir, ".tmp-mcp-package-"));
+    const pkg = join(workspace, "packages/orbit");
+    mkdirSync(join(pkg, "spin/amber"), { recursive: true });
+    mkdirSync(join(pkg, "spin/zebra"), { recursive: true });
+    mkdirSync(join(pkg, "spin/components/notice"), { recursive: true });
+    mkdirSync(join(workspace, "node_modules/@acme"), { recursive: true });
+    symlinkSync(pkg, join(workspace, "node_modules/@acme/orbit"), "dir");
+    symlinkSync(
+      resolve(import.meta.dir, "../../../../node_modules/@spinjs"),
+      join(workspace, "node_modules/@spinjs"),
+      "dir",
+    );
+    writeFileSync(
+      join(pkg, "package.json"),
+      JSON.stringify({
+        name: "@acme/orbit",
+        version: "0.1.0",
+        type: "module",
+        exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
+      }),
+    );
+    writeFileSync(
+      join(pkg, "spin/amber/tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#0f766e" } } }),
+    );
+    writeFileSync(
+      join(pkg, "spin/zebra/tokens.json"),
+      JSON.stringify({ $extends: "minimal", modes: ["light", "dark"], color: { primary: { $value: "#7c3aed" } } }),
+    );
+    writeFileSync(
+      join(pkg, "spin/components/notice/note.spin"),
+      '<button type="button">Orbit note</button>\n',
+    );
+    writeFileSync(
+      join(pkg, "spin/manifest.gen.ts"),
+      `import amber_tokens from "./amber/tokens.json" with { type: "json" };
+import zebra_tokens from "./zebra/tokens.json" with { type: "json" };
+
+export default {
+  root: import.meta.dirname,
+  brands: { "amber": amber_tokens, "zebra": zebra_tokens } as const,
+  specifierPrefix: "@acme/orbit",
+  componentsDirs: ["./components"] as const,
+} as const;
+`,
+    );
+    writeFileSync(
+      join(pkg, "spin/index.ts"),
+      `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./manifest.gen.ts";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+    );
+    writeFileSync(
+      join(pkg, "index.js"),
+      `import { createDesignSystem } from "@spinjs/dev/design-system";
+import manifest from "./spin/manifest.gen.js";
+
+export default createDesignSystem(manifest, { prefix: "nebula" });
+`,
+    );
+    const daemon = await startDaemon({
+      root: pkg,
+      app: createSpinApp({ root: pkg, base: "/rpc" }),
+      port: 0,
+    });
+    const rpc = createSpinClient(daemon.url);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const mcp = new Client({ name: "spin-mcp-package-test", version: "0.0.0" });
+    await Promise.all([
+      buildSpinMcpServer(rpc).connect(serverTransport),
+      mcp.connect(clientTransport),
+    ]);
+    try {
+      const projectRes = await mcp.readResource({ uri: "spin://project" });
+      const projectText =
+        (projectRes.contents[0] as { text?: string } | undefined)?.text ?? "{}";
+      const project = JSON.parse(projectText) as {
+        root: string;
+        themes: string[];
+        topology?: {
+          role?: string;
+          writable?: boolean;
+          integrationFile?: string | null;
+          designSystem?: { name?: string; external?: boolean };
+          policy?: { prefix?: string };
+        };
+      };
+      deepStrictEqual(project.root, pkg);
+      deepStrictEqual(project.themes, ["amber", "zebra"]);
+      deepStrictEqual(project.topology?.role, "design-system");
+      deepStrictEqual(project.topology?.writable, true);
+      deepStrictEqual(project.topology?.integrationFile, "spin/index.ts");
+      deepStrictEqual(project.topology?.designSystem?.name, "@acme/orbit");
+      deepStrictEqual(project.topology?.designSystem?.external, false);
+      deepStrictEqual(project.topology?.policy?.prefix, "nebula");
+
+      const listed = jsonOf(
+        await mcp.callTool({ name: "component", arguments: { action: "list" } }),
+      ) as Array<{ name: string; tags?: string[] }>;
+      const note = listed.find((entry) => entry.name === "notice/note");
+      deepStrictEqual(note?.tags, ["nebula-notice-note"]);
+
+      const themeRes = await mcp.readResource({ uri: "spin://themes/zebra" });
+      const themeText = (themeRes.contents[0] as { text?: string } | undefined)?.text;
+      deepStrictEqual(
+        themeText,
+        readFileSync(join(pkg, "spin/zebra/tokens.json"), "utf8"),
+      );
+    } finally {
+      await mcp.close();
+      daemon.close();
+      rmSync(workspace, { recursive: true, force: true });
+    }
   });
 });

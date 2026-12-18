@@ -1,7 +1,7 @@
 import { describe, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { PRIMITIVE_SHEETS } from "@spinjs/preset";
+import { PRIMITIVE_SOURCES } from "@spinjs/primitives/primitive-sources";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 
@@ -58,21 +58,12 @@ const VIRTUAL_STYLESHEETS: Readonly<Record<string, true>> = {
   "reset.css": true,
   "theme.css": true,
   "utilities.css": true,
-  "primitives.css": true,
-  "primitives/class.css": true,
 };
 
 function isVirtualStylesheet(subpath: string): boolean {
   if (VIRTUAL_STYLESHEETS[subpath] === true) return true;
-  const classSheet = /^primitives\/class\/([^/]+)\.css$/.exec(subpath);
-  if (classSheet !== null) {
-    return PRIMITIVE_SHEETS[classSheet[1] ?? ""] !== undefined;
-  }
-  const tagSheet = /^primitives\/([^/]+)\.css$/.exec(subpath);
-  if (tagSheet !== null) {
-    return PRIMITIVE_SHEETS[tagSheet[1] ?? ""] !== undefined;
-  }
-  return false;
+  const definition = /^primitives\/([^/]+)\.primitive\.ts$/.exec(subpath);
+  return definition !== null && PRIMITIVE_SOURCES[definition[1] ?? ""] !== undefined;
 }
 
 describe("docs content package mentions", () => {

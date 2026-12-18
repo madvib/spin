@@ -1,21 +1,96 @@
-/**
- * Syntax-highlighted code block with a header bar (filename or language tag)
- * and an always-available copy control.
- */
+/** Syntax-highlighted code block with header bar and copy control. */
+import { icon } from "minimal-ui/icons";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { CODE_INK, tokenizeCode } from "@spinjs/kit";
+import {
+  annotateCalls, annotateHovers, annotateTokenPaths, callSummaries, CODE_INK, CodeTip,
+  EXAMPLE_DESIGN_SYSTEM, formatExampleHtml, HOVERABLE_CLASS, hoverRangesFor, mode,
+  palette, rewriteExampleImports, spacing, theme, tokenLookup, tokenizeCode, WebGlyph,
+} from "@spinjs/kit";
+import { CATALOG } from "../shell/catalog.ts";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button } from "minimal-ui/primitives";
+
+const CALL_SUMMARIES = callSummaries(CATALOG.groups.flatMap((group) => group.entries));
 
 const COPIED_MS = 1400;
 
+const FRAME_CLASS = ui({
+  position: "relative",
+  maxWidth: "full",
+  overflow: "hidden",
+  borderRadius: tokens.radius.lg,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  boxShadow: tokens.shadow.sm,
+});
+const HEADER_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[2],
+  borderBottomWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.neutral[300],
+  backgroundColor: tokens.color.surface_raised,
+  paddingInline: tokens.spacing[3],
+  paddingBlock: tokens.spacing[1],
+});
+const LABEL_CLASS = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  minWidth: 0,
+  textStyle: "code",
+  overflowWrap: "anywhere",
+});
+const MARK_CLASS = ui({
+  flexShrink: 0,
+  width: tokens.icon.sm,
+  height: tokens.icon.sm,
+  color: tokens.color.primary,
+});
+const COPY_CLASS = cx(
+  button({ tone: "subtle", size: "xs" }),
+  ui({
+    display: "inline-flex",
+    alignItems: "center",
+    flexShrink: 0,
+    gap: tokens.spacing[1],
+    textStyle: "caption",
+    color: tokens.color.text_muted,
+    transitionProperty: "colors",
+    transitionDuration: tokens.motion.duration.fast,
+  }),
+);
+const CHECKED_ICON_CLASS = cx(icon("check", { size: "sm" }), ui({ color: tokens.color.primary }));
+const PRE_CLASS = ui({
+  maxWidth: "full",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
+  borderRadius: 0,
+  borderWidth: 0,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface,
+  padding: tokens.spacing[4],
+  textStyle: "code",
+});
+const CODE_CLASS = ui({ textStyle: "code" });
+
 export function CodeFrame(props: {
   readonly code: string;
+  readonly verbatim?: boolean;
   readonly lang?: string;
   readonly title?: string;
   readonly copy?: boolean;
   readonly class?: string;
 }): JSX.Element {
   const [copied, setCopied] = createSignal(false);
+  let preEl: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
@@ -24,23 +99,34 @@ export function CodeFrame(props: {
     const trimmed = props.code.trim();
     if (trimmed.startsWith("<")) return "html";
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
-    if (
-      trimmed.startsWith("npm ") ||
-      trimmed.startsWith("npx ") ||
-      trimmed.startsWith("bun ")
-    ) {
+    if (trimmed.startsWith("npm ") || trimmed.startsWith("npx ") || trimmed.startsWith("bun ")) {
       return "bash";
     }
     return "ts";
   };
 
-  const tokens = createMemo(() =>
-    tokenizeCode(props.code.trim(), effectiveLang()),
+  const shown = () => {
+    const raw = props.code.trim();
+    if (props.verbatim) return raw;
+    const lang = effectiveLang();
+    const text = lang === "html" || lang === "spin" ? formatExampleHtml(raw) : raw;
+    return rewriteExampleImports(text, EXAMPLE_DESIGN_SYSTEM);
+  };
+  const codeTokens = createMemo(() => tokenizeCode(shown(), effectiveLang()));
+  const resolvedTokens = createMemo(() => tokenLookup(theme(), mode(), palette(), spacing()));
+  const annotatedTokens = createMemo(() =>
+    annotateCalls(
+      annotateHovers(
+        annotateTokenPaths(codeTokens(), resolvedTokens().values, resolvedTokens().accessors),
+        hoverRangesFor(shown()),
+      ),
+      CALL_SUMMARIES,
+    ),
   );
 
   const onCopy = async () => {
     try {
-      await navigator.clipboard.writeText(props.code.trim());
+      await navigator.clipboard.writeText(shown());
       setCopied(true);
       clearTimeout(timer);
       timer = setTimeout(() => setCopied(false), COPIED_MS);
@@ -50,48 +136,60 @@ export function CodeFrame(props: {
   };
 
   const showCopy = () => props.copy ?? true;
-  const headerLabel = () => props.title ?? effectiveLang();
+  const terminal = () => effectiveLang() === "bash";
+  const headerLabel = () => props.title ?? (terminal() ? "Terminal" : effectiveLang());
+  const spinFile = () => effectiveLang() === "spin" || props.title?.endsWith(".spin");
 
   return (
-    <div
-      class={`max-w-full overflow-hidden rounded-lg border bg-surface shadow-sm ${
-        props.class ?? ""
-      }`}
-    >
-      <div class="flex items-center justify-between gap-2 border-b bg-surface-raised px-3 py-1">
-        <span class="type-caption text-muted">
-          {headerLabel()}
+    <div class={cx(FRAME_CLASS, props.class)} role="group" aria-label={headerLabel()}>
+      <div class={HEADER_CLASS}>
+        <span class={LABEL_CLASS}>
+          <Show when={spinFile()} fallback={
+            <span
+              class={cx(MARK_CLASS, terminal() ? icon("terminal", { size: "sm" }) : icon("file-code", { size: "sm" }))}
+              aria-hidden="true"
+            />
+          }>
+            <WebGlyph class={MARK_CLASS} />
+          </Show>
+          <span>{headerLabel()}</span>
         </span>
         <Show when={showCopy()}>
           <button
             type="button"
             onClick={onCopy}
-            aria-label={
-              props.title ? `Copy ${props.title}` : "Copy code snippet"
-            }
-             class="subtle s-xs inline-flex items-center gap-1 type-code text-muted transition-colors duration-fast"
+            aria-label={props.title ? `Copy ${props.title}` : "Copy code snippet"}
+            class={COPY_CLASS}
           >
             <span
-              class={
-                copied()
-                  ? "i-lucide-check icon-sm text-primary"
-                  : "i-lucide-copy icon-sm"
-              }
+              class={copied() ? CHECKED_ICON_CLASS : icon("copy", { size: "sm" })}
               aria-hidden="true"
             />
             <span>{copied() ? "Copied" : "Copy"}</span>
           </button>
         </Show>
       </div>
-      <pre class="max-w-full whitespace-pre-wrap break-words rounded-none border-0 bg-surface p-4 type-code">
-        <code>
-          <For each={tokens()}>
+      <pre
+        ref={(el) => {
+          preEl = el;
+        }}
+        class={PRE_CLASS}
+      >
+        <code class={CODE_CLASS}>
+          <For each={annotatedTokens()}>
             {(token) => (
-              <span class={CODE_INK[token.type]}>{token.value}</span>
+              <span
+                class={cx(CODE_INK[token.type], token.title !== undefined ? HOVERABLE_CLASS : "")}
+                data-hover={token.title}
+                tabIndex={token.title === undefined ? undefined : 0}
+              >
+                {token.value}
+              </span>
             )}
           </For>
         </code>
       </pre>
+      <CodeTip target={() => preEl} ink={CODE_INK} />
     </div>
   );
 }
@@ -99,15 +197,8 @@ export function CodeFrame(props: {
 export function Code(props: {
   code: string;
   class?: string;
-  lang?: "html" | "json" | "ts" | "bash" | "md" | "css";
+  lang?: "html" | "json" | "ts" | "bash" | "md" | "css" | "text";
   title?: string;
 }): JSX.Element {
-  return (
-    <CodeFrame
-      code={props.code}
-      class={props.class}
-      lang={props.lang}
-      title={props.title}
-    />
-  );
+  return <CodeFrame code={props.code} class={props.class} lang={props.lang} title={props.title} />;
 }

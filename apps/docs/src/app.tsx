@@ -1,12 +1,5 @@
-/**
- * Filesystem router with nested `_layout.tsx` support:
- * - `pages/index.tsx` is `/`
- * - `pages/docs/_layout.tsx` wraps all `/docs/**` subgroup routes in the 3-column `DocsLayout`
- * - `pages/components/_layout.tsx` wraps `/components` and `/components/:id` in `ComponentsLayout`
- * - `pages/playground.tsx` is `/playground`
- * - `pages/studio.tsx` is `/studio`
- * - `pages/[...all].tsx` is the catch-all 404 route
- */
+// Filesystem router: `_layout.tsx` wraps its directory subtree.
+import { icon } from "minimal-ui/icons";
 import { A, Navigate, Router, useLocation, useNavigate } from "@solidjs/router";
 import type { RouteDefinition, RouteSectionProps } from "@solidjs/router";
 import type { JSX } from "solid-js";
@@ -25,10 +18,14 @@ import {
 } from "@spinjs/theme";
 import { ComponentsRail, type ComponentKindFilter } from "./layouts/components-layout.tsx";
 import { DocsRail } from "./layouts/docs-layout.tsx";
-import { LEGACY_DOCS_REDIRECTS, TOP_SECTIONS } from "./shell/nav.ts";
+import { CATALOG } from "./shell/catalog.ts";
+import { docsPageContext, LEGACY_DOCS_REDIRECTS, pageTitle, TOP_SECTIONS } from "./shell/nav.ts";
 import { SearchDialog } from "./shell/search.tsx";
-import "@spinjs/components/mode-picker/examples/basic.spin";
-import "@spinjs/components/theme-picker/examples/basic.spin";
+import "@spinjs/spin/mode-picker/examples/basic.spin";
+import "@spinjs/spin/theme-picker/examples/basic.spin";
+import { cx, dvh, em, rem, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { badge, button, field } from "minimal-ui/primitives";
 
 function segmentToRoute(segment: string): string {
   if (segment.startsWith("[...")) return "*";
@@ -89,103 +86,45 @@ function buildRoutes(): RouteDefinition[] {
     }
   }
 
+  // Nested `/docs/*` redirects not in LEGACY_DOCS_REDIRECTS; the rest
+  // (including "" for `/docs` itself) derive from that single source below.
+  const docsChildRedirects: Readonly<Record<string, string>> = {
+    primitives: "/docs/primitives/overview",
+    "themes/overview": "/docs/theme/overview",
+    "themes/palettes": "/docs/theme/palettes",
+    "themes/modes": "/docs/theme/modes",
+    "themes/fonts": "/docs/theme/fonts",
+    "themes/facets": "/docs/theme/facets",
+    "themes/density": "/docs/theme/density",
+    "themes/customization": "/docs/theme/customization",
+    "themes/validation": "/docs/theme/validation",
+    "themes/reference": "/docs/theme/reference",
+    styling: "/docs/primitives/overview",
+    "styling/elements": "/docs/primitives/overview",
+    "styling/prose": "/docs/theme/long-form",
+    "styling/tailwind": "/docs/utilities/overview",
+    "styling/space": "/docs/utilities/layout",
+    "styling/color": "/docs/utilities/surfaces",
+    "styling/animation": "/docs/utilities/motion",
+    "styling/utilities": "/docs/utilities/patterns",
+    "styling/catalog": "/docs/utilities/catalog",
+    "utilities/shortcuts": "/docs/utilities/patterns",
+    "authoring/components": "/docs/components/overview",
+    "authoring/machines": "/docs/components/machines",
+  };
+
   for (const [dir, entry] of layouts) {
     if (dir === "/docs") {
+      const childRedirects: Record<string, string> = { ...docsChildRedirects };
+      for (const [from, to] of Object.entries(LEGACY_DOCS_REDIRECTS)) {
+        if (from === "/docs") childRedirects[""] = to;
+        else if (from.startsWith("/docs/")) childRedirects[from.slice("/docs/".length)] = to;
+      }
       entry.children.push(
-        { path: "", component: redirect("/docs/getting-started/overview") },
-        {
-          path: "getting-started",
-          component: redirect("/docs/getting-started/overview"),
-        },
-        { path: "primitives", component: redirect("/docs/primitives/overview") },
-        { path: "primitives/prose", component: redirect("/docs/theme/long-form") },
-        { path: "themes", component: redirect("/docs/theme/overview") },
-        { path: "themes/overview", component: redirect("/docs/theme/overview") },
-        {
-          path: "themes/palettes",
-          component: redirect("/docs/theme/palettes"),
-        },
-        { path: "themes/modes", component: redirect("/docs/theme/modes") },
-        { path: "themes/fonts", component: redirect("/docs/theme/fonts") },
-        { path: "themes/facets", component: redirect("/docs/theme/facets") },
-        { path: "themes/density", component: redirect("/docs/theme/density") },
-        {
-          path: "themes/customization",
-          component: redirect("/docs/theme/customization"),
-        },
-        {
-          path: "themes/validation",
-          component: redirect("/docs/theme/validation"),
-        },
-        {
-          path: "themes/reference",
-          component: redirect("/docs/theme/reference"),
-        },
-        {
-          path: "themes/authoring",
-          component: redirect("/docs/theme/validation"),
-        },
-        {
-          path: "themes/schema",
-          component: redirect("/docs/theme/reference"),
-        },
-        {
-          path: "themes/languages",
-          component: redirect("/docs/theme/overview"),
-        },
-        {
-          path: "themes/styles",
-          component: redirect("/docs/theme/customization"),
-        },
-        {
-          path: "styling",
-          component: redirect("/docs/primitives/overview"),
-        },
-        {
-          path: "styling/elements",
-          component: redirect("/docs/primitives/overview"),
-        },
-        {
-          path: "styling/prose",
-          component: redirect("/docs/theme/long-form"),
-        },
-        {
-          path: "styling/tailwind",
-          component: redirect("/docs/utilities/overview"),
-        },
-        {
-          path: "styling/space",
-          component: redirect("/docs/utilities/layout"),
-        },
-        {
-          path: "styling/color",
-          component: redirect("/docs/utilities/surfaces"),
-        },
-        {
-          path: "styling/animation",
-          component: redirect("/docs/utilities/motion"),
-        },
-        {
-          path: "styling/utilities",
-          component: redirect("/docs/utilities/shortcuts"),
-        },
-        {
-          path: "styling/catalog",
-          component: redirect("/docs/utilities/catalog"),
-        },
-        {
-          path: "authoring",
-          component: redirect("/docs/components/overview"),
-        },
-        {
-          path: "authoring/components",
-          component: redirect("/docs/components/overview"),
-        },
-        {
-          path: "authoring/machines",
-          component: redirect("/docs/components/machines"),
-        },
-        { path: "tooling", component: redirect("/docs/tooling/lints") },
+        ...Object.entries(childRedirects).map(([path, to]) => ({
+          path,
+          component: redirect(to),
+        })),
       );
     }
     flat.push({
@@ -205,11 +144,119 @@ function buildRoutes(): RouteDefinition[] {
 
 const ROUTES: RouteDefinition[] = buildRoutes();
 
+/** `index.html` carries the home page's title; keep it before a route replaces it. */
+const HOME_TITLE = typeof document === "undefined" ? "Spin" : document.title;
+
+function routeTitle(pathname: string): string {
+  const path = pathname.replace(/\/+$/, "");
+  if (!path) return HOME_TITLE;
+  const prefix = "/components/";
+  if (path.startsWith(prefix)) {
+    const id = path.slice(prefix.length);
+    return pageTitle(CATALOG.docsEntryFor(CATALOG.docsAliasFor(id) ?? id)?.title ?? "Not Found");
+  }
+  const page = docsPageContext(path).current ?? TOP_SECTIONS.find(({ href }) => href === path);
+  return pageTitle(page?.title ?? "Not Found");
+}
+
 function activePrimary(): string {
   const name = theme();
-  const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.editorial;
+  const doc = isDesignLanguage(name) ? designLanguages[name] : designLanguages.minimal;
   const value = resolveTheme(doc, "light").values["color.primary"];
   return typeof value === "string" ? value : "";
+}
+
+function WorkWithMeLink(): JSX.Element {
+  return (
+    <a
+      href="https://micahcotton.com"
+      target="_blank"
+      rel="noreferrer"
+      class={cx(
+        button({ tone: "subtle", size: "sm" }),
+        ui({
+          height: tokens.height.control_sm,
+          paddingInline: tokens.spacing[2],
+          whiteSpace: "nowrap",
+          textDecorationLine: "none",
+          color: tokens.color.text_muted,
+          transitionProperty: "colors",
+          states: { hover: { color: tokens.color.primary } },
+        }),
+      )}
+    >
+      Work with me
+    </a>
+  );
+}
+
+function GitHubLink(props: { title?: string }): JSX.Element {
+  return (
+    <a
+      href="https://github.com/madvib/spin"
+      target="_blank"
+      rel="noreferrer"
+      role="button"
+      aria-label="Spin on GitHub"
+      title={props.title}
+      class={cx(
+        button({ tone: "subtle", size: "sm" }),
+        ui({
+          height: tokens.height.control_sm,
+          width: tokens.height.control_sm,
+          padding: 0,
+        }),
+      )}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class={ui({ width: tokens.spacing[4], height: tokens.spacing[4], flexShrink: 0 })}
+        width="16"
+        height="16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+      </svg>
+    </a>
+  );
+}
+
+function SectionLink(props: {
+  section: (typeof TOP_SECTIONS)[number];
+  onClick?: () => void;
+}): JSX.Element {
+  const location = useLocation();
+  const active = () =>
+    props.section.active.some(
+      (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
+    );
+  return (
+    <A
+      href={props.section.href}
+      onClick={props.onClick}
+      class={cx(
+        ui({
+          display: "block",
+          borderRadius: tokens.radius.sm,
+          paddingInline: tokens.spacing[3],
+          paddingBlock: tokens.spacing[1],
+          textStyle: "label",
+          textDecorationLine: "none",
+          transitionProperty: "colors",
+          transitionDuration: tokens.motion.duration.fast,
+        }),
+        active()
+          ? ui({
+              backgroundColor: tokens.color.surface_raised,
+              color: tokens.color.primary,
+            })
+          : ui({ color: tokens.color.text_muted }),
+      )}
+    >
+      {props.section.title}
+    </A>
+  );
 }
 
 function TopNav(props: {
@@ -218,81 +265,132 @@ function TopNav(props: {
   onToggleMobileNav: () => void;
 }): JSX.Element {
   const location = useLocation();
-  const current = (prefixes: readonly string[]): boolean =>
-    prefixes.some(
-      (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
-    );
   const isHome = () => location.pathname === "/" && !props.mobileNavOpen;
   return (
     <header
-      class={`shrink-0 z-dropdown flex h-[3.5rem] items-center justify-between gap-2 border-b px-4 md:gap-4 md:px-6 ${
-        isHome() ? "border-transparent bg-transparent" : "border bg-surface"
-      }`}
+      class={cx(
+        ui({
+          flexShrink: 0,
+          zIndex: tokens.z_index.dropdown,
+          display: "flex",
+          height: rem(3.5),
+          alignItems: "center",
+          justifyContent: "between",
+          gap: { base: tokens.spacing[2], md: tokens.spacing[4] },
+          borderBottomWidth: tokens.border.width,
+          borderStyle: "solid",
+          paddingInline: { base: tokens.spacing[4], md: tokens.spacing[6] },
+        }),
+        isHome()
+          ? ui({ borderColor: "transparent", backgroundColor: "transparent" })
+          : ui({
+              borderColor: tokens.color.neutral[300],
+              backgroundColor: tokens.color.surface,
+            }),
+      )}
     >
-      <div class="flex min-w-0 items-center gap-4">
-        <div class="flex shrink-0 items-center gap-2">
-          <A href="/" end class="shrink-0 no-underline" aria-label="spin home">
+      <div
+        class={ui({ display: "flex", minWidth: 0, alignItems: "center", gap: tokens.spacing[4] })}
+      >
+        <div
+          class={ui({
+            display: "flex",
+            flexShrink: 0,
+            alignItems: "center",
+            gap: tokens.spacing[2],
+          })}
+        >
+          <A
+            href="/"
+            end
+            class={ui({ flexShrink: 0, color: tokens.color.text, textDecorationLine: "none" })}
+            aria-label="spin home"
+          >
             <Logo size="md" />
           </A>
-          <badge class="s-sm badge-accent-muted">alpha</badge>
+          <span
+            class={ui({
+              textStyle: "caption-emphasized",
+              color: tokens.color.accent,
+              flexShrink: 0,
+            })}
+          >
+            alpha
+          </span>
         </div>
-        <nav class="hidden items-center gap-1 md:flex" aria-label="sections">
+        <nav
+          class={ui({
+            display: { base: "none", md: "flex" },
+            alignItems: "center",
+            gap: tokens.spacing[1],
+          })}
+          aria-label="sections"
+        >
           <For each={TOP_SECTIONS}>
-            {(section) => (
-              <A
-                href={section.href}
-                class={`block rounded-sm px-3 py-1 type-label no-underline transition-colors duration-fast ${
-                  current(section.active) ? "bg-surface-raised text-primary" : "text-muted"
-                }`}
-              >
-                {section.title}
-              </A>
-            )}
+            {(section) => <SectionLink section={section} />}
           </For>
         </nav>
       </div>
-      <div class="hidden shrink-0 items-center gap-2 md:flex">
+      <div
+        class={ui({
+          display: { base: "none", md: "flex" },
+          flexShrink: 0,
+          alignItems: "center",
+          gap: tokens.spacing[2],
+        })}
+      >
         <button
           type="button"
           onClick={props.onOpenSearch}
           aria-label="Search documentation"
-          class="subtle s-sm inline-flex items-center gap-3 text-muted transition-colors"
+          class={cx(
+            button({ tone: "subtle", size: "sm" }),
+            ui({
+              height: tokens.height.control_sm,
+              paddingBlock: 0,
+              whiteSpace: "nowrap",
+              gap: tokens.spacing[3],
+              color: tokens.color.text_muted,
+              transitionProperty: "colors",
+            }),
+          )}
         >
-          <span class="i-lucide-search icon-sm shrink-0" aria-hidden="true" />
+          <span
+            class={cx(
+              icon("search", { size: "sm" }),
+              ui({
+                display: "inline-block",
+                verticalAlign: em(-0.125),
+                fontSize: tokens.icon.sm,
+                flexShrink: 0,
+              }),
+            )}
+            aria-hidden="true"
+          />
           <span>Search</span>
           <kbd>⌘K</kbd>
         </button>
         <ThemePicker />
-        <a
-          href="https://github.com/madvib/spin"
-          target="_blank"
-          rel="noreferrer"
-          role="button"
-          aria-label="Spin on GitHub"
-          title="View source on GitHub"
-          class="ghost icon s-sm"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            class="w-4 h-4 shrink-0"
-            width="16"
-            height="16"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-          </svg>
-        </a>
+        <WorkWithMeLink />
+        <GitHubLink title="View source on GitHub" />
       </div>
       <button
         type="button"
         onClick={props.onToggleMobileNav}
         aria-expanded={props.mobileNavOpen}
         aria-label="Toggle navigation menu"
-        class="bare inline-flex h-8 w-8 items-center justify-center rounded-md border bg-surface p-0 transition-colors hover:bg-surface-raised md:hidden"
+        class={cx(
+          button({ tone: "subtle", size: "sm" }),
+          ui({
+            display: { base: "inline-flex", md: "none" },
+            height: tokens.height.control_sm,
+            width: tokens.height.control_sm,
+            padding: 0,
+          }),
+        )}
       >
         <span
-          class={props.mobileNavOpen ? "i-lucide-x icon-sm" : "i-lucide-menu icon-sm"}
+          class={props.mobileNavOpen ? icon("close") : icon("menu")}
           aria-hidden="true"
         />
       </button>
@@ -331,6 +429,10 @@ function Layout(props: RouteSectionProps): JSX.Element {
   });
 
   createEffect(() => {
+    document.title = routeTitle(location.pathname);
+  });
+
+  createEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -352,15 +454,20 @@ function Layout(props: RouteSectionProps): JSX.Element {
     }
     const activeMode = mode() === "dark" ? "dark" : "light";
     const rules: string[] = [];
-    for (const [name, doc] of Object.entries(designLanguages)) {
-      const { tree } = validateTheme(JSON.stringify(doc));
-      if (tree === undefined) continue;
-      const modes = themeModes(doc as never);
-      const swatchMode = modes.includes(activeMode) ? activeMode : (modes[0] ?? "light");
-      const decl = (path: string, prop: string): string => {
+    const declFor =
+      (tree: unknown, swatchMode: string) =>
+      (path: string, prop: string): string => {
         const value = tokenValue(tree, swatchMode, path);
         return value === undefined ? "" : `${prop}: ${value};`;
       };
+    const swatchModeFor = (doc: never): string => {
+      const modes = themeModes(doc);
+      return modes.includes(activeMode) ? activeMode : (modes[0] ?? "light");
+    };
+    for (const [name, doc] of Object.entries(designLanguages)) {
+      const { tree } = validateTheme(JSON.stringify(doc));
+      if (tree === undefined) continue;
+      const decl = declFor(tree, swatchModeFor(doc as never));
       rules.push(
         `[data-swatch-theme="${name}"] { ${decl("color.surface", "--color-surface")} ${decl("color.primary", "--color-primary")} ${decl("color.accent", "--color-accent")} ${decl("color.on-primary", "--color-on-primary")} ${decl("color.text", "--color-text")} ${decl("color.border", "--color-border")} }`,
       );
@@ -368,12 +475,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
     for (const [name, doc] of Object.entries(demoPalettes)) {
       const parsed = parseTokens(doc);
       if (!parsed.ok) continue;
-      const modes = themeModes(doc as never);
-      const swatchMode = modes.includes(activeMode) ? activeMode : (modes[0] ?? "light");
-      const decl = (path: string, prop: string): string => {
-        const value = tokenValue(parsed.tree, swatchMode, path);
-        return value === undefined ? "" : `${prop}: ${value};`;
-      };
+      const decl = declFor(parsed.tree, swatchModeFor(doc as never));
       rules.push(
         `[data-swatch-palette="${name}"] { ${decl("color.surface", "--color-surface")} ${decl("color.primary", "--color-primary")} ${decl("color.accent", "--color-accent")} }`,
       );
@@ -388,7 +490,15 @@ function Layout(props: RouteSectionProps): JSX.Element {
   };
 
   return (
-    <div class="flex h-dvh flex-col overflow-hidden bg-surface">
+    <div
+      class={ui({
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        height: dvh(100),
+        backgroundColor: tokens.color.surface,
+      })}
+    >
       <BrandFavicon getPrimary={activePrimary} />
       <SearchDialog
         open={searchOpen()}
@@ -400,63 +510,86 @@ function Layout(props: RouteSectionProps): JSX.Element {
         mobileNavOpen={mobileNavOpen()}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
       />
-      <div class="relative min-h-0 flex-1">
+      <div class={ui({ position: "relative", minHeight: 0, flex: 1 })}>
         <Show when={mobileNavOpen()}>
           <nav
             aria-label="Mobile navigation"
-            class="absolute inset-0 z-modal flex flex-col gap-4 overflow-y-auto bg-surface px-4 py-4 md:hidden"
+            class={ui({
+              position: "absolute",
+              inset: 0,
+              zIndex: tokens.z_index.modal,
+              display: { base: "flex", md: "none" },
+              flexDirection: "column",
+              gap: tokens.spacing[4],
+              overflowY: "auto",
+              scrollbarWidth: "none",
+              backgroundColor: tokens.color.surface,
+              paddingInline: tokens.spacing[4],
+              paddingBlock: tokens.spacing[4],
+            })}
           >
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "between",
+                gap: tokens.spacing[2],
+                borderBottomWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.neutral[300],
+                paddingBottom: tokens.spacing[3],
+              })}
+            >
               <button
                 type="button"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setSearchOpen(true);
                 }}
-                class="subtle s-xs inline-flex flex-1 items-center gap-2 type-code text-muted transition-colors"
+                class={cx(
+                  button({ tone: "subtle", size: "sm" }),
+                  ui({
+                    height: tokens.height.control_sm,
+                    paddingBlock: 0,
+                    flex: 1,
+                    gap: tokens.spacing[2],
+                    color: tokens.color.text_muted,
+                    transitionProperty: "colors",
+                  }),
+                )}
               >
-                <span class="i-lucide-search icon-sm" aria-hidden="true" />
+                <span
+                  class={cx(
+                    icon("search", { size: "sm" }),
+                    ui({
+                      display: "inline-block",
+                      verticalAlign: em(-0.125),
+                      fontSize: tokens.icon.sm,
+                    }),
+                  )}
+                  aria-hidden="true"
+                />
                 <span>Search...</span>
               </button>
-              <ThemePicker />
-              <a
-                href="https://github.com/madvib/spin"
-                target="_blank"
-                rel="noreferrer"
-                role="button"
-                aria-label="Spin on GitHub"
-                class="ghost icon s-sm"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  class="w-4 h-4 shrink-0"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-                </svg>
-              </a>
+              <ThemePicker id="docs-mobile-appearance" />
+              <WorkWithMeLink />
+              <GitHubLink />
             </div>
-            <div class="flex flex-wrap gap-1 border-b pb-3">
+            <div
+              class={ui({
+                display: "flex",
+                flexWrap: "wrap",
+                gap: tokens.spacing[1],
+                borderBottomWidth: tokens.border.width,
+                borderStyle: "solid",
+                borderColor: tokens.color.neutral[300],
+                paddingBottom: tokens.spacing[3],
+              })}
+            >
               <For each={TOP_SECTIONS}>
                 {(section) => (
-                  <A
-                    href={section.href}
-                    onClick={() => setMobileNavOpen(false)}
-                    class={`block rounded-sm px-3 py-1 type-label no-underline transition-colors duration-fast ${
-                      section.active.some(
-                        (prefix) =>
-                          location.pathname === prefix ||
-                          location.pathname.startsWith(`${prefix}/`),
-                      )
-                        ? "bg-surface-raised text-primary"
-                        : "text-muted"
-                    }`}
-                  >
-                    {section.title}
-                  </A>
+                  <SectionLink section={section} onClick={() => setMobileNavOpen(false)} />
                 )}
               </For>
             </div>
@@ -464,14 +597,14 @@ function Layout(props: RouteSectionProps): JSX.Element {
               when={location.pathname.startsWith("/components")}
               fallback={<DocsRail onSelect={() => setMobileNavOpen(false)} />}
             >
-              <div class="flex flex-col gap-3">
+              <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[3] })}>
                 <input
                   type="search"
                   placeholder="Filter components..."
                   value={mobileCompQuery()}
                   onInput={(event) => setMobileCompQuery(event.currentTarget.value)}
                   aria-label="filter components"
-                  class="s-sm w-full"
+                  class={cx(field({ size: "sm" }), ui({ width: "full" }))}
                 />
                 <ComponentsRail
                   filter={mobileCompQuery()}
@@ -484,7 +617,7 @@ function Layout(props: RouteSectionProps): JSX.Element {
           </nav>
         </Show>
 
-        <div class="h-full overflow-y-auto">{props.children}</div>
+        <div class={ui({ height: "full", overflowY: "auto" })}>{props.children}</div>
       </div>
     </div>
   );

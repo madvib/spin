@@ -1,6 +1,8 @@
+import "playground-ui/components";
 import { render } from "solid-js/web";
-import { SUBJECT_HTML, type Subject } from "../shared.ts";
+import App from "./subjects/Styles.tsx";
 
-export function mount(root: HTMLElement, subject: Subject = "fieldset"): () => void {
-  return render(() => <div innerHTML={SUBJECT_HTML[subject]} />, root);
+export function mount(root: HTMLElement): () => void {
+  root.replaceChildren();
+  return render(() => <App />, root);
 }

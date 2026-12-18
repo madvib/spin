@@ -19,14 +19,14 @@
       "bun-types"
     ],
     "paths": {
-      "@spinjs/components": [
-        "../../packages/components/src/index.ts"
+      "@spinjs/spin": [
+        "../../packages/runtime/src/index.ts"
       ],
-      "@spinjs/components/*": [
-        "../../packages/components/src/*"
+      "@spinjs/spin/*": [
+        "../../packages/runtime/src/*"
       ],
-      "@spinjs/components/examples": [
-        "../../packages/components/src/examples.ts"
+      "@spinjs/spin/examples": [
+        "../../packages/runtime/src/examples.ts"
       ],
       "@spinjs/kit": [
         "../../internal/kit/src/index.ts"
@@ -34,17 +34,8 @@
       "@spinjs/dev/examples": [
         "../../packages/dev/src/examples/index.ts"
       ],
-      "@spinjs/preset": [
-        "../../packages/preset/src/index.ts"
-      ],
-      "@spinjs/animation": [
-        "../../packages/preset/src/animation/index.ts"
-      ],
-      "@spinjs/dev/vite": [
+      "@spinjs/dev/plugin": [
         "../../packages/dev/src/plugin/plugin.ts"
-      ],
-      "@spinjs/dev/preset": [
-        "../../packages/dev/src/preset.ts"
       ],
       "@spinjs/theme": [
         "../../packages/theme/src/index.ts"
@@ -58,11 +49,8 @@
       "@spin/check": [
         "../../internal/check/harness.ts"
       ],
-      "@spinjs/preset/elements": [
-        "../../packages/preset/src/elements.d.ts"
-      ],
-      "@spinjs/preset/elements/solid": [
-        "../../packages/preset/src/elements-solid.d.ts"
+      "@spinjs/build/*": [
+        "../../packages/build/src/*"
       ],
       "@spinjs/build": [
         "../../packages/build/src/index.ts"

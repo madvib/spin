@@ -1,32 +1,40 @@
-/**
- * @spinjs/api — transport for module-owned procedures.
- *
- * Each module owns its contract and its handler (`themeContract` /
- * `themeRouter` live in `@spinjs/theme` because the theme implements them;
- * `projectContract` lives here because the wire shape of a project is the
- * daemon's, while the operations over one live in `@spinjs/project`).
- * This package owns nothing procedural: it mounts routers on handlers,
- * builds the typed client the studio and CLI use, and names the daemon's
- * single router. Transport, not definition.
- */
+/** @spinjs/api — transport only: mounts module-owned routers, builds clients. */
 
+import { randomUUID } from "node:crypto";
 import { RPCLink } from "@orpc/client/fetch";
 import { createORPCClient } from "@orpc/client";
 import { RPCHandler } from "@orpc/server/fetch";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createSpinClient, type SpinClient } from "./client.ts";
-import { setProjectRoot } from "@spinjs/server/procedures";
-import { OVERLAY_SCRIPT } from "@spinjs/server";
+import {
+  fontsRouter,
+  hoverRouter,
+  iconsRouter,
+  issuesRouter,
+  overlayRouter,
+  projectRouter,
+  setProjectRoot,
+} from "@spinjs/server/procedures";
+import { OVERLAY_SCRIPT, STUDIO_SESSION_PROTOCOL, canonicalProjectRoot } from "@spinjs/server";
 import { themeRouter } from "@spinjs/theme";
-import { presetRouter } from "@spinjs/preset";
-import { overlayRouter } from "@spinjs/server/procedures";
-import { projectRouter } from "@spinjs/server/procedures";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
+import { presetRouter } from "./preset-contract.ts";
 import { previewRouter } from "./preview-procedures.ts";
-import { fontsRouter } from "@spinjs/server/procedures";
-import { iconsRouter } from "@spinjs/server/procedures";
-import { issuesRouter } from "@spinjs/server/procedures";
 import { findingsRouter } from "./findings-procedures.ts";
 import { componentsRouter } from "./components-procedures.ts";
+import { readIssues, resolveProjectComponents, workbenchIssue } from "@spinjs/server/project";
+import { compileProjectSnapshot } from "../workbench/compile.ts";
+import { workbenchHost } from "../workbench/host.ts";
+import {
+  createWorkbenchSnapshotStore,
+  type WorkbenchSnapshotStore,
+} from "../workbench/snapshot.ts";
+
+installNativeOxcParser();
+
+/** Standalone RPC mount; the dev mount (`/__spin/rpc`) sits beside dev assets. */
+const RPC_PATH = "/rpc";
+const DEFAULT_BASE = "/__spin/rpc";
 
 export { themeRouter } from "@spinjs/theme";
 export { projectRouter, setProjectRoot } from "@spinjs/server/procedures";
@@ -35,29 +43,24 @@ export { previewContract } from "./preview-procedures.ts";
 export { projectContract } from "@spinjs/server/procedures";
 export { themeContract } from "@spinjs/theme";
 
-export { presetContract, presetRouter } from "@spinjs/preset";
+export { presetContract, presetRouter } from "./preset-contract.ts";
 export { overlayContract, overlayRouter } from "@spinjs/server/procedures";
 export { componentsRouter } from "./components-procedures.ts";
 export { componentsContract } from "./components-contract.ts";
 export { fontsContract, fontsRouter } from "@spinjs/server/procedures";
 export { iconsContract, iconsRouter } from "@spinjs/server/procedures";
 export { issuesContract, issuesRouter } from "@spinjs/server/procedures";
+export { hoverContract, hoverRouter } from "@spinjs/server/procedures";
 export { findingsContract, findingsRouter } from "./findings-procedures.ts";
 export { createSpinClient, type SpinClient } from "./client.ts";
 
-/**
- * A client that calls the procedures in-process, against a project root.
- *
- * The CLI and `spin mcp` run beside the project they act on: no daemon, no
- * port, no second process. The router handles the call through the same
- * handler the daemon serves, with the project root set for this call.
- */
+/** In-process client: the same handler, no daemon or port. */
 export function createInProcessSpinClient(root?: string): SpinClient {
   if (root !== undefined) setProjectRoot(root);
   const link = new RPCLink({
-    url: "http://localhost/rpc",
+    url: `http://localhost${RPC_PATH}`,
     fetch: async (req: Request, init: RequestInit) =>
-      (await handleApiRequest(new Request(req, init), { prefix: "/rpc" })).response,
+      (await handleApiRequest(new Request(req, init), { prefix: RPC_PATH })).response,
   });
   return createORPCClient(link);
 }
@@ -85,6 +88,7 @@ export const router = {
   ...iconsRouter,
   ...issuesRouter,
   ...findingsRouter,
+  ...hoverRouter,
 };
 
 export const rpcHandler = new RPCHandler(router);
@@ -99,7 +103,7 @@ export async function handleApiRequest(
   options?: { prefix?: `/${string}`; context?: unknown },
 ): Promise<{ matched: boolean; response: Response }> {
   const { matched, response } = await rpcHandler.handle(request, {
-    prefix: options?.prefix ?? "/rpc",
+    prefix: options?.prefix ?? RPC_PATH,
     ...(options?.context !== undefined ? { context: options.context as never } : {}),
   });
   if (matched) return { matched: true, response };
@@ -127,29 +131,32 @@ interface ServerResponse {
   statusCode: number;
   setHeader: (name: string, value: string) => void;
   end: (chunk?: Uint8Array) => void;
+  write?: (chunk: Uint8Array) => void;
+  on?: (event: string, listener: () => void) => void;
+  destroyed?: boolean;
+  writableEnded?: boolean;
 }
 
-/**
- * Mount the app on a dev server's middleware stack.
- *
- * Curried on the project root so the app config reads as one line:
- * `mount: mountSpinApp(root)`. `options.base` moves the RPC mount and its
- * sibling Studio assets together. The returned host matches the plugin's
- * `mount` option. Same origin, so no CORS handlers: the split that needed
- * them — studio on one port, daemon on another — is gone.
- */
+/** Mount on a dev server (`mountSpinApp(root)`); same origin, so no CORS. */
 export function mountSpinApp(
   root: string,
-  options?: { studioDir?: string; base?: `/${string}` },
+  options?: {
+    studioDir?: string;
+    base?: `/${string}`;
+    sessionId?: string;
+    workbench?: WorkbenchSnapshotStore;
+  },
 ): (host: { server: unknown; root: string }) => void {
   const resolveRoot = (fallback: string): string => root || fallback;
   return ({ server, root: fallback }) => {
-    const base = options?.base ?? "/__spin/rpc";
+    const base = options?.base ?? DEFAULT_BASE;
     const sideRoot = base.replace(/\/rpc$/, "");
     const app = createSpinApp({
       root: resolveRoot(fallback),
       base,
+      ...(options?.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(options?.studioDir === undefined ? {} : { studioDir: options.studioDir }),
+      ...(options?.workbench === undefined ? {} : { workbench: options.workbench }),
     });
     const middlewares = (server as MiddlewareHost).middlewares;
     middlewares.use((req, res, next) => {
@@ -159,9 +166,12 @@ export function mountSpinApp(
       void (async () => {
         const parts: BlobPart[] = [];
         for await (const chunk of req) parts.push(chunk as BlobPart);
+        const abort = new AbortController();
+        res.on?.("close", () => abort.abort());
         const request = new Request(new URL(url, "http://localhost"), {
           method: req.method ?? "GET",
           headers: req.headers as unknown as HeadersInit,
+          signal: abort.signal,
           ...(req.method !== "GET" && req.method !== "HEAD" && parts.length > 0
             ? { body: new Blob(parts) }
             : {}),
@@ -169,11 +179,31 @@ export function mountSpinApp(
         const response = await app.fetch(request);
         res.statusCode = response.status;
         response.headers.forEach((value: string, name: string) => res.setHeader(name, value));
-        res.end(new Uint8Array(await response.arrayBuffer()));
+        if (response.body === null || typeof res.write !== "function") {
+          res.end(new Uint8Array(await response.arrayBuffer()));
+          return;
+        }
+        const reader = response.body.getReader();
+        let closed = false;
+        const finish = (): void => {
+          if (closed) return;
+          closed = true;
+          abort.abort();
+          void reader.cancel().catch(() => {});
+        };
+        res.on?.("close", finish);
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done || closed) break;
+            if (value !== undefined) res.write(value);
+          }
+        } finally {
+          closed = true;
+          if (!res.writableEnded && !res.destroyed) res.end();
+        }
       })().catch((error: unknown) => {
-        // The mount swallows what the app throws: name the procedure path
-        // and the message server-side, so a 500 in the browser has a cause
-        // in the dev log instead of a silent empty body.
+        // Swallowed errors must still leave a cause in the dev log.
         console.error(`[spin] ${url} failed:`, error instanceof Error ? error.message : error);
         res.statusCode = 500;
         res.end();
@@ -182,12 +212,34 @@ export function mountSpinApp(
   };
 }
 
-const EMBEDDABLE_STUDIO_HEADERS = {
-  "access-control-allow-origin": "*",
-  "cross-origin-opener-policy": "same-origin",
-  "cross-origin-embedder-policy": "require-corp",
-  "cross-origin-resource-policy": "cross-origin",
-} as const;
+const STUDIO_MIME: Record<string, string> = {
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".html": "text/html",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
+
+async function readStudioFile(
+  dir: string,
+  rel: string,
+): Promise<{ body: Uint8Array<ArrayBuffer>; type: string } | undefined> {
+  const parts = rel.split("/").filter((part) => part !== "");
+  if (parts.length === 0 || parts.some((part) => part === "." || part === "..")) return undefined;
+  const { readFile, stat } = process.getBuiltinModule("node:fs/promises");
+  const { join } = process.getBuiltinModule("node:path");
+  const path = join(dir, ...parts);
+  try {
+    if (!(await stat(path)).isFile()) return undefined;
+    return {
+      body: (await readFile(path)) as Uint8Array<ArrayBuffer>,
+      type: STUDIO_MIME[path.slice(path.lastIndexOf("."))] ?? "application/octet-stream",
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 /** Options for the app the dev server mounts. */
 export interface SpinAppOptions {
@@ -195,43 +247,24 @@ export interface SpinAppOptions {
   readonly root: string;
   /** Where the procedures live. `/__spin/rpc` in dev, `/rpc` standalone. */
   readonly base?: `/${string}`;
-  /**
-   * The studio's built bundle, served beside the procedures. Defaults to
-   * the shipped bundle — `packages/dev/dist/studio` in a published
-   * install, `apps/studio/dist` in this checkout — and absent when neither
-   * is built, where the mount skips it rather than failing the server.
-   */
+  /** Studio bundle dir; absent bundle skips serving rather than failing. */
   readonly studioDir?: string;
+  /** Identity of the serving Studio session, when discovery should expose it. */
+  readonly sessionId?: string;
+  /** Snapshot store shared with the plugin's inspection publisher. */
+  readonly workbench?: WorkbenchSnapshotStore;
 }
 
-/**
- * The studio's built bundle, when one is present.
- *
- * A published install carries it beside the procedures
- * (`packages/dev/dist/studio`); this checkout builds it at
- * `apps/studio/dist`. Either path with an `index.html` wins — an explicit
- * `studioDir` still overrides both.
- */
+/** The bundled studio (`dist/studio`, or this checkout's `apps/studio/dist`), when built. */
 export function defaultStudioDir(moduleUrl: string = import.meta.url): string | undefined {
-  // Sync on purpose: `createSpinApp` builds the Hono app inline, and the
-  // probe is two existence checks on paths that are usually absent. An
-  // async default would push asynchrony into every dev-server mount.
+  // Sync on purpose: `createSpinApp` builds the Hono app inline.
   const { existsSync } = process.getBuiltinModule("node:fs");
   const { dirname, join } = process.getBuiltinModule("node:path");
   const { fileURLToPath } = process.getBuiltinModule("node:url");
   const { createRequire } = process.getBuiltinModule("node:module");
   const here = dirname(fileURLToPath(moduleUrl));
-  const candidates: string[] = [
-    // Published `@spinjs/dev` bundles flat chunks directly into `dist/`,
-    // while `src/api/index.ts` and nested `dist/api/index.js` sit one level
-    // deeper. Check both relative shapes before walking up the workspace.
-    join(here, "studio"),
-    join(here, "..", "studio"),
-  ];
-  // This checkout builds the studio beside the packages, not inside them.
-  // Also check `dist/studio` beside `@spinjs/dev/package.json` so a
-  // published install always resolves its bundled studio regardless of
-  // where the calling chunk was emitted.
+  // Flat `dist/` chunks and one-level-deeper layouts both occur.
+  const candidates: string[] = [join(here, "studio"), join(here, "..", "studio")];
   try {
     let dir = dirname(createRequire(moduleUrl).resolve("@spinjs/dev/package.json"));
     candidates.push(join(dir, "dist", "studio"));
@@ -246,7 +279,7 @@ export function defaultStudioDir(moduleUrl: string = import.meta.url): string | 
   }
   for (const candidate of candidates) {
     try {
-      if (existsSync(join(candidate, "index.html"))) return candidate;
+      if (existsSync(join(candidate, "workbench", "workbench.js"))) return candidate;
     } catch {
       // Missing bundle: try the next candidate.
     }
@@ -254,29 +287,18 @@ export function defaultStudioDir(moduleUrl: string = import.meta.url): string | 
   return undefined;
 }
 
-/**
- * The app a dev server mounts: every procedure under the base path, the
- * studio bundle beside it when one is built.
- *
- * One Hono app, every host — the standalone daemon mounts this same app,
- * so dev and `spin studio` never drift. No CORS: the app, the API, and the
- * studio are one origin, and the handlers that echoed loopback origins are
- * gone with the split.
- */
+/** One Hono app for every host: procedures under `base`, studio beside it. */
 export function createSpinApp(options: SpinAppOptions): Hono {
-  // The base IS the RPC mount path: `/__spin/rpc` in dev, `/rpc`
-  // standalone. One string, so the app and the client that dials it can
-  // never disagree about where the procedures live.
-  const base = options.base ?? "/__spin/rpc";
+  // Invariant: `base` is the sole RPC mount string; no `basePath` (the
+  // outer app routes at `base`, so composing would prefix twice).
+  const base = options.base ?? DEFAULT_BASE;
+  const studioSessionId = options.sessionId ?? randomUUID();
+  const identityRoot = canonicalProjectRoot(options.root);
+  let activeStudioPages = 0;
   setProjectRoot(options.root);
-  // No `basePath` here: the outer app routes this app at `base`, and
-  // composing the two would prefix every procedure twice.
   const app = new Hono();
-  // Cross-origin, loopback only: standalone studio-dev POSTs the overlay
-  // from a second server on another port. Mounted, everything is one
-  // origin and this never fires. A wildcard would let any page call
-  // procedures that write to disk; the browser is the only client that
-  // sends a forged Origin it does not own, and loopback is this machine.
+  // Invariant: cross-origin only from loopback — a wildcard would let any
+  // page call disk-writing procedures.
   app.use("/*", async (c, next) => {
     await next();
     const origin = c.req.header("origin") ?? "";
@@ -301,6 +323,11 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   app.all("/*", async (c) => {
     const { matched, response } = await rpcHandler.handle(c.req.raw, {
       prefix: base,
+      context: {
+        request: c.req.raw,
+        studioActive: () => activeStudioPages > 0,
+        studioSessionId,
+      },
     });
     return matched ? response : c.notFound();
   });
@@ -308,85 +335,211 @@ export function createSpinApp(options: SpinAppOptions): Hono {
   // `basePath` prefixes every route of the inner one: the badge and the
   // studio bundle sit next to the RPC mount, not under it.
   const outer = new Hono();
+  outer.use("/*", async (c, next) => {
+    await next();
+    const origin = c.req.header("origin") ?? "";
+    if (origin === "") return;
+    try {
+      const { hostname } = new URL(origin);
+      if (
+        hostname === "localhost" ||
+        hostname === "127.0.0.1" ||
+        hostname === "::1" ||
+        hostname === "[::1]"
+      ) {
+        c.res.headers.set("access-control-allow-origin", origin);
+        c.res.headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+        c.res.headers.set("access-control-allow-headers", "content-type");
+      }
+    } catch {
+      // Not a URL, not our caller.
+    }
+  });
   outer.route(base, app);
   const sideRoot = base.replace(/\/rpc$/, "");
-  // The unsaved-changes badge the plugin injects into the user's app in
-  // dev. A static module, not a procedure: it polls `overlay.get` and
-  // toggles a fixed-position tag, so unsaved work is visible outside the
-  // studio. Served from here so the badge and the state it reads are one
-  // origin by construction.
+  outer.get(`${sideRoot}/session`, (c) => {
+    c.header("cache-control", "no-store");
+    return c.json({
+      protocol: STUDIO_SESSION_PROTOCOL,
+      sessionId: studioSessionId,
+      projectRoot: identityRoot,
+    });
+  });
+  outer.get(`${sideRoot}/presence`, (c) => {
+    const encoder = new TextEncoder();
+    let cleanup: (() => void) | undefined;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        activeStudioPages += 1;
+        let closed = false;
+        let timer: ReturnType<typeof setInterval> | undefined;
+        const close = (): void => {
+          if (closed) return;
+          closed = true;
+          if (timer !== undefined) clearInterval(timer);
+          activeStudioPages = Math.max(0, activeStudioPages - 1);
+          c.req.raw.signal?.removeEventListener("abort", onAbort);
+          try {
+            controller.close();
+          } catch {
+            // Already closed by the consumer.
+          }
+        };
+        const onAbort = (): void => close();
+        cleanup = close;
+        if (c.req.raw.signal?.aborted) {
+          close();
+          return;
+        }
+        c.req.raw.signal?.addEventListener("abort", onAbort, { once: true });
+        timer = setInterval(() => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(": ping\n\n"));
+          } catch {
+            close();
+          }
+        }, 10_000);
+        timer.unref?.();
+        controller.enqueue(encoder.encode("event: ready\ndata: {}\n\n"));
+      },
+      cancel() {
+        cleanup?.();
+      },
+    });
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        connection: "keep-alive",
+        "x-accel-buffering": "no",
+      },
+    });
+  });
   outer.get(`${sideRoot}/overlay.js`, (c) =>
     c.body(OVERLAY_SCRIPT, 200, { "content-type": "text/javascript" }),
   );
-  // The studio bundle, when one is built. Served beside the procedures so
-  // the tool and the API it talks to are one origin by construction. An
-  // explicit `studioDir` wins; otherwise the shipped bundle (or this
-  // checkout's) serves when present, and the mount skips it when absent.
   const studioDir = options.studioDir ?? defaultStudioDir();
-  if (studioDir !== undefined) {
-    const dir = studioDir;
-    const prefix = `${sideRoot}/studio`;
-    // Relative assets in the bundle resolve against the index URL. Without
-    // the trailing slash they resolve one level too high.
-    outer.get(prefix, (c) => c.redirect(`${prefix}/`));
-    outer.use(`${prefix}/*`, async (c, next) => {
-      // Directories fall through to the index fallback below: hono's
-      // serveStatic neither returns nor calls `next()` for a directory
-      // path, which hangs the chain with an unfinalized context.
-      // `c.req.path` is the route-relative path inside the mount, so
-      // compare against the file tail rather than the full URL.
-      const tail = c.req.path.split("/").pop() ?? "";
-      if (tail === "" || !tail.includes(".")) return next();
-      // Served directly, not through hono's serveStatic: on a miss it
-      // neither returns nor calls `next()`, which hangs the chain with an
-      // unfinalized context instead of falling through to the index
-      // fallback below. A miss here is a fallthrough, not a failure.
-      const { readFile, stat } = await import("node:fs/promises");
-      const { join } = await import("node:path");
-      const rel = c.req.path.replace(prefix, "");
-      try {
-        const probe = await stat(join(dir, rel));
-        if (!probe.isFile()) return next();
-        const body = await readFile(join(dir, rel));
-        const mime = rel.endsWith(".js")
-          ? "text/javascript"
-          : rel.endsWith(".css")
-            ? "text/css"
-            : rel.endsWith(".html")
-              ? "text/html"
-              : rel.endsWith(".json")
-                ? "application/json"
-                : rel.endsWith(".svg")
-                  ? "image/svg+xml"
-                  : "application/octet-stream";
-        return c.body(body, 200, {
-          "content-type": mime,
-          ...EMBEDDABLE_STUDIO_HEADERS,
-        });
-      } catch {
-        return next();
-      }
+  const workbenchDir = studioDir === undefined ? undefined : `${studioDir}/workbench`;
+  const bundledFont = async (file: string): Promise<Uint8Array | undefined> => {
+    if (workbenchDir === undefined) return undefined;
+    return (await readStudioFile(`${workbenchDir}/spin-fonts`, file))?.body;
+  };
+  outer.get("/spin-fonts/:file", async (c) => {
+    const file = c.req.param("file");
+    const { readFontAssetBytes } = await import("@spinjs/server/project");
+    const bytes = (await bundledFont(file)) ?? (await readFontAssetBytes(file));
+    if (bytes === null || bytes === undefined) return c.notFound();
+    return new Response(bytes as unknown as BodyInit, {
+      status: 200,
+      headers: {
+        "content-type": "font/woff2",
+        "cache-control": "public, max-age=31536000, immutable",
+        "access-control-allow-origin": "*",
+      },
     });
-    // The bundle is one page: every studio route serves the same entry,
-    // and the client router takes it from there. Read directly — the
-    // middleware form with an overridden path never finalizes the context.
-    // The entry's asset references are relative (`./assets/…`), which a
-    // nested route (`/themes/type`) would resolve against itself; rewrite
-    // them to the mount-absolute prefix, which resolves from anywhere.
-    outer.get(`${prefix}/*`, async (c) => {
-      const { readFile } = await import("node:fs/promises");
-      const { join } = await import("node:path");
-      try {
-        const html = await readFile(join(dir, "index.html"), "utf8");
-        return c.html(
-          html.replaceAll("./assets/", `${prefix}/assets/`),
-          200,
-          EMBEDDABLE_STUDIO_HEADERS,
-        );
-      } catch {
-        return c.notFound();
-      }
+  });
+  if (sideRoot !== "") {
+    outer.get(`${sideRoot}/spin-fonts/:file`, async (c) => {
+      const bytes = await bundledFont(c.req.param("file"));
+      if (bytes === undefined) return c.notFound();
+      return new Response(bytes as unknown as BodyInit, {
+        status: 200,
+        headers: {
+          "content-type": "font/woff2",
+          "cache-control": "public, max-age=31536000, immutable",
+          "access-control-allow-origin": "*",
+        },
+      });
     });
   }
+  const studioPrefix = `${sideRoot}/studio`;
+  if (studioDir !== undefined) {
+    const host = (c: Context) =>
+      c.html(
+        workbenchHost(`${sideRoot}/workbench/workbench.js${sideRoot === "" ? "?library" : ""}`),
+      );
+    // Relative assets in the bundle resolve against the index URL. Without
+    // the trailing slash they resolve one level too high.
+    outer.get(studioPrefix, (c) => c.redirect(`${studioPrefix}/`));
+    outer.get(`${studioPrefix}/`, host);
+    outer.get(`${studioPrefix}/index.html`, host);
+    outer.get(`${studioPrefix}/init`, host);
+    outer.get(`${studioPrefix}/init/`, host);
+  }
+  const workbenchPrefix = `${sideRoot}/workbench`;
+  const store = options.workbench ?? createWorkbenchSnapshotStore();
+  let compiling: Promise<void> | undefined;
+  const ensureSnapshot = async (): Promise<void> => {
+    if (!store.empty()) return;
+    compiling ??= (async () => {
+      store.publish(await compileProjectSnapshot(options.root));
+    })().catch((error: unknown) => {
+      compiling = undefined;
+      throw error;
+    });
+    return compiling;
+  };
+  outer.all(`${workbenchPrefix}/issue`, (c) =>
+    workbenchIssue(options.root, c.req.raw, `${workbenchPrefix}/issue`),
+  );
+  // Evidence is addressed by issue id only: the stored path is schema-checked,
+  // and containment below keeps a hand-edited record from escaping the folder.
+  outer.get(`${workbenchPrefix}/issue-image`, async (c) => {
+    const id = c.req.query("id");
+    if (!id) return c.notFound();
+    const evidence = readIssues(options.root)
+      .find((issue) => issue.id === id)
+      ?.annotations.find((annotation) => annotation.evidence !== undefined)?.evidence;
+    if (!evidence) return c.notFound();
+    const { readFile } = process.getBuiltinModule("node:fs/promises");
+    const { resolve, sep } = process.getBuiltinModule("node:path");
+    const directory = resolve(options.root, ".spin", "evidence");
+    const path = resolve(options.root, evidence.path);
+    if (!path.startsWith(`${directory}${sep}`)) return c.notFound();
+    try {
+      return c.body((await readFile(path)) as Uint8Array<ArrayBuffer>, 200, {
+        "content-type": "image/png",
+        "cache-control": "no-store",
+      });
+    } catch {
+      return c.notFound();
+    }
+  });
+  outer.get(`${workbenchPrefix}/*`, async (c) => {
+    const name = c.req.path.slice(workbenchPrefix.length + 1);
+    const query = new URL(c.req.url).searchParams;
+    if (name === "components.json") {
+      const inventory = (await resolveProjectComponents(options.root)).map(({ tag, file }) => ({
+        tag,
+        file,
+      }));
+      return c.json(inventory, 200, { "cache-control": "no-store" });
+    }
+    if (workbenchDir !== undefined) {
+      const file = await readStudioFile(workbenchDir, name);
+      if (file !== undefined)
+        return c.body(file.body, 200, {
+          "content-type": file.type,
+          "cache-control": "no-store",
+        });
+    }
+    if (name.endsWith(".json") || name === "preview.css") {
+      try {
+        await ensureSnapshot();
+      } catch (error) {
+        return c.text(error instanceof Error ? error.message : String(error), 500, {
+          "cache-control": "no-store",
+        });
+      }
+    }
+    const asset = store.get(name, query);
+    if (asset === undefined) return c.notFound();
+    return c.body(asset.body, 200, {
+      "content-type": asset.type,
+      "cache-control": "no-store",
+    });
+  });
   return outer;
 }

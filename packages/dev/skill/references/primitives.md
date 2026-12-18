@@ -1,376 +1,307 @@
 # Spin primitives reference
 
-Generated from the primitive manifest (`@spinjs/preset`) and the design
-languages' `font.style` entries (`@spinjs/theme`). Do not edit by hand —
-run `bun run skill` in `packages/dev` to regenerate.
+Use the imports below in your app. A project can choose which primitives
+to include and customize them. Check the types in your editor for local changes.
+Pass variant names as options, for example `button({ tone: "primary" })`.
+For a primitive with slots, use the returned properties, for example `card().title`.
 
-## Actions
+## Primitives
+
+### alert
+
+Call `alert()` from `<brand>-ui/primitives`.
+
+Slots: `root`, `icon`, `body`, `title`, `description`, `action`.
+
+Options: `style: filled`, `style: muted`, `style: outline`, `style: solid`, `tone: accent`, `tone: danger`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+
+### badge
+
+Call `badge()` from `<brand>-ui/primitives`.
+
+Options: `dot: true`, `pill: true`, `size: lg`, `size: sm`, `style: muted`, `style: solid`, `tone: accent`, `tone: danger`, `tone: info`, `tone: neutral`, `tone: primary`, `tone: secondary`, `tone: success`, `tone: warning`.
+
+Theme settings for this primitive:
+- `badge.edge` (dimension).
 
 ### breadcrumbs
 
-Write `<a>`, `<li>`.
+Call `breadcrumbs()` from `<brand>-ui/primitives`.
 
+Slots: `root`, `list`.
 
-Closed variants: `breadcrumbs`, `breadcrumbs-arrow`, `breadcrumbs-box`, `breadcrumbs-list`.
+Options: `arrow: true`, `box: true`.
 
 ### button
 
-Write `<button>`, `<span>`.
+Call `button()` from `<brand>-ui/primitives`.
 
-- `<button>` owns background, corner, decoration, edge, elevation, face, ink, size, tracking, weight.
-- `<span>` lays out only.
+Options: `shape: pill`, `shape: square`, `size: icon`, `size: lg`, `size: md`, `size: sm`, `size: xs`, `tone: bare`, `tone: contrast`, `tone: danger`, `tone: danger-outline`, `tone: danger-subtle`, `tone: ghost`, `tone: outline`, `tone: primary`, `tone: secondary`, `tone: subtle`, `width: full`.
 
-Closed variants: `bare`, `button-icon`, `contrast`, `danger`, `ghost`, `icon`, `outline`, `primary`, `s-lg`, `s-sm`, `s-xs`, `secondary`, `subtle`.
-
-### join
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `join`, `join-item`.
-
-### kbd
-
-Write `<kbd>`.
-
-- `<kbd>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-
-No variants.
-
-## Inputs
-
-### checkbox
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-Brand tokens a brand states for this primitive:
-- `checkbox.depth` (number).
-
-### field
-
-Write `<input>`, `<select>`, `<textarea>`.
-
-- `<input>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-- `<select>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-- `<textarea>` owns background, corner, edge, elevation, face, ink, size, tracking, weight.
-
-Closed variants: `bare`, `s-lg`, `s-sm`.
-
-### label
-
-Write `<label>`.
-
-- `<label>` owns face, ink, size, tracking, weight.
-
-No variants.
-
-### meter
-
-Write `<meter>`.
-
-- `<meter>` owns background, corner, edge, face, size, tracking, weight.
-
-No variants.
-
-### radio
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-### range
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-### switch
-
-Write `<input>`.
-
-- `<input>` owns background, corner, edge, elevation, ink.
-
-No variants.
-
-Brand tokens a brand states for this primitive:
-- `switch.depth` (number).
-
-## Containers & layout
+Theme settings for this primitive:
+- `button.active-x` (dimension).
+- `button.active-y` (dimension).
+- `button.hover-lift-x` (dimension).
+- `button.hover-lift-y` (dimension).
 
 ### card
 
-Write `<card>`, `<card-action>`, `<card-content>`, `<card-description>`, `<card-figure>`, `<card-footer>`, `<card-header>`, `<card-title>`.
+Call `card()` from `<brand>-ui/primitives`.
 
-- `<card>` owns background, corner, edge, elevation.
-- `<card-action>` lays out only.
-- `<card-content>` lays out only.
-- `<card-description>` owns face, ink, size, tracking, weight.
-- `<card-figure>` owns edge.
-- `<card-footer>` lays out only.
-- `<card-header>` lays out only.
-- `<card-title>` owns face, ink, size, tracking, weight.
+Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`, `figure`.
 
-Closed variants: `card-default`, `card-ghost`, `card-interactive`, `card-narrow`, `card-wide`.
+Options: `align: between`, `align: end`, `ghost: true`, `interactive: true`, `padding: compact`, `padding: spacious`, `radius: round`, `radius: sharp`, `width: default`, `width: narrow`, `width: wide`.
 
-Brand tokens a brand states for this primitive:
+Theme settings for this primitive:
 - `card.padding` (dimension).
 - `card.width` (dimension).
-- `card.width-narrow` (dimension).
-- `card.width-wide` (dimension).
+
+### checkbox
+
+Call `checkbox()` from `<brand>-ui/primitives`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
+
+Theme settings for this primitive:
+- `checkbox.checked-border` (color).
+- `checkbox.depth` (number).
+- `checkbox.shadow` (shadow).
 
 ### details
 
-Write `<details>`, `<summary>`.
+Call `details()` from `<brand>-ui/primitives`.
 
-- `<details>` owns background, corner, edge.
-- `<summary>` owns background, corner, edge, ink, weight.
+Slots: `root`, `content`, `inner`.
 
 No variants.
 
 ### dialog
 
-Write `<dialog>`, `<footer>`, `<h1>`, `<h2>`, `<h3>`, `<header>`.
+Call `dialog()` from `<brand>-ui/primitives`.
 
-- `<dialog>` owns background, corner, edge, elevation, ink, opacity.
+Slots: `root`, `header`, `title`, `description`, `action`, `content`, `footer`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
+
+### field-group
+
+Call `fieldGroup()` from `<brand>-ui/primitives`.
+
+Slots: `root`, `label`, `control`, `icon`, `action`, `helper`, `error`.
 
 No variants.
 
+### field
+
+Call `field()` from `<brand>-ui/primitives`.
+
+Options: `bare: true`, `size: lg`, `size: md`, `size: sm`.
+
 ### fieldset
 
-Write `<fieldset>`, `<legend>`.
+Call `fieldset()` from `<brand>-ui/primitives`.
 
-- `<fieldset>` owns corner, edge.
+No variants.
+
+### hide
+
+Call `hide()` from `<brand>-ui/primitives`.
 
 No variants.
 
 ### hr
 
-Write `<hr>`.
+Call `hr()` from `<brand>-ui/primitives`.
 
-- `<hr>` owns edge.
+Options: `style: dashed`, `style: vertical`.
 
-Closed variants: `divider-dashed`, `divider-vertical`.
+### join
+
+Call `join()` from `<brand>-ui/primitives`.
+
+Slots: `root`, `item`.
+
+Options: `orientation: vertical`.
+
+### kbd
+
+Call `kbd()` from `<brand>-ui/primitives`.
+
+No variants.
+
+### label
+
+Call `label()` from `<brand>-ui/primitives`.
+
+Options: `required: true`.
+
+### loader
+
+Call `loader()` from `<brand>-ui/primitives`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
+
+### meter
+
+Call `meter()` from `<brand>-ui/primitives`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
 
 ### panel
 
-Write `<hr>`.
+Call `panel()` from `<brand>-ui/primitives`.
 
+Slots: `root`, `list`.
 
-Closed variants: `panel`, `panel-list`.
-
-## Display
-
-### stat
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `stat`, `stat-desc`, `stat-row`, `stat-title`, `stat-value`.
-
-### swatch
-
-Write `<swatch>`.
-
-- `<swatch>` owns background, corner, edge.
-
-Closed variants: `s-lg`, `s-md`, `s-sm`.
-
-### table
-
-Write `<caption>`, `<table>`, `<td>`, `<th>`.
-
-- `<caption>` owns face, ink, size, tracking, weight.
-- `<table>` owns edge, face, ink, size, tracking, weight.
-- `<td>` owns edge.
-- `<th>` owns background, edge, face, ink, size, tracking, weight.
-
-Closed variants: `striped`, `wrap`.
-
-Brand tokens a brand states for this primitive:
-- `table.rule` (color).
-- `table.zebra` (color).
-
-## Feedback & status
-
-### alert
-
-Write `<alert>`.
-
-- `<alert>` owns background, corner, edge, face, ink, size, tracking, weight.
-
-Closed variants: `alert-accent`, `alert-accent-muted`, `alert-danger`, `alert-danger-muted`, `alert-neutral`, `alert-neutral-muted`, `alert-primary`, `alert-primary-muted`, `alert-secondary`, `alert-secondary-muted`, `alert-success`, `alert-success-muted`, `alert-warning`, `alert-warning-muted`.
-
-Brand tokens a brand states for this primitive:
-- `alert.padding` (dimension).
-- `alert.padding-inline` (dimension).
-
-### badge
-
-Write `<badge>`.
-
-- `<badge>` owns background, corner, edge, face, ink, size, tracking, weight.
-
-Closed variants: `badge-accent`, `badge-accent-muted`, `badge-close`, `badge-danger`, `badge-danger-muted`, `badge-info`, `badge-info-muted`, `badge-lg`, `badge-neutral`, `badge-neutral-muted`, `badge-primary`, `badge-primary-muted`, `badge-secondary`, `badge-secondary-muted`, `badge-sm`, `badge-success`, `badge-success-muted`, `badge-warning`, `badge-warning-muted`.
-
-Brand tokens a brand states for this primitive:
-- `badge.edge` (dimension).
+No variants.
 
 ### progress
 
-Write `<progress>`.
+Call `progress()` from `<brand>-ui/primitives`.
 
-- `<progress>` owns background, corner, edge.
-
-Closed variants: `progress-indeterminate`.
-
-### skeleton
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `skeleton`, `skeleton-circle`, `skeleton-text`.
-
-### tooltip
-
-Write `<tooltip>`.
-
-- `<tooltip>` owns background, corner, edge, face, ink, size, tracking, weight.
-
-No variants.
-
-## Typography
-
-### icon
-
-Class-only primitive: no bare tag.
-
-
-Closed variants: `icon-lg`, `icon-md`, `icon-sm`.
-
-Brand tokens a brand states for this primitive:
-- `icon.sm` (dimension).
-- `icon.md` (dimension).
-- `icon.lg` (dimension).
+Options: `indeterminate: true`, `size: lg`, `size: md`, `size: sm`, `striped: true`.
 
 ### prose
 
-Write `<a>`, `<abbr>`, `<b>`, `<blockquote>`, `<body>`, `<canvas>`, `<code>`, `<dd>`, `<del>`, `<dl>`, `<dt>`, `<embed>`, `<figcaption>`, `<figure>`, `<footer>`, `<h1>`, `<h2>`, `<h3>`, `<h4>`, `<h5>`, `<h6>`, `<iframe>`, `<img>`, `<ins>`, `<li>`, `<mark>`, `<object>`, `<ol>`, `<p>`, `<pre>`, `<prose>`, `<samp>`, `<small>`, `<strong>`, `<sub>`, `<sup>`, `<svg>`, `<ul>`, `<video>`.
-
-- `<a>` owns corner, decoration, edge, ink.
-- `<abbr>` owns decoration.
-- `<b>` owns weight.
-- `<blockquote>` owns face, size, tracking, weight.
-- `<body>` owns background, face, ink, size, tracking, weight.
-- `<code>` owns background, corner, face, ink, size, tracking, weight.
-- `<dd>` lays out only.
-- `<dl>` lays out only.
-- `<dt>` owns face, size, tracking, weight.
-- `<figcaption>` owns face, ink, size, tracking, weight.
-- `<figure>` lays out only.
-- `<h1>` owns face, size, tracking, weight.
-- `<h2>` owns face, size, tracking, weight.
-- `<h3>` owns face, size, tracking, weight.
-- `<h4>` owns face, size, tracking, weight.
-- `<h5>` owns face, size, tracking, weight.
-- `<h6>` owns face, size, tracking, weight.
-- `<li>` owns face, size, tracking, weight.
-- `<ol>` owns face, size, tracking, weight.
-- `<p>` owns face, size, tracking, weight.
-- `<pre>` owns face.
-- `<prose>` lays out only.
-- `<samp>` owns face, size, tracking, weight.
-- `<small>` owns face, ink, size, tracking, weight.
-- `<strong>` owns weight.
-- `<sub>` owns face, size, tracking, weight.
-- `<sup>` owns face, size, tracking, weight.
-- `<ul>` owns face, size, tracking, weight.
+Call `prose()` from `<brand>-ui/primitives`.
 
 No variants.
 
-## Utilities
+### radio
 
-### a11y
+Call `radio()` from `<brand>-ui/primitives`.
 
-Class-only primitive: no bare tag.
+Options: `size: lg`, `size: md`, `size: sm`.
 
+### range
 
-Closed variants: `visually-hidden`.
+Call `range()` from `<brand>-ui/primitives`.
 
-## Semantic role molecules
+Options: `size: lg`, `size: md`, `size: sm`.
 
-Spend the role, not the value: the theme states each molecule per language.
+### scroll-area
 
-- `rounded-control` — corners for interactive controls.
-- `rounded-surface` — corners for cards, panels, and dialogs.
-- `rounded-badge` — corners for tags and badges.
-- `shadow-control`, `shadow-control-hover`, `shadow-control-active` — resting, hovered, and pressed elevation for controls.
-- `shadow-surface` — elevation for cards, panels, and dialogs.
-- `border-control` — edge color for framed controls.
+Call `scrollArea()` from `<brand>-ui/primitives`.
+
+Options: `axis: horizontal`.
+
+### skeleton
+
+Call `skeleton()` from `<brand>-ui/primitives`.
+
+Options: `shape: circle`, `shape: text`.
+
+### stat
+
+Call `stat()` from `<brand>-ui/primitives`.
+
+Slots: `root`, `row`, `title`, `value`, `delta`, `desc`.
+
+Options: `tone: danger`, `tone: neutral`, `tone: success`, `tone: warning`.
+
+### swatch
+
+Call `swatch()` from `<brand>-ui/primitives`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
+
+### switch
+
+Call `switchInput()` from `<brand>-ui/primitives`.
+
+Options: `size: lg`, `size: md`, `size: sm`.
+
+Theme settings for this primitive:
+- `switch.checked-border` (color).
+- `switch.radius` (dimension).
+- `switch.shadow` (shadow).
+- `switch.thumb-radius` (dimension).
+
+### table
+
+Call `table()` from `<brand>-ui/primitives`.
+
+Options: `bordered: true`, `density: compact`, `density: spacious`, `striped: true`, `wrap: true`.
+
+## Corners, shadows and borders
+
+Choose a token by what it styles so it follows changes to the theme.
+
+- `tokens.radius.control` — corners for interactive controls.
+- `tokens.radius.surface` — corners for cards, panels, and dialogs.
+- `tokens.radius.badge` — corners for tags and badges.
+- `tokens.shadow.control`, `tokens.shadow.control_hover`, `tokens.shadow.control_active` — resting, hovered, and pressed elevation for controls.
+- `tokens.shadow.surface` — elevation for cards, panels, and dialogs.
+- `tokens.color.border_control` — edge color for framed controls.
 
 ## Named text styles
 
-Spend one `type-<name>` class to read in that voice.
+Use `ui({ textStyle: "label" })` to apply a complete type style. Your theme can change the values below.
 
-### type-brand
+### "brand"
 
-Tuple: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.none}.
+Defaults: family {font.family.brand}, size {font.size.lg}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.none}.
 
-### type-display
+### "display"
 
-Tuple: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.bold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
+Defaults: family {font.family.serif}, size {font.size.3xl}, weight {font.weight.semibold}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
-### type-title
+### "title"
 
-Tuple: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.2xl}, weight {font.weight.medium}, tracking {font.tracking.tight}, leading {font.leading.tight}.
 
-### type-heading
+### "heading"
 
-Tuple: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.xl}, weight {font.weight.semibold}, tracking {font.tracking.normal}, leading {font.leading.tight}.
 
-### type-subtitle
+### "subtitle"
 
-Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.lg}, weight {font.weight.medium}, tracking {font.tracking.normal}, leading {font.leading.snug}.
 
-### type-lead
+### "subtitle-emphasized"
 
-Tuple: family {font.family.sans}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.style.subtitle.family}, size {font.style.subtitle.size}, weight {font.weight.semibold}, tracking {font.style.subtitle.tracking}, leading {font.style.subtitle.leading}.
 
-### type-body
+### "lead"
 
-Tuple: family {font.family.sans}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.family.body}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-quote
+### "body"
 
-Tuple: family {font.family.serif}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
+Defaults: family {font.family.body}, size {font.size.md}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-code
+### "body-sm"
 
-Tuple: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.normal}.
+Defaults: family {font.style.body.family}, size {font.size.sm}, weight {font.style.body.weight}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
 
-### type-label
+### "quote"
 
-Tuple: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
+Defaults: family {font.family.serif}, size {font.size.lg}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.relaxed}.
 
-### type-caption
+### "code"
 
-Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+Defaults: family {font.family.mono}, size {font.size.sm}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.normal}.
 
-### type-overline
+### "label"
 
-Tuple: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semibold}, tracking {font.tracking.wider}, leading {font.leading.snug}.
+Defaults: family {font.family.sans}, size {font.size.sm}, weight {font.weight.medium}, tracking {font.tracking.wide}, leading {font.leading.snug}.
 
-### type-body-emphasized
+### "label-regular"
 
-Tuple: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.semibold}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
+Defaults: family {font.style.label.family}, size {font.style.label.size}, weight {font.style.body.weight}, tracking {font.style.label.tracking}, leading {font.style.label.leading}.
 
-### type-caption-emphasized
+### "caption"
 
-Tuple: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.semibold}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.
+Defaults: family {font.family.sans}, size {font.size.xs}, weight {font.weight.regular}, tracking {font.tracking.normal}, leading {font.leading.snug}.
+
+### "overline"
+
+Defaults: family {font.family.sans}, size {font.size.xs}, weight {font.weight.semibold}, tracking {font.tracking.wider}, leading {font.leading.snug}.
+
+### "body-emphasized"
+
+Defaults: family {font.style.body.family}, size {font.style.body.size}, weight {font.weight.medium}, tracking {font.style.body.tracking}, leading {font.style.body.leading}.
+
+### "caption-emphasized"
+
+Defaults: family {font.style.caption.family}, size {font.style.caption.size}, weight {font.weight.medium}, tracking {font.style.caption.tracking}, leading {font.style.caption.leading}.

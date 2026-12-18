@@ -1,13 +1,13 @@
-/**
- * The project's shapes, stated once: the valibot schema IS the domain.
- *
- * The contract composes these; it never re-declares them. A shape that
- * changes changes here, and every procedure — daemon, CLI, MCP, Studio —
- * follows. The TS types derive from the schemas (`v.InferOutput`), so
- * there is one definition, not a type beside a mirror.
- */
+/** The project's shapes, stated once: the valibot schema IS the domain; TS types derive via `v.InferOutput`. */
 
 import * as v from "valibot";
+
+/** The project root a named operation acts in. */
+const rootField = v.string();
+/** Themes directory; call sites default it to the project dir. */
+const themesDirField = v.optional(v.string());
+/** Package-mode import prefix; absent keeps co-located specifiers. */
+const specifierPrefixField = v.optional(v.string());
 
 /** A theme on disk, named by its file stem. */
 export const ThemeNameSchema = v.pipe(
@@ -79,8 +79,7 @@ export type ProjectTopology = v.InferOutput<typeof ProjectTopologySchema>;
 
 /** What a project root looks like. */
 export const ProjectReportSchema = v.object({
-  /** The root that was examined. */
-  root: v.string(),
+  root: rootField,
   /** Whether `spin/` or `spin.ts` is present — the mark of a spin project. */
   spin: v.boolean(),
   /** Whether a bundler config is present, where the plugin gets wired. */
@@ -95,20 +94,15 @@ export const ProjectReportSchema = v.object({
 
 export type ProjectReport = v.InferOutput<typeof ProjectReportSchema>;
 
-/** What `spin/shortcuts.json` holds: each composition's name, and the classes it expands to. */
-export const SpinShortcutsFileSchema = v.record(v.string(), v.string());
-
-export type SpinShortcutsFile = v.InferOutput<typeof SpinShortcutsFileSchema>;
-
 /** A brand's name: the `spin/<brand>/` directory it lives in. */
 export const BrandNameSchema = ThemeNameSchema;
 
 /** What a rename names: the brand, and the name it takes. */
 export const BrandRenameSchema = v.object({
-  root: v.string(),
+  root: rootField,
   brand: BrandNameSchema,
   to: BrandNameSchema,
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandRename = v.InferOutput<typeof BrandRenameSchema>;
@@ -117,6 +111,8 @@ export type BrandRename = v.InferOutput<typeof BrandRenameSchema>;
 export const WriteResultSchema = v.object({
   /** The refusal, or null when the write landed. */
   error: v.nullable(v.string()),
+  /** Manual steps the caller must take, e.g. an unknown build host. */
+  manual: v.optional(v.array(v.string())),
 });
 
 export type WriteResult = v.InferOutput<typeof WriteResultSchema>;
@@ -159,38 +155,34 @@ export type BrandReport = v.InferOutput<typeof BrandReportSchema>;
 
 /** What `create` writes: the brand's home on disk. */
 export const BrandCreateOptionsSchema = v.object({
-  /** The project root the brand is created in. */
-  root: v.string(),
+  root: rootField,
   /** The brand's name: the `spin/<brand>/` directory it lives in. */
   name: BrandNameSchema,
   /** Plain text on the brand definition file. Brand metadata, nothing more. */
   description: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  specifierPrefix: specifierPrefixField,
+  themesDir: themesDirField,
 });
 
 export type BrandCreateOptions = v.InferOutput<typeof BrandCreateOptionsSchema>;
 
 /** What `setPalette` seeds from: one primary, and the ramp behind it. */
 export const BrandPaletteSeedSchema = v.object({
-  /** The project root the brand lives in. */
-  root: v.string(),
+  root: rootField,
   /** The brand to seed. */
   brand: BrandNameSchema,
   /** The brand's mark: primary actions, links, focus rings. */
   primary: v.string(),
   /** The neutral ramp's own seed: paper and charcoal when the primary is loud. */
   neutral: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandPaletteSeed = v.InferOutput<typeof BrandPaletteSeedSchema>;
 
 /** What `setType` states: faces, and the icon stroke beside them. */
 export const BrandTypeChoiceSchema = v.object({
-  /** The project root the brand lives in. */
-  root: v.string(),
+  root: rootField,
   /** The brand to set type on. */
   brand: BrandNameSchema,
   /** The display face. */
@@ -205,8 +197,7 @@ export const BrandTypeChoiceSchema = v.object({
   icons: v.optional(v.string()),
   /** The icon stroke: outline or filled. Type-adjacent, so asked together. */
   stroke: v.optional(v.string()),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  themesDir: themesDirField,
 });
 
 export type BrandTypeChoice = v.InferOutput<typeof BrandTypeChoiceSchema>;
@@ -225,29 +216,29 @@ export const BundlerKindSchema = v.picklist([
   "rolldown",
   "esbuild",
   "bun",
-  "unocss",
 ]);
 
 export type BundlerKind = v.InferOutput<typeof BundlerKindSchema>;
+
 /** What `init` writes. */
 export const InitProjectOptionsSchema = v.object({
-  /** The project root to create in. */
-  root: v.string(),
+  root: rootField,
   /** The theme name to seed. */
   name: ThemeNameSchema,
-  /** The design language to seed the theme from. */
   language: v.pipe(
     v.string(),
     v.description("The design language to seed the theme from."),
   ),
   /** The bundler to scaffold a config for. */
   bundler: v.optional(BundlerKindSchema),
-  /** The themes directory. Defaults to `"spin"`. */
-  themesDir: v.optional(v.string()),
+  /** Shipped primitives to seed as re-exports. Absent seeds all; empty seeds none. */
+  primitives: v.optional(v.array(v.string())),
+  themesDir: themesDirField,
   /** The components directory. Defaults to `"spin/components"`. */
   componentsDir: v.optional(v.string()),
   /** The custom-element prefix. Defaults to the sanitized package name. */
   prefix: v.optional(v.string()),
+  specifierPrefix: specifierPrefixField,
   /** Vendor the theme into the project rather than extending it. */
   vendor: v.optional(v.boolean()),
   /** The linter to scaffold a config for. Defaults to detected, else `"none"`. */
@@ -322,3 +313,408 @@ export const OverlayStateSchema = v.object({
 });
 
 export type OverlayState = v.InferOutput<typeof OverlayStateSchema>;
+
+/* ------------------------------------------------------------ setup flow -- */
+
+export const SetupPackageManagerSchema = v.picklist(["npm", "pnpm", "yarn", "bun"]);
+
+export type SetupPackageManager = v.InferOutput<typeof SetupPackageManagerSchema>;
+
+/** What `inspectSetup` reads without running project code. */
+export const SetupInspectInputSchema = v.object({
+  root: v.optional(v.string()),
+  path: v.optional(v.string()),
+  capability: v.optional(v.string()),
+});
+
+export type SetupInspectInput = v.InferOutput<typeof SetupInspectInputSchema>;
+
+export const SetupWorkspaceSchema = v.object({
+  detected: v.boolean(),
+  root: v.nullable(v.string()),
+  members: v.array(v.string()),
+  membership: v.picklist(["root", "member", "new", "outside"]),
+});
+
+export const SetupPackageSchema = v.object({
+  manifestPath: v.nullable(v.string()),
+  name: v.nullable(v.string()),
+  scripts: v.record(v.string(), v.string()),
+});
+
+export const SetupSpinSchema = v.object({
+  configured: v.boolean(),
+  partial: v.boolean(),
+  themes: v.array(v.string()),
+  integrationFile: v.nullable(v.string()),
+  identity: v.nullable(v.string()),
+  conflicts: v.array(v.string()),
+});
+
+export const SetupManagerEvidenceSchema = v.object({
+  detected: v.nullable(SetupPackageManagerSchema),
+  lockfiles: v.array(v.string()),
+  conflicting: v.array(v.string()),
+  suggested: v.union([SetupPackageManagerSchema, v.literal("unknown")]),
+  evidence: v.array(v.string()),
+});
+
+export const SetupToolEvidenceSchema = v.object({
+  declared: v.record(v.string(), v.string()),
+  resolved: v.record(v.string(), v.string()),
+  missing: v.array(v.string()),
+  launcher: v.object({
+    local: v.boolean(),
+    temporary: v.boolean(),
+  }),
+});
+
+export const SetupInstallCommandSchema = v.object({
+  packageManager: SetupPackageManagerSchema,
+  argv: v.array(v.string()),
+  display: v.string(),
+  cwd: v.string(),
+});
+
+export const SetupInstallPackageSchema = v.object({
+  name: v.string(),
+  range: v.string(),
+  reason: v.string(),
+  present: v.boolean(),
+});
+
+export const SetupInstallEvidenceSchema = v.object({
+  needed: v.boolean(),
+  packages: v.array(SetupInstallPackageSchema),
+  command: v.nullable(SetupInstallCommandSchema),
+  lockfileImpact: v.string(),
+});
+
+export const SetupBundlerEvidenceSchema = v.object({
+  name: v.string(),
+  evidence: v.array(v.string()),
+  configFiles: v.array(v.string()),
+  wired: v.boolean(),
+  pluginCall: v.nullable(v.string()),
+  active: v.boolean(),
+});
+
+export const SetupHostSchema = v.object({
+  name: v.nullable(v.string()),
+  evidence: v.array(v.string()),
+  supported: v.boolean(),
+  manual: v.boolean(),
+  reason: v.nullable(v.string()),
+  choices: v.array(v.string()),
+});
+
+export const SetupBrowserEntrySchema = v.object({
+  html: v.string(),
+  script: v.nullable(v.string()),
+  exists: v.boolean(),
+});
+
+export const SetupBrowserSchema = v.object({
+  entries: v.array(SetupBrowserEntrySchema),
+  entry: v.nullable(v.string()),
+  multiple: v.boolean(),
+  ssr: v.boolean(),
+  stylesheetImport: v.nullable(v.object({ file: v.string(), specifier: v.string() })),
+  stylesheetImportable: v.boolean(),
+  reason: v.nullable(v.string()),
+});
+
+export const SetupLinterSchema = v.object({
+  available: v.array(v.picklist(["oxlint", "eslint"])),
+  installed: v.array(v.picklist(["oxlint", "eslint"])),
+  detected: v.nullable(v.picklist(["oxlint", "eslint"])),
+  config: v.nullable(
+    v.object({
+      file: v.string(),
+      kind: v.picklist(["oxlint", "eslint"]),
+      compatible: v.boolean(),
+      problems: v.array(v.string()),
+    }),
+  ),
+  conflicts: v.array(v.string()),
+});
+
+export const SkillInstallStateSchema = v.picklist([
+  "missing",
+  "current",
+  "update-available",
+  "modified",
+  "unrecognized",
+  "newer",
+]);
+
+export const SkillFileStateSchema = v.picklist([
+  "current",
+  "outdated",
+  "modified",
+  "missing",
+  "obsolete",
+]);
+
+export const SkillStatusEntrySchema = v.object({
+  dir: v.string(),
+  general: v.boolean(),
+  brandSkill: v.nullable(v.string()),
+  state: SkillInstallStateSchema,
+  source: v.string(),
+  installedSource: v.nullable(v.string()),
+  installedVersion: v.nullable(v.string()),
+  availableVersion: v.string(),
+  prefix: v.nullable(v.string()),
+  brand: v.nullable(v.string()),
+  brandDir: v.nullable(v.string()),
+  installedPrefix: v.nullable(v.string()),
+  installedBrand: v.nullable(v.string()),
+  installedBrandDir: v.nullable(v.string()),
+  files: v.array(
+    v.object({
+      path: v.string(),
+      state: SkillFileStateSchema,
+    }),
+  ),
+  nextStep: v.nullable(v.string()),
+});
+
+export const SetupSkillsSchema = v.object({
+  homes: v.array(SkillStatusEntrySchema),
+  suggestedDir: v.string(),
+});
+
+export const SetupMcpSchema = v.object({
+  file: v.string(),
+  present: v.boolean(),
+  configured: v.boolean(),
+  conflicting: v.boolean(),
+  entry: v.optional(v.unknown()),
+  problem: v.nullable(v.string()),
+});
+
+export const SetupInspectSchema = v.object({
+  root: v.string(),
+  path: v.string(),
+  target: v.string(),
+  exists: v.boolean(),
+  workspace: SetupWorkspaceSchema,
+  package: SetupPackageSchema,
+  spin: SetupSpinSchema,
+  packageManager: SetupManagerEvidenceSchema,
+  tools: SetupToolEvidenceSchema,
+  install: SetupInstallEvidenceSchema,
+  bundlers: v.array(SetupBundlerEvidenceSchema),
+  host: SetupHostSchema,
+  browser: SetupBrowserSchema,
+  linter: SetupLinterSchema,
+  skills: SetupSkillsSchema,
+  mcp: SetupMcpSchema,
+  frameworks: v.array(v.string()),
+  catalog: v.object({
+    primitives: v.array(v.string()),
+    components: v.array(
+      v.object({
+        name: v.string(),
+        examples: v.array(v.string()),
+      }),
+    ),
+    languages: v.array(v.string()),
+  }),
+  conflicts: v.array(v.string()),
+  warnings: v.array(v.string()),
+  openable: v.boolean(),
+});
+
+export type SetupInspect = v.InferOutput<typeof SetupInspectSchema>;
+
+export const SetupColorChoicesSchema = v.object({
+  primary: v.optional(v.string()),
+  neutral: v.optional(v.string()),
+});
+
+export const SetupFaceChoiceSchema = v.union([
+  v.pipe(v.string(), v.nonEmpty("a face needs a font stack")),
+  v.object({
+    stack: v.pipe(v.string(), v.nonEmpty("a face needs a font stack")),
+    font: v.optional(v.unknown()),
+  }),
+]);
+
+export type SetupFaceChoice = v.InferOutput<typeof SetupFaceChoiceSchema>;
+
+export const SetupTypeChoicesSchema = v.object({
+  display: v.optional(SetupFaceChoiceSchema),
+  body: v.optional(SetupFaceChoiceSchema),
+  mono: v.optional(SetupFaceChoiceSchema),
+  suggestion: v.optional(v.string()),
+  icons: v.optional(v.string()),
+  stroke: v.optional(v.string()),
+});
+
+export const SetupPrimitiveChoicesSchema = v.object({
+  names: v.array(v.string()),
+  explicit: v.boolean(),
+});
+
+export const SetupWiringChoicesSchema = v.object({
+  entry: v.optional(v.string()),
+  bundler: v.optional(v.string()),
+  stylesheet: v.optional(v.picklist(["auto", "manual", "skip"])),
+});
+
+export const SetupChoicesSchema = v.object({
+  mode: v.picklist(["app", "package"]),
+  system: v.string(),
+  brand: v.string(),
+  description: v.optional(v.string()),
+  preset: v.nullable(v.string()),
+  color: v.optional(SetupColorChoicesSchema),
+  type: v.optional(SetupTypeChoicesSchema),
+  primitives: v.optional(SetupPrimitiveChoicesSchema),
+  components: v.optional(v.array(v.string())),
+  linter: v.optional(v.picklist(["oxlint", "eslint", "none"])),
+  skill: v.optional(v.boolean()),
+  skillDir: v.optional(v.string()),
+  brandSkill: v.optional(v.boolean()),
+  mcp: v.optional(v.boolean()),
+  wiring: v.optional(SetupWiringChoicesSchema),
+  install: v.optional(v.picklist(["auto", "manual"])),
+  packageManager: v.optional(v.union([SetupPackageManagerSchema, v.literal("unknown")])),
+});
+
+export type SetupChoices = v.InferOutput<typeof SetupChoicesSchema>;
+
+export const SetupPreviewInputSchema = v.object({
+  root: v.optional(v.string()),
+  path: v.optional(v.string()),
+  choices: SetupChoicesSchema,
+  capability: v.optional(v.string()),
+});
+
+export const SetupDesignIssueSchema = v.object({
+  path: v.string(),
+  message: v.string(),
+});
+
+export const SetupDesignSchema = v.object({
+  brand: v.string(),
+  system: v.string(),
+  name: v.string(),
+  text: v.string(),
+  layer: v.string(),
+  brandJson: v.string(),
+  modes: v.array(v.string()),
+  primary: v.object({ light: v.string(), dark: v.string() }),
+  valid: v.boolean(),
+  issues: v.array(SetupDesignIssueSchema),
+  css: v.string(),
+  error: v.nullable(v.string()),
+});
+
+export type SetupDesign = v.InferOutput<typeof SetupDesignSchema>;
+
+export const SetupPlanInputSchema = v.object({
+  root: v.optional(v.string()),
+  path: v.optional(v.string()),
+  choices: SetupChoicesSchema,
+  capability: v.optional(v.string()),
+});
+
+export const SetupPlannedFileSchema = v.object({
+  path: v.string(),
+  action: v.picklist(["create", "update", "keep"]),
+  original: v.nullable(v.string()),
+  text: v.string(),
+  diff: v.string(),
+  summary: v.string(),
+});
+
+export const SetupManualStepSchema = v.object({
+  title: v.string(),
+  detail: v.string(),
+  path: v.optional(v.string()),
+  code: v.optional(v.string()),
+  required: v.boolean(),
+});
+
+export const SetupInstallActionSchema = v.object({
+  packageManager: SetupPackageManagerSchema,
+  argv: v.array(v.string()),
+  display: v.string(),
+  cwd: v.string(),
+  packages: v.array(SetupInstallPackageSchema),
+  lifecycle: v.string(),
+  lockfileImpact: v.string(),
+});
+
+export const SetupPlanSchema = v.object({
+  reviewId: v.string(),
+  root: v.string(),
+  path: v.string(),
+  target: v.string(),
+  mode: v.picklist(["app", "package"]),
+  design: SetupDesignSchema,
+  files: v.array(SetupPlannedFileSchema),
+  install: v.nullable(SetupInstallActionSchema),
+  manual: v.array(SetupManualStepSchema),
+  warnings: v.array(v.string()),
+  conflicts: v.array(v.string()),
+  canApply: v.boolean(),
+  dependencyVersions: v.record(v.string(), v.string()),
+  source: v.string(),
+});
+
+export type SetupPlan = v.InferOutput<typeof SetupPlanSchema>;
+
+export const SetupApplyInputSchema = v.object({
+  reviewId: v.string(),
+  capability: v.optional(v.string()),
+});
+
+export const SetupApplyOutputSchema = v.object({
+  status: v.picklist(["applied", "action_required", "error", "stale"]),
+  root: v.string(),
+  target: v.string(),
+  written: v.array(v.string()),
+  installed: v.nullable(
+    v.object({
+      ok: v.boolean(),
+      command: v.array(v.string()),
+      output: v.string(),
+    }),
+  ),
+  manual: v.array(SetupManualStepSchema),
+  error: v.nullable(v.string()),
+  openUrl: v.string(),
+});
+
+export type SetupApplyOutput = v.InferOutput<typeof SetupApplyOutputSchema>;
+
+export const SetupOpenInputSchema = v.object({
+  root: v.optional(v.string()),
+  path: v.optional(v.string()),
+  reviewId: v.optional(v.string()),
+  capability: v.optional(v.string()),
+});
+
+export const SetupOpenOutputSchema = v.object({
+  url: v.string(),
+  root: v.string(),
+});
+
+export const SetupCancelInputSchema = v.object({
+  capability: v.optional(v.string()),
+});
+
+export const SetupCancelOutputSchema = v.object({
+  cancelled: v.boolean(),
+});
+
+export type SetupApplyInput = v.InferOutput<typeof SetupApplyInputSchema>;
+export type SetupManualStep = v.InferOutput<typeof SetupManualStepSchema>;
+export type SetupPlanInput = v.InferOutput<typeof SetupPlanInputSchema>;
+export type SetupPlannedFile = v.InferOutput<typeof SetupPlannedFileSchema>;
+export type SetupPreviewInput = v.InferOutput<typeof SetupPreviewInputSchema>;
+export type SetupInstallAction = v.InferOutput<typeof SetupInstallActionSchema>;

@@ -31,6 +31,7 @@ type PluginStage = {
   readonly name?: string;
   readonly config: () => Promise<{ server: { fs: { allow: string[] } } }>;
   readonly configResolved: (config: { root: string; command?: string }) => void;
+  readonly buildStart: () => Promise<void> | void;
   readonly resolveId: (
     this: { resolve?: (spec: string) => Promise<{ id: string }> },
     id: string,
@@ -89,12 +90,16 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
     );
     await writeFile(
       join(root, "src/index.html"),
-      `<button class="button primary"><span class="i-lucide-check"></span></button>\n`,
+      `<button><span data-icon></span></button>\n`,
+    );
+    await writeFile(
+      join(root, "src/main.ts"),
+      `import { icon } from "editorial-ui/icons";\nexport const glyph = icon("check");\n`,
     );
 
     const stages = mod.spin.vite({
       strictClasses: false,
-      content: { filesystem: ["src/**/*.html"] },
+      content: { filesystem: ["src/**/*.html", "src/**/*.ts"] },
     }) as unknown as PluginStage[];
     assert.equal(stages.length, 2);
 
@@ -106,19 +111,20 @@ test("plugin stages operate from a non-file ESM module URL using standard ESM an
 
     styleStage.configResolved({ root, command: "build" });
     componentsStage.configResolved({ root });
+    await styleStage.buildStart();
 
-    const virtualCssId = await styleStage.resolveId.call({}, "spin/styles.css");
+    const virtualCssId = await styleStage.resolveId.call({}, "editorial-ui/styles.css");
     const css = String(await styleStage.load(virtualCssId!));
     assert.equal(css.includes("--color-primary:"), true);
-    assert.equal(css.includes("0 0 24 24"), true);
+    assert.equal(css.includes("viewBox%3D%220%200%2024%2024%22"), true, "icon glyphs ride along, URL-encoded");
 
     const resolvedHtml = await componentsStage.resolveId.call(
       {
         resolve: async (spec: string) => ({
-          id: `/virtual/pkg/${spec.slice("@spinjs/components/".length)}`,
+          id: `/virtual/pkg/${spec.slice("@spinjs/spin/".length)}`,
         }),
       },
-      "@spinjs/components/dialog/examples/basic.spin",
+      "@spinjs/spin/dialog/examples/basic.spin",
       join(root, "src/main.tsx"),
     );
     assert.equal(resolvedHtml, "/virtual/pkg/dialog/examples/basic.spin?spin-component");

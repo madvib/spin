@@ -1,362 +1,341 @@
-/**
- * Layout: spacing, responsive behavior, positioning, anchors, and control escape.
- */
-import { A } from "@solidjs/router";
-import { createSignal, For, Show } from "solid-js";
-import type { JSX } from "solid-js";
-import { PageHeader, Section, Specimen, languageDoc } from "../../../ui/index.ts";
-
-interface IconStep {
-  readonly sizeClass: string;
-  readonly glyphClass: string;
-  readonly label: string;
-}
-
-const ICON_STEPS: readonly IconStep[] = [
-  { sizeClass: "icon-sm", glyphClass: "i-lucide-compass", label: "Compact inline glyph" },
-  { sizeClass: "icon-md", glyphClass: "i-lucide-layers", label: "Default control glyph" },
-  { sizeClass: "icon-lg", glyphClass: "i-lucide-sparkles", label: "Section header glyph" },
-];
-
-type PreviewWidth = "compact" | "sm" | "md" | "lg";
-
-const DENSITY_SNIPPET = `<div data-spacing="compact" class="flex flex-col gap-4 rounded-lg border bg-surface p-4">
-  <strong>Release pipeline</strong>
-  <div class="flex flex-wrap items-center gap-4">
-    <button type="button" class="primary">Promote build</button>
-    <button type="button">Compare diff</button>
-  </div>
-</div>`;
-
-const RESPONSIVE_SNIPPET = `<div class="mx-auto w-full max-w-screen-lg rounded-lg border bg-surface p-4">
-  <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-    <strong>Edge regions</strong>
-    <badge class="badge-info max-md:inline-flex md:hidden">Compact view</badge>
-  </div>
-  <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <card><card-header><card-title>us-east</card-title></card-header></card>
-    <card><card-header><card-title>eu-central</card-title></card-header></card>
-    <card><card-header><card-title>ap-northeast</card-title></card-header></card>
-  </div>
-</div>`;
-
-const ANCHORED_PANEL_SNIPPET = `<div class="isolate relative">
-  <button type="button" class="relative anchor-release-menu">
-    <span>Release targets</span>
-    <span class="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary text-on-primary"></span>
-  </button>
-  <div class="z-dropdown position-anchor-release-menu position-area-bottom-span-right rounded-md border bg-surface-raised p-3 shadow-lg">
-    <strong>Pinned to trigger</strong>
-    <small>Opens in the top layer under --release-menu</small>
-  </div>
-</div>`;
-
-const BARE_SNIPPET = `<button type="button" class="ghost">Ghost action</button>
-
-<button
-  type="button"
-  class="bare inline-flex items-center gap-2 rounded-md border bg-surface px-3 py-1 type-code text-muted"
->
-  <span>Command palette</span>
-  <kbd>⌘K</kbd>
-</button>
-
-<button
-  type="button"
-  class="bare inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 type-caption-emphasized text-on-primary"
->
-  <span>Live filter</span>
-</button>`;
+import { icon } from "minimal-ui/icons";
+import { createSignal, For, Show, type JSX } from "solid-js";
+import { Markdown } from "../../../markdown/markdown.tsx";
+import { PageHeader, Section, languageDoc } from "@docs/ui/page-header.tsx";
+import { cx, ui } from "@spinjs/spinnaret/runtime";
+import { tokens } from "minimal-ui/tokens";
+import { button, card } from "minimal-ui/primitives";
+import { layoutGuide } from "./layout-guide.ts";
 
 function readGroupStep(group: string, step: string, fallback: string): string {
   const doc = languageDoc() as Record<string, unknown>;
   const table = doc[group] as Record<string, { $value?: unknown }> | undefined;
   const raw = table?.[step]?.$value;
-  return typeof raw === "string" || typeof raw === "number"
-    ? String(raw)
-    : fallback;
+  return typeof raw === "string" || typeof raw === "number" ? String(raw) : fallback;
+}
+
+const SCALE_ROWS = [
+  { step: "4", bar: ui({ width: tokens.spacing[4] }) },
+  { step: "8", bar: ui({ width: tokens.spacing[8] }) },
+  { step: "12", bar: ui({ width: tokens.spacing[12] }) },
+  { step: "16", bar: ui({ width: tokens.spacing[16] }) },
+] as const;
+
+function ScalePreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Spacing scale in the current theme"
+      class={ui({
+        display: "grid",
+        gap: tokens.spacing[3],
+        marginBlock: tokens.spacing[4],
+        padding: tokens.spacing[4],
+        borderRadius: tokens.radius.lg,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface_raised,
+      })}
+    >
+      <span class={ui({ textStyle: "overline", color: tokens.color.text_muted })}>
+        Spacing scale
+      </span>
+      <For each={SCALE_ROWS}>
+        {(row) => (
+          <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+            <div
+              class={ui({
+                display: "flex",
+                alignItems: "baseline",
+                justifyContent: "between",
+                gap: tokens.spacing[3],
+              })}
+            >
+              <code class={ui({ textStyle: "code" })}>tokens.spacing[{row.step}]</code>
+              <code class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                {readGroupStep("spacing", row.step, "—")}
+              </code>
+            </div>
+            <span
+              aria-hidden="true"
+              class={cx(
+                row.bar,
+                ui({
+                  display: "block",
+                  height: tokens.spacing[2],
+                  borderRadius: tokens.radius.sm,
+                  backgroundColor: tokens.color.primary,
+                }),
+              )}
+            />
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+const REGIONS = ["us-east", "eu-central", "ap-northeast"] as const;
+
+function ResponsivePreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Responsive regions preview"
+      class={ui({
+        display: "grid",
+        gridTemplateColumns: { base: 1, sm: 2, lg: 3 },
+        gap: tokens.spacing[3],
+        maxWidth: tokens.breakpoint.lg,
+        marginInline: "auto",
+        marginBlock: tokens.spacing[4],
+      })}
+    >
+      <For each={REGIONS}>
+        {(region) => (
+          <article class={card().root}>
+            <div>
+              <h3 class={ui({ textStyle: "subtitle" })}>{region}</h3>
+              <p class={ui({ textStyle: "body-sm", color: tokens.color.text_muted })}>
+                Active edge region
+              </p>
+            </div>
+          </article>
+        )}
+      </For>
+    </div>
+  );
+}
+
+const TRIGGER = cx(
+  button({ tone: "secondary", size: "sm" }),
+  ui({ position: "relative", anchorName: "--release-menu" }),
+);
+
+const PANEL_BASE = {
+  position: "absolute" as const,
+  positionAnchor: "--release-menu",
+  zIndex: tokens.z_index.dropdown,
+  display: "grid",
+  gap: tokens.spacing[1],
+  borderRadius: tokens.radius.md,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid" as const,
+  borderColor: tokens.color.border,
+  backgroundColor: tokens.color.surface_raised,
+  padding: tokens.spacing[3],
+  boxShadow: tokens.shadow.lg,
+};
+
+const PANEL_TOP = ui({ ...PANEL_BASE, positionArea: "top" });
+const PANEL_BOTTOM = ui({ ...PANEL_BASE, positionArea: "bottom span-right" });
+
+function AnchorPreview(): JSX.Element {
+  const [area, setArea] = createSignal<"top" | "bottom">("bottom");
+  const [open, setOpen] = createSignal(true);
+  const place = (next: "top" | "bottom"): void => {
+    setArea(next);
+    setOpen(true);
+  };
+  return (
+    <div class={ui({ display: "grid", gap: tokens.spacing[3], marginBlock: tokens.spacing[4] })}>
+      <div
+        role="group"
+        aria-label="Anchor preview controls"
+        class={ui({ display: "flex", flexWrap: "wrap", gap: tokens.spacing[2] })}
+      >
+        <button
+          type="button"
+          aria-pressed={area() === "bottom"}
+          class={
+            area() === "bottom"
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => place("bottom")}
+        >
+          Below
+        </button>
+        <button
+          type="button"
+          aria-pressed={area() === "top"}
+          class={
+            area() === "top"
+              ? button({ tone: "primary", size: "sm" })
+              : button({ tone: "secondary", size: "sm" })
+          }
+          onClick={() => place("top")}
+        >
+          Above
+        </button>
+      </div>
+      <div
+        role="group"
+        aria-label="Anchored panel preview"
+        class={ui({
+          isolation: "isolate",
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "start",
+          justifyContent: "center",
+          minHeight: tokens.spacing[56],
+          borderRadius: tokens.radius.lg,
+          borderWidth: tokens.border.width,
+          borderStyle: "solid",
+          borderColor: tokens.color.border,
+          backgroundColor: tokens.color.surface,
+          padding: tokens.spacing[4],
+        })}
+      >
+        <Show when={open()}>
+          <div class={area() === "top" ? PANEL_TOP : PANEL_BOTTOM}>
+            <strong>{area() === "top" ? "Pinned above trigger" : "Pinned below trigger"}</strong>
+            <code class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+              {area() === "top" ? 'positionArea: "top"' : 'positionArea: "bottom span-right"'}
+            </code>
+          </div>
+        </Show>
+        <button
+          type="button"
+          class={TRIGGER}
+          aria-expanded={open()}
+          onClick={() => setOpen((value) => !value)}
+        >
+          Release targets
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const ICON_STEPS = [
+  { size: "sm", label: "Small", glyph: icon("calendar", { size: "sm" }) },
+  { size: "md", label: "Default", glyph: icon("calendar", { size: "md" }) },
+  { size: "lg", label: "Large", glyph: icon("calendar", { size: "lg" }) },
+] as const;
+
+function IconPreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Icon sizes in the current theme"
+      class={ui({
+        display: "grid",
+        gridTemplateColumns: { base: 1, sm: 3 },
+        gap: tokens.spacing[3],
+        marginBlock: tokens.spacing[4],
+      })}
+    >
+      <For each={ICON_STEPS}>
+        {(item) => (
+          <div
+            class={ui({
+              display: "flex",
+              alignItems: "center",
+              gap: tokens.spacing[3],
+              borderRadius: tokens.radius.lg,
+              borderWidth: tokens.border.width,
+              borderStyle: "solid",
+              borderColor: tokens.color.border,
+              backgroundColor: tokens.color.surface_raised,
+              padding: tokens.spacing[3],
+            })}
+          >
+            <span
+              class={cx(item.glyph, ui({ flexShrink: 0, color: tokens.color.primary }))}
+              aria-hidden="true"
+            />
+            <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>
+              <strong class={ui({ textStyle: "label" })}>{item.label}</strong>
+              <code class={ui({ textStyle: "code", color: tokens.color.text_muted })}>
+                {item.size} · {readGroupStep("icon", item.size, "—")}
+              </code>
+            </div>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+const PALETTE_TRIGGER = cx(
+  button({ tone: "bare" }),
+  ui({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: tokens.spacing[2],
+    borderRadius: tokens.radius.md,
+    borderWidth: tokens.border.width,
+    borderStyle: "solid",
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.surface,
+    color: tokens.color.text,
+    paddingInline: tokens.spacing[3],
+    paddingBlock: tokens.spacing[1],
+  }),
+);
+
+function BarePreview(): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Ghost and bare controls preview"
+      class={ui({
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: tokens.spacing[3],
+        marginBlock: tokens.spacing[4],
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.width,
+        borderStyle: "solid",
+        borderColor: tokens.color.border,
+        backgroundColor: tokens.color.surface,
+        padding: tokens.spacing[4],
+      })}
+    >
+      <button type="button" class={button({ tone: "ghost", size: "sm" })}>
+        Ghost action
+      </button>
+      <button type="button" class={PALETTE_TRIGGER}>
+        <span>Command palette</span>
+        <kbd>⌘K</kbd>
+      </button>
+    </div>
+  );
 }
 
 export default function StylingLayout(): JSX.Element {
-  const [previewWidth, setPreviewWidth] = createSignal<PreviewWidth>("lg");
-  const [anchorArea, setAnchorArea] = createSignal<"bottom" | "top">("bottom");
-  const [panelOpen, setPanelOpen] = createSignal(true);
-
-  const stageWidth = (): string => {
-    const width = previewWidth();
-    if (width === "compact") return "max-w-sm";
-    if (width === "sm") return "max-w-md";
-    if (width === "md") return "max-w-lg";
-    return "w-full";
-  };
-
-  const gridClass = (): string => {
-    const width = previewWidth();
-    if (width === "compact") return "mt-3 grid grid-cols-1 gap-3";
-    if (width === "sm" || width === "md") {
-      return "mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2";
-    }
-    return "mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
-  };
-
   return (
-    <main class="flex flex-col">
+    <main class={ui({ display: "flex", flexDirection: "column" })}>
       <PageHeader
         title="Layout"
-        lede="Compose space, structure, and position from one scale."
+        lede="Compose space, responsive layouts, positioned elements and icons from theme tokens."
       />
-
-      <Section id="scale" title="Space comes from the scale">
-        <p class="max-w-prose">
-          <code>p-4</code>, <code>gap-2</code>, <code>m-0</code>, and step-sized
-          widths and heights all read the same <code>spacing.*</code> tokens.
-          Change the scale in the theme and the whole layout follows.
-        </p>
-        <p class="max-w-prose">
-          Use a declared step whenever the scale has a name. A missing step is an
-          unknown class, not an invitation to invent a one-off value.
-        </p>
-        <div class="my-3 flex flex-col gap-3 rounded-lg border bg-surface-raised p-4">
-          <div class="m-0 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-surface p-4">
-            <div>
-              <strong>One scale, three jobs</strong>
-              <small class="block">Padding, gap, and margin resolve together.</small>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <code>p-4 → {readGroupStep("spacing", "4", "1rem")}</code>
-              <code>gap-2 → {readGroupStep("spacing", "2", "0.5rem")}</code>
-              <code>m-0 → {readGroupStep("spacing", "0", "0")}</code>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-3 rounded-md border bg-surface p-4">
-            <div class="flex items-center gap-2">
-              <span class="h-3 w-4 rounded-sm bg-primary" />
-              <code>w-4</code>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="h-4 w-4 rounded-sm bg-primary" />
-              <code>h-4</code>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="h-4 w-8 rounded-sm bg-primary" />
-              <code>w-8</code>
-            </div>
-          </div>
-        </div>
-        <p class="max-w-prose text-muted">
-          Browse directional spacing, sizing, and inset utilities in the{" "}
-          <A href="/docs/utilities/catalog">Utility Catalog</A>.
-        </p>
-      </Section>
-
-      <Section id="density" title="Density is a subtree decision">
-        <p class="max-w-prose">
-          A compact spacing facet changes rhythm without changing color, type, or
-          shape. Put <code>data-spacing="compact"</code> on a dense tool, table, or
-          sidebar while the rest of the page keeps the base scale.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="Default spacing beside compact spacing"
-            code={DENSITY_SNIPPET}
-            preview={
-              <div class="grid min-w-0 gap-3 sm:grid-cols-2">
-                <div class="flex flex-col gap-4 rounded-lg border bg-surface p-4">
-                  <strong>Release pipeline</strong>
-                  <div class="flex flex-wrap items-center gap-4">
-                    <button type="button" class="primary">Promote build</button>
-                    <button type="button">Compare diff</button>
-                  </div>
-                </div>
-                <div data-spacing="compact" class="flex flex-col gap-4 rounded-lg border bg-surface p-4">
-                  <strong>Release pipeline</strong>
-                  <div class="flex flex-wrap items-center gap-4">
-                    <button type="button" class="primary">Promote build</button>
-                    <button type="button">Compare diff</button>
-                  </div>
-                </div>
-              </div>
-            }
-          />
-        </div>
-        <p class="max-w-prose text-muted">
-          Author the scale in <A href="/docs/theme/density">Density</A>.
-        </p>
-      </Section>
-
-      <Section id="responsive" title="Responsive behavior reads the theme's breakpoints">
-        <p class="max-w-prose">
-          Prefix a utility with <code>sm:</code>, <code>md:</code>,{" "}
-          <code>lg:</code>, or <code>xl:</code> to apply it at that width. Use{" "}
-          <code>max-md:</code> for the range below it. The widths come from the
-          theme's <code>breakpoint.*</code> tokens.
-        </p>
-        <p class="max-w-prose">
-          Cap a column explicitly with <code>mx-auto w-full max-w-screen-lg</code>.
-          The stopping edge stays visible in markup instead of hiding inside an
-          automatic <code>container</code> rule.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="The same layout across compact, sm, md, and lg"
-            code={RESPONSIVE_SNIPPET}
-            controls={
-              <>
-                {([
-                  ["compact", "max-md"],
-                  ["sm", "sm"],
-                  ["md", "md"],
-                  ["lg", "lg"],
-                ] as const).map(([width, label]) => (
-                  <button
-                    type="button"
-                    class={previewWidth() === width ? "primary s-sm type-code" : "s-sm type-code"}
-                    onClick={() => setPreviewWidth(width)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </>
-            }
-            preview={
-              <div class="flex flex-col gap-3">
-                <div class={`mx-auto w-full rounded-lg border bg-surface p-4 ${stageWidth()}`}>
-                  <div class={previewWidth() === "compact" || previewWidth() === "sm"
-                    ? "flex flex-col gap-2"
-                    : "flex flex-col gap-2 md:flex-row md:items-center md:justify-between"}>
-                    <strong>Edge regions</strong>
-                    <Show when={previewWidth() === "compact" || previewWidth() === "sm"}>
-                      <badge class="badge-info">Compact view</badge>
-                    </Show>
-                    <Show when={previewWidth() === "md" || previewWidth() === "lg"}>
-                      <badge class="badge-success">Multi-column row</badge>
-                    </Show>
-                  </div>
-                  <div class={gridClass()}>
-                    {["us-east", "eu-central", "ap-northeast"].map((region) => (
-                      <card>
-                        <card-header>
-                          <card-title>{region}</card-title>
-                          <card-description>Active edge region</card-description>
-                        </card-header>
-                      </card>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="positioning" title="Positioning and anchors">
-        <p class="max-w-prose">
-          Use <code>relative</code>, <code>absolute</code>, and{" "}
-          <code>fixed</code> for local placement, with spacing-scale offsets and
-          named <code>z-*</code> layers instead of magic numbers.
-        </p>
-        <p class="max-w-prose">
-          A native popover or top-layer panel has no ordinary offset parent. Name
-          its trigger with <code>anchor-&lt;name&gt;</code>, then pin the panel with{" "}
-          <code>position-anchor-&lt;name&gt;</code> and a{" "}
-          <code>position-area-*</code> placement.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="A panel pinned to its trigger"
-            code={ANCHORED_PANEL_SNIPPET}
-            controls={
-              <>
-                <button type="button" class={anchorArea() === "bottom" ? "primary s-sm type-code" : "s-sm type-code"} onClick={() => { setAnchorArea("bottom"); setPanelOpen(true); }}>
-                  Below
-                </button>
-                <button type="button" class={anchorArea() === "top" ? "primary s-sm type-code" : "s-sm type-code"} onClick={() => { setAnchorArea("top"); setPanelOpen(true); }}>
-                  Above
-                </button>
-              </>
-            }
-            preview={
-              <div class="isolate relative flex min-h-36 flex-col items-start justify-center gap-2 rounded-lg border bg-surface p-4">
-                <Show when={panelOpen() && anchorArea() === "top"}>
-                  <div class="z-dropdown position-anchor-release-menu position-area-top flex flex-col gap-1 rounded-md border bg-surface-raised p-3 shadow-lg">
-                    <strong>Pinned above trigger</strong>
-                    <code>position-area-top</code>
-                  </div>
-                </Show>
-                <div class="flex flex-wrap items-center gap-3">
-                  <button type="button" class="relative anchor-release-menu" onClick={() => setPanelOpen((open) => !open)}>
-                    <span>Release targets</span>
-                    <span class="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary text-on-primary" aria-hidden="true" />
-                  </button>
-                  <small>The trigger owns the anchor name.</small>
-                </div>
-                <Show when={panelOpen() && anchorArea() === "bottom"}>
-                  <div class="z-dropdown position-anchor-release-menu position-area-bottom-span-right flex flex-col gap-1 rounded-md border bg-surface-raised p-3 shadow-lg">
-                    <strong>Pinned below trigger</strong>
-                    <code>position-area-bottom-span-right</code>
-                  </div>
-                </Show>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <Section id="icons" title="Icons share the type scale">
-        <p class="max-w-prose">
-          Size any <code>i-*</code> glyph with <code>icon-sm</code>,{" "}
-          <code>icon-md</code>, or <code>icon-lg</code>. The box comes from the
-          theme and aligns with the surrounding text.
-        </p>
-        <div class="my-3 grid min-w-0 gap-3 sm:grid-cols-3">
-          <For each={ICON_STEPS}>
-            {(item) => (
-              <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border bg-surface-raised px-3 py-3">
-                <div class="flex min-w-0 items-center gap-2">
-                  <span class={`${item.glyphClass} ${item.sizeClass} shrink-0 text-primary`} aria-hidden="true" />
-                  <strong>{item.label}</strong>
-                </div>
-                <code>{item.sizeClass}</code>
-              </div>
-            )}
-          </For>
-        </div>
-      </Section>
-
-      <Section id="bare" title="Use bare when the primitive owns too much">
-        <p class="max-w-prose">
-          <code>ghost</code> keeps the control's shape and behavior with less
-          paint. <code>bare</code> removes the primitive's visual chrome entirely
-          while preserving native semantics, keyboard behavior, and focus.
-        </p>
-        <p class="max-w-prose">
-          Reach for <code>bare</code> only when a custom trigger needs full control.
-          If it adds a fill, it must also name the paired foreground role.
-        </p>
-        <div class="my-3">
-          <Specimen
-            title="Ghost and bare controls"
-            code={BARE_SNIPPET}
-            preview={
-              <div class="flex flex-wrap items-center gap-3 rounded-md border bg-surface p-4">
-                <button type="button" class="ghost">Ghost action</button>
-                <button type="button" class="bare inline-flex items-center gap-2 rounded-md border bg-surface px-3 py-1 type-code text-muted">
-                  <span>Command palette</span>
-                  <kbd>⌘K</kbd>
-                </button>
-                <button type="button" class="bare inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 type-caption-emphasized text-on-primary">
-                  <span>Live filter</span>
-                </button>
-              </div>
-            }
-          />
-        </div>
-      </Section>
-
-      <p class="max-w-prose text-muted">
-        Name repeated layouts in <A href="/docs/utilities/shortcuts">Shortcuts</A>.
-        Browse the full vocabulary in the <A href="/docs/utilities/catalog">Utility Catalog</A>.
-      </p>
+      <For each={layoutGuide}>
+        {(section) => (
+          <Section id={section.id} title={section.title}>
+            <Markdown text={section.text} />
+            <Show when={section.id === "scale"}>
+              <ScalePreview />
+            </Show>
+            <Show when={section.id === "responsive"}>
+              <ResponsivePreview />
+            </Show>
+            <Show when={section.id === "anchors"}>
+              <AnchorPreview />
+            </Show>
+            <Show when={section.id === "icons"}>
+              <IconPreview />
+            </Show>
+            <Show when={section.id === "bare"}>
+              <BarePreview />
+            </Show>
+          </Section>
+        )}
+      </For>
     </main>
   );
 }

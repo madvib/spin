@@ -6,9 +6,7 @@ import { deepStrictEqual, equal, match } from "node:assert/strict";
 import { Linter } from "eslint";
 import eslintPlugin from "../src/eslint.ts";
 import { checkClosedVocabulary, type ClassFacts, type Facts } from "../src/core.ts";
-import { fallbackAnswers } from "../src/engine-types.ts";
-import { factsForFile, forgetFacts, judgedRoot } from "../src/provider.ts";
-import { candidatesIn, warmVocabulary } from "../src/generated.ts";
+import { factsForFile } from "../src/provider.ts";
 
 /**
  * A brand that declares its icon set holds icon classes to it.
@@ -51,12 +49,10 @@ function reported(facts: Facts, classes: string): string[] {
   );
 }
 
-/** The facts for a project's page, warmed the way the service warms. */
+/** The facts for a project's page. */
 async function factsOf(root: string): Promise<Facts> {
   const file = join(root, "src", "page.tsx");
-  await warmVocabulary(judgedRoot(file), await candidatesIn([file]));
-  forgetFacts(judgedRoot(file));
-  return factsForFile(file, fallbackAnswers());
+  return factsForFile(file);
 }
 
 test("a glyph outside the declared set is reported, a glyph inside passes", async () => {
@@ -71,12 +67,13 @@ test("a glyph outside the declared set is reported, a glyph inside passes", asyn
 
 test("linter fixes preserve a rendered icon outside the declared collection", async () => {
   const root = await project();
-  const source = 'export const App = () => <><i className="i-tabler-home text-sm zzz-bogus" /><i className="appicon" /></>;\n';
-  const expected = 'export const App = () => <><i className="i-tabler-home type-label zzz-bogus" /><i className="appicon" /></>;\n';
+  const source = 'export const App = () => <i className="i-tabler-home text-sm zzz-bogus" />;\n';
+  // The icon and the foreign class survive the fixer; the removed type
+  // utility between them is dropped by its own fix.
+  const expected = 'export const App = () => <i className="i-tabler-home zzz-bogus" />;\n';
   const file = join(root, "src", "page.jsx");
   try {
     await writeFile(file, source);
-    await writeFile(join(root, "spin", "shortcuts.json"), JSON.stringify({ appicon: "i-tabler-home" }));
     const plugin = new URL("../../dev/src/diagnostics.ts", import.meta.url).pathname;
     const config = join(root, ".oxlintrc.json");
     await writeFile(config, JSON.stringify({ jsPlugins: [plugin], rules: { "spin/closed-vocabulary": "error" } }));
@@ -91,7 +88,6 @@ test("linter fixes preserve a rendered icon outside the declared collection", as
     const parsed = JSON.parse(raw.slice(raw.indexOf("{"))) as { diagnostics: { message: string }[] };
     const messages = parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n");
     match(messages, /i-tabler-home.*outside.*lucide/i);
-    match(messages, /appicon.*i-tabler-home.*outside.*lucide/i);
     match(messages, /zzz-bogus.*generates no CSS/i);
     await oxlint("--fix");
     equal(await readFile(file, "utf8"), expected);
@@ -106,7 +102,6 @@ test("linter fixes preserve a rendered icon outside the declared collection", as
     equal(result.output, expected);
     const eslintMessages = result.messages.map((message) => message.message).join("\n");
     match(eslintMessages, /i-tabler-home.*outside.*lucide/i);
-    match(eslintMessages, /appicon.*i-tabler-home.*outside.*lucide/i);
   } finally {
     await rm(root, { recursive: true });
   }

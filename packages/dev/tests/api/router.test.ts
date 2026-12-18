@@ -6,7 +6,7 @@ import {
   treeToJson,
   designLanguages,
 } from "@spinjs/theme";
-import { describeCatalog } from "@spinjs/preset";
+import { CSS_PROPS, RECIPE_CALL_CONTROLS, describeRecipeCatalog } from "@spinjs/spinnaret";
 import {
   createSpinClient,
   componentsContract,
@@ -247,29 +247,47 @@ test("analyze reports a value written for a mode the theme does not serve", asyn
   }
 });
 
-test("the organization lists the catalog under reader intent", async () => {
+test("the organization lists the recipe props under reader intent", async () => {
   const { server, client } = serve();
   try {
     const text = JSON.stringify(designLanguages.minimal, null, 2);
-    const parsed = parseTokens(text);
-    assert(parsed.ok, "design language text must parse");
-    const catalog = describeCatalog(parsed.tree);
+    const catalog = describeRecipeCatalog({ theme: JSON.parse(text) });
     const organization = await client.preset.organization({ text });
     deepStrictEqual(organization.error, null);
-    // Lossless by construction: every utility the catalog emits is claimed by
+    // Lossless by construction: every prop the catalog emits is claimed by
     // exactly one section, so a reader can always find what they saw.
     deepStrictEqual(
       organization.sections.flatMap((s) => s.utilities).sort(),
-      catalog.flatMap((s) => s.utilities).sort(),
+      [...CSS_PROPS].sort(),
     );
+    deepStrictEqual(organization.controls, [...RECIPE_CALL_CONTROLS]);
+    deepStrictEqual(organization.states, catalog.states);
+    const exposed = new Set([
+      ...organization.sections.flatMap((s) => [...s.utilities, ...s.controls]),
+      ...organization.controls,
+    ]);
+    deepStrictEqual([...exposed].sort(), [...CSS_PROPS, ...RECIPE_CALL_CONTROLS].sort());
     const colors = organization.sections.find((s) => s.id === "colors");
     assert(
-      (colors?.utilities.length ?? 0) > 0,
-      "role colors resolve to background utilities",
+      (colors?.utilities.includes("backgroundColor") ?? false),
+      "the palette answers as one section",
     );
+    const typography = organization.sections.find((s) => s.id === "typography");
+    deepStrictEqual(typography?.controls, ["textStyle"]);
     assert(
       organization.sections.every((s) => s.blurb.length > 0),
       "every section explains itself",
+    );
+    const byPath = new Map(organization.tokens.map((t) => [t.path, t]));
+    deepStrictEqual(byPath.get("color.primary"), {
+      path: "color.primary",
+      light: "#1c62c2",
+      dark: "#8db9fa",
+    });
+    deepStrictEqual(byPath.get("spacing.4")?.light, "1rem");
+    assert(
+      organization.tokens.every((t) => t.light.length > 0),
+      "every digested token carries a resolved light value",
     );
   } finally {
     await server.stop();
@@ -279,12 +297,13 @@ test("the organization lists the catalog under reader intent", async () => {
 /**
  * Procedures no CLI or slimmed MCP surface calls, and why.
  *
- * Studio-called (`apps/studio/src`): `theme.tokens.*`, `project.brand.*`,
+ * Studio-called (`apps/studio/src/workbench`): `theme.tokens.*`, `project.brand.*`,
  * `project.themes.{write,remove,copy,createFacet,facets}`,
  * `project.skills.{status,install}`,
- * `components.tokens`, `preview.css`, `overlay.{set,get,studioPing}`,
- * `fonts.catalog`, `icons.collections`, `icons.saved.*`,
- * `findings.{list,fix,corpus,order,shortcut}` (also used by `spin lsp`).
+ * `components.tokens`, `components.specimen`, `preview.css`,
+ * `overlay.{set,get,studioPing}`,
+ * `fonts.catalog`, `icons.collections`, `icons.saved.*`, `hover.ranges`,
+ * `findings.{list,fix}` (also used by `spin lsp`).
  * Daemon machinery: `overlay.clear`, `project.detect`.
  */
 const INTERNAL: ReadonlySet<string> = new Set([
@@ -304,13 +323,22 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "project.themes.facets",
   "project.skills.status",
   "project.skills.install",
+  "project.seedPrimitives",
+  "project.setup.inspect",
+  "project.setup.preview",
+  "project.setup.plan",
+  "project.setup.apply",
+  "project.setup.open",
+  "project.setup.cancel",
   "components.tokens",
+  "components.specimen",
   "preview.css",
   "overlay.set",
   "overlay.clear",
   "overlay.get",
   "overlay.studioPing",
   "fonts.catalog",
+  "fonts.face",
   "icons.collections",
   "icons.saved.list",
   "icons.saved.read",
@@ -318,9 +346,7 @@ const INTERNAL: ReadonlySet<string> = new Set([
   "icons.saved.remove",
   "findings.list",
   "findings.fix",
-  "findings.corpus",
-  "findings.order",
-  "findings.shortcut",
+  "hover.ranges",
   "issues.remove",
 ]);
 

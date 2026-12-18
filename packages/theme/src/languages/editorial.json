@@ -5,30 +5,69 @@
       "fonts": [
         {
           "family": "Fraunces",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/fraunces:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
           "weight": "300 900",
           "style": "normal",
-          "display": "swap"
-        },
-        {
-          "family": "Plus Jakarta Sans",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/plus-jakarta-sans:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
-          "weight": "300 800",
-          "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "fraunces",
+            "release": "5.3.2",
+            "subset": "latin",
+            "axes": [
+              "wght"
+            ],
+            "file": "latin-wght-normal.woff2",
+            "integrity": "sha256-DB9h95u8HuFnbp6EzAYgZrTsZO1I0puaGFJtpa6rJFs=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/fraunces"
+            }
+          }
         },
         {
           "family": "JetBrains Mono",
-          "src": "url(https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono:vf@latest/latin-wght-normal.woff2) format(\"woff2\")",
           "weight": "100 800",
           "style": "normal",
-          "display": "swap"
+          "display": "swap",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+          "source": {
+            "provider": "fontsource",
+            "id": "jetbrains-mono",
+            "release": "5.3.1",
+            "subset": "latin",
+            "axes": [
+              "wght"
+            ],
+            "file": "latin-wght-normal.woff2",
+            "integrity": "sha256-GL5FJyS/3CNsB0ypSiSaf0GoZ1LH0EqyWM6e1WUfan4=",
+            "license": {
+              "spdx": "OFL-1.1",
+              "source": "https://api.fontsource.org/v1/fonts/jetbrains-mono"
+            }
+          }
         }
       ]
     }
   },
   "$description": "Editorial & print: warm stone paper, Fraunces display serif paired with Plus Jakarta Sans, 1px hairline rules, flat cards, and crimson + cobalt inks.",
   "color": {
+    "white": {
+      "$type": "color",
+      "$value": "#ffffff",
+      "$modes": {
+        "dark": "#ffffff"
+      },
+      "$description": "Pure white, mode-independent (gradient overlays, scrims)."
+    },
+    "black": {
+      "$type": "color",
+      "$value": "#000000",
+      "$modes": {
+        "dark": "#000000"
+      },
+      "$description": "Pure black, mode-independent (gradient overlays, scrims)."
+    },
     "$type": "color",
     "$description": "Warm paper and warm charcoal, one red ink and one press blue. The neutrals carry the weight; the red is the spot colour, spent on marks and on the destructive action, never on a large surface.",
     "primary": {
@@ -133,7 +172,7 @@
       },
       "error": {
         "$value": "#cf3708",
-        "$description": "The alarm: a hotter vermilion beside the brand's crimson. Two reds, the way a print shop runs a second colour beside a spot \u2014 and the destructive action can never be mistaken for the ordinary one.",
+        "$description": "The alarm: a hotter vermilion beside the brand's crimson. Two reds, the way a print shop runs a second colour beside a spot — and the destructive action can never be mistaken for the ordinary one.",
         "$modes": {
           "dark": "#ff7a4d"
         }
@@ -234,11 +273,7 @@
     },
     "selected": {
       "$type": "color",
-      "$value": "{color.text}"
-    },
-    "on-selected": {
-      "$type": "color",
-      "$value": "{color.surface}"
+      "$value": "{color.surface-sunken}"
     },
     "on-semantic-success": {
       "$type": "color",
@@ -267,7 +302,7 @@
     "border-strong": {
       "$type": "color",
       "$value": "{color.neutral.500}",
-      "$description": "A control's own edge \u2014 the thread drawn a shade tighter, for a field or a switch that must read as an object. It is the one rule a finger has to find, so it carries enough weight to be seen: three to one against the page, or the control is not a control.",
+      "$description": "A control's own edge — the thread drawn a shade tighter, for a field or a switch that must read as an object. It is the one rule a finger has to find, so it carries enough weight to be seen: three to one against the page, or the control is not a control.",
       "$modes": {
         "dark": "{color.neutral.500}"
       }
@@ -283,7 +318,7 @@
     "on-danger": {
       "$type": "color",
       "$value": "{color.on-semantic-error}",
-      "$description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` \u2014 the role the contract requires, the floor is measured on, and the danger button and the danger badge wear \u2014 so the two names can never disagree."
+      "$description": "The legacy name for the ink on the error fill. It points at `color.on-semantic-error` — the role the contract requires, the floor is measured on, and the danger button and the danger badge wear — so the two names can never disagree."
     },
     "on-semantic-info": {
       "$type": "color",
@@ -295,7 +330,7 @@
     },
     "disabled": {
       "$value": "{color.neutral.200}",
-      "$description": "The fill a dead control wears: one step off the paper, in the ramp's own warm grey. A control that cannot be pressed is still printed \u2014 it is simply printed in the quiet ink.",
+      "$description": "The fill a dead control wears: one step off the paper, in the ramp's own warm grey. A control that cannot be pressed is still printed — it is simply printed in the quiet ink.",
       "$modes": {
         "dark": "{color.neutral.100}"
       }
@@ -321,7 +356,7 @@
     "family": {
       "$type": "fontFamily",
       "sans": {
-        "$value": "Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif",
+        "$value": "\"Avenir Next\", Avenir, \"Iowan Old Style\", Georgia, serif",
         "$description": "The working voice: quiet, even, and everywhere a tool has to be read."
       },
       "heading": {
@@ -390,40 +425,40 @@
     "style": {
       "display": {
         "$type": "typography",
-        "$description": "Display \u2014 the largest statement on the page. Hero headings (h1 reads it). Not section titles (that's title).",
+        "$description": "Display — the largest statement on the page. Hero headings (h1 reads it). Not section titles (that's title).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.3xl}",
-          "weight": "{font.weight.bold}",
+          "weight": "{font.weight.semibold}",
           "tracking": "{font.tracking.tight}",
           "leading": "{font.leading.tight}"
         }
       },
       "title": {
         "$type": "typography",
-        "$description": "Title \u2014 the section title. h2 and stat figures read it. Not subsections (that's heading).",
+        "$description": "Title — the section title. h2 and stat figures read it. Not subsections (that's heading).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.2xl}",
-          "weight": "{font.weight.semibold}",
-          "tracking": "{font.tracking.normal}",
-          "leading": "{font.leading.snug}"
+          "weight": "{font.weight.medium}",
+          "tracking": "{font.tracking.tight}",
+          "leading": "{font.leading.tight}"
         }
       },
       "heading": {
         "$type": "typography",
-        "$description": "Heading \u2014 the subsection title. h3 reads it. Not UI labels (that's label).",
+        "$description": "Heading — the subsection title. h3 reads it. Not UI labels (that's label).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xl}",
           "weight": "{font.weight.semibold}",
           "tracking": "{font.tracking.normal}",
-          "leading": "{font.leading.snug}"
+          "leading": "{font.leading.tight}"
         }
       },
       "subtitle": {
         "$type": "typography",
-        "$description": "Subtitle \u2014 the large UI step. Large buttons (button s-lg falls back to it). Not intro paragraphs (that's lead).",
+        "$description": "Subtitle — the large UI step. Large buttons (button s-lg falls back to it). Not intro paragraphs (that's lead).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.lg}",
@@ -432,9 +467,20 @@
           "leading": "{font.leading.snug}"
         }
       },
+      "subtitle-emphasized": {
+        "$type": "typography",
+        "$description": "Subtitle, emphasized — card and dialog titles. Same tuple as subtitle except the bold step.",
+        "$value": {
+          "family": "{font.style.subtitle.family}",
+          "size": "{font.style.subtitle.size}",
+          "weight": "{font.weight.semibold}",
+          "tracking": "{font.style.subtitle.tracking}",
+          "leading": "{font.style.subtitle.leading}"
+        }
+      },
       "lead": {
         "$type": "typography",
-        "$description": "Lead \u2014 the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
+        "$description": "Lead — the intro paragraph. Article ledes and empty-state subheads. Not default reading text (that's body).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.lg}",
@@ -445,7 +491,7 @@
       },
       "body": {
         "$type": "typography",
-        "$description": "Body \u2014 the default reading text. Every paragraph. Not UI labels (that's label), not emphasis (that's body-emphasized).",
+        "$description": "Body — the default reading text. Every paragraph. Not UI labels (that's label), not emphasis (that's body-emphasized).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.md}",
@@ -454,9 +500,20 @@
           "leading": "{font.leading.relaxed}"
         }
       },
+      "body-sm": {
+        "$type": "typography",
+        "$description": "Body, small — dense reading text at the sm size (table cells, fields). Same tuple as body except the size step. Not a label (that's label).",
+        "$value": {
+          "family": "{font.style.body.family}",
+          "size": "{font.size.sm}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.body.tracking}",
+          "leading": "{font.style.body.leading}"
+        }
+      },
       "quote": {
         "$type": "typography",
-        "$description": "Quote \u2014 somebody else's words (blockquote reads it). Not default reading text (that's body).",
+        "$description": "Quote — somebody else's words (blockquote reads it). Not default reading text (that's body).",
         "$value": {
           "family": "{font.family.serif}",
           "size": "{font.size.lg}",
@@ -467,7 +524,7 @@
       },
       "code": {
         "$type": "typography",
-        "$description": "Code \u2014 identifiers and paths (code reads it). Monospace. Not prose of any kind.",
+        "$description": "Code — identifiers and paths (code reads it). Monospace. Not prose of any kind.",
         "$value": {
           "family": "{font.family.mono}",
           "size": "{font.size.sm}",
@@ -478,7 +535,7 @@
       },
       "label": {
         "$type": "typography",
-        "$description": "Label \u2014 the short named thing. Field labels, card headers, badges (badge falls back to it). Not annotations (that's caption).",
+        "$description": "Label — the short named thing. Field labels, card headers, badges (badge falls back to it). Not annotations (that's caption).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.sm}",
@@ -487,9 +544,20 @@
           "leading": "{font.leading.snug}"
         }
       },
+      "label-regular": {
+        "$type": "typography",
+        "$description": "Label, regular — named text at reading weight (card descriptions). Same tuple as label except the weight step. Not body (that's the paragraph voice).",
+        "$value": {
+          "family": "{font.style.label.family}",
+          "size": "{font.style.label.size}",
+          "weight": "{font.style.body.weight}",
+          "tracking": "{font.style.label.tracking}",
+          "leading": "{font.style.label.leading}"
+        }
+      },
       "caption": {
         "$type": "typography",
-        "$description": "Caption \u2014 the annotation. Timestamps, helper text, stat context. Not named emphasis (that's caption-emphasized).",
+        "$description": "Caption — the annotation. Timestamps, helper text, stat context. Not named emphasis (that's caption-emphasized).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xs}",
@@ -500,7 +568,7 @@
       },
       "overline": {
         "$type": "typography",
-        "$description": "Overline \u2014 the kicker above a title (h5/h6 read it). Tracked out. Not a label (that's label).",
+        "$description": "Overline — the kicker above a title (h5/h6 read it). Tracked out. Not a label (that's label).",
         "$value": {
           "family": "{font.family.sans}",
           "size": "{font.size.xs}",
@@ -511,22 +579,22 @@
       },
       "body-emphasized": {
         "$type": "typography",
-        "$description": "Body, emphasized \u2014 definition terms (dt reads it). Same tuple as body except the semibold step. Not a second family (see the variant convention).",
+        "$description": "Body, emphasized — definition terms (dt reads it). Same tuple as body except the semibold step. Not a second family (see the variant convention).",
         "$value": {
           "family": "{font.style.body.family}",
           "size": "{font.style.body.size}",
-          "weight": "{font.weight.semibold}",
+          "weight": "{font.weight.medium}",
           "tracking": "{font.style.body.tracking}",
           "leading": "{font.style.body.leading}"
         }
       },
       "caption-emphasized": {
         "$type": "typography",
-        "$description": "Caption, emphasized \u2014 figcaptions and table headers (figcaption, th read it). Same tuple as caption except the semibold step.",
+        "$description": "Caption, emphasized — figcaptions and table headers (figcaption, th read it). Same tuple as caption except the semibold step.",
         "$value": {
           "family": "{font.style.caption.family}",
           "size": "{font.style.caption.size}",
-          "weight": "{font.weight.semibold}",
+          "weight": "{font.weight.medium}",
           "tracking": "{font.style.caption.tracking}",
           "leading": "{font.style.caption.leading}"
         }
@@ -545,13 +613,13 @@
       "$value": "0.375rem"
     },
     "control": {
-      "$value": "{radius.sm}"
-    },
-    "surface": {
       "$value": "{radius.md}"
     },
+    "surface": {
+      "$value": "{radius.lg}"
+    },
     "badge": {
-      "$value": "{radius.sm}"
+      "$value": "{radius.md}"
     }
   },
   "shadow": {
@@ -580,9 +648,9 @@
       "$value": "none"
     },
     "control-hover": {
-      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.22)",
+      "$value": "2px 2px 0 0 rgb(22 21 19 / 0.16)",
       "$modes": {
-        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.6)"
+        "dark": "2px 2px 0 0 rgb(0 0 0 / 0.55)"
       }
     },
     "surface": {
@@ -590,28 +658,28 @@
     }
   },
   "motion": {
-    "$description": "Precise, and quick. Motion points; it does not perform \u2014 no overshoot, no bounce, and no loop that could read as a strobe.",
+    "$description": "Precise, and quick. Motion points; it does not perform — no overshoot, no bounce, and no loop that could read as a strobe.",
     "duration": {
       "fast": {
-        "$value": "120ms",
+        "$value": "160ms",
         "$description": "A state change the reader has already decided to expect: a hover, a press, a focus."
       },
       "base": {
-        "$value": "180ms",
+        "$value": "240ms",
         "$description": "The default: a colour or a rule moving to its next position."
       },
       "slow": {
-        "$value": "280ms",
+        "$value": "380ms",
         "$description": "The longest a transition may take: a panel arriving, a drawer settling."
       },
       "loop": {
-        "$value": "900ms",
+        "$value": "1.2s",
         "$description": "The period of an endless animation: the skeleton's pulse and the loop utilities. Slow enough to be watched rather than to be noticed."
       }
     }
   },
   "checkbox": {
-    "$description": "How physical a checkbox is: one scalar driving three inset shadows. Zero is flat and drawn \u2014 spin's controls are drawn, not lit.",
+    "$description": "How physical a checkbox is: one scalar driving three inset shadows. Zero is flat and drawn — spin's controls are drawn, not lit.",
     "depth": {
       "$type": "number",
       "$value": 0
@@ -626,7 +694,7 @@
   "card": {
     "padding": {
       "$type": "dimension",
-      "$value": "{spacing.5}",
+      "$value": "{spacing.6}",
       "$description": "The air inside the card, between its parts and around its edge."
     }
   }

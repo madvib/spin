@@ -1,97 +1,62 @@
-Spin generates a styling setup before you write screens. That setup — tokens, utilities, styled tags, and copied components — reads from one place, so a color or type change applies everywhere instead of per file.
+A Spin design system is the directory or package your app imports. It holds the named design decisions and UI definitions that your app and Spin’s tools both read. In a single app it lives in `spin/`; as a shared package it has the same contents behind package exports.
 
-Instead of handing a static mockup to developers, the brand tokens are the shared reference. Designers edit them in Studio, developers and coding agents use the class names they produce, and the production build fails on names the brand cannot produce.
+## What the design system owns
 
-## What Spin creates
+- **Brands and tokens.** Each brand records its choices in `spin/<brand>/tokens.json`. A [token](/docs/theme/overview) names a design decision, such as `color.primary`, `spacing.2` or a typography style.
+- **Icons.** The icon definitions and aliases your app imports from the design system’s `/icons` subpath.
+- **Primitives and components.** Primitives style native HTML elements; copied `.spin` components hold editable markup and interactive behavior. Files you add under `spin/primitives/` and `spin/components/` belong to your project.
+- **Generated entry and styles.** Spin builds the index, manifest, type declarations, and stylesheet that turn the directory or package into the imports your app uses. Edit your source files and brand tokens, not generated output.
 
-The setup has four layers:
+## Design system, brand, design language
 
-1. **Starting design** — a complete set of defaults: color, type, spacing, shape, motion, and element styles.
-2. **Brand** — the choices for your product, layered over those defaults and stored as token JSON.
-3. **Resolved theme** — the brand plus the active mode, palette, and density, resolved into CSS custom properties.
-4. **Utilities, styled tags, and components** — atomic classes for layout, semantic HTML that arrives styled, and portable interactive components that read the resolved theme.
+Three names refer to different things:
 
-Change a token and every layer that reads it updates on the next dev reload or build.
+- The **design system name** is the prefix your app imports. Studio asks for it when you create the design system.
+- A **brand** is a set of token choices. Its overrides live in `spin/<brand>/tokens.json`, and an app selects one brand at a time.
+- A **design language** is the set of defaults a brand starts from, such as Minimal or Editorial.
 
-## How an app uses it
+Your app imports the design system, not a brand. Changing the active brand changes token values without changing any imports in your components.
 
-A generated project picks its brand in `spin.ts`, the file at the project root that names the active brand:
+> **Example:** A ticketing app might import its design system as `@lantern/ui`. Its `spin.ts` selects the `lantern` brand, stored in `spin/lantern/tokens.json`. If the system later adds a festival brand called `after-hours`, that brand gets its own directory and an app can select it without changing its component imports.
 
-```ts
+## How your app consumes it
+
+For a single app, the design system lives in `spin/`. The `spin.ts` file at the app root is separate: it is the app’s integration file, selecting the brand and limiting which source files Spin checks. A generated `spin.ts` for the local design system looks like this:
+
+```ts title="spin.ts"
 import designSystem from "./spin/index.ts";
 
-export default designSystem({
-  brand: "acme",
-});
+export default designSystem({ brand: "your-brand" });
 ```
 
-The bundler turns that selection into the stylesheet the app imports:
+Replace `your-brand` with the first brand name you chose. The [Spin plugin](/docs/getting-started/install) makes the local design system available under the import name you chose, without adding a package dependency. Load its stylesheet once where the app loads global styles:
 
-```ts
-import "spin/styles.css";
+```ts title="src/main.ts"
+import "@<your-design-system>/styles.css";
 ```
 
-Markup uses the result:
+Replace `@<your-design-system>` with the import name you chose. The same prefix provides the subpaths your app imports, such as `@<your-design-system>/tokens`, `@<your-design-system>/icons`, and `@<your-design-system>/primitives`.
 
-```html
-<button type="button" class="primary">Create release</button>
+## Open your project in Studio
+
+During Vite development, use the Spin launcher in your app. To open Studio independently of the app’s dev server, run this from the project directory and follow the Studio link in the terminal:
+
+```bash
+npx spin studio
 ```
 
-The button does not name a color, radius, or font size. The brand already decided them.
+Check the active brand before you edit. In a local design system, you can preview a color in both modes before you save it to `spin/<brand>/tokens.json`.
 
-## Edit the brand visually in Studio
+## Share the system across apps
 
-Designers change the brand in [Studio](/studio), seeing real tags and components as they edit. Contrast checks and an explicit save step are part of that page.
+When several apps need the same tokens, icons, primitives, and components, create the design system as a package in Studio. Each app adds the package as a dependency, connects the [Spin plugin to its build](/docs/getting-started/install), and loads the stylesheet once. Its `spin.ts` imports the package and still chooses that app’s brand:
 
-Saving writes the token files. Those files are the durable result, not the starting requirement. Read [Themes & Tokens](/docs/theme/overview) when you want to edit the token JSON directly.
+```ts title="spin.ts"
+import designSystem from "@<your-design-system>";
 
-## Coding agents use the same class names
-
-Agents use the same utility names, tag styles, component recipes, and build checks. They do not invent a parallel set of styles.
-
-Studio is also where you review a brand draft an agent produced before it is saved. The token files stay the shared boundary between human direction and generated output.
-
-## Share the setup across apps
-
-A design-system package exports the same configuration to every app that consumes it:
-
-```ts
-// packages/design/spin/index.ts
-import { createDesignSystem } from "@spinjs/dev/design-system";
-import manifest from "./manifest.gen.ts";
-
-export default createDesignSystem(manifest, { prefix: "acme" });
+export default designSystem({ brand: "your-brand" });
 ```
 
-Each app selects the package in its own `spin.ts`:
+The app’s component imports keep the same prefix, now supplied by the package. Treat the package as read-only from the app. Make shared edits in the project that owns the package. For a different look in one app, select another brand supplied by the package.
 
-```ts
-import designSystem from "@acme/design";
-
-export default designSystem({
-  brand: "acme",
-  include: ["src/**", "!src/legacy/**"],
-});
-```
-
-The prefix names the custom elements the compiler generates (for example `<acme-select-basic>`). `include` limits build checks and lints to the app files that have migrated.
-
-A package can extend another design system and override only the decisions it changes:
-
-```ts
-import base from "@acme/base-design";
-import manifest from "./manifest.gen.ts";
-
-export default createDesignSystem(manifest, {
-  extends: base,
-  prefix: "acme",
-});
-```
-
-Upstream packages are read-only in consuming apps. To customize one app without changing the shared setup, use **Save as project theme** in Studio to create a local copy.
-
-## What you do not need yet
-
-You do not need to author a design-system package to use Spin. A generated app already has an embedded setup, and Studio can change it without leaving the browser.
-
-Learn the token model when you need direct control. Learn package authoring when more than one app needs to share the same brand.
+Run the consuming app’s build and open a screen that uses the design system. Check the selected brand there, not just in the package preview. Your build, Studio, language server and [agent tools](/docs/tooling/mcp) all use the app’s `spin.ts` to find that brand.
