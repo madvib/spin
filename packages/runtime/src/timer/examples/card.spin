@@ -6,7 +6,7 @@ import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "@spinjs/spin/machines";
 
 const machine = timer({
- targetMs: "2700000",
+  targetMs: "2700000",
 });
 </script>
 <div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>

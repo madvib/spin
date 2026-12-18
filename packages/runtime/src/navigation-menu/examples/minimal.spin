@@ -4,7 +4,7 @@ import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 import { navigationMenu } from "@spinjs/spin/machines";
 
-const s = navigationMenu({
+const nav = navigationMenu({
   items: [
     {
       value: "overview",
@@ -28,18 +28,18 @@ const s = navigationMenu({
 });
 </script>
 
-<nav {...s.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
-  <ul {...s.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
-    <template for={s.items} as={row} key={row.value}>
-      <li {...s.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
-        <a {...s.Link(row, {
+<nav {...nav.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
+  <ul {...nav.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1], borderRadius: tokens.radius.full, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface }) })}>
+    <template for={nav.items} as={row} key={row.value}>
+      <li {...nav.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
+        <a {...nav.Link(row, {
           base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.full, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], color: tokens.color.text_muted, textDecorationLine: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate })}`,
           selected: ui({ backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.sm }),
         })}>
           <span>{row.label}</span>
         </a>
 
-        <div {...s.ItemContent(row, {
+        <div {...nav.ItemContent(row, {
           base: ui({ position: "absolute", insetInlineStart: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[2], width: tokens.spacing[60], maxWidth: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[3], boxShadow: tokens.shadow.md }),
         })}>
           <div class={ui({ display: "grid", gap: tokens.spacing[1] })}>

@@ -7,10 +7,10 @@ import { select } from "@spinjs/spin/machines";
 
 const s = select({
   items: [
-    { "value": "React", "label": "React" },
-    { "value": "Solid", "label": "Solid" },
-    { "value": "Vue", "label": "Vue" },
-    { "value": "Svelte", "label": "Svelte" },
+    { value: "React", label: "React" },
+    { value: "Solid", label: "Solid" },
+    { value: "Vue", label: "Vue" },
+    { value: "Svelte", label: "Svelte" },
   ],
 });
 </script>

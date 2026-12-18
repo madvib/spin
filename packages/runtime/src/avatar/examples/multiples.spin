@@ -1,12 +1,16 @@
 <script lang="ts">
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/machines";
+import { avatar } from "@spinjs/spin/machines";
 
-  const face1 = avatar({ label: "User One", fallback: "U1", src: "https://i.pravatar.cc/80?img=1" });
-  const face2 = avatar({ label: "User Two", fallback: "U2", src: "https://i.pravatar.cc/80?img=2" });
-  const face3 = avatar({ label: "User Three", fallback: "U3", src: "https://i.pravatar.cc/80?img=3" });
-  const face4 = avatar({ label: "User Four", fallback: "U4", src: "https://i.pravatar.cc/80?img=4" });
+const face1 = avatar({ label: "User One", fallback: "U1", src: "https://i.pravatar.cc/80?img=1" });
+const face2 = avatar({ label: "User Two", fallback: "U2", src: "https://i.pravatar.cc/80?img=2" });
+const face3 = avatar({
+  label: "User Three",
+  fallback: "U3",
+  src: "https://i.pravatar.cc/80?img=3",
+});
+const face4 = avatar({ label: "User Four", fallback: "U4", src: "https://i.pravatar.cc/80?img=4" });
 </script>
 
 

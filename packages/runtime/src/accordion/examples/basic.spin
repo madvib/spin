@@ -5,11 +5,49 @@ import { tokens } from "@spinjs/theme/tokens";
 import { accordion } from "@spinjs/spin/machines";
 
 const a = accordion();
-const item = ui({ borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.surface, backgroundColor: tokens.color.surface_raised, overflow: "hidden" });
-const trigger = ui({ display: "flex", width: "full", alignItems: "center", justifyContent: "between", gap: tokens.spacing[3], paddingBlock: tokens.spacing[3], paddingInline: tokens.spacing[4], textStyle: "label", color: tokens.color.text, cursor: "pointer", textAlign: "start", states: { hover: { backgroundColor: tokens.color.surface_sunken } } });
-const panel = ui({ display: "grid", transitionProperty: ["grid-template-rows", "visibility"], transitionDuration: tokens.motion.duration.slow, transitionTimingFunction: tokens.motion.easing.standard });
-const inner = ui({ overflow: "hidden", minHeight: 0, paddingInline: tokens.spacing[4], paddingBlockEnd: tokens.spacing[4], textStyle: "body-sm", color: tokens.color.text_muted });
-const chevron = ui({ display: "inline-flex", flexShrink: 0, transitionProperty: "transform", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.standard });
+const item = ui({
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.surface,
+  backgroundColor: tokens.color.surface_raised,
+  overflow: "hidden",
+});
+const trigger = ui({
+  display: "flex",
+  width: "full",
+  alignItems: "center",
+  justifyContent: "between",
+  gap: tokens.spacing[3],
+  paddingBlock: tokens.spacing[3],
+  paddingInline: tokens.spacing[4],
+  textStyle: "label",
+  color: tokens.color.text,
+  cursor: "pointer",
+  textAlign: "start",
+  states: { hover: { backgroundColor: tokens.color.surface_sunken } },
+});
+const panel = ui({
+  display: "grid",
+  transitionProperty: ["grid-template-rows", "visibility"],
+  transitionDuration: tokens.motion.duration.slow,
+  transitionTimingFunction: tokens.motion.easing.standard,
+});
+const inner = ui({
+  overflow: "hidden",
+  minHeight: 0,
+  paddingInline: tokens.spacing[4],
+  paddingBlockEnd: tokens.spacing[4],
+  textStyle: "body-sm",
+  color: tokens.color.text_muted,
+});
+const chevron = ui({
+  display: "inline-flex",
+  flexShrink: 0,
+  transitionProperty: "transform",
+  transitionDuration: tokens.motion.duration.fast,
+  transitionTimingFunction: tokens.motion.easing.standard,
+});
 </script>
 
 <div {...a.Root({ base: ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2], width: "full" }) })}>

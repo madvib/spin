@@ -10,15 +10,15 @@ const view = props({
   confirm: "Delete workspace",
 });
 
-const ctl = dialog();
+const dlg = dialog();
 </script>
 
-<button {...ctl.Trigger({ base: button({ tone: "danger" }) })}>{view.trigger}</button>
+<button {...dlg.Trigger({ base: button({ tone: "danger" }) })}>{view.trigger}</button>
 
-<dialog {...ctl.Content({ base: dialogPrimitive().root })}>
+<dialog {...dlg.Content({ base: dialogPrimitive().root })}>
   <div class={dialogPrimitive().header}>
-    <h2 {...ctl.Title({ base: dialogPrimitive().title })}>{view.title}</h2>
-    <span class={dialogPrimitive().action}><button {...ctl.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button></span>
+    <h2 {...dlg.Title({ base: dialogPrimitive().title })}>{view.title}</h2>
+    <span class={dialogPrimitive().action}><button {...dlg.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button></span>
   </div>
   <div class={dialogPrimitive().content}>
     <p class={dialogPrimitive().description}>{view.description}</p>

@@ -1,9 +1,9 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/machines";
+import { avatar } from "@spinjs/spin/machines";
 
-  const machine = avatar({ label: "Quinn Reyes", fallback: "QR" });
+const machine = avatar({ label: "Quinn Reyes", fallback: "QR" });
 </script>
 
 

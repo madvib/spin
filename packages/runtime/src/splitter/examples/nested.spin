@@ -4,13 +4,13 @@ import { tokens } from "@spinjs/theme/tokens";
 import { splitter } from "@spinjs/spin/machines";
 
 const outer = splitter({
- panels: '[{"id":"nav"},{"id":"middle"},{"id":"inspector"}]',
- size: "[25, 50, 25]",
+  panels: '[{"id":"nav"},{"id":"middle"},{"id":"inspector"}]',
+  size: "[25, 50, 25]",
 });
 const inner = splitter({
- panels: '[{"id":"top"},{"id":"bottom"}]',
- size: "[50, 50]",
- orientation: "vertical",
+  panels: '[{"id":"top"},{"id":"bottom"}]',
+  size: "[50, 50]",
+  orientation: "vertical",
 });
 </script>
 

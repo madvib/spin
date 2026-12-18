@@ -4,22 +4,22 @@ import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 import { tabs } from "@spinjs/spin/machines";
 
-const s = tabs({
- items: [
-  { value: "overview", label: "Overview", content: "Fleet health at a glance." },
-  { value: "analytics", label: "Analytics", content: "Traffic and conversion." },
-  { value: "reports", label: "Reports", content: "Scheduled exports." },
-  { value: "team", label: "Team", content: "Members and roles." },
- ],
- defaultValue: "overview",
+const tabList = tabs({
+  items: [
+    { value: "overview", label: "Overview", content: "Fleet health at a glance." },
+    { value: "analytics", label: "Analytics", content: "Traffic and conversion." },
+    { value: "reports", label: "Reports", content: "Scheduled exports." },
+    { value: "team", label: "Team", content: "Members and roles." },
+  ],
+  defaultValue: "overview",
 });
 </script>
 
-<div {...s.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6] }) })}>
- <div {...s.List({ base: ui({ display: "flex", gap: tokens.spacing[2], maxWidth: "full", overflowX: "auto" }) })}>
-  <template for={s.items} as={row} key={row.value}>
+<div {...tabList.Root({ base: ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: tokens.breakpoint.xl, flexDirection: "column", gap: tokens.spacing[6] }) })}>
+ <div {...tabList.List({ base: ui({ display: "flex", gap: tokens.spacing[2], maxWidth: "full", overflowX: "auto" }) })}>
+  <template for={tabList.items} as={row} key={row.value}>
    <button
-    {...s.Trigger(row, {
+    {...tabList.Trigger(row, {
      base: `${ui({ borderRadius: tokens.radius.md, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body-emphasized", transitionProperty: "colors" })}`,
      selected: ui({ backgroundColor: tokens.color.surface, boxShadow: tokens.shadow.sm }),
      notSelected: ui({ color: tokens.color.text_muted }),
@@ -27,8 +27,8 @@ const s = tabs({
    >{row.label}</button>
   </template>
  </div>
- <template for={s.items} as={row} key={row.value}>
-  <div {...s.Content(row, { base: ui({ display: "grid", gap: tokens.spacing[6] }) })}>
+ <template for={tabList.items} as={row} key={row.value}>
+  <div {...tabList.Content(row, { base: ui({ display: "grid", gap: tokens.spacing[6] }) })}>
    <div class={ui({ display: "grid", gap: tokens.spacing[4] })} show={row.value === "overview"}>
     <div class={ui({ display: "grid", gridTemplateColumns: 3, gap: tokens.spacing[4] })}>
      <div class={ui({ borderRadius: tokens.radius.md, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4] })}>

@@ -1,16 +1,40 @@
 <script lang="ts">
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/machines";
+import { avatar } from "@spinjs/spin/machines";
 
-  const face1 = avatar({ label: "Jordan Doe", fallback: "JD", src: "https://i.pravatar.cc/80?img=1" });
-  const face2 = avatar({ label: "Sam Morgan", fallback: "SM", src: "https://i.pravatar.cc/80?img=2" });
-  const face3 = avatar({ label: "Alex Blair", fallback: "AB", src: "https://i.pravatar.cc/80?img=3" });
-  const face4 = avatar({ label: "Kai Lee", fallback: "KL", src: "https://i.pravatar.cc/80?img=4" });
-  const face5 = avatar({ label: "Jordan Doe", fallback: "JD", src: "https://i.pravatar.cc/80?img=5" });
-  const face6 = avatar({ label: "Sam Morgan", fallback: "SM", src: "https://i.pravatar.cc/80?img=6" });
-  const face7 = avatar({ label: "Alex Blair", fallback: "AB", src: "https://i.pravatar.cc/80?img=7" });
-  const face8 = avatar({ label: "Kai Lee", fallback: "KL", src: "https://i.pravatar.cc/80?img=8" });
+const face1 = avatar({
+  label: "Jordan Doe",
+  fallback: "JD",
+  src: "https://i.pravatar.cc/80?img=1",
+});
+const face2 = avatar({
+  label: "Sam Morgan",
+  fallback: "SM",
+  src: "https://i.pravatar.cc/80?img=2",
+});
+const face3 = avatar({
+  label: "Alex Blair",
+  fallback: "AB",
+  src: "https://i.pravatar.cc/80?img=3",
+});
+const face4 = avatar({ label: "Kai Lee", fallback: "KL", src: "https://i.pravatar.cc/80?img=4" });
+const face5 = avatar({
+  label: "Jordan Doe",
+  fallback: "JD",
+  src: "https://i.pravatar.cc/80?img=5",
+});
+const face6 = avatar({
+  label: "Sam Morgan",
+  fallback: "SM",
+  src: "https://i.pravatar.cc/80?img=6",
+});
+const face7 = avatar({
+  label: "Alex Blair",
+  fallback: "AB",
+  src: "https://i.pravatar.cc/80?img=7",
+});
+const face8 = avatar({ label: "Kai Lee", fallback: "KL", src: "https://i.pravatar.cc/80?img=8" });
 </script>
 
 

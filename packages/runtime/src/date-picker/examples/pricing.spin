@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { datePicker } from "@spinjs/spin/machines";
+import { datePicker } from "@spinjs/spin/machines";
 
-  const s = datePicker({ selectionMode: "range", value: ["2026-05-12", "2026-05-15"] });
+const datePick = datePicker({ selectionMode: "range", value: ["2026-05-12", "2026-05-15"] });
 </script>
 <include file="./appointment.spin" />

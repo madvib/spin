@@ -5,8 +5,8 @@ import { tokens } from "@spinjs/theme/tokens";
 import { timer } from "@spinjs/spin/machines";
 
 const machine = timer({
- startMs: "86400000",
- countdown: true,
+  startMs: "86400000",
+  countdown: true,
 });
 </script>
 <div {...machine.Root({ base: ui({ marginInline: "auto", width: "full", maxWidth: rem(20) }) })}>

@@ -1,9 +1,13 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/machines";
+import { avatar } from "@spinjs/spin/machines";
 
-  const machine = avatar({ label: "Paula Aster", fallback: "PA", src: "https://i.pravatar.cc/80?img=1" });
+const machine = avatar({
+  label: "Paula Aster",
+  fallback: "PA",
+  src: "https://i.pravatar.cc/80?img=1",
+});
 </script>
 
 

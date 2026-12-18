@@ -6,7 +6,19 @@ import { tokens } from "@spinjs/theme/tokens";
 import { tooltip } from "@spinjs/spin/machines";
 
 const t = tooltip();
-const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });
+const chip = ui({
+  textStyle: "caption",
+  backgroundColor: tokens.color.surface_raised,
+  borderWidth: tokens.border.width,
+  borderStyle: "solid",
+  borderColor: tokens.color.border,
+  borderRadius: tokens.radius.sm,
+  paddingBlock: tokens.spacing[1],
+  paddingInline: tokens.spacing[2],
+  overflow: "hidden",
+  color: tokens.color.text,
+  width: "max-content",
+});
 </script>
 
 <button {...t.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "grid", height: tokens.spacing[36], width: tokens.spacing[64], placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken })}` })}>

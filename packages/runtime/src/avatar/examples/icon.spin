@@ -2,9 +2,9 @@
 import { icon } from "@spinjs/spinnaret/runtime";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/machines";
+import { avatar } from "@spinjs/spin/machines";
 
-  const machine = avatar({ label: "Avatar", fallback: " " });
+const machine = avatar({ label: "Avatar", fallback: " " });
 </script>
 
 

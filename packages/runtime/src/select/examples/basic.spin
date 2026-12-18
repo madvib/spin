@@ -9,10 +9,10 @@ const view = props({ label: "Fruit" });
 
 const s = select({
   items: [
-    { "value": "apple", "label": "Apple" },
-    { "value": "banana", "label": "Banana" },
-    { "value": "cherry", "label": "Cherry" },
-    { "value": "date", "label": "Date" },
+    { value: "apple", label: "Apple" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry" },
+    { value: "date", label: "Date" },
   ],
 });
 </script>

@@ -4,7 +4,7 @@ import { tabs } from "@spinjs/spin/machines";
 import { button } from "minimal-ui/primitives";
 import { tokens } from "minimal-ui/tokens";
 
-const s = tabs({
+const tabList = tabs({
   items: [
     {
       value: "will-call",
@@ -22,7 +22,7 @@ const s = tabs({
 </script>
 
 <div
-  {...s.Root({
+  {...tabList.Root({
     base: ui({
       marginInline: "auto",
       display: "flex",
@@ -34,7 +34,7 @@ const s = tabs({
   })}
 >
   <div
-    {...s.List({
+    {...tabList.List({
       base: ui({
         marginBottom: tokens.spacing[4],
         display: "flex",
@@ -45,9 +45,9 @@ const s = tabs({
       }),
     })}
   >
-    <template for={s.items} as={row} key={row.value}>
+    <template for={tabList.items} as={row} key={row.value}>
       <button
-        {...s.Trigger(row, {
+        {...tabList.Trigger(row, {
           base: ui({
             borderRadius: tokens.radius.md,
             paddingInline: tokens.spacing[4],
@@ -66,9 +66,9 @@ const s = tabs({
       >{row.label}</button>
     </template>
   </div>
-  <template for={s.items} as={row} key={row.value}>
+  <template for={tabList.items} as={row} key={row.value}>
     <p
-      {...s.Content(row, {
+      {...tabList.Content(row, {
         base: ui({ textAlign: "center", color: tokens.color.text_muted }),
       })}
     >
@@ -80,7 +80,7 @@ const s = tabs({
       button({ tone: "secondary" }),
       ui({ marginTop: tokens.spacing[4] }),
     )}
-    on:click={() => s.select("door")}
+    on:click={() => tabList.select("door")}
   >
     Show door list
   </button>

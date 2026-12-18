@@ -55,7 +55,12 @@ const footer = ui({
   borderColor: tokens.color.border,
 });
 const sectionTitle = ui({ textStyle: "label", marginBottom: tokens.spacing[2] });
-const option = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2], textStyle: "body-sm" });
+const option = ui({
+  display: "flex",
+  alignItems: "center",
+  gap: tokens.spacing[2],
+  textStyle: "body-sm",
+});
 </script>
 
 <button {...d.Trigger({ base: button({ tone: "secondary" }) })}>Open filters</button>

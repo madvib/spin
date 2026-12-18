@@ -6,9 +6,8 @@ import { tokens } from "@spinjs/theme/tokens";
 import { toast } from "@spinjs/spin/machines";
 
 const machine = toast({
- placement: "top-start",
+  placement: "top-start",
 });
-
 </script>
 <div class={ui({ marginInline: "auto", display: "flex", width: "full", maxWidth: rem(20), flexDirection: "column", alignItems: "center", gap: tokens.spacing[3] })}>
  <button on:click={() => machine.create({

@@ -6,8 +6,8 @@ import { cx, outset, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({
- defaultValue: '["TypeScript","React","CSS"]',
- placeholder: "Add a skill…",
+  defaultValue: '["TypeScript","React","CSS"]',
+  placeholder: "Add a skill…",
 });
 </script>
 <div {...t.Root({ base: ui({ width: "full", maxWidth: tokens.spacing[64] }) })}>

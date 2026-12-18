@@ -7,7 +7,14 @@ import { outset, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 
 const t = tags({});
-const c = combobox({items: [{"value":"react","label":"React"},{"value":"solid","label":"Solid"},{"value":"svelte","label":"Svelte"},{"value":"vue","label":"Vue"}]});
+const c = combobox({
+  items: [
+    { value: "react", label: "React" },
+    { value: "solid", label: "Solid" },
+    { value: "svelte", label: "Svelte" },
+    { value: "vue", label: "Vue" },
+  ],
+});
 </script>
 <div class={ui({ width: "full", maxWidth: tokens.spacing[64] })}>
  <label {...t.Label({ base: ui({ marginBottom: tokens.spacing[1], display: "block" }) })}>Frameworks</label>

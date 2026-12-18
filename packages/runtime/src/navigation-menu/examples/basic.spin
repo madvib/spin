@@ -5,7 +5,7 @@ import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
 import { navigationMenu } from "@spinjs/spin/machines";
 
-const s = navigationMenu({
+const nav = navigationMenu({
   items: [
     {
       value: "deployments",
@@ -38,19 +38,19 @@ const s = navigationMenu({
 });
 </script>
 
-<nav {...s.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
-  <ul {...s.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1] }) })}>
-    <template for={s.items} as={row} key={row.value}>
-      <li {...s.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
-        <a {...s.Link(row, {
+<nav {...nav.Root({ base: ui({ position: "relative", maxWidth: "full" }) })}>
+  <ul {...nav.List({ base: ui({ display: "flex", flexWrap: "wrap", alignItems: "center", listStyleType: "none", margin: 0, padding: 0, gap: tokens.spacing[1] }) })}>
+    <template for={nav.items} as={row} key={row.value}>
+      <li {...nav.Item(row, { base: ui({ marginBlockStart: 0 }) })}>
+        <a {...nav.Link(row, {
           base: `${button({ tone: "bare" })} ${ui({ display: "inline-flex", alignItems: "center", gap: tokens.spacing[1], borderRadius: tokens.radius.md, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[1], textDecoration: "none", transitionProperty: "colors", transitionDuration: tokens.motion.duration.fast, transitionTimingFunction: tokens.motion.easing.decelerate, states: { hover: { backgroundColor: tokens.color.surface } } })}`,
           selected: ui({ backgroundColor: tokens.color.surface }),
         })}>
           <span>{row.label}</span>
-          <span {...s.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}></span>
+          <span {...nav.LinkIndicator(row, { base: `${icon("chevron-down", { size: "sm" })} ${ui({ textStyle: "caption", color: tokens.color.text_muted, transitionProperty: ["transform"], transitionDuration: tokens.motion.duration.fast })}`, selected: ui({ rotate: 180, color: tokens.color.primary }) })}></span>
         </a>
 
-        <div {...s.ItemContent(row, {
+        <div {...nav.ItemContent(row, {
           base: `${panel().root} ${ui({ position: "absolute", insetInlineStart: 0, top: "full", zIndex: tokens.z_index.dropdown, marginTop: tokens.spacing[1], width: tokens.spacing[60], maxWidth: "full", display: "grid", padding: tokens.spacing[3], gap: tokens.spacing[2] })}`,
         })}>
           <div class={ui({ display: "flex", alignItems: "center", justifyContent: "between", gap: tokens.spacing[2] })}>
