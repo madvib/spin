@@ -141,7 +141,7 @@ const TYPE_START = /^(?:export\s+)?(?:type|interface)\b/;
 const MACHINE_CALL_START =
   /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/;
 const STYLE_MODULE = /(?:^|\/)(styles|primitives|icons|runtime)(?:\.[cm]?[jt]sx?)?$/;
-const RELATIVE_MACHINE = /\.machine(?:\.[cm]?[jt]sx?)?$/;
+const RELATIVE_MACHINE = /\.(?:machine|platform)(?:\.[cm]?[jt]sx?)?$/;
 const MACHINE_DIRECTORY = /(?:^|\/)machines?\//;
 const MACHINE_FILE = /(?:^|\/)machine(?:\.[cm]?[jt]sx?)?$/;
 
@@ -439,8 +439,9 @@ export function stripScript(body: string): StrippedScript {
             const originalName = importOriginals.get(factory) ?? factory;
             // Style factories stay plain bindings — bridging them calls
             // `.attach` on a style bag. Machine presentations are imported
-            // from relative `.machine` paths and `@spinjs/spin` machine
-            // subpaths alike, so bridging must not key on those alone.
+            // from relative `.machine`/`.platform` paths and
+            // `@spinjs/spin/machines` alike, so bridging must not key on
+            // those alone.
             const isStyleImport =
               specifier !== undefined &&
               (STYLE_MODULE.test(specifier) ||

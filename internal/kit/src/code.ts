@@ -4,7 +4,7 @@
 
 import { createSignal } from "solid-js";
 import { formatExampleHtml, matchBrace } from "@spinjs/spin";
-import { MACHINES } from "@spinjs/spin/machines";
+
 export { formatExampleHtml };
 
 export type CodeTokenType =
@@ -291,14 +291,6 @@ const TS_KEYWORDS = new Set([
   "while",
 ]);
 
-const machineSubpaths = new Map<string, string>();
-for (const { id, exportName } of MACHINES) {
-  machineSubpaths.set(id, id);
-  machineSubpaths.set(
-    exportName.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
-    id,
-  );
-}
 
 /** Append one token, unless it is empty. */
 function pushToken(out: CodeToken[], type: CodeTokenType, value: string): void {
@@ -338,11 +330,8 @@ function blockCommentEnd(source: string, start: number): number {
 
 export function rewriteExampleImports(source: string, brandPrefix?: string): string {
   const rewritten = source.replace(
-    /from\s+(["'])\.\.\/([a-z0-9-]+)\.(?:presentation|controller-def|machine)\.[tj]s\1/g,
-    (statement, quote: string, stem: string) => {
-      const id = machineSubpaths.get(stem);
-      return id === undefined ? statement : `from ${quote}@spinjs/spin/${id}${quote}`;
-    },
+    /from\s+(["'])\.\.\/[a-z0-9-]+\.(?:presentation|controller-def|machine|platform)\.[tj]s\1/g,
+    (_statement, quote: string) => `from ${quote}@spinjs/spin/machines${quote}`,
   );
   let out = rewritten.replace(
     /from\s+(["'])@spinjs\/spinnaret\/runtime\1/g,

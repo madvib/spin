@@ -13,16 +13,16 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every specimen wires label, control, and root through the bags", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(html.includes("{...ctl.Root("), `${stem} must spread the root bag`);
-    assert.ok(html.includes("{...ctl.Label("), `${stem} must label through the bag`);
-    assert.ok(html.includes("{...ctl.Control("), `${stem} must control through the bag`);
+    assert.ok(html.includes("{...f.Root("), `${stem} must spread the root bag`);
+    assert.ok(html.includes("{...f.Label("), `${stem} must label through the bag`);
+    assert.ok(html.includes("{...f.Control("), `${stem} must control through the bag`);
   }
 });
 
 test("the error specimen carries the error part the wiring reads", () => {
   const html = read("with-error");
   assert.ok(
-    html.includes("{...ctl.Error("),
+    html.includes("{...f.Error("),
     "with-error must render the error part that marks the control invalid",
   );
 });

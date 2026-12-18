@@ -14,7 +14,7 @@ test("every specimen renders from the tooltip surface", () => {
   for (const stem of STEMS) {
     const html = read(stem);
     assert.ok(
-      html.includes("{...ctl.Content("),
+      html.includes("{...t.Content("),
       `${stem} must spread the content bag that owns the position`,
     );
   }
@@ -23,7 +23,7 @@ test("every specimen renders from the tooltip surface", () => {
 test("every specimen zeros the UA margin and anchors free of the layout", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.Content(");
+    const at = html.indexOf("{...t.Content(");
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(

@@ -13,7 +13,7 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every specimen pins its panel to the measured origin under the trigger", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.Content(");
+    const at = html.indexOf("{...p.Content(");
     assert.ok(at !== -1, `${stem} must spread the content bag`);
     const tag = html.slice(at, html.indexOf(">", at));
     assert.ok(
@@ -30,7 +30,7 @@ test("every specimen pins its panel to the measured origin under the trigger", (
 test("every specimen draws the panel surface from utilities", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.Content(");
+    const at = html.indexOf("{...p.Content(");
     const tag = html.slice(at, html.indexOf(">", at));
     for (const cls of [
       "borderRadius: tokens.radius.lg",
@@ -46,7 +46,7 @@ test("every specimen draws the panel surface from utilities", () => {
 test("every trigger names itself accessibly", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    const at = html.indexOf("{...ctl.Trigger(");
+    const at = html.indexOf("{...p.Trigger(");
     assert.ok(at !== -1, `${stem} must spread the trigger bag`);
     const open = html.slice(Math.max(0, at - 200), at);
     const after = html.slice(at, at + 800);

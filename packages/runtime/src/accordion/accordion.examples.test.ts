@@ -13,9 +13,9 @@ const STEMS = readdirSync(new URL("./examples/", import.meta.url))
 test("every specimen carries triggers, panels, and chevrons through the bags", () => {
   for (const stem of STEMS) {
     const html = read(stem);
-    assert.ok(html.includes("{...ctl.Trigger("), `${stem} must trigger through the bag`);
-    assert.ok(html.includes("{...ctl.Panel("), `${stem} must panel through the bag`);
-    assert.ok(html.includes("{...ctl.Chevron("), `${stem} must rotate through the bag`);
+    assert.ok(html.includes("{...a.Trigger("), `${stem} must trigger through the bag`);
+    assert.ok(html.includes("{...a.Panel("), `${stem} must panel through the bag`);
+    assert.ok(html.includes("{...a.Chevron("), `${stem} must rotate through the bag`);
   }
 });
 
