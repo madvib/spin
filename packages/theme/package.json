@@ -29,7 +29,8 @@
     "dist",
     "README.md",
     "LICENSE",
-    "schema.json"
+    "schema.json",
+    "brand.schema.json"
   ],
   "name": "@spinjs/theme",
   "private": true,
@@ -38,6 +39,7 @@
     "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json src/",
     "fmt": "bunx oxfmt@0.78.0 --write .",
     "schema": "bun -e \"import { writeFile } from 'node:fs/promises'; import { spinThemeJsonSchema } from './src/contract/schema.ts'; await writeFile('schema.json', JSON.stringify(spinThemeJsonSchema(), null, 2) + '\\n');\"",
+    "brand-schema": "bun -e \"import { writeFile } from 'node:fs/promises'; import { spinBrandJsonSchema } from './src/contract/brand-schema.ts'; await writeFile('brand.schema.json', JSON.stringify(spinBrandJsonSchema(), null, 2) + '\\n');\"",
     "types": "bun -e \"import { writeFile } from 'node:fs/promises'; import { parseTokens } from './src/pipeline/parse.ts'; import { generateTypes, generateTokens } from './src/pipeline/generate.ts'; import { minimalLanguage } from './src/languages/index.ts'; const parsed = parseTokens(minimalLanguage); if (!parsed.ok) throw new Error(parsed.error); await writeFile('src/theme-types.d.ts', generateTypes(parsed.tree)); await writeFile('src/tokens.ts', generateTokens(parsed.tree));\""
   },
   "type": "module",

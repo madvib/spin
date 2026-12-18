@@ -66,6 +66,7 @@ export type { ElementDeclaration } from "./contract/elements.ts";
 export { ownedStyleFields, ownedStyleNames } from "./contract/typography.ts";
 export type { NamedStyleField } from "./contract/typography.ts";
 export { spinThemeJsonSchema, validateLegibility } from "./contract/schema.ts";
+export { spinBrandJsonSchema } from "./contract/brand-schema.ts";
 export { judgeComposedTree } from "./contract/composed.ts";
 export {
   LOOP_DURATION,
