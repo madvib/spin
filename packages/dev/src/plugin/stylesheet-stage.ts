@@ -22,6 +22,7 @@ import {
   bindOverlayFile,
   evictCleanOverlay,
   fontAssetFilePath,
+  overlayThemes,
   PROJECT_DIR,
   expandBraces,
   globToRegExp,
@@ -933,10 +934,19 @@ export function spinStylesheetStage(options: SpinPluginOptions = {}, framework?:
         if (themeChange || integrationChange) {
           if (path.endsWith(".json")) {
             const parts = path.split("/");
-            const parent = parts[parts.length - 2];
-            const stem = parts[parts.length - 1]?.replace(/\.json$/, "");
-            if (parent !== undefined) evictCleanOverlay(parent);
-            if (stem !== undefined && stem !== parent) evictCleanOverlay(stem);
+            const names = new Set(
+              [parts[parts.length - 2], parts[parts.length - 1]?.replace(/\.json$/, "")].filter(
+                (name): name is string => name !== undefined,
+              ),
+            );
+            for (const name of names) {
+              if (!evictCleanOverlay(name) && overlayThemes()[name] !== undefined) {
+                console.warn(
+                  `[spin] ${name} changed on disk but a Studio session has unsaved edits — ` +
+                    `the disk change is masked until you apply in Studio or close the session.`,
+                );
+              }
+            }
           }
           cachedBrandTokens = undefined;
           cachedBrandIcons = undefined;
