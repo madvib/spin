@@ -19,7 +19,7 @@
   "scripts": {
     "build:workbench": "bun run tooling/build-workbench.ts",
     "test": "bun test src/",
-    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit",
     "e2e": "bun test --dots --max-concurrency 1 e2e/"
   }
 }

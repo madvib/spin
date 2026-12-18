@@ -5,6 +5,11 @@
   "type": "module",
   "main": "./harness.ts",
   "types": "./harness.ts",
+  "scripts": {
+    "test": "bun test .",
+    "lint": "bunx oxlint@1.85.0 --config ../../.oxlintrc.json .",
+    "fmt": "bunx oxfmt@0.78.0 --write ."
+  },
   "dependencies": {
     "@spinjs/theme": "workspace:*",
     "playwright-core": "^1.63.0"

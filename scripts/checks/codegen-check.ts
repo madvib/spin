@@ -12,6 +12,7 @@ const ROOT = join(import.meta.dir, "../..");
 const GENERATORS: readonly (readonly [string, string[]])[] = [
   ["packages/primitives", ["bun", "run", "codegen"]],
   ["packages/theme", ["bun", "run", "types"]],
+  ["packages/theme", ["bun", "run", "schema"]],
 ];
 
 const GENERATED: readonly string[] = [
@@ -19,6 +20,7 @@ const GENERATED: readonly string[] = [
   "packages/primitives/src/primitives/registry.gen.ts",
   "packages/theme/src/tokens.ts",
   "packages/theme/src/theme-types.d.ts",
+  "packages/theme/schema.json",
 ];
 
 for (const [cwd, command] of GENERATORS) {

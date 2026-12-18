@@ -34,7 +34,7 @@ jobs:
       - name: Installed tarball starter
         run: bun run test:tarballs
       - name: Bundler and framework integration
-        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/spin-globals.test.ts
+        run: bun test --timeout 120000 packages/dev/tests/e2e/primitives-vite.test.ts packages/dev/tests/e2e/bun-bundler.test.ts packages/dev/tests/e2e/bundler-hosts.test.ts packages/dev/tests/e2e/actions-vite.test.ts packages/dev/tests/e2e/composed-form.test.ts packages/dev/tests/e2e/spin-globals.test.ts packages/dev/tests/e2e/fonts-cases.test.ts packages/dev/tests/e2e/fonts-offline.test.ts packages/dev/tests/e2e/fonts-vite.test.ts packages/dev/tests/e2e/inline-style-scanner.test.ts packages/dev/tests/e2e/reduced-motion-floor.test.ts
       - name: Docs end-to-end
         run: DOCS_PREVIEW=1 bun run test:docs:e2e
       - name: Visual geometry + ARIA check (representative matrix)
