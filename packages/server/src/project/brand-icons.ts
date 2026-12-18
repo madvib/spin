@@ -5,14 +5,9 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isRecord } from "./brand.ts";
+import { isRecord, mergeBrandIconMaps, type BrandIconMap } from "./brand.ts";
 
-/** A brand icon map as authored: library, default style, and name refs. */
-export interface BrandIconMap {
-  readonly library: string;
-  readonly style: string;
-  readonly icons: Readonly<Record<string, string>>;
-}
+export { mergeBrandIconMaps, type BrandIconMap } from "./brand.ts";
 
 const MINIMAL = "minimal";
 const ICONS_FILE = "icons.json";
@@ -56,24 +51,4 @@ export async function loadBrandMap(
   return mergeBrandIconMaps(layers.reverse(), starter);
 }
 
-/** Merge brand-map layers (root first) over the starter map, per key. Non-object layers/entries are skipped. */
-export function mergeBrandIconMaps(
-  layers: readonly Record<string, unknown>[],
-  starter: BrandIconMap,
-): BrandIconMap {
-  let library = starter.library;
-  let style = starter.style;
-  const icons: Record<string, string> = { ...starter.icons };
-  for (const layer of layers) {
-    if (!isRecord(layer)) continue;
-    if (typeof layer["library"] === "string") library = layer["library"] as string;
-    if (typeof layer["style"] === "string") style = layer["style"] as string;
-    const entries = layer["icons"];
-    if (isRecord(entries)) {
-      for (const [name, ref] of Object.entries(entries)) {
-        if (typeof ref === "string") icons[name] = ref;
-      }
-    }
-  }
-  return { library, style, icons };
-}
+

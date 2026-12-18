@@ -1,6 +1,6 @@
 /** Mode-picker machine: a single idle state cycling light → dark → system. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type {
   ModePickerArgs,
   ModePickerContext,

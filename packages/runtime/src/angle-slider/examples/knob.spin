@@ -2,7 +2,7 @@
 import { stat } from "@spinjs/spin/primitives";
 import { pct, translate, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { angleSlider } from "@spinjs/spin/angle-slider";
+import { angleSlider } from "@spinjs/spin/machines";
 
 const s = angleSlider({ value: "121", ariaLabel: "Angle" });
 </script>

@@ -3,7 +3,8 @@
  */
 
 import { createSignal } from "solid-js";
-import { formatExampleHtml, MACHINES, matchBrace } from "@spinjs/spin";
+import { formatExampleHtml, matchBrace } from "@spinjs/spin";
+import { MACHINES } from "@spinjs/spin/machines";
 export { formatExampleHtml };
 
 export type CodeTokenType =

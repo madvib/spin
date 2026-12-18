@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { ThemePickerItem } from "./theme-picker.state.ts";
 
 export interface ThemePickerEvents {

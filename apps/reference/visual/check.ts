@@ -24,7 +24,7 @@ import {
   designLanguages,
   themeModes,
 } from "@spinjs/theme";
-import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
+import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin/machines";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 // The builder file directly: the kit index pulls in .tsx controls (and

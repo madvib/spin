@@ -1,4 +1,4 @@
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { TourEvents } from "./tour.events.ts";
 import type { TourContext } from "./tour.state.ts";
 import { bailStep, stepOf } from "./tour.state.ts";

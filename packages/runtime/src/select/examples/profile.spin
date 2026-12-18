@@ -1,5 +1,5 @@
 <script lang="ts">
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 
 const view = props({ label: "Assign to" });
 

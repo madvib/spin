@@ -3,17 +3,17 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tooltip } from "@spinjs/spin/tooltip";
+import { tooltip } from "@spinjs/spin/machines";
 
-const ctl = tooltip();
+const t = tooltip();
 const chip = ui({ textStyle: "caption", backgroundColor: tokens.color.surface_raised, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, borderRadius: tokens.radius.sm, paddingBlock: tokens.spacing[1], paddingInline: tokens.spacing[2], overflow: "hidden", color: tokens.color.text, width: "max-content" });
 </script>
 
-<button {...ctl.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "grid", height: tokens.spacing[36], width: tokens.spacing[64], placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken })}` })}>
+<button {...t.Trigger({ base: `${button({ tone: "bare" })} ${ui({ position: "relative", display: "grid", height: tokens.spacing[36], width: tokens.spacing[64], placeItems: "center", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken })}` })}>
   <span class={icon("play", { size: "lg" })} aria-hidden="true"></span>
 </button>
 
-<tooltip {...ctl.Content({ base: `${chip} ${ui({ position: "fixed", margin: 0, maxWidth: min(rem(16), sub(vw(100), rem(2))) })}` })}>
+<tooltip {...t.Content({ base: `${chip} ${ui({ position: "fixed", margin: 0, maxWidth: min(rem(16), sub(vw(100), rem(2))) })}` })}>
   <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[1] })}>
     <p>Product Demo</p>
     <p

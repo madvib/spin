@@ -7,14 +7,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseDefinitions } from "@spinjs/spinnaret";
 import type { ParsedDef } from "@spinjs/spinnaret";
+import { cachedIntegration } from "@spinjs/server/project/integration";
 import {
-  cachedIntegration,
   findProjectRoot,
   findProjectRootIn,
-  PROJECT_DIR,
   themeTextsIn,
   themeTextsInAt,
-} from "@spinjs/server/project";
+} from "@spinjs/server/project/sync";
+import { PROJECT_DIR } from "@spinjs/server/project/facts";
 import type { ThemeDocument } from "@spinjs/theme";
 
 export { findProjectRoot, findProjectRootIn };

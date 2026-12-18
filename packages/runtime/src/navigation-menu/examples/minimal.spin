@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { navigationMenu } from "@spinjs/spin/navigation-menu";
+import { navigationMenu } from "@spinjs/spin/machines";
 
 const s = navigationMenu({
   items: [

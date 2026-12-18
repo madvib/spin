@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal, type DragDelta, type DragPress } from "@spinjs/spin";
 import { imageCropper } from "./image-cropper.machine.ts";
 const createImageCropperBridge = imageCropper.createBridge;

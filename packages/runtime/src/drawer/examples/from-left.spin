@@ -3,9 +3,9 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, dialog as dialogPrimitive } from "@spinjs/spin/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { drawer } from "@spinjs/spin/drawer";
+import { drawer } from "@spinjs/spin/machines";
 
-const ctl = drawer();
+const d = drawer();
 
 const panel = ui({
   position: "fixed",
@@ -56,12 +56,12 @@ const link = ui({
 });
 </script>
 
-<button {...ctl.Trigger({ base: button({ tone: "secondary" }) })}>Open navigation</button>
+<button {...d.Trigger({ base: button({ tone: "secondary" }) })}>Open navigation</button>
 
-<dialog {...ctl.Content({ base: `${dialogPrimitive().root} ${panel}`, open: ui({ display: "flex" }) })}>
+<dialog {...d.Content({ base: `${dialogPrimitive().root} ${panel}`, open: ui({ display: "flex" }) })}>
   <div class={header}>
-    <h2 {...ctl.Title({ base: `${dialogPrimitive().title} ${ui({ flexGrow: 1 })}` })}>Navigation</h2>
-    <button {...ctl.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button>
+    <h2 {...d.Title({ base: `${dialogPrimitive().title} ${ui({ flexGrow: 1 })}` })}>Navigation</h2>
+    <button {...d.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button>
   </div>
   <nav class={body} aria-label="Primary">
     <a href="#" class={link}><span>Home</span><span aria-hidden="true" class={icon("chevron-right", { size: "sm" })}></span></a>

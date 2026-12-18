@@ -27,7 +27,7 @@ async function run(cwd: string, argv: string[]): Promise<string> {
 
 const COMPONENT = `<script lang="ts">
 import { ui } from "@spinjs/spin";
-import { tabs } from "@spinjs/spin/tabs";
+import { tabs } from "@spinjs/spin/machines";
 import { tokens } from "@acme/orbit/tokens";
 
 const s = tabs({

@@ -1,6 +1,6 @@
 /** Component definitions: declared props and parsers, parts, reflexes, and reported transitions. Nothing here decides over state. */
 
-import type { EventMap, EventUnion, Machine } from "@spinjs/spin/fsm";
+import type { EventMap, EventUnion, Machine } from "@spinjs/spin/machines";
 import type { AttributeParser } from "../scope/element.ts";
 
 export interface ParseHost {
@@ -127,7 +127,7 @@ export interface ReaderDef<
   R = unknown,
   S extends string = string,
 > {
-  /** View-only: the read needs the root or live host props, so it stays on the SFC api and never enters a machine controller. */
+  /** View-only: the read needs the root or live host props, so it stays on the SFC api and never enters a machine. */
   readonly view?: true;
   /** A state projection: live context + state + parsed props (the
    * collection lives in props, rows never enter the machine) + the root

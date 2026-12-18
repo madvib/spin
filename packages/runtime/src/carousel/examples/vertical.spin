@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { cx, outset, rem, scale, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { carousel } from "@spinjs/spin/carousel";
+import { carousel } from "@spinjs/spin/machines";
 
 const s = carousel({
   items: [

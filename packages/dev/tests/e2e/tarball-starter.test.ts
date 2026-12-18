@@ -184,7 +184,7 @@ test("the installed toolchain builds a preset-only project", async () => {
     );
     await writeFile(
       join(root, "src/main.ts"),
-      'import "default-ui/styles.css";\nimport "@spinjs/spin/examples";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
+      'import "default-ui/styles.css";\nimport "../node_modules/@spinjs/spin/dist/accordion/examples/basic.js";\nimport { ui } from "@spinjs/spin";\ndocument.querySelector("main")!.className = ui({ padding: 16 });\n',
     );
     await run(root, [
       "npm",

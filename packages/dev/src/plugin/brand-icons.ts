@@ -6,8 +6,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
-import { iconGlyph, installedIconSets } from "@spinjs/server/procedures";
-import { brandIconDeclarations, loadBrandMap, type BrandIconMap } from "@spinjs/server/project";
+import { iconGlyph, installedIconSets } from "@spinjs/server/project/icon-catalog";
+import { brandIconDeclarations, type BrandIconMap } from "@spinjs/server/project/brand";
+import { loadBrandMap } from "@spinjs/server/project/brand-icons";
 import { closest } from "@spinjs/spinnaret";
 
 /** A shipped library mapping: style suffixes per set. */

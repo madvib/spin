@@ -1,7 +1,7 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { toc } from "@spinjs/spin/toc";
+import { toc } from "@spinjs/spin/machines";
 
 const machine = toc({
   items: [

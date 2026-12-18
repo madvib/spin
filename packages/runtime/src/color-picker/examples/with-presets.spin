@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { colorPicker } from "@spinjs/spin/color-picker";
+import { colorPicker } from "@spinjs/spin/machines";
 
 const s = colorPicker({
   value: "#3b82f6",

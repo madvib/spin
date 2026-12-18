@@ -14,7 +14,7 @@ export const spin = createUnplugin<SpinPluginOptions | undefined, true>(
     let hasComponents = true;
     if (import.meta.url.startsWith("file:")) {
       try {
-        createRequire(import.meta.url).resolve("@spinjs/spin/compiler");
+        createRequire(import.meta.url).resolve("@spinjs/spin/machines");
       } catch {
         hasComponents = false;
       }

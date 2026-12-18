@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, field, hide, label, panel } from "@spinjs/spin/primitives";
 import { cx, min, pct, ui, vh } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 
 const view = props({ label: "Fruit" });
 

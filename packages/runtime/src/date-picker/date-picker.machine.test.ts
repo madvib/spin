@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal } from "@spinjs/spin";
 import { datePicker } from "./date-picker.machine.ts";
 import { readFileSync } from "node:fs";

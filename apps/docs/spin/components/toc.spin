@@ -2,7 +2,7 @@
 import { icon } from "minimal-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "minimal-ui/tokens";
-import { toc } from "@spinjs/spin/toc";
+import { toc } from "@spinjs/spin/machines";
 
 const s = toc({
   items: [],

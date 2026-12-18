@@ -3,17 +3,17 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, hide, label, switchInput } from "@spinjs/spin/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { popover } from "@spinjs/spin/popover";
+import { popover } from "@spinjs/spin/machines";
 
-const ctl = popover();
+const p = popover();
 </script>
 
-<button {...ctl.Trigger({ base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}>
+<button {...p.Trigger({ base: `${button({ tone: "ghost", size: "sm" })} ${ui({ width: "auto", minWidth: tokens.height.control, paddingInline: 0, aspectRatio: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } })}` })}>
   <span class={`${icon("settings", { size: "sm" })} ${ui({ flexShrink: 1 })}`} aria-hidden="true"></span>
   <span class={hide()}>Settings</span>
 </button>
 
-<popover {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, width: min(tokens.spacing[64], sub(vw(100), rem(2))) }) })}>
+<popover {...p.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg, width: min(tokens.spacing[64], sub(vw(100), rem(2))) }) })}>
   <div class={ui({ borderBottomWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, padding: tokens.spacing[3] })}>
     <p class={ui({ textStyle: "body-emphasized" })}>Settings</p>
   </div>

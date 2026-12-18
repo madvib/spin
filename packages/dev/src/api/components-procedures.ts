@@ -210,8 +210,8 @@ const spinRow = async (
 
 const rewriteExampleImports = (html: string): string =>
   html.replace(
-    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|machine)\.(?:ts|js)\1/g,
-    'from "@spinjs/spin"',
+    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|machine|platform)\.(?:ts|js)\1/g,
+    'from "@spinjs/spin/machines"',
   );
 type ComponentManifest = {
   readonly parts: string[];
@@ -245,7 +245,11 @@ const copyManifest = (m: Partial<ComponentManifest>): ComponentManifest => ({
 
 let catalogCache: Record<string, unknown> | undefined;
 const manifestOf = async (name: string): Promise<ComponentManifest> => {
-  catalogCache ??= await import("@spinjs/spin").catch(() => ({}));
+  if (catalogCache === undefined) {
+    const core = await import("@spinjs/spin").catch(() => ({}));
+    const machines = await import("@spinjs/spin/machines").catch(() => ({}));
+    catalogCache = { ...(core as Record<string, unknown>), ...(machines as Record<string, unknown>) };
+  }
   const rec = catalogCache;
   // The registry exportName is the name truth (tags-input → tags); camelCase is the fallback.
   const machines = rec["MACHINES"] as

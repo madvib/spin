@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 
 /**
  * The toggle-group's events, as a MAP: the contract with the outside. The

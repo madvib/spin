@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { cx, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { pagination } from "@spinjs/spin/pagination";
+import { pagination } from "@spinjs/spin/machines";
 
 const s = pagination({ count: 100, pageSize: 10, siblingCount: 1 });
 </script>

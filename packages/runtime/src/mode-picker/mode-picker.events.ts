@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { ModeChoice, ResolvedMode } from "./mode-picker.state.ts";
 
 export interface ModePickerEvents {

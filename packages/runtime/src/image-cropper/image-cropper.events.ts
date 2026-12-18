@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 
 export interface ImageCropperEvents {
   "SET_NATURAL_SIZE": { size: { width: number; height: number } };

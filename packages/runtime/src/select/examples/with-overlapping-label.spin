@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { field, hide, label, panel } from "@spinjs/spin/primitives";
 import { cx, min, pct, translateY, ui, vh } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 
 const s = select({
   items: [

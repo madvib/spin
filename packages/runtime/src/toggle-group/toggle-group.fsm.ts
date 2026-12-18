@@ -1,6 +1,6 @@
 /** Toggle-group machine: idle/focused over two states. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type {
   ToggleGroupArgs,
   ToggleGroupContext,

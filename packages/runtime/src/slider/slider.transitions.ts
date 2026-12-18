@@ -4,7 +4,7 @@ import {
   getNextStepValue,
   getPreviousStepValue,
 } from "../runtime/index.ts";
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { SliderEvents } from "./slider.events.ts";
 import type { SliderContext } from "./slider.state.ts";
 import {

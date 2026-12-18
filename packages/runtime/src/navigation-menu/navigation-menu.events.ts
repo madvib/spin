@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { NavValue } from "./navigation-menu.state.ts";
 
 export interface NavigationMenuEvents {

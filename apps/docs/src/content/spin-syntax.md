@@ -5,7 +5,7 @@ The example below is a two-tab box-office panel. It creates a `tabs` machine, sp
 ```html title="spin/components/box-office-tabs.spin"
 <script lang="ts">
 import { ui } from "@spinjs/spin";
-import { tabs } from "@spinjs/spin/tabs";
+import { tabs } from "@spinjs/spin/machines";
 import { tokens } from "@<your-design-system>/tokens";
 
 const s = tabs({

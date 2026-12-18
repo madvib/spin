@@ -179,7 +179,7 @@ function scopeFiles(entries: readonly string[]): string[] {
 export async function warmArgvScope(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
   const files = scopeFiles(argv);
   const { findProjectRootIn, projectRootFor } = await import("./project.ts");
-  const { loadSpinIntegration } = await import("@spinjs/server/project");
+  const { loadSpinIntegration } = await import("@spinjs/server/project/integration");
   const { forgetFacts } = await import("./provider.ts");
   let toolRoot = "";
   try {

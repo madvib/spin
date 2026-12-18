@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { DatePickerValue, DatePickerView } from "./date-picker.state.ts";
 
 export interface DatePickerValueChange {

@@ -7,7 +7,7 @@ import { transformMarkup } from "../../src/compiler/transform.ts";
 import { step } from "../harness.ts";
 
 const SOURCE = `<script lang="ts">
-import { tooltip } from "@spinjs/spin/tooltip";
+import { tooltip } from "@spinjs/spin/machines";
 
 const ctl = tooltip();
 </script>

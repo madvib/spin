@@ -1,6 +1,6 @@
 /** Theme-picker machine: closed/open over two states. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type {
   ThemePickerArgs,
   ThemePickerContext,

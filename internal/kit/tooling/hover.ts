@@ -12,9 +12,13 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createTwoslasher } from "twoslash";
 import { parseSync } from "oxc-parser";
-import { MACHINES, matchBrace } from "@spinjs/spin";
+import { matchBrace } from "@spinjs/spin";
+import { MACHINES } from "@spinjs/spin/machines";
 
-const RUNTIME_NAMES = Object.keys(await import("@spinjs/spin"));
+const RUNTIME_NAMES = [
+  ...Object.keys(await import("@spinjs/spin")),
+  ...Object.keys(await import("@spinjs/spin/machines")),
+];
 const PRIMITIVE_NAMES = Object.keys(await import("@spinjs/primitives"));
 
 function syntheticHeader(text: string): string {

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { cx, ui } from "@spinjs/spin";
-import { tabs } from "@spinjs/spin/tabs";
+import { tabs } from "@spinjs/spin/machines";
 import { button } from "minimal-ui/primitives";
 import { tokens } from "minimal-ui/tokens";
 

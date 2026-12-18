@@ -1,5 +1,5 @@
 import type { MenuEntry } from "./menu.state.ts";
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 
 export interface MenuEvents {
   "OPEN": {};

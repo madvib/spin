@@ -23,6 +23,10 @@
     "./strict": {
       "default": "./src/strict.ts",
       "types": "./src/strict.ts"
+    },
+    "./engine": {
+      "default": "./src/engine.ts",
+      "types": "./src/engine.ts"
     }
   },
   "files": [

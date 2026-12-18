@@ -1,4 +1,4 @@
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import {
   type AsyncListArgs,
   type AsyncListContext,

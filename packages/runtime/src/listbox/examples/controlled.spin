@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { insetShadow, ui } from "@spinjs/spin";
 import { label, panel } from "@spinjs/spin/primitives";
 import { tokens } from "@spinjs/theme/tokens";
-import { listbox } from "@spinjs/spin/listbox";
+import { listbox } from "@spinjs/spin/machines";
 
 const s = listbox({
   items: [

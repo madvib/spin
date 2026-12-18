@@ -17,6 +17,13 @@ import { tokens } from "minimal-ui/tokens";
 import { button } from "minimal-ui/primitives";
 
 export default function PlaygroundPage(): JSX.Element {
+  if (!import.meta.env.DEV) {
+    return (
+      <div class={ui({ padding: tokens.spacing[8] })}>
+        <p>The playground runs in local development only.</p>
+      </div>
+    );
+  }
   const [params] = useSearchParams();
   const initial = FRAMEWORKS.find((item) => item.id === params.framework) ?? FRAMEWORKS[0];
   const [framework, setFramework] = createSignal<PlaygroundFramework>(initial.id);

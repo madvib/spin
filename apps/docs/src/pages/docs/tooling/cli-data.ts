@@ -496,11 +496,7 @@ export const DEV_SUBPATHS: readonly CliEntry[] = [
 ];
 
 export const RUNTIME_SUBPATHS: readonly CliEntry[] = [
-  {
-    name: "@spinjs/spin/<name>",
-    badge: "machines",
-    description: "Individual component definitions, such as tabs, select, dialog and pagination.",
-  },
+
   {
     name: "@spinjs/spin",
     badge: "runtime",
@@ -508,9 +504,9 @@ export const RUNTIME_SUBPATHS: readonly CliEntry[] = [
       "Signals, custom elements, directives, actions, value constructors, layout patterns and ui().",
   },
   {
-    name: "@spinjs/spin/fsm",
+    name: "@spinjs/spin/machines",
     badge: "statecharts",
-    description: "Headless finite state machine: createMachine, interpret and event types.",
+    description: "Machine factories and the statechart core: createMachine, interpret and event types.",
   },
   {
     name: "@spinjs/spin/primitives",
@@ -518,19 +514,5 @@ export const RUNTIME_SUBPATHS: readonly CliEntry[] = [
     description:
       "Built-in primitive definitions for tooling and custom definitions. In an app, import primitives from your design system's /primitives module.",
   },
-  {
-    name: "@spinjs/spin/testing",
-    badge: "testing",
-    description: "Test-only parseHTML DOM helper, isolated from browser type bundles.",
-  },
-  {
-    name: "@spinjs/spin/compiler",
-    badge: "compiler",
-    description: "The .spin compiler: markup transform, include resolver and tag helpers.",
-  },
-  {
-    name: "@spinjs/spin/examples",
-    badge: "examples",
-    description: "Importing registers every shipped component example element.",
-  },
+
 ];

@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { ch, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { timer } from "@spinjs/spin/timer";
+import { timer } from "@spinjs/spin/machines";
 
 const machine = timer({
  startMs: "86400000",

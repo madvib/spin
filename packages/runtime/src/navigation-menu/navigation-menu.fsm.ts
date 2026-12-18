@@ -1,6 +1,6 @@
 /** Navigation-menu machine: the closed and open modes. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import {
   initial,
   type NavigationMenuArgs,

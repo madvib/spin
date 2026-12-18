@@ -2,7 +2,7 @@
 import { icon } from "@spinjs/spinnaret/runtime";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/avatar";
+  import { avatar } from "@spinjs/spin/machines";
 
   const machine = avatar({ label: "Avatar", fallback: "VU", src: "https://i.pravatar.cc/80?img=1" });
 </script>

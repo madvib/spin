@@ -2250,8 +2250,8 @@ function iconStyleNames(): string[] {
 
 function exampleImportRewrite(html: string): string {
   return html.replace(
-    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|machine)\.(?:ts|js)\1/g,
-    'from "@spinjs/spin"',
+    /from\s+(["'])\.\.\/[^"']+\.(?:presentation|machine|platform)\.(?:ts|js)\1/g,
+    'from "@spinjs/spin/machines"',
   );
 }
 

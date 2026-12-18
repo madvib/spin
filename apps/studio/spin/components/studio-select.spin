@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { inset, outset, pct, rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button, panel } from "studio-ui/primitives";
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 
 const s = select({});
 </script>

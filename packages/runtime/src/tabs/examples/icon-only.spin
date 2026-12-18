@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { hide } from "@spinjs/spin/primitives";
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { tabs } from "@spinjs/spin/tabs";
+import { tabs } from "@spinjs/spin/machines";
 
 const s = tabs({
  items: [

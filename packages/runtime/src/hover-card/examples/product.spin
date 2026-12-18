@@ -3,19 +3,19 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { hoverCard } from "@spinjs/spin/hover-card";
+import { hoverCard } from "@spinjs/spin/machines";
 
-const ctl = hoverCard();
+const h = hoverCard();
 </script>
 
-<div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4], padding: tokens.spacing[6] }) })}>
-  <span {...ctl.Trigger({ base: ui({ display: "block", height: rem(8), width: rem(8), cursor: "pointer", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken }) })}>
+<div {...h.Root({ base: ui({ display: "flex", alignItems: "center", gap: tokens.spacing[4], padding: tokens.spacing[6] }) })}>
+  <span {...h.Trigger({ base: ui({ display: "block", height: rem(8), width: rem(8), cursor: "pointer", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_sunken }) })}>
     <span
       class={ui({ display: "grid", height: "full", width: "full", placeItems: "center", transitionProperty: ["transform"], states: { hover: { scale: 1.05 } } })}
       aria-hidden="true"><span class={icon("headphones", { size: "lg" })}></span></span>
   </span>
 
-  <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(20), width: "full", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
+  <div {...h.Content({ base: ui({ position: "fixed", margin: 0, maxWidth: rem(20), width: "full", overflow: "hidden", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, boxShadow: tokens.shadow.lg }) })}>
     <div class={ui({ display: "grid", aspectRatio: 1, width: "full", placeItems: "center", backgroundColor: tokens.color.surface_sunken })}>
       <span class={icon("headphones", { size: "lg" })}
         aria-hidden="true"></span>

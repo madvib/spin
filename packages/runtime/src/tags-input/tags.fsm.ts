@@ -5,7 +5,7 @@ import {
   createMachine,
   type Machine,
   type MachineSpec,
-} from "@spinjs/spin/fsm";
+} from "@spinjs/spin/machines";
 import type {
   TagsArgs,
   TagsContext,

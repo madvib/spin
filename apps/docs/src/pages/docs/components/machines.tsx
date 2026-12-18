@@ -1,7 +1,7 @@
 import { createSignal, onCleanup, type JSX } from "solid-js";
 import { computed, effect } from "@spinjs/spin";
-import { interpret } from "@spinjs/spin/fsm";
-import { selectMachine } from "@spinjs/spin/select";
+import { interpret } from "@spinjs/spin/machines";
+import { selectMachine } from "@spinjs/spin/machines";
 import { Markdown } from "../../../markdown/markdown.tsx";
 import { PageHeader, Section } from "@docs/ui/page-header.tsx";
 import machinesMd from "../../../content/machines.md?raw";

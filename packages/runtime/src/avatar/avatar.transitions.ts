@@ -1,4 +1,4 @@
-import type { AssignFor } from "@spinjs/spin/fsm";
+import type { AssignFor } from "@spinjs/spin/machines";
 import type { AvatarEvents } from "./avatar.events.ts";
 import type { AvatarContext } from "./avatar.state.ts";
 

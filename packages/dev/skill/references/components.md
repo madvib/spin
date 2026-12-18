@@ -115,7 +115,7 @@ disposes it with itself.
 ## Authoring your own element
 
 Import a component's behavior from its package subpath, for example
-`import { select } from "@spinjs/spin/select"`. Keep the setup script
+`import { select } from "@spinjs/spin/machines"`. Keep the setup script
 to imports, types and declarations such as `const s = select({ items: [...] })`.
 Put application logic outside the template.
 

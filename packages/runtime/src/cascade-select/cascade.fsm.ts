@@ -1,4 +1,4 @@
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import {
   type CascadeArgs,
   type CascadeContext,
@@ -9,7 +9,7 @@ import {
   parsePaths,
   startOpen,
 } from "./cascade.state.ts";
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { CascadeEvents } from "./cascade.events.ts";
 import {
   clearHighlightedValue,

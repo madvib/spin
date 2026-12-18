@@ -1,6 +1,6 @@
 /** Slider machine: idle/focus/dragging over three states. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type { SliderArgs, SliderContext, SliderState } from "./slider.state.ts";
 import { initial } from "./slider.state.ts";
 import { isInteractive } from "../runtime/index.ts";

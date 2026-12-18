@@ -1,4 +1,4 @@
-import type { AssignFor } from "@spinjs/spin/fsm";
+import type { AssignFor } from "@spinjs/spin/machines";
 import type { AngleSliderEvents } from "./angle-slider.events.ts";
 import type { AngleSliderContext } from "./angle-slider.state.ts";
 import {

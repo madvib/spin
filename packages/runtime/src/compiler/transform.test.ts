@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import assert, { deepStrictEqual, match } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -162,7 +162,7 @@ test("Solid 2 reads the tags through its web JSX runtime", async () => {
     [
       {
         tag: "ui-select",
-        bindings: [{ importSource: "@spinjs/spin/select", importedName: "select" }],
+        bindings: [{ importSource: "@spinjs/spin/machines", importedName: "select" }],
       },
     ],
     ["solid2"],
@@ -274,12 +274,12 @@ test("style-factory script consts wire as values, never as controller bridges", 
   const code = transformMarkup(
     [
       `<script lang="ts">`,
-      `import { accordion } from "../accordion.machine.ts";`,
+      `import { accordion } from "../accordion.platform.ts";`,
       `import { ui } from "@spinjs/spin";`,
-      `const ctl = accordion();`,
+      `const a = accordion();`,
       `const item = ui({ display: "flex" });`,
       `</script>`,
-      `<div {...ctl.Root({ base: item })}>x</div>`,
+      `<div {...a.Root({ base: item })}>x</div>`,
       ``,
     ].join("\n"),
     { id: "/virtual/styled.spin?spin-component", tag: "spin-styled", actions: EMPTY_ACTIONS },
@@ -295,7 +295,7 @@ test("a props declaration registers declared fields and wires values", () => {
     [
       `<script lang="ts">`,
       `import { props } from "@spinjs/spin";`,
-      `import { combobox } from "@spinjs/spin/combobox";`,
+      `import { combobox } from "@spinjs/spin/machines";`,
       `interface Props { items: Item[]; loading: boolean }`,
       `const props = props<Props>({ items: [], loading: false });`,
       `const s = combobox({ items: props.items });`,
@@ -601,7 +601,7 @@ test("a compiled select observes HTML attributes and dispatches CustomEvents wit
   globalThis.Event = win.Event;
   globalThis.CustomEvent = win.CustomEvent;
   const SOURCE = `<script lang="ts">
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 const binding = select({ items: [{ value: "bun", label: "bun" }, { value: "npm", label: "npm" }] });
 </script>
 <div {...binding.Root()}>

@@ -1,4 +1,4 @@
-import type { AssignFor } from "@spinjs/spin/fsm";
+import type { AssignFor } from "@spinjs/spin/machines";
 import type { SignaturePadEvents } from "./signature-pad.events.ts";
 import type { SignaturePadContext } from "./signature-pad.state.ts";
 import { pathsOf, strokePath } from "./signature-pad.state.ts";

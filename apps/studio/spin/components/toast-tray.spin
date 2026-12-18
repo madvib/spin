@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
-import { toast } from "@spinjs/spin/toast";
+import { toast } from "@spinjs/spin/machines";
 
 export const s = toast({
  placement: "bottom-start",

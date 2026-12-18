@@ -5,14 +5,16 @@
 
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
-  brandIconCollections,
   cachedIntegration,
   isExternalIntegrationRoot,
-  isSpinScopedPath,
   mergeIntegrationThemes,
-  PROJECT_DIR,
+} from "@spinjs/server/project/integration";
+import {
+  brandIconCollections,
+  isSpinScopedPath,
   savedIconGlyphs,
-} from "@spinjs/server/project";
+} from "@spinjs/server/project/sync";
+import { PROJECT_DIR } from "@spinjs/server/project/facts";
 import type { Facts } from "./core.ts";
 import { projectFacts } from "./project-vocabulary.ts";
 import {

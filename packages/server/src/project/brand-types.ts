@@ -11,7 +11,7 @@ import {
   type ThemeDocument,
   type TokenTree,
 } from "@spinjs/theme";
-import { loadProjectBrand } from "./brand.ts";
+import { brandIconDeclarations, loadProjectBrand } from "./brand.ts";
 import { loadBrandMap } from "./brand-icons.ts";
 import { PROJECT_DIR } from "./facts.ts";
 import { designSystemPrefixes, loadSpinIntegration, type LoadedSpinIntegration } from "./integration.ts";
@@ -52,20 +52,7 @@ export function brandTokenModule(
   return { source, dts, tree: parsed.tree };
 }
 
-export function brandIconDeclarations(
-  prefixes: readonly string[],
-  names: ReadonlySet<string>,
-  styles: readonly string[],
-): string {
-  const union = (keys: ReadonlySet<string>): string =>
-    [...keys].sort().map((key) => JSON.stringify(key)).join(" | ") || "never";
-  const body = [
-    `  export type IconName = ${union(names)};`,
-    `  export type IconStyle = ${union(new Set(styles))};`,
-    "  export function icon(name: IconName, opts?: { style?: IconStyle; size?: string }): string;",
-  ];
-  return prefixes.flatMap((prefix) => [`declare module "${prefix}/icons" {`, ...body, "}", ""]).join("\n");
-}
+export { brandIconDeclarations } from "./brand.ts";
 
 /** Editors and tsc can run before the first bundler invocation. */
 export async function writeProjectBrandTypes(root: string, project?: LoadedSpinIntegration): Promise<void> {

@@ -8,7 +8,7 @@ import {
   Show,
 } from "solid-js";
 import { cx, ui } from "@spinjs/spinnaret/runtime";
-import type { TocRow } from "@spinjs/spin/toc";
+import type { TocRow } from "@spinjs/spin/machines";
 import { field } from "studio-ui/primitives";
 import { caption, row, stack } from "./chrome.ts";
 import { componentTitle, projectComponents } from "./Library.tsx";

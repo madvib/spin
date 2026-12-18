@@ -36,6 +36,8 @@ const TOGGLE_CLASS = cx(
     states: { hover: { borderColor: tokens.color.border_strong } },
   }),
 );
+
+
 const PLAYGROUND_LINK_CLASS = ui({
   color: tokens.color.primary,
   textDecorationLine: "none",
@@ -67,9 +69,11 @@ export function PlaygroundEmbed(): JSX.Element {
           >
             {showCode() ? "Hide source" : "Show source"}
           </button>
-          <A href={`/playground?framework=${framework().id}`} class={PLAYGROUND_LINK_CLASS}>
-            Open in Playground →
-          </A>
+          <Show when={import.meta.env.DEV}>
+            <A href={`/playground?framework=${framework().id}`} class={PLAYGROUND_LINK_CLASS}>
+              Open in Playground →
+            </A>
+          </Show>
         </div>
       </div>
       <ExamplePreview kind="module" url={`/examples/${framework().id}/index.js`} />

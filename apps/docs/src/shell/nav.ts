@@ -29,11 +29,16 @@ export const TOP_SECTIONS: readonly (NavLink & {
     href: "/components",
     active: ["/components"],
   },
-  {
-    title: "Playground",
-    href: "/playground",
-    active: ["/playground"],
-  },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          title: "Playground",
+          href: "/playground",
+          active: ["/playground"],
+        },
+      ]
+    : []),
+
 ];
 
 export const TYPED_PRIMITIVE_COUNT = PRIMITIVES.length;

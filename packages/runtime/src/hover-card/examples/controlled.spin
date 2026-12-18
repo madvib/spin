@@ -2,9 +2,9 @@
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { hoverCard } from "@spinjs/spin/hover-card";
+import { hoverCard } from "@spinjs/spin/machines";
 
-const ctl = hoverCard();
+const h = hoverCard();
 </script>
 
 <div class={ui({ width: "full", display: "flex", flexDirection: "column", gap: tokens.spacing[8], padding: tokens.spacing[6] })}>
@@ -17,10 +17,10 @@ const ctl = hoverCard();
     <p
       class={ui({ color: tokens.color.text_muted })}>Current state: <span class={ui({ textStyle: "label" })} id="hc-state">Closed</span></p>
   </div>
-  <div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
-    <span {...ctl.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } }) })}>Controlled Hover Card</span>
+  <div {...h.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
+    <span {...h.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } }) })}>Controlled Hover Card</span>
 
-    <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+    <div {...h.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
       <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <strong>Controlled Hover Card</strong>
         <p

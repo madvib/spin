@@ -2,14 +2,14 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { PRIMITIVES } from "@spinjs/primitives/definitions";
-import * as ns from "./index.ts";
+import * as ns from "./machines.ts";
 import {
   COMPONENT_GROUPS,
   COMPONENT_ICONS,
-  CONTROLLERS,
+  PLATFORM_COMPONENTS,
   MACHINES,
   UNIFIED_COMPONENT_GROUPS,
-} from "./index.ts";
+} from "./machines.ts";
 
 test("every registry row has a live export under its exportName", () => {
   for (const row of MACHINES) {
@@ -27,7 +27,7 @@ test("every machine export is registered exactly once", () => {
   assert.equal(ids.size, MACHINES.length, "machine ids are unique");
 });
 
-test("categories, unified groups, icons, and controllers all derive from the rows", () => {
+test("categories, unified groups, icons, and platform components all derive from the rows", () => {
   const categoryMembers = COMPONENT_GROUPS.flatMap((g) => g.members);
   assert.deepEqual([...categoryMembers].sort(), MACHINES.map((m) => m.id).sort());
   const unifiedMachines = UNIFIED_COMPONENT_GROUPS.flatMap((g) =>
@@ -36,8 +36,8 @@ test("categories, unified groups, icons, and controllers all derive from the row
   assert.deepEqual([...unifiedMachines].sort(), MACHINES.map((m) => m.id).sort());
   assert.deepEqual(Object.keys(COMPONENT_ICONS).sort(), MACHINES.map((m) => m.id).sort());
   assert.deepEqual(
-    [...CONTROLLERS].sort(),
-    MACHINES.filter((m) => m.controller === true).map((m) => m.id).sort(),
+    [...PLATFORM_COMPONENTS].sort(),
+    MACHINES.filter((m) => m.platform === true).map((m) => m.id).sort(),
   );
 });
 
@@ -47,18 +47,16 @@ test("the primitives barrel re-exports every registered primitive", () => {
   assert.deepEqual([...exported].sort(), PRIMITIVES.map((r) => r.exportName).sort());
 });
 
-test("every machine has a package subpath in both export maps", () => {
+test("every machine is behind the machines subpath in both export maps", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
     exports: Record<string, unknown>;
     publishConfig: { exports: Record<string, unknown> };
   };
-  for (const row of MACHINES) {
-    assert.ok(pkg.exports[`./${row.id}`] !== undefined, `exports has ./${row.id}`);
-    assert.ok(
-      pkg.publishConfig.exports[`./${row.id}`] !== undefined,
-      `publishConfig has ./${row.id}`,
-    );
-  }
+  assert.ok(pkg.exports["./machines"] !== undefined, "exports has ./machines");
+  assert.ok(
+    pkg.publishConfig.exports["./machines"] !== undefined,
+    "publishConfig has ./machines",
+  );
 });
 
 test("the directory is the machine authority: registered ids have directories, and unregistered directories are native primitives", () => {
@@ -67,7 +65,7 @@ test("the directory is the machine authority: registered ids have directories, a
     .map((e) => e.name)
     .filter((name) => {
       const files = readdirSync(new URL(`./${name}/`, import.meta.url));
-      return files.some((f) => f.endsWith(".machine.ts"));
+      return files.some((f) => f.endsWith(".machine.ts") || f.endsWith(".platform.ts"));
     })
     .sort();
   const registered = MACHINES.map((m) => m.id).sort();
@@ -79,6 +77,6 @@ test("the directory is the machine authority: registered ids have directories, a
   assert.deepEqual(
     unregistered.filter((d) => !primitiveNames.has(d)),
     [],
-    "every machine directory is registered, unless its bare id is a native primitive that owns the gallery filing (its controller stays a public subpath export)",
+    "every machine directory is registered, unless its bare id is a native primitive that owns the gallery filing",
   );
 });

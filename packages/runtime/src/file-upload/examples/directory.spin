@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
 import { cx, outset, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { fileUpload } from "@spinjs/spin/file-upload";
+  import { fileUpload } from "@spinjs/spin/machines";
 
   const s = fileUpload({ maxFiles: 100, directory: true });
 </script>

@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { SortDescriptor } from "./async-list.state.ts";
 
 export interface AsyncListEvents {

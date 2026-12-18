@@ -220,34 +220,7 @@ export {
 export { load, type LoaderActions, type LoaderScope } from "./directives/load.ts";
 export { bindActionProps, bindSpread } from "./directives/spread.ts";
 
-/**
- * The machine API: one function, one object.
- *
- * `createMachine({ context, initial, states, assigns, conds })` — the
- * config says what the machine IS, the assigns and the guards say what
- * it DOES, each bound to the event it answers. A machine knows nothing
- * about props, hosts, or markup.
- */
-export {
-  createMachine,
-  interpret,
-  type Assign,
-  type AssignFor,
-  type Config,
-  type EventMap,
-  type EventName,
-  type EventNames,
-  type EventObject,
-  type EventOf,
-  type EventUnion,
-  type GuardFor,
-  type Machine,
-  type MachineSpec,
-  type Service,
-  type State,
-  type Transition,
-  type Transitions,
-} from "./machine/fsm/machine.ts";
+
 export { defaultTwin, resolveTwins } from "./props.ts";
 export {
   add,

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, equal } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
-import { attachAccordion } from "./accordion.machine.ts";
+import { parseHTML } from "linkedom";
+import { attachAccordion } from "./accordion.platform.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

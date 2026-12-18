@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { splitter } from "@spinjs/spin/splitter";
+import { splitter } from "@spinjs/spin/machines";
 
 const s = splitter({
  panels:

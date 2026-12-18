@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { ratingGroup } from "@spinjs/spin/rating-group";
+import { ratingGroup } from "@spinjs/spin/machines";
 
 const s = ratingGroup({ value: "4", count: 5 });
 </script>

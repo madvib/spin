@@ -2,7 +2,7 @@
 import { button } from "@spinjs/spin/primitives";
 import { cx, div, outset, pct, rem, scale, sub, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { carousel } from "@spinjs/spin/carousel";
+import { carousel } from "@spinjs/spin/machines";
 
 const s = carousel({
   allowMouseDrag: true,

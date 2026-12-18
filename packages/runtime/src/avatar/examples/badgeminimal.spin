@@ -2,7 +2,7 @@
 import { badge } from "@spinjs/spin/primitives";
 import { neg, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { avatar } from "@spinjs/spin/avatar";
+  import { avatar } from "@spinjs/spin/machines";
 
   const machine = avatar({ label: "Avatar", fallback: "AB", src: "https://i.pravatar.cc/80?img=1" });
 </script>

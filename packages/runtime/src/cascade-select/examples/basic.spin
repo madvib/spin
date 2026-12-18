@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, label, panel } from "@spinjs/spin/primitives";
 import { outset, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { cascade } from "@spinjs/spin/cascade-select";
+import { cascade } from "@spinjs/spin/machines";
 
 const s = cascade({
   collection:

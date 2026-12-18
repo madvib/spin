@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, equal } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
-import { attachDrawer } from "./drawer.machine.ts";
+import { parseHTML } from "linkedom";
+import { attachDrawer } from "./drawer.platform.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 
 export interface StepsEvents {
   "STEP.SET": { value: number; skippable?: unknown; valid?: unknown };

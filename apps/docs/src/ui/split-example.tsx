@@ -32,11 +32,7 @@ const TITLE_BLOCK_CLASS = ui({ display: "flex", flexDirection: "column" });
 const TITLE_CLASS = ui({ textStyle: "code" });
 const DESCRIPTION_CLASS = ui({ textStyle: "caption", color: tokens.color.text_muted });
 const ACTIONS_CLASS = ui({ display: "flex", alignItems: "center", gap: tokens.spacing[2] });
-const PLAYGROUND_LINK_CLASS = ui({
-  color: tokens.color.primary,
-  textDecorationLine: "none",
-  states: { hover: { textDecorationLine: "underline" } },
-});
+
 const FLUSH_CODE_CLASS = ui({
   borderRadius: 0,
   borderWidth: 0,
@@ -59,7 +55,7 @@ export function SplitExample(props: {
   readonly description?: string;
   readonly code: string;
   readonly lang?: string;
-  readonly playgroundExample?: string;
+
   readonly children: JSX.Element;
 }): JSX.Element {
   const [view, setView] = createSignal<"preview" | "code">("preview");
@@ -74,13 +70,7 @@ export function SplitExample(props: {
           </Show>
         </div>
         <div class={ACTIONS_CLASS}>
-          <Show when={props.playgroundExample}>
-            {(ex) => (
-              <A href={`/playground?example=${ex()}`} class={PLAYGROUND_LINK_CLASS}>
-                Open in Playground →
-              </A>
-            )}
-          </Show>
+
           <docs-view-tabs
             prop:value={view()}
             on:value-change={(event: CustomEvent<{ value: string }>) => {

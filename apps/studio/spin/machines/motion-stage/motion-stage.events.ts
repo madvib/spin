@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { MotionLane, MotionSpeed } from "./motion-stage.state.ts";
 
 export interface MotionStageEvents {

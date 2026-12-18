@@ -2,7 +2,7 @@ import { icon } from "minimal-ui/icons";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { JSX } from "solid-js";
 import { A, useNavigate } from "@solidjs/router";
-import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
+import { COMPONENT_ICONS, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin/machines";
 // Only the specimens the hover cards mount.
 import "@spinjs/spin/mode-picker/examples/basic.spin";
 import "@spinjs/spin/theme-picker/examples/basic.spin";

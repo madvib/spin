@@ -2,20 +2,20 @@
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { hoverCard } from "@spinjs/spin/hover-card";
+import { hoverCard } from "@spinjs/spin/machines";
 
-const ctl = hoverCard();
+const h = hoverCard();
 </script>
 
-<div {...ctl.Root({ base: ui({ display: "inline-block" }) })}>
-  <span {...ctl.Trigger({ base: ui({ display: "inline-flex", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } }) })}>
+<div {...h.Root({ base: ui({ display: "inline-block" }) })}>
+  <span {...h.Trigger({ base: ui({ display: "inline-flex", cursor: "pointer", alignItems: "center", gap: tokens.spacing[2], borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, paddingInline: tokens.spacing[3], paddingBlock: tokens.spacing[2], textStyle: "body", transitionProperty: "colors", states: { hover: { backgroundColor: tokens.color.surface } } }) })}>
     <span
       class={ui({ display: "grid", height: tokens.spacing[6], width: tokens.spacing[6], placeItems: "center", borderRadius: tokens.radius.full, backgroundColor: tokens.color.primary, textStyle: "caption-emphasized", color: tokens.color.on_primary })}
       aria-hidden="true">JD</span>
     <span class={ui({ textStyle: "label" })}>@johndoe</span>
   </span>
 
-  <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, width: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[6], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+  <div {...h.Content({ base: ui({ position: "fixed", margin: 0, width: "full", borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[6], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
     <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[4] })}>
       <div class={ui({ display: "flex", alignItems: "start", gap: tokens.spacing[3] })}>
         <span

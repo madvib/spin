@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, hide } from "@spinjs/spin/primitives";
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-  import { editable } from "@spinjs/spin/editable";
+  import { editable } from "@spinjs/spin/machines";
 
   const s = editable({ value: "Finalize statechart transition audit" });
 </script>

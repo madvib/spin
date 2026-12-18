@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { TocItem, TocRow } from "./toc.state.ts";
 
 export interface TocEvents {

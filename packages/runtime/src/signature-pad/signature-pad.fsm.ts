@@ -1,6 +1,6 @@
 /** Signature-pad machine: idle/drawing over two states. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type {
   SignaturePadArgs,
   SignaturePadContext,

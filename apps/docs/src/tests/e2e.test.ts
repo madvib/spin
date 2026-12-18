@@ -176,11 +176,6 @@ describe("docs routes", () => {
   test("top sections all resolve", async () => {
     const page = await newPage();
     for (const section of TOP_SECTIONS) {
-      if (section.href === "/playground") {
-        const res = await fetch(`${URL}${section.href}`);
-        expect(res.ok).toBe(true);
-        continue;
-      }
       const response = await page.goto(`${URL}${section.href}`, {
         waitUntil: "domcontentloaded",
       });
@@ -819,7 +814,7 @@ describe("components world", () => {
     const change = contract.getByRole("row").filter({ has: page.getByRole("cell", { name: "value-change", exact: true }) });
     expect(await change.getByRole("cell").allInnerTexts()).toEqual(["value-change", "onValueChange"]);
     await contract.getByRole("button", { name: "Code", exact: true }).first().click();
-    const code = await contract.locator("section pre").filter({ hasText: "@spinjs/spin/select" }).first().innerText();
+    const code = await contract.locator("section pre").filter({ hasText: "@spinjs/spin/machines" }).first().innerText();
     expect(code).toContain('from "@<your-design-system>/primitives"');
     expect(code).toContain('from "@<your-design-system>/icons"');
     await page.close();
@@ -1338,7 +1333,7 @@ describe("guide demos", () => {
     }
   }, 60000);
 
-  test("the styling guide opens the playground in the reader’s chosen framework", async () => {
+  test("the styling guide example follows the reader’s chosen framework", async () => {
     const page = await newPage();
     try {
       await page.goto(`${URL}/docs/utilities/overview`, { waitUntil: "networkidle" });
@@ -1346,10 +1341,6 @@ describe("guide demos", () => {
       await page.getByRole("button", { name: "Show source" }).click();
       const source = page.getByRole("group", { name: "src/App.vue" }).locator("pre");
       expect(await source.innerText()).toContain('from "playground-ui/tokens"');
-      await page.getByRole("link", { name: "Open in Playground" }).click();
-      const frameworks = page.getByRole("group", { name: "framework" });
-      expect(await frameworks.getByRole("button", { name: "Vue" }).getAttribute("aria-pressed"))
-        .toBe("true");
     } finally {
       await page.close();
     }

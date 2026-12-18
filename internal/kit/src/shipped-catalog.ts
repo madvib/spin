@@ -1,5 +1,5 @@
-import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
-import { exampleSources } from "@spinjs/spin/examples";
+import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin/machines";
+import { exampleSources } from "../../../packages/runtime/src/examples.ts";
 import { EXAMPLE_ONLOAD } from "@spinjs/dev/examples";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";

@@ -1,4 +1,4 @@
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { SplitterContext } from "./splitter.state.ts";
 import {
   defaultSizes,

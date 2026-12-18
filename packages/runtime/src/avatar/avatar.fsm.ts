@@ -1,6 +1,6 @@
 /** Avatar machine: load/error signals from the image node decide the face; last signal wins. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type { AvatarArgs, AvatarContext, AvatarState } from "./avatar.state.ts";
 import { initial } from "./avatar.state.ts";
 import type { AvatarEvents } from "./avatar.events.ts";

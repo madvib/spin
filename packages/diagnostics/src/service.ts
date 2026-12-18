@@ -8,7 +8,7 @@
 import type { Dirent, Stats } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { loadSpinIntegration } from "@spinjs/server/project";
+import { loadSpinIntegration } from "@spinjs/server/project/integration";
 import { DEFAULT_SEMANTIC_OPTIONS, type SemanticOptions } from "./core.ts";
 import { forgetFacts, isFileInScope, judgedRoot } from "./provider.ts";
 import {

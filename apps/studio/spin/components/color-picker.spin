@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { inset, linearGradient, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
 import { button } from "studio-ui/primitives";
-import { colorPicker } from "@spinjs/spin/color-picker";
+import { colorPicker } from "@spinjs/spin/machines";
 
 export const s = colorPicker({
   value: "#3b82f6",

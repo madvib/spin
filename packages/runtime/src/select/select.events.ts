@@ -35,5 +35,5 @@ export interface SelectEvents {
   "LAYER.INTERACT_OUTSIDE": { restoreFocus?: boolean };
 }
 
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 export type SelectEvent = EventUnion<SelectEvents>;

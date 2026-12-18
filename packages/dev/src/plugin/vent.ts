@@ -19,7 +19,7 @@ import {
   type ThemeDocument,
 } from "@spinjs/theme";
 import { PRIMITIVES } from "@spinjs/primitives/definitions";
-import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project";
+import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project/brand";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import {
   renderComponentsModule,

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { rem, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
-import { hoverCard } from "@spinjs/spin/hover-card";
+import { hoverCard } from "@spinjs/spin/machines";
 
 const card = hoverCard();
 </script>

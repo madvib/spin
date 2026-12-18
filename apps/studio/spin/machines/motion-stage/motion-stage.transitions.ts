@@ -1,4 +1,4 @@
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { MotionStageEvents } from "./motion-stage.events.ts";
 import type { MotionLane, MotionStageContext, MotionSpeed } from "./motion-stage.state.ts";
 import { longestOf, withShares } from "./motion-stage.state.ts";

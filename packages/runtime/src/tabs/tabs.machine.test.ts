@@ -1,8 +1,8 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal } from "@spinjs/spin";
-import { interpret, type Service } from "@spinjs/spin/fsm";
+import { interpret, type Service } from "@spinjs/spin/machines";
 import { tabsMachine } from "./tabs.fsm.ts";
 import { tabs as tabsComponent, type TabsApi } from "./tabs.machine.ts";
 import type { TabsArgs, TabsContext } from "./tabs.state.ts";

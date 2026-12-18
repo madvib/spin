@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { timer } from "@spinjs/spin/timer";
+import { timer } from "@spinjs/spin/machines";
 
 const machine = timer({
  targetMs: "2700000",

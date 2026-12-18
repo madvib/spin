@@ -195,7 +195,7 @@ export type SpinElementProps<D> =
     ? { [K in keyof EP]?: K extends keyof A ? A[K] : unknown }
     : {};
 
-/** The CustomEvents a defined or controller def's element dispatches. */
+/** The CustomEvents a defined or platform-backed element dispatches. */
 export type SpinElementEvents<D> =
   D extends DefinedComponent<infer _Api, infer _A, infer Events>
     ? Events

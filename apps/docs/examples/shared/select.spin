@@ -3,7 +3,7 @@ import { icon } from "playground-ui/icons";
 import { button, field, hide, label, panel } from "playground-ui/primitives";
 import { cx, min, pct, ui, vh } from "@spinjs/spin";
 import { tokens } from "playground-ui/tokens";
-import { select } from "@spinjs/spin/select";
+import { select } from "@spinjs/spin/machines";
 
 const view = props({ label: "Region" });
 

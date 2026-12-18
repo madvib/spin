@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin";
+import { MACHINES, UNIFIED_COMPONENT_GROUPS } from "@spinjs/spin/machines";
 import { primitiveContracts } from "@spinjs/primitives/contracts";
 import { componentExamples } from "@spinjs/primitives/fixtures";
 import { buildShippedCatalog, type CatalogInputs } from "./catalog.ts";

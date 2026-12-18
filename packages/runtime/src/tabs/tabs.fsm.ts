@@ -1,6 +1,6 @@
 /** Tabs machine: selection is component state, not platform state. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import {
   initial,
   parseItems,

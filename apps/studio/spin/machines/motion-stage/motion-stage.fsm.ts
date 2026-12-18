@@ -1,6 +1,6 @@
 /** Motion-stage machine: idle/reset/running/paused for specimen races. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type { MotionStageContext, MotionStageState } from "./motion-stage.state.ts";
 import { initial } from "./motion-stage.state.ts";
 import type { MotionStageEvents } from "./motion-stage.events.ts";

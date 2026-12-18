@@ -1,4 +1,4 @@
-import type { AssignFor } from "@spinjs/spin/fsm";
+import type { AssignFor } from "@spinjs/spin/machines";
 import type { TocEvents } from "./toc.events.ts";
 import {
   clampActiveIds,

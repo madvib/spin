@@ -84,6 +84,6 @@ For recurring layouts, see [Patterns](/docs/utilities/patterns). Look up a prope
   {
     id: "live-preview",
     title: "Inspect a complete example",
-    text: `In the [Playground](/playground) example, the app supplies the rollout count. The native progress element displays it. Look for \`ui()\` on the surrounding layout and \`progress()\` on the control. The example imports its design system as \`playground-ui\`; use your own import name in your app.`,
+    text: `In this example, the app supplies the rollout count. The native progress element displays it. Look for \`ui()\` on the surrounding layout and \`progress()\` on the control. The example imports its design system as \`playground-ui\`; use your own import name in your app.`,
   },
 ];

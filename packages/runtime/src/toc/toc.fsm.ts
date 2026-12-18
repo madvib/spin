@@ -1,6 +1,6 @@
 /** Table of contents machine: active heading tracking and navigation. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import {
   clampActiveIds,
   initial,

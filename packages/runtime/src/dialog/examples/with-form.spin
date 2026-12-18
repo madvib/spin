@@ -3,17 +3,17 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, dialog as dialogPrimitive, field, label } from "@spinjs/spin/primitives";
 import { ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { dialog } from "@spinjs/spin/dialog";
+import { dialog } from "@spinjs/spin/machines";
 
-const ctl = dialog();
+const d = dialog();
 </script>
 
-<button {...ctl.Trigger({ base: button({ tone: "secondary" }) })}>Edit address</button>
+<button {...d.Trigger({ base: button({ tone: "secondary" }) })}>Edit address</button>
 
-<dialog {...ctl.Content({ base: dialogPrimitive().root })}>
+<dialog {...d.Content({ base: dialogPrimitive().root })}>
   <div class={dialogPrimitive().header}>
-    <h2 {...ctl.Title({ base: dialogPrimitive().title })}>Edit address</h2>
-    <span class={dialogPrimitive().action}><button {...ctl.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button></span>
+    <h2 {...d.Title({ base: dialogPrimitive().title })}>Edit address</h2>
+    <span class={dialogPrimitive().action}><button {...d.Close({ base: button({ tone: "ghost", size: "icon" }) })}><span aria-hidden="true" class={icon("close")}></span></button></span>
   </div>
   <form method="dialog">
     <div class={dialogPrimitive().content}>

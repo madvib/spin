@@ -19,7 +19,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button } from "@spinjs/spin/primitives";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { attachPopover, type PopoverApi } from "@spinjs/spin/popover";
+import { attachPopover, type PopoverApi } from "@spinjs/spin/machines";
 import type { ThemeState } from "./theme-state.ts";
 import { defaultThemeState } from "./theme-state.ts";
 import { cx, em, min, mix, rem, sub, ui, vw } from "@spinjs/spinnaret/runtime";

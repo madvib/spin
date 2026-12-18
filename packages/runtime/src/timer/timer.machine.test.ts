@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal } from "@spinjs/spin";
 import { timer } from "./timer.machine.ts";
 const createTimerBridge = timer.createBridge;

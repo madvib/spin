@@ -1,8 +1,8 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal } from "@spinjs/spin";
-import { interpret, type Service } from "@spinjs/spin/fsm";
+import { interpret, type Service } from "@spinjs/spin/machines";
 import { tocMachine } from "./toc.fsm.ts";
 import { toc as tocComponent, type TocApi } from "./toc.machine.ts";
 import type { TocArgs, TocContext, TocItem } from "./toc.state.ts";

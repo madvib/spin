@@ -18,7 +18,8 @@ import {
   deriveVocabulary,
   suggestTypeStyle,
 } from "@spinjs/diagnostics/strict";
-import { parseFile, THEME_STYLE_PROPERTIES } from "@spinjs/diagnostics";
+import { parseFile } from "@spinjs/diagnostics/engine";
+import { THEME_STYLE_PROPERTIES } from "@spinjs/spinnaret/catalog";
 import type { ContentMap } from "./content-map.ts";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
 

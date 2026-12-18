@@ -775,13 +775,17 @@ async function buildPackage(
 
     if (manifest.name === "@spinjs/spin") {
       const srcBase = join(dir, "src");
-      const imports = await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
-      const gallery = join(dist, "examples.js");
-      await writeFile(gallery, `${imports.join("\n")}\n${await readFile(gallery, "utf8")}`);
+      await writeCompiledExamples(dist, srcBase, dir, manifests, internalManifests);
     }
 
-    // Prune files unreachable from the public surface.
-    const reachable = await reachableFiles(dist, Object.values(publishedTargets(prepared)));
+    // Prune files unreachable from the public surface. Compiled examples are
+    // addressed by path through the plugin, not the export map, so they seed
+    // reachability themselves.
+    const exampleFiles = (await walk(dist)).filter((f) => /\/examples\/[^/]+\.js$/.test(f));
+    const reachable = await reachableFiles(dist, [
+      ...Object.values(publishedTargets(prepared)),
+      ...exampleFiles,
+    ]);
     for (const file of await walk(dist)) {
       if (reachable.has(file)) continue;
       await rm(join(dist, file));

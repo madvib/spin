@@ -13,7 +13,7 @@ Copy this into `spin/components/box-office.spin`:
 ```html title="spin/components/box-office.spin"
 <script lang="ts">
 import { cx, ui } from "@spinjs/spin";
-import { tabs } from "@spinjs/spin/tabs";
+import { tabs } from "@spinjs/spin/machines";
 import { button } from "@<your-design-system>/primitives";
 import { tokens } from "@<your-design-system>/tokens";
 

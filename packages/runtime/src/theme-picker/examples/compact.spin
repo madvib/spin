@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import { button, panel } from "@spinjs/spin/primitives";
 import { min, rem, sub, ui, vw } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { themePicker } from "@spinjs/spin/theme-picker";
+import { themePicker } from "@spinjs/spin/machines";
 
 const s = themePicker({
   syncDocument: false,

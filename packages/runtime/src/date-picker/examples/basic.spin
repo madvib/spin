@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { datePicker } from "@spinjs/spin/date-picker";
+  import { datePicker } from "@spinjs/spin/machines";
 
   const s = datePicker({ value: ["2026-05-15"] });
 </script>

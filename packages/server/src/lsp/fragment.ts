@@ -8,6 +8,7 @@ export interface FragmentSegment {
 }
 
 let runtimeNames: readonly string[] | undefined;
+let machineNames: ReadonlySet<string> | undefined;
 const PRIMITIVE_NAMES = Object.keys(primitivesModule);
 
 async function syntheticHeader(text: string): Promise<string> {
@@ -15,9 +16,21 @@ async function syntheticHeader(text: string): Promise<string> {
     names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
   const parts: string[] = [];
   // The runtime is an optional peer of the toolchain.
-  runtimeNames ??= Object.keys(await import("@spinjs/spin"));
+  if (runtimeNames === undefined) {
+    const core = await import("@spinjs/spin");
+    const machines = await import("@spinjs/spin/machines");
+    const mn = new Set(Object.keys(machines));
+    machineNames = mn;
+    runtimeNames = [
+      ...Object.keys(core).filter((n) => !mn.has(n)),
+      ...mn,
+    ];
+  }
   const rt = used(runtimeNames);
-  if (rt.length > 0) parts.push(`import { ${rt.join(", ")} } from "@spinjs/spin";`);
+  const rtCore = rt.filter((n) => !machineNames!.has(n));
+  const rtMade = rt.filter((n) => machineNames!.has(n));
+  if (rtCore.length > 0) parts.push(`import { ${rtCore.join(", ")} } from "@spinjs/spin";`);
+  if (rtMade.length > 0) parts.push(`import { ${rtMade.join(", ")} } from "@spinjs/spin/machines";`);
   const pr = used(PRIMITIVE_NAMES);
   if (pr.length > 0) parts.push(`import { ${pr.join(", ")} } from "@spinjs/spin/primitives";`);
   if (/\btokens\b/.test(text)) parts.push(`import { tokens } from "@spinjs/theme/tokens";`);

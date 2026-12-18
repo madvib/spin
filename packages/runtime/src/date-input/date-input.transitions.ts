@@ -1,4 +1,4 @@
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { DateInputEvents } from "./date-input.events.ts";
 import type { DateInputContext } from "./date-input.state.ts";
 import { clampField } from "./date-input.state.ts";

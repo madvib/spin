@@ -3,7 +3,7 @@ import { icon } from "studio-ui/icons";
 import { tokens } from "studio-ui/tokens";
 import { button, swatch } from "studio-ui/primitives";
 import { cx, rem, ui } from "@spinjs/spinnaret/runtime";
-import { combobox } from "@spinjs/spin/combobox";
+import { combobox } from "@spinjs/spin/machines";
 
 export const s = combobox({});
 </script>

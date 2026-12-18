@@ -12,7 +12,7 @@ npx spin component copy select basic
 
 By default, the command creates `spin/components/select/basic.spin`. Open the file and you’ll find two parts:
 
-- The script imports `select` from `@spinjs/spin/select` and calls it to set up the [state machine](/docs/components/machines) that handles selection and keyboard interaction. The machine stays in the package.
+- The script imports `select` from `@spinjs/spin/machines` and calls it to set up the [state machine](/docs/components/machines) that handles selection and keyboard interaction. The machine stays in the package.
 - The template describes the elements, their order and their styles. This is your code. You can change it without maintaining a separate keyboard implementation.
 
 The connection between the two is visible in the template. On the button that opens the list, `{...s.Trigger(...)}` supplies attributes and event handlers. Inside that call, `base` supplies the usual classes and `open` adds classes while the list is open. To change the open border, edit the `open` style and keep the trigger binding on the button.

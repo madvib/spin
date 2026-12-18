@@ -1,6 +1,6 @@
 /** Tour machine: inactive/running; a step resolves, scrolls, then spotlights its target. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type { TourArgs, TourContext, TourState } from "./tour.state.ts";
 import { initial } from "./tour.state.ts";
 import type { TourEvents } from "./tour.events.ts";

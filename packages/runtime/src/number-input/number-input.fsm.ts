@@ -1,6 +1,6 @@
 /** Number-input machine: chart only. */
 
-import { createMachine, type Machine } from "@spinjs/spin/fsm";
+import { createMachine, type Machine } from "@spinjs/spin/machines";
 import type {
   NumberInputArgs,
   NumberInputContext,

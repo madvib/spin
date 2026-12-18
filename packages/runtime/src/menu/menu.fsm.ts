@@ -3,7 +3,7 @@ import {
   type Machine,
   type MachineSpec,
   type Service,
-} from "@spinjs/spin/fsm";
+} from "@spinjs/spin/machines";
 import type {
   MenuArgs,
   MenuContext,

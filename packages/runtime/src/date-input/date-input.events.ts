@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { DateValue } from "./date-input.state.ts";
 
 export interface DateInputEvents {

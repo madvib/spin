@@ -29,8 +29,8 @@ Machine events such as `CONTENT.ARROW_DOWN` are inputs to the machine. Events su
 To test an interaction rule in isolation, use `interpret` to create a running instance. This example sends the same events as opening the list, moving down one option and cancelling:
 
 ```ts title="showtimes.ts"
-import { interpret } from "@spinjs/spin/fsm";
-import { selectMachine } from "@spinjs/spin/select";
+import { interpret } from "@spinjs/spin/machines";
+import { selectMachine } from "@spinjs/spin/machines";
 
 const picker = interpret(selectMachine({
   items: [
@@ -72,4 +72,4 @@ The effect logs the initial selection. Moving the highlight doesn’t change `se
 
 Start with the browser’s behavior where it fits. Spin’s Dialog uses a native `<dialog>` for modality and Escape. If a catalog component already has the interaction you need, [write a template](/docs/components/spin-tutorial) around its parts. For DOM work on one node, such as observing its size, use an [Action](/docs/components/actions).
 
-Use `createMachine` from `@spinjs/spin/fsm` when the rules themselves are new. Define the initial state, the context and the events each state accepts. Test the transitions before adding markup. Then use `defineComponent` from `@spinjs/spin` to expose the parts and values the template needs, the commands the app can call and the changes it can listen for.
+Use `createMachine` from `@spinjs/spin/machines` when the rules themselves are new. Define the initial state, the context and the events each state accepts. Test the transitions before adding markup. Then use `defineComponent` from `@spinjs/spin` to expose the parts and values the template needs, the commands the app can call and the changes it can listen for.

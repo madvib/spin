@@ -1,7 +1,7 @@
 <script lang="ts">
 import { icon } from "playground-ui/icons";
 import { button, dialog as dialogPrimitive } from "playground-ui/primitives";
-import { dialog } from "@spinjs/spin/dialog";
+import { dialog } from "@spinjs/spin/machines";
 
 const view = props({
   title: "Delete this workspace?",

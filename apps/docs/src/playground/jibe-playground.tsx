@@ -116,13 +116,15 @@ export function ventConfig(framework: PlaygroundFramework): string {
   const wiring = FRAMEWORK_WIRING[framework];
   const pluginImport = wiring.plugin?.statement ?? "";
   const pluginCall = wiring.plugin === undefined ? "" : `${wiring.plugin.call},\n    `;
-  // A scoped registry (VITE_SPIN_SCOPED_REGISTRY) serves @spinjs from its own
-  // catalog: the bare specifier resolves through it. Without one, the public
-  // CDN by exact URL is the only source for a freshly released version.
+  // A scoped registry (VITE_SPIN_SCOPED_REGISTRY) serves @spinjs tarballs
+  // under `${registry}/npm:<pkg>@<ver>/<file>`; import by exact URL there.
+  // Without one, the public CDN by exact URL is the only source for a
+  // freshly released version.
+  const scopedRegistry = envString("VITE_SPIN_SCOPED_REGISTRY");
   const spinImport =
-    envString("VITE_SPIN_SCOPED_REGISTRY") === undefined
+    scopedRegistry === undefined
       ? `import { spinVent } from "https://esm.sh/@spinjs/dev@${SPIN_VERSION}/vent";`
-      : `import { spinVent } from "@spinjs/dev/vent";`;
+      : `import { spinVent } from "${scopedRegistry.replace(/\/+$/, "")}/npm:@spinjs/dev@${SPIN_VERSION}/dist/plugin/vent.js";`;
   return `import { defineVentConfig } from "vent/config";
 ${pluginImport}${spinImport}
 // Browser hosts must hand spinVent the wasm oxc parser (usage proofing
@@ -309,9 +311,31 @@ function envString(key: string): string | undefined {
 function hostSeedFiles(): Record<string, string> {
   const scopedRegistry = envString("VITE_SPIN_SCOPED_REGISTRY");
   if (scopedRegistry === undefined) return {};
+  const base = scopedRegistry.replace(/\/+$/, "");
   return {
     "vent.json": `${JSON.stringify(
-      { scopedRegistries: { "@spinjs": scopedRegistry } },
+      {
+        scopedRegistries: { "@spinjs": scopedRegistry },
+        importMap: {
+          "@spinjs/spin": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/index.js`,
+          "@spinjs/spin/primitives": `${base}/npm:@spinjs/spin@${SPIN_VERSION}/dist/primitives.js`,
+          "@spinjs/dev/vent": `${base}/npm:@spinjs/dev@${SPIN_VERSION}/dist/plugin/vent.js`,
+          // Third-party bare deps of the traced vent graph, pinned to the
+          // same versions @spinjs/dev depends on.
+          valibot: "https://esm.sh/valibot@^1.0.0",
+          "oxc-parser": "https://esm.sh/oxc-parser@0.126.0",
+          "@iconify-json/carbon/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/carbon@1.2.28/icons.json",
+          "@iconify-json/carbon/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/carbon@1.2.28/info.json",
+          "@iconify-json/lucide/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/lucide@1.2.0/icons.json",
+          "@iconify-json/lucide/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/lucide@1.2.0/info.json",
+          "@iconify-json/material-symbols/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/material-symbols@1.2.95/icons.json",
+          "@iconify-json/material-symbols/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/material-symbols@1.2.95/info.json",
+          "@iconify-json/ph/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/ph@1.2.2/icons.json",
+          "@iconify-json/ph/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/ph@1.2.2/info.json",
+          "@iconify-json/tabler/icons.json": "https://cdn.jsdelivr.net/npm/@iconify-json/tabler@1.2.42/icons.json",
+          "@iconify-json/tabler/info.json": "https://cdn.jsdelivr.net/npm/@iconify-json/tabler@1.2.42/info.json",
+        },
+      },
       null,
       2,
     )}\n`,

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import { deepStrictEqual, equal } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
-import { attachFieldGroup } from "./field-group.machine.ts";
+import { parseHTML } from "linkedom";
+import { attachFieldGroup } from "./field-group.platform.ts";
 
 const win = parseHTML("<!doctype html><html><body></body></html>") as unknown as Record<
   string,

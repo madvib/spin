@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal, type InteractOutsideEvent } from "@spinjs/spin";
 import { editable } from "./editable.machine.ts";
 const createEditableBridge = editable.createBridge;

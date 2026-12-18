@@ -1,5 +1,5 @@
 <script lang="ts">
-import { toggleGroup } from "@spinjs/spin/toggle-group";
+import { toggleGroup } from "@spinjs/spin/machines";
 import { ui } from "@spinjs/spin";
 import { button } from "studio-ui/primitives";
 import { tokens } from "studio-ui/tokens";

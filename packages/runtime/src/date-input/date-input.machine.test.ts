@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseHTML } from "@spinjs/spin/testing";
+import { parseHTML } from "linkedom";
 import { signal } from "@spinjs/spin";
 import { dateInput } from "./date-input.machine.ts";
 const createDateInputBridge = dateInput.createBridge;

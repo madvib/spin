@@ -37,29 +37,7 @@ const GROUP_CLASS = ui({
   textTransform: "uppercase",
   color: tokens.color.primary,
 });
-const PLAYGROUND_LINK_CLASS = ui({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: tokens.spacing[1],
-  borderRadius: tokens.radius.md,
-  borderWidth: tokens.border.width,
-  borderStyle: "solid",
-  borderColor: tokens.color.border,
-  backgroundColor: tokens.color.surface_raised,
-  paddingInline: tokens.spacing[2],
-  paddingBlock: tokens.spacing[1],
-  textStyle: "code",
-  textDecorationLine: "none",
-  transitionProperty: "colors",
-  transitionDuration: tokens.motion.duration.fast,
-  states: {
-    hover: { borderColor: tokens.color.primary, color: tokens.color.primary },
-  },
-});
-const PLAY_ICON_CLASS = cx(
-  icon("play", { size: "sm" }),
-  ui({ display: "inline-block", verticalAlign: em(-0.125), fontSize: tokens.icon.sm }),
-);
+
 const COPY_BUTTON_CLASS = cx(
   button({ tone: "subtle", size: "xs" }),
   ui({
@@ -144,7 +122,7 @@ export function PageHeader(props: {
   readonly title: string;
   readonly lede?: JSX.Element | string;
   readonly group?: string;
-  readonly playgroundExample?: string;
+
 }): JSX.Element {
   const location = useLocation();
   const [copiedMd, setCopiedMd] = createSignal(false);
@@ -187,14 +165,7 @@ export function PageHeader(props: {
       <div data-md-ignore="true" class={TOP_ROW_CLASS}>
         <span class={GROUP_CLASS}>{groupLabel()}</span>
         <div class={WRAP_ROW_CLASS}>
-          <Show when={props.playgroundExample}>
-            {(ex) => (
-              <A href={`/playground?example=${ex()}`} class={PLAYGROUND_LINK_CLASS}>
-                <span class={PLAY_ICON_CLASS} aria-hidden="true" />
-                <span>Playground</span>
-              </A>
-            )}
-          </Show>
+
           <button
             type="button"
             onClick={onCopyMarkdown}

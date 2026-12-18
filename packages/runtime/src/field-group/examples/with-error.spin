@@ -1,15 +1,15 @@
 <script lang="ts">
 import { field, fieldGroup as fieldGroupPrimitive } from "@spinjs/spin/primitives";
-import { fieldGroup } from "@spinjs/spin/field-group";
+import { fieldGroup } from "@spinjs/spin/machines";
 
-const ctl = fieldGroup();
+const f = fieldGroup();
 </script>
 
-<div {...ctl.Root({ base: fieldGroupPrimitive().root })}>
-  <label {...ctl.Label({ base: fieldGroupPrimitive().label })}>Email address</label>
+<div {...f.Root({ base: fieldGroupPrimitive().root })}>
+  <label {...f.Label({ base: fieldGroupPrimitive().label })}>Email address</label>
   <div class={fieldGroupPrimitive().control}>
-    <input {...ctl.Control({ base: field({}) })} type="email" defaultValue="not-an-email" />
+    <input {...f.Control({ base: field({}) })} type="email" defaultValue="not-an-email" />
   </div>
-  <p {...ctl.Helper({ base: fieldGroupPrimitive().helper })}>We never share your email.</p>
-  <p {...ctl.Error({ base: fieldGroupPrimitive().error })}>Enter a valid email address.</p>
+  <p {...f.Helper({ base: fieldGroupPrimitive().helper })}>We never share your email.</p>
+  <p {...f.Error({ base: fieldGroupPrimitive().error })}>Enter a valid email address.</p>
 </div>

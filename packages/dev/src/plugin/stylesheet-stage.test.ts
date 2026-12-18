@@ -379,14 +379,14 @@ test("zone guard: host files cannot import shipped primitives directly", async (
     );
     await assert.rejects(
       async () => {
-        await stage.resolveId("@spinjs/spin/fsm", hostFile);
+        await stage.resolveId("@spinjs/spin/machines", hostFile);
       },
       /Machine authoring is design-system work/,
       "host import of the machine factory fails with guidance",
     );
     assert.equal(
       await stage.resolveId(
-        "@spinjs/spin/fsm",
+        "@spinjs/spin/machines",
         join(root, "spin", "components", "widget.machine.ts"),
       ),
       null,
@@ -394,7 +394,7 @@ test("zone guard: host files cannot import shipped primitives directly", async (
     );
     assert.equal(
       await stage.resolveId(
-        "@spinjs/spin/fsm",
+        "@spinjs/spin/machines",
         join(root, "lib", "components", "widget.machine.ts"),
       ),
       null,

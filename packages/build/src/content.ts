@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { projectSourceFiles } from "@spinjs/server/project";
+import { projectSourceFiles } from "@spinjs/server/project/sources";
 import {
   expandBraces,
   isIncluded,

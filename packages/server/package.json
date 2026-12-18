@@ -26,6 +26,26 @@
       "types": "./src/project/integration.ts",
       "default": "./src/project/integration.ts"
     },
+    "./project/brand": {
+      "types": "./src/project/brand.ts",
+      "default": "./src/project/brand.ts"
+    },
+    "./project/brand-icons": {
+      "types": "./src/project/brand-icons.ts",
+      "default": "./src/project/brand-icons.ts"
+    },
+    "./project/icon-catalog": {
+      "types": "./src/project/icon-catalog.ts",
+      "default": "./src/project/icon-catalog.ts"
+    },
+    "./project/sync": {
+      "types": "./src/project/sync.ts",
+      "default": "./src/project/sync.ts"
+    },
+    "./project/sources": {
+      "types": "./src/project/sources.ts",
+      "default": "./src/project/sources.ts"
+    },
     "./procedures": {
       "types": "./src/procedures/index.ts",
       "default": "./src/procedures/index.ts"

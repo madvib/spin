@@ -44,7 +44,7 @@ const item = ui({ display: "flex" });`;
 });
 
 test("stripScript treats package-subpath machine imports as machine calls", () => {
-  const body = `import { combobox } from "@spinjs/spin/combobox";
+  const body = `import { combobox } from "@spinjs/spin/machines";
 import { ui } from "@spinjs/spin";
 const ctl = combobox();
 const item = ui({ display: "flex" });`;

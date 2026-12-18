@@ -1,4 +1,4 @@
-import type { AssignFor, GuardFor } from "@spinjs/spin/fsm";
+import type { AssignFor, GuardFor } from "@spinjs/spin/machines";
 import type { NumberInputContext } from "./number-input.state.ts";
 import type { NumberInputEvent } from "./number-input.events.ts";
 import type {

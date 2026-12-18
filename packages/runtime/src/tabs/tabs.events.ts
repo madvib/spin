@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 
 /**
  * The tabs' events, as a MAP: the contract with the outside. The spec's

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { linearGradient, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";
-import { colorPicker } from "@spinjs/spin/color-picker";
+import { colorPicker } from "@spinjs/spin/machines";
 
 const s = colorPicker({
   value: "#3b82f6",

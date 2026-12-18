@@ -1,5 +1,5 @@
 import { createEffect, Show } from "solid-js";
-import { colorPicker } from "@spinjs/spin/color-picker";
+import { colorPicker } from "@spinjs/spin/machines";
 import { toHex } from "@spinjs/theme";
 import { inset, pct, ui } from "@spinjs/spinnaret/runtime";
 import { tokens } from "studio-ui/tokens";

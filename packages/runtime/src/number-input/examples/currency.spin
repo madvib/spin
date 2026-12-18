@@ -3,7 +3,7 @@ import { icon } from "@spinjs/spinnaret/runtime";
 import {button, field, label} from "@spinjs/spin/primitives";
 import { cx, outset, rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { numberInput } from "@spinjs/spin/number-input";
+import { numberInput } from "@spinjs/spin/machines";
 
 const s = numberInput({ defaultValue: "99", step: "0.01", min: "0" });
 </script>

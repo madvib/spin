@@ -2,9 +2,9 @@
 import { button } from "@spinjs/spin/primitives";
 import { rem, ui } from "@spinjs/spin";
 import { tokens } from "@spinjs/theme/tokens";
-import { hoverCard } from "@spinjs/spin/hover-card";
+import { hoverCard } from "@spinjs/spin/machines";
 
-const ctl = hoverCard();
+const h = hoverCard();
 </script>
 
 <div class={ui({ width: "full", display: "flex", flexDirection: "column", gap: tokens.spacing[8], padding: tokens.spacing[6] })}>
@@ -15,10 +15,10 @@ const ctl = hoverCard();
       <button class={button({ tone: "secondary", size: "sm" })} data-placement-choice="bottom">Bottom</button>
     </div>
   </div>
-  <div {...ctl.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
-    <span {...ctl.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.primary, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", color: tokens.color.on_primary }) })}>Hover for bottom positioning</span>
+  <div {...h.Root({ base: ui({ display: "flex", alignItems: "center", justifyContent: "center", paddingBlock: tokens.spacing[12] }) })}>
+    <span {...h.Trigger({ base: ui({ cursor: "pointer", borderRadius: tokens.radius.lg, backgroundColor: tokens.color.primary, paddingInline: tokens.spacing[4], paddingBlock: tokens.spacing[2], textStyle: "body", color: tokens.color.on_primary }) })}>Hover for bottom positioning</span>
 
-    <div {...ctl.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
+    <div {...h.Content({ base: ui({ position: "fixed", margin: 0, borderRadius: tokens.radius.lg, borderWidth: tokens.border.width, borderStyle: "solid", borderColor: tokens.color.border, backgroundColor: tokens.color.surface_raised, padding: tokens.spacing[4], boxShadow: tokens.shadow.lg, maxWidth: rem(20) }) })}>
       <div class={ui({ display: "flex", flexDirection: "column", gap: tokens.spacing[2] })}>
         <strong>Custom Positioning</strong>
         <p

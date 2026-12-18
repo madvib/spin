@@ -1,4 +1,4 @@
-import type { EventUnion } from "@spinjs/spin/fsm";
+import type { EventUnion } from "@spinjs/spin/machines";
 import type { ColorChannel } from "./color.ts";
 import type { ColorFormat } from "./color-picker.state.ts";
 
