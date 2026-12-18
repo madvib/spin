@@ -12,7 +12,7 @@ import {
   matchBrace,
   spreadStyleEntries,
 } from "@spinjs/spinnaret/markup";
-import * as components from "../packages/runtime/src/machines.ts";
+import * as components from "../../packages/runtime/src/machines.ts";
 
 const ROOT = "packages/runtime/src";
 const VOID_TAGS = new Set(["input", "img", "br", "hr", "meta", "link"]);

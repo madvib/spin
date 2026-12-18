@@ -21,7 +21,7 @@ import {
   stripScript,
 } from "@spinjs/spinnaret/markup";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = new URL("../..", import.meta.url).pathname;
 async function* walkFiles(root: string, exts: string[]): AsyncGenerator<{ path: string; isFile: boolean }> {
   const entries = await readdir(root, { withFileTypes: true });
   for (const e of entries) {

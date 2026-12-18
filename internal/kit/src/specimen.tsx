@@ -105,10 +105,10 @@ const SPECIMEN_PANEL = ui({
   justifyContent: "center",
   backgroundColor: tokens.color.surface,
   paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
-  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[4], sm: tokens.spacing[6] },
 });
 const SPECIMEN_PANEL_OVERLAY = ui({
-  minHeight: tokens.spacing[24],
+  minHeight: tokens.spacing[16],
   display: "flex",
   flexDirection: "column",
   alignItems: "stretch",
@@ -116,7 +116,7 @@ const SPECIMEN_PANEL_OVERLAY = ui({
   overflow: "visible",
   backgroundColor: tokens.color.surface,
   paddingInline: { base: tokens.spacing[6], sm: tokens.spacing[10] },
-  paddingBlock: { base: tokens.spacing[8], sm: tokens.spacing[10] },
+  paddingBlock: { base: tokens.spacing[4], sm: tokens.spacing[6] },
 });
 export interface SpecimenProps {
   /** The example's name, as the row's heading reads it. */

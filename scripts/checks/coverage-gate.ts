@@ -7,7 +7,7 @@
  *   bun run test:coverage
  */
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = new URL("../..", import.meta.url).pathname;
 const FLOORS = { functions: 80, lines: 85 } as const;
 
 const proc = Bun.spawn(

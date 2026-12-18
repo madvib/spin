@@ -68,9 +68,7 @@ jobs:
       - run: bun run lint:ox
       - run: bun run build:studio
       - run: bun run test:coverage
-      - run: bun run scripts/class-check.ts
-      - run: bun run scripts/recipe-check.ts
-      - run: bun run scripts/script-check.ts
+      - run: bun run scripts/checks.ts all
       - run: bun run test:interactions
       - run: bun run build:docs
       - run: bun run build:dist
@@ -100,9 +98,9 @@ jobs:
       - name: Generated sources are fresh
         run: bun run codegen:check
       - name: Build-regenerated files are fresh
-        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts apps/studio/src/spin-elements.d.ts apps/reference/src/spin-elements.d.ts internal/kit/src/hover-map.json packages/primitives/src/elements.d.ts packages/primitives/src/elements-react.d.ts packages/primitives/src/elements-solid.d.ts packages/primitives/src/elements-solid2.d.ts packages/primitives/src/elements-svelte.d.ts packages/primitives/src/elements-vue.d.ts
+        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts internal/kit/src/hover-map.json
       - name: Release pipeline checks
-        run: bun test scripts/npm-dist-tag.test.ts scripts/npm-publish.test.ts scripts/release-on-main.test.ts
+        run: bun test scripts/npm-publish.test.ts scripts/release-on-main.test.ts
       - run: bun run pack
       - name: Installed tarball starter
         run: bun run test:tarballs
@@ -111,7 +109,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          DIST_TAG="$(bun run scripts/npm-dist-tag.ts "$RELEASE_TAG")"
+          DIST_TAG="$(bun run scripts/npm-publish.ts dist-tag "$RELEASE_TAG")"
           echo "tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Use latest npm for trusted publishing

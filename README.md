@@ -66,4 +66,6 @@ Spin works best when you want to reuse design decisions. If you want to write ar
 
 With [Bun](https://bun.sh) installed, run `bun install`, then `bun run dev:docs` for the docs or `bun run dev` for Studio. `bun run check` checks types and lint rules; `bun run test` runs the workspace tests.
 
+To run the docs playground against a local build instead of the published packages: run `bun run build:dist`, then `bun run scripts/local-registry.ts` (packs `@spinjs/spin` and `@spinjs/dev` and serves them on http://localhost:4873), and start docs with `VITE_SPIN_SCOPED_REGISTRY=http://localhost:4873 bun run dev:docs`.
+
 [MIT license](LICENSE)

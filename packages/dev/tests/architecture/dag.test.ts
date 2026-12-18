@@ -3,7 +3,7 @@ import { deepStrictEqual, rejects } from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browserDependencies } from "../../../../scripts/architecture.ts";
+import { browserDependencies } from "../../../../scripts/checks/architecture.ts";
 
 test("a browser consumer can use shared types but cannot load a server dependency through a re-export", async () => {
   const root = await mkdtemp(join(tmpdir(), "spin-browser-"));

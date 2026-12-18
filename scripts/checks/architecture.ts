@@ -86,4 +86,4 @@ async function lint(root: string) {
   ]);
 }
 
-if (import.meta.main) await lint(resolve(import.meta.dir, ".."));
+if (import.meta.main) await lint(resolve(import.meta.dir, "../.."));

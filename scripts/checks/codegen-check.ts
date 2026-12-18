@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dir, "../..");
 
 const GENERATORS: readonly (readonly [string, string[]])[] = [
   ["packages/primitives", ["bun", "run", "codegen"]],

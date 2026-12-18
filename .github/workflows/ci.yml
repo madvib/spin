@@ -17,14 +17,12 @@ jobs:
           node-version: "24"
       - run: bun install --frozen-lockfile
       - name: Release pipeline checks
-        run: bun test scripts/npm-dist-tag.test.ts scripts/npm-publish.test.ts scripts/release-on-main.test.ts
+        run: bun test scripts/npm-publish.test.ts scripts/release-on-main.test.ts
       - run: bun run check
       - run: bun run lint:ox
       - run: bun run build:studio
       - run: bun run test:coverage
-      - run: bun run scripts/class-check.ts
-      - run: bun run scripts/recipe-check.ts
-      - run: bun run scripts/script-check.ts
+      - run: bun run scripts/checks.ts all
       - name: Install Chromium and Firefox for browser checks
         run: bun node_modules/playwright-core/cli.js install --with-deps chromium firefox
       - run: bun run test:interactions
@@ -56,7 +54,7 @@ jobs:
       - name: Generated sources are fresh
         run: bun run codegen:check
       - name: Build-regenerated files are fresh
-        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts apps/studio/src/spin-elements.d.ts apps/reference/src/spin-elements.d.ts internal/kit/src/hover-map.json packages/primitives/src/elements.d.ts packages/primitives/src/elements-react.d.ts packages/primitives/src/elements-solid.d.ts packages/primitives/src/elements-solid2.d.ts packages/primitives/src/elements-svelte.d.ts packages/primitives/src/elements-vue.d.ts
+        run: git diff --exit-code -- apps/docs/src/spin-components.d.ts apps/docs/src/spin-icons.d.ts apps/docs/src/spin-virtual-modules.d.ts apps/studio/src/spin-components.d.ts apps/studio/src/spin-icons.d.ts apps/studio/src/spin-virtual-modules.d.ts internal/kit/src/hover-map.json
   studio-e2e:
     runs-on: ubuntu-latest
     steps:
