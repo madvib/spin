@@ -138,7 +138,7 @@ registry.__state = {
     await build({ root, configFile: false, logLevel: "silent", plugins: [spin.vite()] });
 
     const tscArgs = [
-      "--noEmit", "--strict", "--target", "es2022", "--module", "esnext",
+      "--ignoreConfig", "--noEmit", "--strict", "--target", "es2022", "--module", "esnext",
       "--moduleResolution", "bundler", "--allowImportingTsExtensions", "--lib", "es2022,dom", "--skipLibCheck",
       "src/main.ts",
     ];
