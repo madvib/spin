@@ -147,14 +147,14 @@ test("component interactions batch 1", () =>
     await openComponent(page, PORT, "mode-picker", "mode-picker-basic");
 
     await step("mode-picker: the trigger starts on system and names the next choice", async () => {
-      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-s-1:trigger']");
+      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-mode-1:trigger']");
       await trigger.waitFor({ state: "attached" });
       assert.equal(await trigger.getAttribute("data-mode"), "system");
       assert.equal(await trigger.getAttribute("aria-label"), "Switch to light mode");
     });
 
     await step("mode-picker: clicking cycles light -> dark -> system -> light", async () => {
-      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-s-1:trigger']");
+      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-mode-1:trigger']");
       await command("mode-picker-basic", "setValue", "light");
       assert.equal(await trigger.getAttribute("data-mode"), "light");
       await trigger.click();
@@ -167,7 +167,7 @@ test("component interactions batch 1", () =>
     });
 
     await step("mode-picker: setValue updates the mode and the icon", async () => {
-      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-s-1:trigger']");
+      const trigger = page.locator("[id^='mode-picker:mode-picker-basic-mode-1:trigger']");
       await command("mode-picker-basic", "setValue", "dark");
       assert.equal(await trigger.getAttribute("data-mode"), "dark");
       assert.equal(await trigger.getAttribute("aria-label"), "Switch to system mode");
@@ -178,7 +178,7 @@ test("component interactions batch 1", () =>
     });
 
     await step("mode-picker: the pill shows the current choice as text", async () => {
-      const trigger = page.locator("[id^='mode-picker:mode-picker-pill-s-1:trigger']");
+      const trigger = page.locator("[id^='mode-picker:mode-picker-pill-mode-1:trigger']");
       await trigger.waitFor({ state: "attached" });
       await command("mode-picker-pill", "setValue", "system");
       assert.equal(await trigger.getAttribute("data-mode"), "system");
