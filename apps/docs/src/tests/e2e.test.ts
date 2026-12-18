@@ -1069,7 +1069,7 @@ describe("components world", () => {
       const code = region.getByRole("button", { name: "Code", exact: true });
       await code.click();
       expect(await code.getAttribute("aria-pressed")).toBe("true");
-      expect(await region.locator("pre").innerText()).toContain("s.Input(");
+      expect(await region.locator("pre").innerText()).toContain("pin.Input(");
       expect(await code.evaluate((node) => node === document.activeElement)).toBe(true);
     } finally {
       await page.close();
