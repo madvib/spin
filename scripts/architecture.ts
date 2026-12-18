@@ -78,6 +78,7 @@ async function lint(root: string) {
   }
   await browserDependencies(root, [
     "packages/runtime/src/index.ts",
+    "packages/runtime/src/machines.ts",
     "packages/runtime/src/runtime/index.ts",
     "internal/kit/src/web.tsx",
     "apps/studio/src/workbench/entry.tsx",
