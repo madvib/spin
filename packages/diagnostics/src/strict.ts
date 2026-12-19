@@ -6,5 +6,4 @@
 export { coreName } from "./semantic.ts";
 export { classifyStrictToken } from "./strict-classification.ts";
 export { deriveVocabulary } from "./vocabulary.ts";
-export { projectUtilitiesPolicy, resolveFileZone, type FileZone, type UtilitiesPolicy } from "./zone.ts";
 export { suggestTypeStyle } from "./type-style.ts";

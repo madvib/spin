@@ -1,8 +1,11 @@
 import { test } from "bun:test";
 import { deepStrictEqual, ok } from "node:assert/strict";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { designLanguages } from "@spinjs/theme";
 import { classSitesOf } from "@spinjs/diagnostics";
 import { analyzeStrictClasses, checkStrictClasses } from "../src/strict-classes.ts";
+
+installNativeOxcParser();
 
 const SOURCE = `<div class="attribute-dead"></div>
 <button {...s.Trigger({ base: "bag-dead" })}>Go</button>`;

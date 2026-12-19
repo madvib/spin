@@ -102,6 +102,59 @@ class Findings {
   }
 }
 
+const VENT_ALLOWED_BUILTINS = new Set(["node:path"]);
+const VENT_FORBIDDEN_PACKAGES = [
+  "@iconify-json/",
+  "@modelcontextprotocol/",
+  "@orpc/",
+  "hono",
+  "oxc-parser",
+  "unplugin",
+  "zod",
+];
+
+async function checkVentBoundary(
+  name: string,
+  dist: string,
+  texts: ReadonlyMap<string, string>,
+  findings: Findings,
+): Promise<void> {
+  if (name !== "dev") return;
+  // Walk runtime JS imports only: `.d.ts` companions pull type-only barrel
+  // files that never load in browser bundlers.
+  const visited = new Set<string>();
+  const queue: string[] = ["plugin/vent.js"];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (visited.has(file)) continue;
+    visited.add(file);
+    const text = texts.get(file);
+    if (text === undefined) continue;
+    const abs = join(dist, file);
+    for (const specifier of importSpecifiers(text)) {
+      if (specifier.startsWith(".")) {
+        const next = relative(dist, resolve(dirname(abs), specifier));
+        if (next.endsWith(".js") && texts.has(next)) queue.push(next);
+        continue;
+      }
+      if (specifier.startsWith("node:") && !VENT_ALLOWED_BUILTINS.has(specifier)) {
+        findings.fail(
+          `${name}: ./vent reaches ${file}, which imports forbidden builtin ${specifier}`,
+        );
+      }
+      if (
+        VENT_FORBIDDEN_PACKAGES.some(
+          (prefix) => specifier === prefix || specifier.startsWith(prefix),
+        )
+      ) {
+        findings.fail(
+          `${name}: ./vent reaches ${file}, which imports server-only dependency ${specifier}`,
+        );
+      }
+    }
+  }
+}
+
 async function checkExampleRegistration(
   name: string,
   pkg: Manifest,
@@ -374,6 +427,7 @@ async function checkPackage(name: string, findings: Findings): Promise<void> {
     }
   }
 
+  await checkVentBoundary(name, dist, texts, findings);
   await checkExampleRegistration(name, pkg, findings);
 }
 

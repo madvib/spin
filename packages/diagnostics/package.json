@@ -24,6 +24,10 @@
       "default": "./src/strict.ts",
       "types": "./src/strict.ts"
     },
+    "./zone": {
+      "default": "./src/zone.ts",
+      "types": "./src/zone.ts"
+    },
     "./engine": {
       "default": "./src/engine.ts",
       "types": "./src/engine.ts"

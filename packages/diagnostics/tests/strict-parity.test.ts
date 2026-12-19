@@ -19,8 +19,11 @@ import {
   type ClassSite,
   lintFiles,
 } from "@spinjs/diagnostics";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { analyzeStrictClasses } from "../../build/src/strict-classes.ts";
 import { designLanguages } from "@spinjs/theme";
+
+installNativeOxcParser();
 
 const UNKNOWN = "zzz-parity-missing";
 const ATTRIBUTE_FILE = "src/attribute.spin";

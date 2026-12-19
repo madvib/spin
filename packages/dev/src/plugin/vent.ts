@@ -19,7 +19,7 @@ import {
   type ThemeDocument,
 } from "@spinjs/theme";
 import { PRIMITIVES } from "@spinjs/primitives/definitions";
-import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project/brand";
+import { mergeBrandIconMaps, type BrandIconMap } from "@spinjs/server/project/brand-icon-map";
 import type { IconResolver } from "@spinjs/spinnaret/icons";
 import {
   renderComponentsModule,
@@ -31,19 +31,27 @@ import { compileRecipesSheet, throwOrReportRecipes } from "./recipes-sheet.ts";
 import { createProjectCache, setParseSync, type ParseSyncImpl } from "@spinjs/spinnaret";
 import {
   brandIconRef,
-  createBrandIconResolver,
+  createBrandIconResolverCore,
   iconModuleJs,
+  indexIconifySet,
   parseLibraryMapping,
   parseRef,
   parseSvgFile,
+  type IconBody,
+  type IconifySetData,
   type LibraryMapping,
-} from "./brand-icons.ts";
+} from "./brand-icons-core.ts";
 import { MINIMAL_ICONS, PH_ICONS, TABLER_ICONS } from "@spinjs/theme";
 import {
   managedFontKey,
   replaceManagedFontUrls,
   type ManagedFontDeclaration,
 } from "@spinjs/theme/base";
+
+export type { IconifySetData };
+
+const DEFAULT_ICON_API_BASE = "https://api.iconify.design";
+const ICON_FETCH_BATCH = 50;
 
 /** The virtual stylesheet id, shared with the node stage. */
 const VIRTUAL_ID = "/__spin.css";
@@ -105,6 +113,17 @@ export interface SpinVentOptions {
   readonly fontAssetUrl?: (
     font: ManagedFontDeclaration,
   ) => string | undefined | Promise<string | undefined>;
+  /**
+   * Preloaded Iconify JSON collections keyed by set prefix (e.g. `{ tabler }`).
+   * Absent for a referenced set, `spinVent` fetches only the needed glyphs
+   * from `iconApiBase`.
+   */
+  readonly iconSets?: Readonly<Record<string, IconifySetData>>;
+  /**
+   * Iconify JSON API base URL for on-demand glyph fetches. Defaults to
+   * `"https://api.iconify.design"`.
+   */
+  readonly iconApiBase?: string;
 }
 
 /** What a Rolldown host consumes: a name and the two hooks the sheet needs. */
@@ -122,6 +141,15 @@ export interface SpinVentPlugin {
 export function spinVent(options: SpinVentOptions): SpinVentPlugin {
   if (options.parseSync !== undefined) setParseSync(options.parseSync);
   const recipesCache = createProjectCache();
+  const providedGlyphs = new Map<string, Map<string, IconBody>>();
+  if (options.iconSets !== undefined) {
+    for (const [prefix, set] of Object.entries(options.iconSets)) {
+      providedGlyphs.set(prefix, indexIconifySet(set));
+    }
+  }
+  const remoteGlyphs = new Map<string, Map<string, IconBody>>();
+  const remoteAttempted = new Map<string, Set<string>>();
+  const iconApiBase = (options.iconApiBase ?? DEFAULT_ICON_API_BASE).replace(/\/+$/, "");
   const prefixes: readonly string[] =
     options.specifierPrefix !== undefined
       ? [options.specifierPrefix]
@@ -155,7 +183,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       emitReset: true,
       specifierPrefix: prefixes,
       cache: recipesCache,
-      icons: iconResolver(),
+      icons: await iconResolver(),
     });
     throwOrReportRecipes(recipes.diagnostics, {
       strict: options.strictClasses,
@@ -254,8 +282,91 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
     return mergeBrandIconMaps(layers.reverse(), starter);
   }
 
-  /** The snapshot icon resolver: brand maps over installed iconify sets. */
-  function iconResolver(): IconResolver {
+  function referencedIconNames(allNames: ReadonlySet<string>): ReadonlySet<string> {
+    const literal = new Set<string>();
+    let hasDynamic = false;
+    for (const text of Object.values(options.files)) {
+      if (!/\bicon\s*\(/.test(text)) continue;
+      for (const match of text.matchAll(/\bicon\s*\(\s*([^),]+)/g)) {
+        const arg = (match[1] ?? "").trim();
+        const quoted = /^["']([^"']+)["']$/.exec(arg);
+        if (quoted !== null) {
+          literal.add(quoted[1]!);
+        } else if (arg !== "") {
+          hasDynamic = true;
+        }
+      }
+    }
+    if (hasDynamic) return allNames;
+    return literal;
+  }
+
+  async function ensureRemoteGlyphs(
+    starter: BrandIconMap,
+    maps: ReadonlyMap<string, BrandIconMap>,
+    mappings: Readonly<Record<string, LibraryMapping>>,
+    allNames: ReadonlySet<string>,
+  ): Promise<void> {
+    const wanted = referencedIconNames(allNames);
+    if (wanted.size === 0) return;
+    const missingBySet = new Map<string, Set<string>>();
+    for (const name of wanted) {
+      const found = brandIconRef(starter, maps, name);
+      if (found === undefined) continue;
+      const parsed = parseRef(found.ref);
+      if ("file" in parsed) continue;
+      const set = parsed.set === "" ? found.map.library : parsed.set;
+      if (set === "" || providedGlyphs.has(set)) continue;
+      const attempted = remoteAttempted.get(set);
+      const mapping = mappings[set];
+      const candidates =
+        mapping !== undefined
+          ? Object.values(mapping.suffixes).map((suffix) => `${parsed.glyph}${suffix}`)
+          : [parsed.glyph];
+      for (const glyph of candidates) {
+        if (attempted?.has(glyph) === true) continue;
+        let bucket = missingBySet.get(set);
+        if (bucket === undefined) {
+          bucket = new Set();
+          missingBySet.set(set, bucket);
+        }
+        bucket.add(glyph);
+      }
+    }
+    if (missingBySet.size === 0 || typeof fetch !== "function") return;
+    await Promise.all(
+      [...missingBySet.entries()].map(async ([set, glyphSet]) => {
+        const list = [...glyphSet].sort();
+        let attempted = remoteAttempted.get(set);
+        if (attempted === undefined) {
+          attempted = new Set();
+          remoteAttempted.set(set, attempted);
+        }
+        let cache = remoteGlyphs.get(set);
+        for (let i = 0; i < list.length; i += ICON_FETCH_BATCH) {
+          const batch = list.slice(i, i + ICON_FETCH_BATCH);
+          const url = `${iconApiBase}/${encodeURIComponent(set)}.json?icons=${batch.map(encodeURIComponent).join(",")}`;
+          try {
+            const response = await fetch(url);
+            if (!response.ok) continue;
+            const parsed: unknown = await response.json();
+            if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) continue;
+            if (cache === undefined) {
+              cache = new Map();
+              remoteGlyphs.set(set, cache);
+            }
+            indexIconifySet(parsed as IconifySetData, cache);
+            for (const glyph of batch) attempted.add(glyph);
+          } catch {
+            // Unreachable icon API surfaces as a missing icon set diagnostic.
+          }
+        }
+      }),
+    );
+  }
+
+  /** The snapshot icon resolver: brand maps over provided or fetched iconify data. */
+  async function iconResolver(): Promise<IconResolver> {
     const starter = MINIMAL_ICONS as BrandIconMap;
     const mappings: Record<string, LibraryMapping> = {};
     for (const doc of [TABLER_ICONS, PH_ICONS]) {
@@ -281,6 +392,7 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
       );
       if (key !== undefined) files.set(name, parseSvgFile(options.files[key]!));
     }
+    await ensureRemoteGlyphs(starter, maps, mappings, names);
     const sizes = ((): readonly string[] => {
       const docs = Object.values(options.themes);
       if (docs.length === 0) return [];
@@ -296,7 +408,17 @@ export function spinVent(options: SpinVentOptions): SpinVentPlugin {
         .map((child) => child.name)
         .filter((name): name is string => typeof name === "string");
     })();
-    return createBrandIconResolver({ starter, maps, mappings, sizes, fileGlyphs: files });
+    return createBrandIconResolverCore({
+      starter,
+      maps,
+      mappings,
+      sizes,
+      fileGlyphs: files,
+      lookup: {
+        hasSet: (set) => providedGlyphs.has(set) || remoteGlyphs.has(set),
+        glyph: (set, name) => providedGlyphs.get(set)?.get(name) ?? remoteGlyphs.get(set)?.get(name),
+      },
+    });
   }
 
   function iconsModule(): string {

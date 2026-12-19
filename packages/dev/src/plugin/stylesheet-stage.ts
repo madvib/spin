@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, checkStrictClasses, scanContent } from "@spinjs/build";
-import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/strict";
+import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/zone";
 import { extractStyle } from "@spinjs/spinnaret/markup";
 import {
   COMPONENTS_DIR,

@@ -4,8 +4,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rolldown } from "rolldown";
+import { installNativeOxcParser } from "@spinjs/spinnaret/node-parser";
 import { expandExtends, mergeThemeDocuments, type ThemeDocument } from "@spinjs/theme";
 import { spinVent } from "../../src/plugin/vent.ts";
+
+installNativeOxcParser();
 
 /**
  * The sandbox entry, proved through a real bundler.
@@ -159,7 +162,7 @@ test("strict disabled stays silent on the same class", async () => {
 
 
 
-test("icons resolve through the vent plugin and emit mask CSS", async () => {
+test("icons resolve through preloaded iconSets and emit mask CSS", async () => {
   const plugin = spinVent({
     files: files({
       "src/app.ts":
@@ -167,12 +170,60 @@ test("icons resolve through the vent plugin and emit mask CSS", async () => {
     }),
     themes: THEMES,
     content: CONTENT,
+    iconSets: {
+      tabler: {
+        prefix: "tabler",
+        width: 24,
+        height: 24,
+        icons: { check: { body: '<path d="M5 12l5 5l10 -10" />' } },
+      },
+    },
   });
   assert.equal(plugin.resolveId("test-ui/icons", undefined), "/__spin_icons.ts");
   const mod = (await plugin.load("/__spin_icons.ts")) as string;
   assert.ok(mod.includes("baseIcon"), "icons module forwards to the runtime icon");
   const css = (await plugin.load("/__spin.css")) as string;
   assert.ok(css.includes(".ic-check-outline-sm"), `sheet carries the icon rule:\n${css.slice(0, 400)}`);
+});
+
+test("icons fetch only referenced glyphs on demand from iconApiBase and cache across rebuilds", async () => {
+  const requests: string[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      requests.push(`${url.pathname}${url.search}`);
+      if (url.pathname === "/tabler.json") {
+        return Response.json({
+          prefix: "tabler",
+          width: 24,
+          height: 24,
+          icons: { check: { body: '<path d="M5 12l5 5l10 -10" />' } },
+        });
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+  try {
+    const plugin = spinVent({
+      files: files({
+        "src/app.ts":
+          'import { icon } from "test-ui/icons";\nexport const a = icon("check", { size: "sm" });\n',
+      }),
+      themes: THEMES,
+      content: CONTENT,
+      iconApiBase: server.url.origin,
+    });
+    const first = (await plugin.load("/__spin.css")) as string;
+    const second = (await plugin.load("/__spin.css")) as string;
+    assert.ok(first.includes(".ic-check-outline-sm"), "first load resolves glyph over HTTP");
+    assert.ok(second.includes(".ic-check-outline-sm"), "second load keeps the cached glyph");
+    assert.equal(requests.length, 1, `expected 1 cached icon request, got: ${requests.join(", ")}`);
+    assert.equal(requests[0], "/tabler.json?icons=check,check-filled");
+  } finally {
+    await server.stop(true);
+  }
 });
 
 test("design-system primitives in the snapshot join the primitives module", async () => {

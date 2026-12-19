@@ -30,6 +30,10 @@
       "types": "./src/project/brand.ts",
       "default": "./src/project/brand.ts"
     },
+    "./project/brand-icon-map": {
+      "types": "./src/project/brand-icon-map.ts",
+      "default": "./src/project/brand-icon-map.ts"
+    },
     "./project/brand-icons": {
       "types": "./src/project/brand-icons.ts",
       "default": "./src/project/brand-icons.ts"

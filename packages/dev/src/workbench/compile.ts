@@ -1,7 +1,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type ContentMap, scanContent } from "@spinjs/build";
-import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/strict";
+import { projectUtilitiesPolicy, resolveFileZone } from "@spinjs/diagnostics/zone";
 import { createProjectCache, type TokenRead } from "@spinjs/spinnaret";
 import {
   COMPONENTS_DIR,

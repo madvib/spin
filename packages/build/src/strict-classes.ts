@@ -18,10 +18,21 @@ import {
   deriveVocabulary,
   suggestTypeStyle,
 } from "@spinjs/diagnostics/strict";
-import { parseFile } from "@spinjs/diagnostics/engine";
+import { parseSource } from "@spinjs/spinnaret";
 import { THEME_STYLE_PROPERTIES } from "@spinjs/spinnaret/catalog";
 import type { ContentMap } from "./content-map.ts";
 import { parseTokens, type ThemeDocument } from "@spinjs/theme";
+
+function parseFile(code: string, filename: string): unknown {
+  const ast = parseSource(code, filename).ast;
+  const errors = ast["errors"];
+  if (Array.isArray(errors) && errors.length > 0) {
+    throw new SyntaxError("Unable to parse file");
+  }
+  const program = ast["program"];
+  if (program === undefined) throw new SyntaxError("Unable to parse file");
+  return program;
+}
 
 /**
  * The build's unknown-class error (`strictClasses`).
