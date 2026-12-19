@@ -202,7 +202,7 @@ test("inspect the running docs, exercise a fresh mount and return to the same se
     assert.ok(corner);
     await tool.click();
     await page.getByRole("link", { name: "Work with me" }).first().click();
-    await inspector.getByText("Work with me", { exact: true }).waitFor();
+    await inspector.getByRole("button", { name: "Tokens" }).waitFor();
     assert.match(await inspector.innerText(), /Link/);
     await inspector.getByText("Button", { exact: true }).waitFor();
     const linkCorner = await inspector.boundingBox();
