@@ -807,7 +807,7 @@ async function buildPackage(
       const shipped = join(dist, "studio");
       if (!(await exists(join(built, "workbench", "workbench.js")))) {
         throw new Error(
-          "[spin] studio workbench bundle missing: run bun run build:workbench first",
+          "[spin] studio workbench bundle missing: run bun run build:studio first",
         );
       }
       await rm(shipped, { recursive: true }).catch(() => {});
